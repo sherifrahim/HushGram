@@ -60,7 +60,9 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.feed.AmbientLight;
@@ -204,6 +206,16 @@ public final class GlassTabBar {
      */
     static int screensAboveTheBar(ViewGroup content, int pager, int barHeight, int wanted) {
         return screensAboveTheBar(content, pager, barHeight, wanted, new WeakHashMap<>());
+    }
+
+    /** {@link #screensAboveTheBar} for a margin as tall as Instagram's bar is or was, any of [barHeights]. */
+    static int screensAboveTheBar(ViewGroup content, int pager, Set<Integer> barHeights, int wanted,
+            Map<View, Integer> reels) {
+        int changed = 0;
+        for (int height : barHeights) {
+            if (height != wanted) changed += screensAboveTheBar(content, pager, height, wanted, reels);
+        }
+        return changed;
     }
 
     /**
@@ -1027,6 +1039,8 @@ public final class GlassTabBar {
             java.util.Set<View> paths, java.util.Set<View> skipped,
             @Nullable java.util.function.Function<View, android.graphics.Bitmap> frames, @Nullable ReelFrames reels) {
         recording.drawColor(base);
+        // A reel that stops above the bar runs on blurred under it, on a view the bar's own parent may be in.
+        ReelBlurBars.drawUnder(recording, parent);
         Throwable failed = null;
         for (int i = 0; i < barIndex; i++) {
             View sibling = parent.getChildAt(i);
@@ -2625,6 +2639,11 @@ public final class GlassTabBar {
         private int contentMargin = -1;
         /** The height Instagram gave the bar, before this changed it: what it sizes the screens above it by. */
         private int originalBarHeight = -1;
+        /**
+         * Every height Instagram gave the bar. As a phone folds it gives the bar its new height first, and its
+         * screens a margin as tall as the old bar was, which kept that much black under every reel.
+         */
+        private final Set<Integer> barHeights = new HashSet<>();
         /** The height this last gave the bar, to tell Instagram's changes from ours, or -1 before the first. */
         private int lastBarHeight = -1;
         /** The tab that was selected as of the last frame, to notice a change the bar's own drawing can't see. */
@@ -3777,8 +3796,8 @@ public final class GlassTabBar {
         private void keepScreensAboveTheBar(ViewGroup content, @Nullable ViewGroup.LayoutParams params) {
             if (originalBarHeight <= 0 || params == null || params.height <= 0) return;
             int wanted = floating ? 0 : params.height;
-            if (wanted == originalBarHeight) return;
-            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), originalBarHeight, wanted, lifted);
+            barHeights.add(originalBarHeight);
+            int moved = screensAboveTheBar(content, id(content.getContext(), SWIPE_PAGER), barHeights, wanted, lifted);
             if (moved > 0) screensMoved = true;
             movedForReels("put the screens above the bar", moved, wanted);
         }

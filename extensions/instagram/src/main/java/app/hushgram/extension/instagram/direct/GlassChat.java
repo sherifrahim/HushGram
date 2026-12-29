@@ -45,6 +45,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Glass in chats (#449): a chat's header gets the glass of the See-through top bar, and its buttons, back,
@@ -87,6 +88,10 @@ public final class GlassChat {
     static final String MESSAGE_BOX_BUTTON = "row_thread_composer_shortcut_viewgroup";
     /** The list of messages in it, run on under the header's glass (#684). */
     static final String MESSAGE_LIST = "message_list";
+    /** The Compose list Instagram 460 draws some chats' messages in, beside the old list, which it hides then (#1210). */
+    static final String LAZY_LIST = "direct_thread_lazy_column_host";
+    /** The tag on it that holds its scroll state. */
+    static final String LAZY_ROWS = "direct_thread_row_anchor_lookup";
     /** The story viewer, one person's page in it, which draws the story first, and the page's reply box. */
     static final String STORY_VIEWER = "reel_viewer_root";
     static final String STORY_PAGE = "reel_view_group";
@@ -182,12 +187,22 @@ public final class GlassChat {
 
     /** Whether the glass is wanted now. */
     static boolean on() {
+        return full() || topOnly();
+    }
+
+    /** Whether the whole of it is: the round buttons and the message bar too. */
+    static boolean full() {
         return Utils.settingsReady() && Settings.GLASS_CHAT.get();
+    }
+
+    /** Whether Clean look frosts the top bar, whatever the rest does. */
+    static boolean topOnly() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.frostsChatTop();
     }
 
     /** Whether the top bar's glass is wanted now: the round buttons and the message bar keep theirs without it (#670). */
     static boolean topBarOn() {
-        return on() && Settings.GLASS_CHAT_TOP_BAR.get();
+        return topOnly() || full() && Settings.GLASS_CHAT_TOP_BAR.get();
     }
 
     /** Whether the shadow behind the chat's name is wanted now: only over the top bar's glass (#966). */
@@ -450,22 +465,26 @@ public final class GlassChat {
     /** Whether the glass is wanted on the row drawing the pill: only while the pill's picture stays hidden. */
     private static BooleanSupplier onWhileHidden(View pill) {
         WeakReference<View> hidden = new WeakReference<>(pill);
-        return () -> on() && !shown(hidden);
+        return () -> full() && !shown(hidden);
     }
 
     private static void dress(View container, Activity activity) {
-        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), GlassChat::topBarOn);
-        View box = messageBox(activity);
+        GlassTopBar.glazeChat(container, id(activity, MESSAGES), id(activity, MESSAGE_LIST), id(activity, LAZY_LIST),
+                id(activity, LAZY_ROWS), GlassChat::topBarOn);
+        // One it had before comes off by its own check.
+        View box = full() ? messageBox(activity) : null;
         View hidden = hiddenPill.get();
-        if (box != null && hidden != null) {
+        if (box == null) {
+            hiddenPill = new WeakReference<>(null);
+        } else if (hidden != null) {
             GlassTopBar.glazeRow(box, id(activity, MESSAGES), onWhileHidden(hidden), FamilyNames.GLASS_CHAT,
                     Settings.GLASS_CHAT_BOX_OPACITY, id(activity, MESSAGE_BOX_BUTTON));
         } else {
-            GlassTopBar.glazeBox(box, id(activity, MESSAGES), false, GlassChat::on, FamilyNames.GLASS_CHAT,
+            GlassTopBar.glazeBox(box, id(activity, MESSAGES), false, GlassChat::full, FamilyNames.GLASS_CHAT,
                     Settings.GLASS_CHAT_BOX_OPACITY, id(activity, MESSAGE_BOX_BUTTON));
         }
         shadeNames(container, activity);
-        if (!Settings.GLASS_CHAT_BUTTONS.get()) {
+        if (!full() || !Settings.GLASS_CHAT_BUTTONS.get()) {
             // A plain blur, Instagram's own look, with no glass behind the buttons (#684).
             takeDiscsOff();
             return;

@@ -322,7 +322,7 @@ public final class AmbientLight {
     /** Whether Blur the bars around Reels has the reels, which are then left to it. */
     static boolean reelsBlurred() {
         Boolean forced = blurInBuildForTests;
-        return (forced != null ? forced : SettingsStatus.reelBlurBars()) && Settings.BLUR_REEL_BARS.get();
+        return (forced != null ? forced : SettingsStatus.reelBlurBars()) && Settings.blursReelBars();
     }
 
     /** Starts watching [activity] if the switch is on, or puts every stage's background back if it's off. */

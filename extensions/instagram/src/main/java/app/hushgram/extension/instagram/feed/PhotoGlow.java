@@ -203,15 +203,17 @@ public final class PhotoGlow extends Drawable {
             paint.setAlpha(255);
             canvas.drawBitmap(now, edge, under, paint);
         }
-        // Dimmed enough to read the stories' names and the clock on, and not at all where the photo starts.
+        // Dimmed enough to read the stories' names and the clock on. A photo with square corners it meets without a
+        // seam, so not at all where that starts. A card stands on it, so it stays even, past the card's corners too.
         int tall = Math.round(whole.height());
         if (shadeFor != tall) {
             shadeFor = tall;
             tint.setDither(true);
             tint.setShader(new android.graphics.LinearGradient(0, whole.top, 0, whole.bottom,
-                    new int[]{0x8c000000 | base, 0x59000000 | base, 0x59000000 | base, base},
+                    new int[]{0x8c000000 | base, 0x59000000 | base, 0x59000000 | base, behind > 0 ? 0x59000000 | base : base},
                     new float[]{0f, 0.45f, 0.95f, 1f}, android.graphics.Shader.TileMode.CLAMP));
         }
+        whole.bottom += behind;
         canvas.drawRect(whole, tint);
         if (shows < 1f) {
             View row = this.row.get();

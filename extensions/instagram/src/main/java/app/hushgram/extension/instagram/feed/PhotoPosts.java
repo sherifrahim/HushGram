@@ -16,6 +16,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.ScreenShape;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -95,6 +97,8 @@ public final class PhotoPosts {
     static final int NAME_PAD_DP = 8;
     static final int EDGE_DP = 16;
     static final int SHARE_GAP_DP = 6;
+    /** Over how much a name or song too long for its room fades out. */
+    static final int FADE_DP = 22;
     /** Posts as cards: how round a post's corners are, and how far apart two posts stand. */
     static final int CARD_DP = 28;
     static final int BETWEEN_DP = 10;
@@ -102,6 +106,10 @@ public final class PhotoPosts {
     static final int SPACER_DP = 16;
     /** How tall what stands in the photo's bottom corners is at most: a sound button, a friend's repost. */
     static final int CORNER_DP = 110;
+    /** The room between that and the words under it. */
+    static final int CORNER_GAP_DP = 4;
+    /** How soft the shadow round a caption is. */
+    static final int CAPTION_SHADOW_DP = 5;
     /** How much of the list's width is kept laid out above and below the screen. */
     static final float ROOM_ABOVE = 1.9f;
     static final float ROOM_BELOW = 0.5f;
@@ -177,6 +185,8 @@ public final class PhotoPosts {
     }
 
     private static final class Member implements ViewWatcher.Member {
+        private int shape;
+
         @Override public boolean wanted() {
             return true;
         }
@@ -190,6 +200,13 @@ public final class PhotoPosts {
                 if (!PhotoPosts.wanted()) {
                     if (!lists.isEmpty()) putAllBack();
                     return false;
+                }
+                int shape = ScreenShape.of(owner.getWindow().getDecorView());
+                if (this.shape != shape) {
+                    // Unfolded, turned or resized: each post is put together again from how Instagram lays it out.
+                    if (this.shape != 0 && !lists.isEmpty()) putAllBack();
+                    this.shape = shape;
+                    laidOut = true;
                 }
                 if (!laidOut) {
                     for (Riding ride : riding) ride.follow();
@@ -466,6 +483,7 @@ public final class PhotoPosts {
             }
         }
         if (behindTop()) topBar(list);
+        clock(list);
         frames();
         // Whatever no post on screen claimed this time goes back to how Instagram drew it.
         for (View view : new ArrayList<>(touched.keySet())) {
@@ -500,7 +518,8 @@ public final class PhotoPosts {
             move(header, 0f, headerTop - header.getTop());
         }
         View menu = in(header, MENU);
-        float right = menu != null && menu.getWidth() > 0 ? menu.getLeft() : wide - 12 * density;
+        // Some accounts' posts have it, and the name, in one more view of its own.
+        float right = menu != null && menu.getWidth() > 0 ? leftIn(menu, header) : wide - 12 * density;
         float wordsTop = headerTop;
         float buttonsLeft = right;
         if (buttons != null) {
@@ -518,8 +537,13 @@ public final class PhotoPosts {
                 if (dots != null) {
                     wordsTop -= dots.getHeight() * 0.7f;
                     move(dots, 0f, wordsTop - at - row.getTop() - dots.getTop());
+                    whiten(dots, light);
                 }
-                if (light) ink(buttons);
+                if (light) {
+                    // Each on its own: one layer round them all would cut off the words and dots moved up out of it.
+                    inkEach((ViewGroup) buttons, row);
+                    inkEach((ViewGroup) row, dots);
+                }
             }
         }
         // A Follow button beside the name gives way to the buttons; it's in the post's menu too.
@@ -528,7 +552,8 @@ public final class PhotoPosts {
             ViewGroup inside = header.getId() == id(header, NAME_ROW) ? (ViewGroup) header : (ViewGroup) in(header, NAME_ROW);
             for (int i = 0; inside != null && i < inside.getChildCount(); i++) {
                 View child = inside.getChildAt(i);
-                if (child != menu && child != named && child.getLeft() > wide / 2 && child.getRight() <= right + 1) hide(child);
+                if (child != menu && child != named && child.getLeft() > wide / 2 && child.getRight() <= right + 1
+                        && in(child, MENU) == null) hide(child);
             }
         }
         float end = buttonsLeft - GAP_DP * density;
@@ -542,7 +567,8 @@ public final class PhotoPosts {
             View own = ownShade((ViewGroup) photo, embedded, wide);
             if (own != null) hide(own);
         }
-        corners((ViewGroup) photo, embedded, wordsTop - tall, tall, density, 0);
+        cover(photo);
+        corners((ViewGroup) photo, embedded, wordsTop - tall - CORNER_GAP_DP * density, tall, density, 0);
         View under = photo;
         if (embedded != null) {
             // Under the name, which the reel holds itself: over the video alone.
@@ -550,6 +576,41 @@ public final class PhotoPosts {
             if (under == embedded || under.getHeight() != tall) return;
         }
         shade(under, headerTop - FROST_ABOVE_DP * density, wordsTop - SHADE_ABOVE_DP * density);
+    }
+
+    /** Each video drawn bigger to cover its post. */
+    private static final Map<View, Boolean> covering = new WeakHashMap<>();
+
+    /**
+     * A video smaller than its post is drawn as big as it takes to cover it, the way Instagram crops one itself. As
+     * a phone unfolds, the one playing can stay as wide as the folded screen, with the list bare on both sides of it.
+     */
+    private static void cover(View photo) {
+        ViewGroup frame = null;
+        for (int i = 0; frame == null && i < 2; i++) {
+            View media = in(photo, PHOTOS[i]);
+            if (media instanceof ViewGroup) frame = (ViewGroup) media;
+        }
+        for (int i = 0; frame != null && i < frame.getChildCount(); i++) {
+            View video = frame.getChildAt(i);
+            if (!(video instanceof TextureView)) continue;
+            float scale = covers(frame.getWidth(), frame.getHeight(), video.getWidth(), video.getHeight());
+            if (scale == 1f && !covering.containsKey(video)) continue;
+            if (scale == 1f) covering.remove(video);
+            else covering.put(video, Boolean.TRUE);
+            touched.put(video, pass);
+            if (video.getScaleX() != scale) {
+                video.setScaleX(scale);
+                video.setScaleY(scale);
+            }
+        }
+    }
+
+    /** How much bigger a video [wide] by [tall] has to be to cover a post, 1 when it does or isn't laid out. */
+    static float covers(int postWide, int postTall, int wide, int tall) {
+        // A pixel or two is rounding.
+        if (wide <= 0 || tall <= 0 || wide >= postWide - 2 && tall >= postTall - 2) return 1f;
+        return Math.max(1f, Math.max(postWide / (float) wide, postTall / (float) tall));
     }
 
     /** What moves with a reel's name: the line under it, which Instagram keeps beside the name while it swaps it. */
@@ -598,22 +659,83 @@ public final class PhotoPosts {
 
     /** Grey words on a photo, drawn lighter so they still read over a bright one. */
     private static void brighten(View view) {
+        recolor(view, LIGHTER);
+    }
+
+    private static final float[] LIGHTER = {1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1, 0};
+
+    /** Draws [view] through [colors]. Instagram takes that off a view it uses again, so it's looked at each time. */
+    private static void recolor(View view, float[] colors) {
         touched.put(view, pass);
-        if (inked.put(view, Boolean.TRUE) != null) return;
+        if (inked.put(view, Boolean.TRUE) != null && view.getLayerType() == View.LAYER_TYPE_HARDWARE) return;
         Paint paint = new Paint();
-        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
-                1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1, 0}));
+        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(colors));
         view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+    }
+
+    /** Whether [view] holds a caption in this one's own layout, whose words are white already ({@link Turned}). */
+    private static boolean turned(View view) {
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            if (captions.containsKey(((ViewGroup) view).getChildAt(i))) return true;
+        }
+        return false;
+    }
+
+    /** Words in the color {@link #INK} would draw them in, with the emoji among them left as they are. */
+    static final class Turned extends android.text.style.CharacterStyle {
+        @Override public void updateDrawState(android.text.TextPaint paint) {
+            paint.setColor(turn(paint.getColor()));
+        }
+
+        static int turn(int color) {
+            int[] turned = new int[3];
+            for (int i = 0; i < 3; i++) {
+                float sum = INK[i * 5] * (color >> 16 & 255) + INK[i * 5 + 1] * (color >> 8 & 255)
+                        + INK[i * 5 + 2] * (color & 255) + INK[i * 5 + 4];
+                turned[i] = Math.max(0, Math.min(255, Math.round(sum)));
+            }
+            return color & 0xff000000 | turned[0] << 16 | turned[1] << 8 | turned[2];
+        }
+    }
+
+    /** {@link #ink} for what [group] shows, but [not]. */
+    private static void inkEach(ViewGroup group, @Nullable View not) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == not || child.getVisibility() != View.VISIBLE) continue;
+            if (!turned(child)) {
+                ink(child);
+            } else if (inked.remove(child) != null) {
+                child.setLayerType(View.LAYER_TYPE_NONE, null);
+            }
+        }
     }
 
     /** In light mode Instagram writes in black, which the shade would swallow: [view] is drawn in white instead. */
     private static void ink(@Nullable View view) {
-        if (view == null) return;
-        touched.put(view, pass);
-        if (inked.put(view, Boolean.TRUE) != null) return;
-        Paint paint = new Paint();
-        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(INK));
-        view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+        if (view != null) recolor(view, INK);
+    }
+
+    /**
+     * A carousel's dots in white, the one it's on solid and the rest see-through, since Instagram's blue and grey
+     * are lost on a photo.
+     */
+    private static void whiten(View dots, boolean light) {
+        recolor(dots, light ? DOTS_LIGHT : DOTS_DARK);
+    }
+
+    /** How much of a dot shows, by its color: the chosen one is blue, the rest dark grey, or light grey by day. */
+    static final float[] DOTS_DARK = {0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0.8f, 1, -204};
+    static final float[] DOTS_LIGHT = {0, 0, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 0, 0, 255, -0.6f, 0, 0, 1, 0};
+
+    /** Where [view]'s left edge is in [above], one of the views it's in, as Instagram laid it out. */
+    static float leftIn(View view, View above) {
+        float left = 0f;
+        for (View step = view; step != null && step != above; ) {
+            left += step.getLeft();
+            step = step.getParent() instanceof View ? (View) step.getParent() : null;
+        }
+        return left;
     }
 
     /** The dots under a carousel, which its row of buttons holds, or null. */
@@ -699,7 +821,7 @@ public final class PhotoPosts {
                 top = headerTop - child.getHeight() + less;
                 move(child, 0f, top - at - child.getTop());
             } else if (child == time && room) {
-                float left = name.getLeft() + (NAME_PAD_DP - 12) * density;
+                float left = leftIn(name, header) + (NAME_PAD_DP - 12) * density;
                 move(child, left, headerTop + header.getHeight() * 0.52f - at - child.getTop());
                 move(name, 0f, -header.getHeight() * 0.14f);
                 if (night(child)) brighten(child);
@@ -727,11 +849,14 @@ public final class PhotoPosts {
             android.text.Layout[] ours = captions.get(words);
             touched.put(words, pass);
             if (ours == null || ours[1] != shown) {
-                android.text.Layout made = shown == null ? null : withoutName(shown);
+                android.text.Layout made = shown == null ? null : withoutName(shown, !night(words));
                 if (made == null) {
                     captions.remove(words);
                     return 0f;
                 }
+                // The caption stands on the photo itself, over the frost: on a bright one it needs an edge of its own.
+                made.getPaint().setShadowLayer(CAPTION_SHADOW_DP * words.getResources().getDisplayMetrics().density, 0f, 0f,
+                        0xd9000000);
                 ours = new android.text.Layout[]{shown, made};
                 captions.put(words, ours);
                 field.set(words, made);
@@ -757,6 +882,11 @@ public final class PhotoPosts {
 
     /** [layout] without its first word when that's a name with a span of its own, or null when it's all there is. */
     @Nullable static android.text.Layout withoutName(android.text.Layout layout) {
+        return withoutName(layout, false);
+    }
+
+    /** {@link #withoutName(android.text.Layout)}, its words {@link Turned} with [turn]. */
+    @Nullable private static android.text.Layout withoutName(android.text.Layout layout, boolean turn) {
         CharSequence text = layout.getText();
         int end = nameEnd(text);
         if (end <= 0 || !(text instanceof android.text.Spanned)) return null;
@@ -772,7 +902,13 @@ public final class PhotoPosts {
         while (start < text.length() && Character.isWhitespace(text.charAt(start))) start++;
         if (start >= text.length()) return null;
         CharSequence rest = text.subSequence(start, text.length());
-        return android.text.StaticLayout.Builder.obtain(rest, 0, rest.length(), layout.getPaint(), layout.getWidth())
+        if (turn) {
+            // Last, so it turns what a hashtag's or a name's own color made of it.
+            android.text.SpannableStringBuilder words = new android.text.SpannableStringBuilder(rest);
+            words.setSpan(new Turned(), 0, words.length(), android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+            rest = words;
+        }
+        return android.text.StaticLayout.Builder.obtain(rest, 0, rest.length(), new android.text.TextPaint(layout.getPaint()), layout.getWidth())
                 .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
                 .setAlignment(layout.getAlignment()).setIncludePad(false).build();
     }
@@ -809,7 +945,8 @@ public final class PhotoPosts {
             if (child == header || child.getVisibility() != View.VISIBLE || child.getHeight() <= 0) continue;
             if (child.getTop() == 0 && child.getHeight() >= tall - 2) {
                 if (child instanceof ViewGroup && depth < 6) corners((ViewGroup) child, header, by, tall, density, depth + 1);
-            } else if (child.getHeight() <= CORNER_DP * density && child.getBottom() >= tall - 32 * density) {
+            } else if (child.getHeight() <= CORNER_DP * density && child.getBottom() >= Math.min(tall - 32 * density, tall + by)) {
+                // The words would cover it: at the very bottom, or a friend's repost over the tagged people.
                 move(child, 0f, by);
             }
         }
@@ -918,6 +1055,61 @@ public final class PhotoPosts {
         }
     }
 
+    /** The soft shade under the clock once posts run up behind it, where Home's own top bar has slid away. */
+    private static final class ClockShade extends Drawable {
+        static final float PAST = 1.6f;
+        private final Paint paint = new Paint();
+        private int tall;
+        private int base = -1;
+        private int alpha;
+
+        void show(int tall, int base, float share) {
+            int alpha = Math.round(255 * Math.max(0f, Math.min(1f, share)));
+            if (this.tall == tall && this.base == base && this.alpha == alpha) return;
+            if (this.tall != tall || this.base != base) {
+                paint.setDither(true);
+                paint.setShader(new LinearGradient(0, 0, 0, Math.max(1f, tall * PAST),
+                        new int[]{0xa6000000 | base, 0x8c000000 | base, 0x40000000 | base, base},
+                        new float[]{0f, 0.4f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            }
+            this.tall = tall;
+            this.base = base;
+            this.alpha = alpha;
+            invalidateSelf();
+        }
+
+        @Override public void draw(@NonNull Canvas canvas) {
+            if (tall <= 0 || alpha == 0) return;
+            paint.setAlpha(alpha);
+            canvas.drawRect(getBounds().left, 0, getBounds().right, tall * PAST, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { }
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Keeps the clock and the icons beside it readable over a bright post, in Home's list reaching up behind them. */
+    private static void clock(ViewGroup list) {
+        android.view.WindowInsets insets = list.getRootWindowInsets();
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int tall = insets == null ? 0 : insets.getSystemWindowInsetTop() - at[1];
+        Drawable now = list.getForeground();
+        if (tall <= 0) {
+            if (now instanceof ClockShade) list.setForeground(null);
+            return;
+        }
+        if (now != null && !(now instanceof ClockShade)) return;
+        if (now == null) list.setForeground(now = new ClockShade());
+        View first = list.getChildAt(0);
+        boolean gap = first != null && first.getId() != View.NO_ID && first.getId() == id(list, GAP);
+        float moved = gap ? list.getPaddingTop() - first.getTop() : Float.MAX_VALUE;
+        ((ClockShade) now).show(tall, night(list) ? 0 : 0xffffff, moved / (32 * list.getResources().getDisplayMetrics().density));
+    }
+
     /** The name Instagram at the left edge, Create beside the heart, and nothing solid behind them. */
     private static void topBar(ViewGroup list) {
         View bar = in(list.getRootView(), TOP_BAR);
@@ -1000,10 +1192,32 @@ public final class PhotoPosts {
         touched.put(words, pass);
         if (keep >= words.getWidth()) {
             if (words.getClipBounds() != null) words.setClipBounds(null);
+            unfade(words);
             return;
         }
         Rect now = words.getClipBounds();
         if (now == null || now.right != keep) words.setClipBounds(new Rect(0, -words.getHeight(), keep, 2 * words.getHeight()));
+        fade(words, keep);
+    }
+
+    private static final Map<View, Integer> faded = new WeakHashMap<>();
+
+    /** The end of [words], [keep] along, melts away rather than stopping in the middle of a letter. */
+    private static void fade(View words, int keep) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return;
+        Integer now = faded.put(words, keep);
+        if (now != null && now == keep) return;
+        float over = Math.min(keep, FADE_DP * words.getResources().getDisplayMetrics().density);
+        LinearGradient gone = new LinearGradient(keep - over, 0, Math.max(keep, 1), 0, 0xff000000, 0, Shader.TileMode.CLAMP);
+        words.setRenderEffect(android.graphics.RenderEffect.createBlendModeEffect(
+                android.graphics.RenderEffect.createOffsetEffect(0f, 0f),
+                android.graphics.RenderEffect.createShaderEffect(gone), android.graphics.BlendMode.DST_IN));
+    }
+
+    private static void unfade(View words) {
+        if (faded.remove(words) != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            words.setRenderEffect(null);
+        }
     }
 
     private static void reset(View view) {
@@ -1011,6 +1225,10 @@ public final class PhotoPosts {
         view.setTranslationX(0f);
         view.setTranslationY(0f);
         view.setTranslationZ(0f);
+        if (covering.remove(view) != null) {
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+        }
         if (inked.remove(view) != null) view.setLayerType(View.LAYER_TYPE_NONE, null);
         if (cleared.containsKey(view)) {
             Drawable own = cleared.remove(view);
@@ -1031,6 +1249,7 @@ public final class PhotoPosts {
         }
         if (view.getVisibility() == View.INVISIBLE) view.setVisibility(View.VISIBLE);
         if (view.getClipBounds() != null) view.setClipBounds(null);
+        unfade(view);
         if (view.getForeground() instanceof PhotoFrost) {
             ((PhotoFrost) view.getForeground()).another();
             view.setForeground(null);
@@ -1065,6 +1284,7 @@ public final class PhotoPosts {
             if (!(list instanceof ViewGroup)) continue;
             ViewGroup group = (ViewGroup) list;
             group.setOnHierarchyChangeListener(null);
+            if (group.getForeground() instanceof ClockShade) group.setForeground(null);
             boolean changed = false;
             for (int i = 0; i < group.getChildCount(); i++) changed |= margins(group.getChildAt(i), 0, 0);
             if (changed) group.requestLayout();

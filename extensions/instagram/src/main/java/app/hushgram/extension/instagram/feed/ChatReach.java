@@ -6,6 +6,7 @@ package app.hushgram.extension.instagram.feed;
 
 import android.graphics.Rect;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +16,9 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +49,11 @@ import app.hushgram.extension.shared.Logger;
  * the view holding the messages while the keyboard is up), the list padded by as much so the newest message
  * still stops where it did, and the parents down to the one at the window's bottom stop clipping.
  *
+ * <p>Instagram 460 draws some chats' messages in a Compose list, with the old list still there but hidden (#1210). That
+ * one is pulled up the same way but not padded, since padding a ComposeView shrinks what it draws in, and not taken
+ * down: the oldest message can scroll up under the glass, and the message bar's glass has messages behind its top
+ * half only, as before #729. One too short to scroll stays where it is, or its first rows would be out of reach.
+ *
  * <p>Nothing moves unless the list starts at the header's bottom edge and the header is where it rests. A
  * view whose parent lays it out where it likes, margin or not, is let go on the first layout and the next one up
  * tried. Everything goes back when the glass comes off or the header is hidden. Main thread only.
@@ -65,6 +74,9 @@ final class ChatReach {
     /** The ids of the view beside the header holding the messages, and of the list in it. */
     private final int messagesId;
     private final int listId;
+    /** The id of the Compose list some chats draw their messages in instead, 0 for none (#1210), and the tag on it. */
+    private final int lazyListId;
+    private final int lazyRowsId;
 
     @Nullable private View messages;
     @Nullable private View list;
@@ -84,6 +96,8 @@ final class ChatReach {
     @Nullable private Rect messagesClip;
     /** How far the list was taken up. */
     private int by;
+    /** Whether the list is the Compose one (#1210), which is pulled up but never padded or taken down. */
+    private boolean lazy;
     /** The parents this reach told not to clip. */
     private final List<ViewGroup> unclipped = new ArrayList<>();
     /** How many of the views that could be pulled didn't move when they were, and whether this one did. */
@@ -109,8 +123,82 @@ final class ChatReach {
     private boolean failedDown;
 
     ChatReach(int messagesId, int listId) {
+        this(messagesId, listId, 0, 0);
+    }
+
+    ChatReach(int messagesId, int listId, int lazyListId, int lazyRowsId) {
         this.messagesId = messagesId;
         this.listId = listId;
+        this.lazyListId = lazyListId;
+        this.lazyRowsId = lazyRowsId;
+    }
+
+    /**
+     * The list showing in [content]: the one with the list's id, else the Compose list some chats draw their messages
+     * in (#1210). Null when neither shows.
+     */
+    @Nullable
+    private View listIn(View content) {
+        View found = listId == 0 ? null : content.findViewById(listId);
+        if (found != null && found.isShown()) return found;
+        View lazy = lazyListId == 0 ? null : content.findViewById(lazyListId);
+        return lazy != null && lazy.isShown() ? lazy : null;
+    }
+
+    /** Compose's own scroll state for a list, a name Instagram's build keeps. */
+    private static final String LAZY_STATE = "androidx.compose.foundation.lazy.LazyListState";
+    /** How long after a chat opens its list is taken up as soon as it can scroll, and how long it has to say so later. */
+    static final long OPENING_MS = 1500;
+    static final long STEADY_MS = 1000;
+    private View lazySeen;
+    private long lazySeenAt;
+    private long lazyScrollsSince;
+
+    /**
+     * Whether the Compose [list] has more messages than fit, at [now]. Its scroll state answers a yes or no to three
+     * things under changing names: whether it can go on either way, and whether it's being scrolled. Only the last
+     * is ever true of a short chat, while it's dragged, so once the chat is open a yes has to stay a while. A list
+     * without that state counts as scrolling.
+     */
+    boolean scrolls(View list, long now) {
+        if (lazySeen != list) {
+            lazySeen = list;
+            lazySeenAt = now;
+            lazyScrollsSince = 0;
+        }
+        Boolean says = saysItScrolls(lazyRowsId == 0 ? null : list.getTag(lazyRowsId));
+        if (says == null) return now - lazySeenAt >= STEADY_MS;
+        if (!says) {
+            lazyScrollsSince = 0;
+            return false;
+        }
+        if (lazyScrollsSince == 0) lazyScrollsSince = now;
+        return now - lazySeenAt < OPENING_MS || now - lazyScrollsSince >= STEADY_MS;
+    }
+
+    /** What the scroll state in [rows], the tag on a Compose list, says to any of them, or null with none there. */
+    @Nullable
+    private static Boolean saysItScrolls(@Nullable Object rows) {
+        if (rows == null) return null;
+        try {
+            for (Field field : rows.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                field.setAccessible(true);
+                Object state = field.get(rows);
+                if (state == null || !state.getClass().getName().equals(LAZY_STATE)) continue;
+                boolean asked = false;
+                for (Method method : state.getClass().getDeclaredMethods()) {
+                    if (method.getReturnType() != boolean.class || method.getParameterTypes().length != 0
+                            || Modifier.isStatic(method.getModifiers()) || !Modifier.isPublic(method.getModifiers())) continue;
+                    asked = true;
+                    if ((boolean) method.invoke(state)) return true;
+                }
+                return asked ? false : null;
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            Logger.printDebug(() -> "Chat glass: the Compose list's scroll state can't be read, " + failure);
+        }
+        return null;
     }
 
     /**
@@ -219,8 +307,8 @@ final class ChatReach {
         if (failed || index < 0 || !header.isShown()) return 0;
         View content = messagesIn(source, index);
         if (content == null) return 0;
-        View found = content.findViewById(listId);
-        if (found == null || !found.isShown()) return 0;
+        View found = listIn(content);
+        if (found == null) return 0;
         int headerTop = windowTop(header);
         int contentTop = windowTop(content);
         if (windowTop(found) != contentTop || Math.abs(contentTop - headerTop - header.getHeight()) > 1) return 0;
@@ -228,6 +316,8 @@ final class ChatReach {
         boolean belowStatus = status > 0 && headerTop == status;
         // Anywhere else, the chat is still sliding in.
         if (!belowStatus && headerTop != 0) return 0;
+        lazy = lazyListId != 0 && found.getId() == lazyListId;
+        if (lazy && !scrolls(found, SystemClock.uptimeMillis())) return 0;
         View pull = pullable(found, content, skipped);
         if (pull == null) {
             failed = true;
@@ -245,7 +335,7 @@ final class ChatReach {
         relay(pull, params);
         listPadding = found.getPaddingTop();
         listClipped = !(found instanceof ViewGroup) || ((ViewGroup) found).getClipToPadding();
-        pad(found, listPadding + up, found.getPaddingBottom());
+        if (!lazy) pad(found, listPadding + up, found.getPaddingBottom());
         if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(false);
         listFaded = found.isVerticalFadingEdgeEnabled();
         if (listFaded) found.setVerticalFadingEdgeEnabled(false);
@@ -255,7 +345,7 @@ final class ChatReach {
         pulled = pull;
         by = up;
         gap = top != null ? status : 0;
-        View stretch = failedDown ? null : stretchable(found, content);
+        View stretch = failedDown || lazy ? null : stretchable(found, content);
         if (stretch != null) {
             unclipBetween(stretch, content, true);
             stretched = stretch;
@@ -355,7 +445,7 @@ final class ChatReach {
             params.topMargin -= by;
             relay(pull, params);
         }
-        if (found.getPaddingTop() != listPadding + by) {
+        if (!lazy && found.getPaddingTop() != listPadding + by) {
             listPadding = found.getPaddingTop();
             pad(found, listPadding + by, found.getPaddingBottom());
         }
@@ -412,7 +502,7 @@ final class ChatReach {
         }
         View found = list;
         if (found != null) {
-            if (found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
+            if (!lazy && found.getPaddingTop() == listPadding + by) pad(found, listPadding, found.getPaddingBottom());
             if (found instanceof ViewGroup) ((ViewGroup) found).setClipToPadding(listClipped);
             if (listFaded) found.setVerticalFadingEdgeEnabled(true);
         }
@@ -428,12 +518,13 @@ final class ChatReach {
         messagesClip = null;
         by = 0;
         gap = 0;
+        lazy = false;
     }
 
     /** The view after [index] in [source] with the messages' id, showing, or null. */
     @Nullable
     private View messagesIn(ViewGroup source, int index) {
-        if (messagesId == 0 || listId == 0) return null;
+        if (messagesId == 0 || (listId == 0 && lazyListId == 0)) return null;
         for (int i = index + 1, n = source.getChildCount(); i < n; i++) {
             View child = source.getChildAt(i);
             if (child.getId() == messagesId && child.isShown()) return child;

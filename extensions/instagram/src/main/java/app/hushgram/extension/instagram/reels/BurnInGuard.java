@@ -162,6 +162,12 @@ public final class BurnInGuard {
     static final String COLUMN_ID = "clips_ufi_component";
 
     /**
+     * The reel's picture. On a wide screen, like an unfolded phone's, the column stands beside the view holding it and
+     * the controls over it, which has no id either and would take the reel along as it fades.
+     */
+    static final String MEDIA_ID = "clips_media_component";
+
+    /**
      * What a finger landing on counts as a touch even on the reel (#162): the button column, the
      * author and caption, the seek bar and the strip under the reel that takes its drags (451), the
      * top bar, the tab bar and the Add comment bar (#648). The overlay holding them isn't one, since its
@@ -610,9 +616,15 @@ public final class BurnInGuard {
         ViewGroup parent = (ViewGroup) column.getParent();
         for (int i = 0; i < parent.getChildCount(); i++) {
             View view = parent.getChildAt(i);
-            if (view == column || view.getId() != View.NO_ID || view.getVisibility() != View.VISIBLE) continue;
+            if (view == column || view.getId() != View.NO_ID || view.getVisibility() != View.VISIBLE
+                    || holdsTheReel(view)) continue;
             if (beside.add(view)) dim(view, COUNT_DIMMED);
         }
+    }
+
+    private static boolean holdsTheReel(View view) {
+        int media = view instanceof ViewGroup ? id(view.getContext(), MEDIA_ID) : 0;
+        return media != 0 && view.findViewById(media) != null;
     }
 
     private static boolean dims(View view, int[] ids) {
@@ -1185,7 +1197,7 @@ public final class BurnInGuard {
 
     /** A view without an id beside the button column: the Interested row and the strip under it. */
     private static boolean besideColumn(View view, int column) {
-        if (column == 0 || view.getId() != View.NO_ID || !(view.getParent() instanceof ViewGroup)) return false;
+        if (column == 0 || view.getId() != View.NO_ID || !(view.getParent() instanceof ViewGroup) || holdsTheReel(view)) return false;
         ViewGroup parent = (ViewGroup) view.getParent();
         for (int i = 0; i < parent.getChildCount(); i++) {
             if (parent.getChildAt(i).getId() == column) return true;

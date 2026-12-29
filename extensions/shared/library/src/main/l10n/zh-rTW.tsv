@@ -3957,3 +3957,7 @@ Floating profile tabs	浮動的個人檔案分頁
 As you scroll a profile, its tabs stay under the top bar in a glass pill.	捲動個人檔案時，分頁以玻璃藥丸的形式留在頂端列下方。
 Simpler chats	更簡潔的聊天
 A chat's picture sits over the name in the middle, and the message box is a plain outline. With Glass in chats on, the box keeps its glass.	聊天頭像置中顯示在名稱上方，訊息框變為簡單的外框。開啟聊天玻璃時，訊息框保留玻璃效果。
+Reels to the edges	Reels 延伸到邊緣
+Above and below a reel, behind the clock and the tab bar too, you see the reel itself, blurred, instead of black. Open Reels again after a change.	Reel 的上方和下方，以及時鐘和分頁列後面，顯示的是模糊的 Reel 畫面，而不是黑色。變更後請重新開啟 Reels。
+Frosted top in chats	聊天頂部霧面效果
+As you scroll a chat, its messages blur up behind the top bar and the clock. It shows the next time you open a chat.	捲動聊天時，訊息會在頂部列和時鐘後面變模糊。下次開啟聊天時顯示。

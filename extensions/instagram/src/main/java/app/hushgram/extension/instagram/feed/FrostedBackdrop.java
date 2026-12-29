@@ -58,6 +58,8 @@ public final class FrostedBackdrop {
     private boolean recorded;
     private long recordedAt;
     private float lastX, lastY, nodePad;
+    /** Where the recording starts beside the overlay or its area, and how wide each of its pixels is drawn. */
+    private float nodeLeft, nodeWide = 1f;
     /** Where the recording starts in the overlay, for one of an area of its own. */
     private float areaLeft, areaTop;
     private int lastWidth, lastHeight;
@@ -112,7 +114,13 @@ public final class FrostedBackdrop {
             }
             float scale = 1f / down;
             float pad = GlassBlur.radiusPx(BLUR_DP, density);
-            float wide = width + 2 * pad;
+            // At the screen's own sides the edge is blurred on, not the nothing past it, which came out dark.
+            float left = Math.max(0f, x - pad);
+            float wide = Math.min(source.getWidth(), x + width + pad) - left;
+            if (wide <= 0f) {
+                recorded = false;
+                return;
+            }
             float tall = height + 2 * pad;
             int nodeWidth = Math.max(1, (int) Math.ceil(wide * scale));
             int nodeHeight = Math.max(1, (int) Math.ceil(tall * scale));
@@ -128,11 +136,10 @@ public final class FrostedBackdrop {
                 node = backdrop;
             }
             backdrop.setPosition(0, 0, nodeWidth, nodeHeight);
-            float left = x - pad;
             float top = y - pad;
             Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
             try {
-                recording.scale(scale, scale);
+                recording.scale(nodeWidth / wide, scale);
                 recording.translate(-left, -top);
                 recording.clipRect(left, top, left + wide, top + tall);
                 GlassTabBar.surfacePaths(source, index, leftOut);
@@ -146,6 +153,8 @@ public final class FrostedBackdrop {
                 backdrop.endRecording();
             }
             nodePad = pad;
+            nodeLeft = left - x;
+            nodeWide = wide / nodeWidth;
             areaLeft = area == null ? 0f : area.left;
             areaTop = area == null ? 0f : area.top;
             recorded = true;
@@ -171,8 +180,8 @@ public final class FrostedBackdrop {
             clip.rewind();
             clip.addRoundRect(shape, radius, radius, Path.Direction.CW);
             canvas.clipPath(clip);
-            canvas.translate(areaLeft - nodePad, areaTop - nodePad);
-            canvas.scale(nodeDown, nodeDown);
+            canvas.translate(areaLeft + nodeLeft, areaTop - nodePad);
+            canvas.scale(nodeWide, nodeDown);
             canvas.drawRenderNode(node);
         } finally {
             canvas.restoreToCount(saved);

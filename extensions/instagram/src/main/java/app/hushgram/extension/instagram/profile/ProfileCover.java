@@ -35,6 +35,7 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.feed.PhotoGlow;
 import app.hushgram.extension.instagram.feed.PhotoPosts;
+import app.hushgram.extension.instagram.misc.ScreenShape;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
@@ -61,6 +62,8 @@ public final class ProfileCover {
     static final String HEADER_ROW = "row_profile_header";
     static final String AVATAR = "row_profile_header_imageview";
     static final String NAME = "profile_header_full_name_above_vanity";
+    /** The pronouns, or whether they follow you, beside the name on some accounts. */
+    static final String BESIDE_NAME = "profile_header_pronouns_above_vanity";
     static final String COUNTS = "profile_header_metrics_full_width";
     static final String ACTIONS = "profile_header_actions_top_row";
     static final String TABS = "profile_tabs_container";
@@ -80,10 +83,19 @@ public final class ProfileCover {
     static final int FROST_DP = 28;
     /** How long a grid photo has to stay the same to be the cover: Instagram shows a coarse one first. */
     static final long SETTLED_MS = 300;
-    static final int MOST_LOOKS = 40;
+    /** How long it keeps looking on its own. After that it looks when the page is laid out again. */
+    static final long LOOK_MS = 20_000;
+    static final int MOST_FAILURES = 5;
     /** How wide the photo is copied to tell whether it's loaded, and to show. */
     static final int SMALL = 24;
     static final int LARGE = 720;
+    static final int LARGEST = 1440;
+    /** How far under the top bar its frost melts away: a little, and past the tabs' pill once that's there. */
+    static final int MELT_DP = 20;
+    static final int MELT_PILL_DP = 74;
+    /** The room kept under what stands beside the picture, like the Follows you chip. */
+    static final int CHIP_GAP_DP = 8;
+    static final int CHIP_LEAST_DP = 16;
 
     /** How often in a row a frame is held back for another layout. */
     static final int MOST_REPEATS = 2;
@@ -145,6 +157,12 @@ public final class ProfileCover {
                 if (laidOut) {
                     for (View bar : appBars(owner.getWindow().getDecorView())) {
                         Page page = pages.get(bar);
+                        if (page != null && page.shape != ScreenShape.of(bar)) {
+                            // Unfolded, turned or resized: dressed again from how Instagram lays it out now.
+                            page.takeOff();
+                            pages.remove(bar);
+                            page = null;
+                        }
                         if (page == null) {
                             page = Page.of((ViewGroup) bar);
                             if (page == null) continue;
@@ -241,6 +259,7 @@ public final class ProfileCover {
         final View content;
         final boolean night;
         final float density;
+        final int shape;
         /** What puts each changed view back, by the view and what of it was changed. */
         private final Map<Object, Runnable> undo = new LinkedHashMap<>();
         @Nullable private ProfileCoverPhoto photo;
@@ -250,7 +269,10 @@ public final class ProfileCover {
         private boolean avatarUsed;
         private boolean copying;
         private boolean settled;
-        private int looks;
+        private long lookFrom;
+        private long lookedAt;
+        private boolean sawTile;
+        private int failures;
         private final Runnable lookAgain = this::lookForPhoto;
 
         private Page(ViewGroup appBar, ViewGroup header, View row, View topBar, ViewGroup root, View content) {
@@ -262,6 +284,7 @@ public final class ProfileCover {
             this.content = content;
             night = PhotoPosts.night(appBar);
             density = appBar.getResources().getDisplayMetrics().density;
+            shape = ScreenShape.of(appBar);
         }
 
         @Nullable static Page of(ViewGroup appBar) {
@@ -326,6 +349,7 @@ public final class ProfileCover {
             again |= room();
             name();
             again |= counts();
+            again |= chip();
             buttons();
             place();
             lookForPhoto();
@@ -379,7 +403,10 @@ public final class ProfileCover {
             View view = in(row, NAME);
             if (!(view instanceof TextView) || view.getVisibility() != View.VISIBLE) return;
             TextView name = (TextView) view;
-            float wide = row.getWidth() - name.getLeft() - 16 * density;
+            View beside = in(row, BESIDE_NAME);
+            if (beside != null && (beside.getVisibility() != View.VISIBLE || beside.getWidth() <= 0
+                    || beside.getTop() >= name.getBottom() || beside.getBottom() <= name.getTop())) beside = null;
+            float wide = row.getWidth() - name.getLeft() - 16 * density - (beside == null ? 0 : beside.getWidth() + 8 * density);
             if (wide <= 0 || name.getWidth() <= 0 || name.getTextSize() <= 0) return;
             if (!undo.containsKey(name)) {
                 Typeface face = name.getTypeface();
@@ -393,7 +420,25 @@ public final class ProfileCover {
             }
             float scaled = name.getResources().getDisplayMetrics().scaledDensity;
             float scale = Math.max(1f, Math.min(NAME_SP * scaled / name.getTextSize(), wide / name.getWidth()));
-            name.setPivotX(name.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? name.getWidth() : 0f);
+            boolean rtl = name.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (beside != null) {
+                // Moved along as far as the name grew, and up to stand on its line.
+                View label = beside;
+                float along = name.getWidth() * (scale - 1f) * (rtl ? -1 : 1);
+                float up = -(scale - 1f) * name.getPaint().descent();
+                if (label.getTranslationX() != along) label.setTranslationX(along);
+                if (label.getTranslationY() != up) label.setTranslationY(up);
+                // Its grey is lost on a bright photo.
+                ColorStateList grey = label instanceof TextView ? ((TextView) label).getTextColors() : null;
+                int ink = night ? 0xccffffff : 0xb3000000;
+                if (grey != null && grey.getDefaultColor() != ink) ((TextView) label).setTextColor(ink);
+                undo.putIfAbsent("beside", () -> {
+                    if (grey != null) ((TextView) label).setTextColor(grey);
+                    label.setTranslationX(0f);
+                    label.setTranslationY(0f);
+                });
+            }
+            name.setPivotX(rtl ? name.getWidth() : 0f);
             name.setPivotY(name.getHeight());
             if (name.getScaleX() != scale) {
                 name.setScaleX(scale);
@@ -440,7 +485,9 @@ public final class ProfileCover {
                 LinearLayout.LayoutParams wordPlace = (LinearLayout.LayoutParams) word.getLayoutParams();
                 LinearLayout.LayoutParams valuePlace = (LinearLayout.LayoutParams) value.getLayoutParams();
                 int[] own = {both.getOrientation(), both.getGravity(), place == null ? 0 : place.width,
-                        wordPlace.getMarginStart(), valuePlace.getMarginStart(), value.getPaddingLeft(), word.getPaddingLeft(), both.getPaddingLeft(), both.getPaddingRight()};
+                        wordPlace.getMarginStart(), valuePlace.getMarginStart(), value.getPaddingLeft(), word.getPaddingLeft(), both.getPaddingLeft(), both.getPaddingRight(),
+                        valuePlace.width, wordPlace.width};
+                float[] weights = {valuePlace.weight, wordPlace.weight};
                 float weight = place == null ? 0f : place.weight;
                 float valueSize = value.getTextSize();
                 float wordSize = word.getTextSize();
@@ -451,6 +498,10 @@ public final class ProfileCover {
                         place.width = own[2];
                         place.weight = weight;
                     }
+                    valuePlace.width = own[9];
+                    wordPlace.width = own[10];
+                    valuePlace.weight = weights[0];
+                    wordPlace.weight = weights[1];
                     wordPlace.setMarginStart(own[3]);
                     valuePlace.setMarginStart(own[4]);
                     both.setPadding(own[7], both.getPaddingTop(), own[8], both.getPaddingBottom());
@@ -469,6 +520,9 @@ public final class ProfileCover {
                 both.setPadding(0, both.getPaddingTop(), 0, both.getPaddingBottom());
                 value.setPadding(0, value.getPaddingTop(), 0, value.getPaddingBottom());
                 word.setPadding(0, word.getPaddingTop(), 0, word.getPaddingBottom());
+                // One as wide as the pair would leave the word beside it nothing.
+                valuePlace.width = wordPlace.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                valuePlace.weight = wordPlace.weight = 0f;
                 valuePlace.setMarginStart(i == 0 ? 0 : Math.round(between));
                 wordPlace.setMarginStart(Math.round(gap));
                 // One that sizes itself takes no other size.
@@ -479,6 +533,32 @@ public final class ProfileCover {
                 both.requestLayout();
             }
             return changed;
+        }
+
+        /**
+         * A chip drawn under the counts, which takes its room as padding there, would touch the words under it: the
+         * counts were made shorter, and it's drawn to its room's end.
+         */
+        private boolean chip() {
+            View counts = in(row, COUNTS);
+            if (counts == null || !(counts.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
+            ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) counts.getLayoutParams();
+            Runnable back = undo.get("chip");
+            boolean has = counts.getPaddingBottom() >= CHIP_LEAST_DP * density;
+            if (has == (back != null)) return false;
+            if (back != null) {
+                undo.remove("chip");
+                back.run();
+                return true;
+            }
+            int own = place.bottomMargin;
+            undo.put("chip", () -> {
+                place.bottomMargin = own;
+                counts.requestLayout();
+            });
+            place.bottomMargin = own + Math.round(CHIP_GAP_DP * density);
+            counts.requestLayout();
+            return true;
         }
 
         /** Follow and Message, or Edit and Share, as pills: the first one solid, the rest see-through. */
@@ -499,7 +579,17 @@ public final class ProfileCover {
             View ends = in(topBar, BAR_END);
             for (int i = 0; ends instanceof ViewGroup && i < ((ViewGroup) ends).getChildCount(); i++) {
                 View button = button(((ViewGroup) ends).getChildAt(i));
-                if (button instanceof TextView && !TextUtils.isEmpty(((TextView) button).getText())) pill(button, true);
+                if (button instanceof TextView && !TextUtils.isEmpty(((TextView) button).getText())) {
+                    pill(button, true);
+                    // Instagram has it a little over the name's middle.
+                    // All that holds it moves, which would cut it off at its own edge.
+                    View whole = ((ViewGroup) ends).getChildAt(i);
+                    float over = topBar.getHeight() / 2f - (topIn(button, topBar) - whole.getTranslationY() + button.getHeight() / 2f);
+                    if (button.getHeight() > 0 && Math.abs(over) < 10 * density && whole.getTranslationY() != over) {
+                        whole.setTranslationY(over);
+                        undo.putIfAbsent("follow", () -> whole.setTranslationY(0f));
+                    }
+                }
             }
         }
 
@@ -592,13 +682,21 @@ public final class ProfileCover {
             try {
                 appBar.removeCallbacks(lookAgain);
                 if (photo == null || copying || settled || !appBar.isAttachedToWindow()) return;
-                ImageView tile = firstTile();
-                ImageView from = tile != null ? tile : in(row, AVATAR) instanceof ImageView ? (ImageView) in(row, AVATAR) : null;
-                if (from == null || from.getWidth() <= 0) return;
-                if (++looks > MOST_LOOKS) {
-                    settled = true;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lookedAt < SETTLED_MS - 20) {
+                    lookLater();
                     return;
                 }
+                lookedAt = now;
+                ImageView tile = firstTile();
+                if (lookFrom == 0 || (tile != null && !sawTile)) lookFrom = now;
+                sawTile |= tile != null;
+                if (tile == null && avatarUsed) {
+                    lookLater();
+                    return;
+                }
+                ImageView from = tile != null ? tile : in(row, AVATAR) instanceof ImageView ? (ImageView) in(row, AVATAR) : null;
+                if (from == null || from.getWidth() <= 0) return;
                 copying = true;
                 ProfileCoverPhoto.copy(from, SMALL, Math.round(SMALL * from.getHeight() / (float) from.getWidth()), small -> {
                     copying = false;
@@ -610,9 +708,14 @@ public final class ProfileCover {
             }
         }
 
+        private void lookLater() {
+            if (android.os.SystemClock.uptimeMillis() - lookFrom < LOOK_MS) appBar.postDelayed(lookAgain, SETTLED_MS);
+        }
+
         private void looked(ImageView from, boolean tile, @Nullable Bitmap small) {
             if (small == null) {
-                settled = true;
+                if (++failures >= MOST_FAILURES) settled = true;
+                else lookLater();
                 return;
             }
             int[] pixels = new int[small.getWidth() * small.getHeight()];
@@ -621,7 +724,7 @@ public final class ProfileCover {
             boolean same = last.length == pixels.length && PhotoGlow.difference(last, pixels) < pixels.length;
             last = pixels;
             if (!loaded || !same) {
-                appBar.postDelayed(lookAgain, SETTLED_MS);
+                lookLater();
                 return;
             }
             if (!tile) {
@@ -632,11 +735,13 @@ public final class ProfileCover {
                     photo.show(Bitmap.createBitmap(soft, small.getWidth(), small.getHeight(), Bitmap.Config.ARGB_8888));
                     appBar.invalidate();
                 }
-                appBar.postDelayed(lookAgain, SETTLED_MS);
+                lookLater();
                 return;
             }
             settled = true;
-            ProfileCoverPhoto.copy(from, LARGE, Math.round(LARGE * from.getHeight() / (float) from.getWidth()), large -> {
+            // As sharp as Instagram loaded it, which a wide screen shows.
+            int wide = Math.max(LARGE, Math.min(LARGEST, from.getDrawable() == null ? 0 : from.getDrawable().getIntrinsicWidth()));
+            ProfileCoverPhoto.copy(from, wide, Math.round(wide * from.getHeight() / (float) from.getWidth()), large -> {
                 if (photo == null || large == null) return;
                 photo.show(large);
                 appBar.invalidate();
@@ -665,10 +770,8 @@ public final class ProfileCover {
             if (!(tabs instanceof ViewGroup)) return false;
             if (pill == null || pill.getParent() != root) {
                 pill = new ProfileTabsPill(root.getContext(), (ViewGroup) tabs, night);
-                FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        Math.round(ProfileTabsPill.TALL_DP * density), Gravity.TOP);
-                int side = Math.round(ProfileTabsPill.SIDE_DP * density);
-                place.setMargins(side, 0, side, 0);
+                FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ProfileTabsPill.wide(root.getWidth(), density),
+                        Math.round(ProfileTabsPill.TALL_DP * density), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 root.addView(pill, place);
                 HookStatus.counted(FamilyNames.CLEAN_LOOK, "profile tabs floated");
             } else {
@@ -707,6 +810,7 @@ public final class ProfileCover {
             float rest = topBarOver() ? topBar.getHeight() : 0f;
             if (frost != null) frost.show((rest - appBar.getTop()) / (FROST_DP * density));
             if (pill != null) dock();
+            else if (frost != null) frost.melt(MELT_DP * density);
         }
 
         /**
@@ -722,6 +826,7 @@ public final class ProfileCover {
             float docked = docked(top, bar, tabs.getHeight());
             float left = Math.max(0f, Math.min(tabs.getHeight(), top + tabs.getHeight() - bar));
             float up = -docked * left;
+            if (frost != null) frost.melt((MELT_DP + docked * (MELT_PILL_DP - MELT_DP)) * density);
             if (pager.getTranslationY() != up) {
                 pager.setTranslationY(up);
                 undo.putIfAbsent("dock", () -> {
@@ -744,7 +849,10 @@ public final class ProfileCover {
             frost = null;
             last = new int[0];
             settled = false;
-            looks = 0;
+            lookFrom = 0;
+            lookedAt = 0;
+            sawTile = false;
+            failures = 0;
             avatarUsed = false;
             dropPill();
         }

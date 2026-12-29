@@ -118,6 +118,8 @@ public final class ReelBlurBars {
     static final long SETTLE_MILLIS = 250;
     /** How long between looks while the viewer is on screen. */
     static final long REFRESH_MILLIS = 1000;
+    /** The same with Reels to the edges, whose blur meets the reel and has to keep up with it. */
+    static final long SOFT_REFRESH_MILLIS = 250;
     /** The frame is copied at 1 over this much of the video's size. */
     static final int SCALE = 16;
     /** How much of a page a video has to leave empty, as a share of the page, to count as bars. */
@@ -266,7 +268,13 @@ public final class ReelBlurBars {
                 View host = bandsHost == null ? null : bandsHost.get();
                 boolean darkIcons = host != null && darkStatusIcons.test(host);
                 Paint over = darkIcons ? STATUS_LIGHT : coverWidth > 0 ? STRIP_DIM : STATUS_DIM;
+                titleDrawn = darkIcons || !Settings.softensReelBars() ? 0 : titleShade(host);
+                if (coverWidth == 0 && Settings.softensReelBars()) over = fading(top, bandTop, darkIcons ? 0xffffff : 0, titleDrawn, true);
                 canvas.drawRect(left, top, right, bandTop, over);
+                if (coverWidth > 0 && titleDrawn > 0) {
+                    TITLE_DIM.setColor(titleDrawn << 24);
+                    canvas.drawRect(left, top, right, bandTop, TITLE_DIM);
+                }
                 drew = true;
             }
             if (bandBottom < bottom) {
@@ -274,7 +282,8 @@ public final class ReelBlurBars {
                 canvas.clipRect(left, bandBottom, right, bottom);
                 drawMirrored(canvas, shown, left, right, bandAnchor, true);
                 canvas.restoreToCount(saved);
-                canvas.drawRect(left, bandBottom, right, bottom, STRIP_DIM);
+                canvas.drawRect(left, bandBottom, right, bottom, coverWidth == 0 && bandBottom == bandAnchor
+                        && Settings.softensReelBars() ? fading(bandBottom, bottom, 0, BOTTOM_SHADE, false) : STRIP_DIM);
                 drew = true;
             }
             return drew;
@@ -282,6 +291,80 @@ public final class ReelBlurBars {
             HookStatus.threw(FamilyNames.REEL_BLUR_BARS, DRAW_BANDS, failure);
             return false;
         }
+    }
+
+    /** Paints the band under the reel in [canvas], which has the coordinates of [in], another view of the same window. */
+    public static void drawUnder(Canvas canvas, View in) {
+        View host = bandsHost == null ? null : bandsHost.get();
+        if (host == null || bandBottom >= host.getHeight()) return;
+        int[] at = new int[2];
+        int[] own = new int[2];
+        host.getLocationInWindow(at);
+        in.getLocationInWindow(own);
+        int saved = canvas.save();
+        canvas.translate(at[0] - own[0], at[1] - own[1]);
+        drawBands(canvas, 0, Math.max(0, bandTop), host.getWidth(), host.getHeight());
+        canvas.restoreToCount(saved);
+    }
+
+    private static final Paint[] FADING = {new Paint(Paint.DITHER_FLAG), new Paint(Paint.DITHER_FLAG)};
+    private static final float[][] FADES = {new float[4], new float[4]};
+
+    /** Instagram's bar with the word Reels, and how dark the shadow behind it is where it starts, at the reel's top. */
+    static final String TITLE_BAR = "clips_viewer_action_bar";
+    static final int TITLE_SHADE = 0x45;
+    /** How dark its shadow behind the caption is at the bottom of a reel that fills its page, there or not. */
+    static final int BOTTOM_SHADE = 0x30;
+    private static final Paint TITLE_DIM = new Paint();
+    private static int titleBarId = -1;
+    @Nullable private static WeakReference<View> titleBar;
+    /** The shade the band over the reel was last drawn with. */
+    private static int titleDrawn;
+
+    /** How dark the title's shadow is now, for the band over it to go on from: it comes and goes with the title. */
+    static int titleShade(@Nullable View host) {
+        if (host == null) return 0;
+        View bar = titleBar == null ? null : titleBar.get();
+        if (bar == null || !bar.isAttachedToWindow()) {
+            if (titleBarId == -1) {
+                titleBarId = host.getResources().getIdentifier(TITLE_BAR, "id", Utils.resourcePackage(host.getContext()));
+            }
+            bar = titleBarId == 0 ? null : host.findViewById(titleBarId);
+            titleBar = bar == null ? null : new WeakReference<>(bar);
+        }
+        if (bar == null || !bar.isShown()) return 0;
+        float shows = 1f;
+        for (View step = bar; step != null && step != host; ) {
+            shows *= step.getAlpha();
+            step = step.getParent() instanceof View ? (View) step.getParent() : null;
+        }
+        return Math.round(TITLE_SHADE * shows);
+    }
+
+    /** Before a frame: draws the band again when the title behind it came or went a little. */
+    private static void followTitle() {
+        View host = bandsHost == null ? null : bandsHost.get();
+        if (host == null || bandTop <= 0 || !Settings.softensReelBars() || darkStatusIcons.test(host)) return;
+        if (titleShade(host) != titleDrawn) host.invalidate();
+    }
+
+    /**
+     * What goes over a band beside a reel that fills its page, with Reels to the edges: [edge], how dark the reel is
+     * where they meet, so there's no line between them, and more toward the screen's end, where the clock is.
+     */
+    private static Paint fading(float top, float bottom, int base, int edge, boolean above) {
+        int which = above ? 0 : 1;
+        float[] last = FADES[which];
+        if (last[0] != top || last[1] != bottom || last[2] != base || last[3] != edge || FADING[which].getShader() == null) {
+            last[0] = top;
+            last[1] = bottom;
+            last[2] = base;
+            last[3] = edge;
+            FADING[which].setShader(new android.graphics.LinearGradient(0, above ? bottom : top, 0, above ? top : bottom,
+                    new int[]{edge << 24 | base, Math.max(edge, 0x59) << 24 | base, STATUS_DIM_ALPHA << 24 | base}, new float[]{0f, 0.45f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+        }
+        return FADING[which];
     }
 
     /**
@@ -382,11 +465,53 @@ public final class ReelBlurBars {
             host.setBackground(bandsBackground);
             bandsHost = new WeakReference<>(host);
         }
+        if (bandTop > 0) whitenIcons(host);
         host.invalidate();
+    }
+
+    /** The window whose status bar icons were made white while a reel is behind them, and which way it asked for dark ones. */
+    @Nullable private static WeakReference<View> whitened;
+    private static boolean whitenedByFlag;
+
+    /**
+     * White icons over a reel by day too, with Reels to the edges. Instagram asks for dark ones there in light mode,
+     * and the band had to be a pale haze over the video for them to show.
+     */
+    @SuppressWarnings("deprecation")
+    private static void whitenIcons(View host) {
+        if (!Settings.softensReelBars() || !darkStatusIcons.test(host)) return;
+        View decor = host.getRootView();
+        int flags = decor.getSystemUiVisibility();
+        if ((flags & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0) {
+            decor.setSystemUiVisibility(flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            whitenedByFlag = true;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && decor.getWindowInsetsController() != null
+                && (decor.getWindowInsetsController().getSystemBarsAppearance() & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0) {
+            decor.getWindowInsetsController().setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            whitenedByFlag = false;
+        } else {
+            return;
+        }
+        whitened = new WeakReference<>(decor);
+    }
+
+    /** The icons Instagram asked for, once no reel is behind them. */
+    @SuppressWarnings("deprecation")
+    private static void iconsBack() {
+        View decor = whitened == null ? null : whitened.get();
+        whitened = null;
+        if (decor == null) return;
+        if (whitenedByFlag) {
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && decor.getWindowInsetsController() != null) {
+            decor.getWindowInsetsController().setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        }
     }
 
     /** Gives the bands' view back the background it had, or at least has it drawn again without them. */
     private static void dropBands() {
+        iconsBack();
         View host = bandsHost == null ? null : bandsHost.get();
         if (host != null && bandsBackground != null) {
             if (holdsBands(host.getBackground())) host.setBackground(bandsBackground.original);
@@ -484,7 +609,7 @@ public final class ReelBlurBars {
     }
 
     static boolean switchedOn() {
-        return Utils.settingsReady() && Settings.BLUR_REEL_BARS.get();
+        return Utils.settingsReady() && Settings.blursReelBars();
     }
 
     /** Lets go of every pager and backdrop, for tests. */
@@ -696,6 +821,11 @@ public final class ReelBlurBars {
         public boolean onPreDraw() {
             leftFront();
             wake();
+            try {
+                if (stripOwner == this) followTitle();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.REEL_BLUR_BARS, DRAW_BANDS, failure);
+            }
             return true;
         }
 
@@ -732,7 +862,7 @@ public final class ReelBlurBars {
                 asleep = false;
                 watchDraws(group, stripOwner == this && bandsBackground() != null);
                 scan(group);
-                schedule(group, REFRESH_MILLIS);
+                schedule(group, Settings.softensReelBars() ? SOFT_REFRESH_MILLIS : REFRESH_MILLIS);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.REEL_BLUR_BARS, SCAN, failure);
                 releaseAll();
@@ -778,8 +908,8 @@ public final class ReelBlurBars {
 
         /**
          * The bands under the system bars this pager leaves black, in the window. Null with neither: no
-         * insets, or the viewer reaching both edges. A floating pill has the reel running on behind it
-         * (#221), so its bottom stays as it is.
+         * insets, or the viewer reaching both edges. A floating pill can have the reel running on behind it
+         * (#221), and then its bottom stays as it is.
          */
         @Nullable
         private Bands bands(ViewGroup group, @Nullable View bar) {
@@ -792,19 +922,23 @@ public final class ReelBlurBars {
             int top = Math.min(at[1], insets.top);
             int anchor;
             int edge;
+            boolean floating = false;
             View shown = barRef == null ? null : barRef.get();
             if (bar != null) {
                 bar.getLocationInWindow(at);
                 anchor = at[1];
                 edge = at[1] + bar.getHeight();
             } else if (shown != null && shown.isShown() && floatingGlass.test(shown)) {
-                anchor = height;
-                edge = height;
+                floating = true;
+                // Behind the pill the reel runs on to the screen's end only while Run Reels behind the tab bar is on.
+                anchor = Math.min(height, at[1] + group.getHeight());
+                edge = anchor;
             } else {
                 anchor = at[1] + group.getHeight();
                 edge = anchor;
             }
-            int bottom = Math.max(edge, height - insets.bottom);
+            // Under Instagram's own bar only the gesture bar's band is left. Round a floating pill it's all of it.
+            int bottom = floating ? edge : Math.max(edge, height - insets.bottom);
             if (top <= 0 && bottom >= height) return null;
             return new Bands(top, bottom, anchor);
         }

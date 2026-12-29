@@ -62,6 +62,9 @@ public class ChatReachTest {
     private static final int NAV = 48;
     private static final int KEYBOARD = 600;
 
+    /** An id only an app's own resources have, which a tag needs. */
+    private static final int ROWS = 0x7f0b1234;
+
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
     private final ToIntFunction<View> window = ChatReach.window;
@@ -170,6 +173,71 @@ public class ChatReachTest {
     private void glaze() {
         GlassTopBar.glazeChat(header, messages.getId(), list.getId(), on::get);
         frame();
+    }
+
+    /** What Instagram tags the Compose list's host view with. */
+    private static final class Rows {
+        final Object state;
+
+        Rows(Object state) {
+            this.state = state;
+        }
+    }
+
+    private final androidx.compose.foundation.lazy.LazyListState scroll = new androidx.compose.foundation.lazy.LazyListState();
+
+    /** The chat with its messages in the Compose list, the old one hidden beside it, and the glass on. */
+    private FrameLayout glazeLazy() {
+        FrameLayout lazy = new FrameLayout(activity);
+        lazy.setId(View.generateViewId());
+        lazy.setTag(ROWS, new Rows(scroll));
+        refresh.addView(lazy, new FrameLayout.LayoutParams(MATCH, MATCH));
+        list.setVisibility(View.GONE);
+        layout();
+        GlassTopBar.glazeChat(header, messages.getId(), list.getId(), lazy.getId(), ROWS, on::get);
+        frame();
+        return lazy;
+    }
+
+    @Test
+    public void aComposeListRunsOnUnderTheHeaderUnpadded() {
+        scroll.forward = true;
+        FrameLayout lazy = glazeLazy();
+        assertEquals("up at the window's top", 0, windowTop(lazy));
+        assertEquals("padding shrinks what Compose draws in", 0, lazy.getPaddingTop());
+        on.set(false);
+        frame();
+        assertEquals("back where Instagram had it", STATUS + HEADER, windowTop(lazy));
+    }
+
+    @Test
+    public void aComposeListTooShortToScrollStays() {
+        assertEquals(STATUS + HEADER, windowTop(glazeLazy()));
+    }
+
+    @Test
+    public void draggingAShortChatIsNotScrollingIt() {
+        ChatReach reach = new ChatReach(1, 2, 3, ROWS);
+        View host = new View(activity);
+        host.setTag(ROWS, new Rows(scroll));
+        long opened = 10_000;
+        assertFalse(reach.scrolls(host, opened));
+        scroll.moving = true;
+        long dragged = opened + ChatReach.OPENING_MS + 100;
+        assertFalse("just dragged", reach.scrolls(host, dragged));
+        scroll.moving = false;
+        assertFalse(reach.scrolls(host, dragged + 300));
+        scroll.forward = true;
+        assertFalse(reach.scrolls(host, dragged + 400));
+        assertTrue("more came in since", reach.scrolls(host, dragged + 400 + ChatReach.STEADY_MS));
+    }
+
+    @Test
+    public void aListThatDoesNotSayCountsAsScrolling() {
+        ChatReach reach = new ChatReach(1, 2, 3, ROWS);
+        View host = new View(activity);
+        assertFalse("its tag may still come", reach.scrolls(host, 10_000));
+        assertTrue(reach.scrolls(host, 10_000 + ChatReach.STEADY_MS));
     }
 
     private static int windowTop(View view) {

@@ -63,6 +63,55 @@ public class PhotoPostsTest {
         assertNull(PhotoPosts.rootField(Shape.class));
     }
 
+    /** How much of [color] shows, once a dot's colors are swapped by [matrix]. */
+    private static float shows(float[] matrix, int color) {
+        float alpha = matrix[15] * android.graphics.Color.red(color) + matrix[16] * android.graphics.Color.green(color)
+                + matrix[17] * android.graphics.Color.blue(color) + matrix[18] * android.graphics.Color.alpha(color) + matrix[19];
+        return Math.max(0f, Math.min(255f, alpha));
+    }
+
+    @Test
+    public void theChosenDotStandsOutAndTheRoomRoundItStaysClear() {
+        int chosen = 0xff4a5df9;
+        assertTrue(shows(PhotoPosts.DOTS_DARK, chosen) > 230);
+        assertTrue(shows(PhotoPosts.DOTS_DARK, 0xff555555) < 140);
+        assertEquals(0f, shows(PhotoPosts.DOTS_DARK, 0), 0f);
+        assertTrue(shows(PhotoPosts.DOTS_LIGHT, chosen) > 200);
+        assertTrue(shows(PhotoPosts.DOTS_LIGHT, 0xffdbdbdb) < 140);
+        assertEquals(0f, shows(PhotoPosts.DOTS_LIGHT, 0), 0f);
+    }
+
+    @Test
+    public void byDayWordsTurnWhiteAndKeepTheirHue() {
+        assertEquals(0xffffffff, PhotoPosts.Turned.turn(0xff000000));
+        assertEquals(0xff000000, PhotoPosts.Turned.turn(0xffffffff));
+        int link = PhotoPosts.Turned.turn(0xff1e3a8a);
+        assertTrue("a dark blue link is a light blue one", (link & 255) > (link >> 16 & 255) && (link >> 16 & 255) > 120);
+    }
+
+    @Test
+    public void aVideoLeftAsWideAsTheFoldedScreenCoversItsPost() {
+        assertEquals(1840 / 1080f, PhotoPosts.covers(1840, 1740, 1080, 1920), 0.001f);
+        assertEquals("cropped as Instagram does", 1f, PhotoPosts.covers(1840, 1740, 1840, 3272), 0f);
+        assertEquals("rounding", 1f, PhotoPosts.covers(1080, 1351, 1080, 1350), 0f);
+        assertEquals("not laid out yet", 1f, PhotoPosts.covers(1840, 1740, 0, 0), 0f);
+    }
+
+    @Test
+    public void theMenuIsFoundWhereItStandsWhateverHoldsIt() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.widget.FrameLayout header = new android.widget.FrameLayout(context);
+        android.widget.FrameLayout holder = new android.widget.FrameLayout(context);
+        android.view.View menu = new android.view.View(context);
+        header.addView(holder);
+        holder.addView(menu);
+        header.layout(0, 0, 1080, 137);
+        holder.layout(965, 0, 1080, 137);
+        menu.layout(0, 5, 115, 132);
+        assertEquals(965f, PhotoPosts.leftIn(menu, header), 0f);
+        assertEquals("on its own", 965f, PhotoPosts.leftIn(holder, header), 0f);
+    }
+
     @Test
     public void theGlowBlursWithoutChangingAPlainPhoto() {
         int[] plain = new int[PhotoGlow.WIDE * PhotoGlow.TALL];

@@ -19,6 +19,9 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.widget.ImageView;
 
@@ -90,6 +93,8 @@ final class ProfileCoverPhoto extends Drawable {
     /** [photo] filling the place, its middle kept, solid until past the words and gone at the end. */
     private Shader fading(Bitmap photo) {
         BitmapShader picture = new BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        // Under another shader the paint's own filtering is lost, and a small picture shows in squares.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) picture.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
         Matrix fill = new Matrix();
         fill.setValues(fill(photo.getWidth(), photo.getHeight(), place));
         picture.setLocalMatrix(fill);
@@ -104,6 +109,7 @@ final class ProfileCoverPhoto extends Drawable {
         return new float[]{scale, 0, place.centerX() - wide * scale / 2f, 0, scale, place.centerY() - tall * scale / 2f, 0, 0, 1};
     }
 
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor(work -> new Thread(work, "hushgram-profile-cover"));
 
     /** Hands [then] what [from] shows, without the marks on it, [wide] by [tall], or null when it can't be copied. */
@@ -127,7 +133,8 @@ final class ProfileCoverPhoto extends Drawable {
                 HookStatus.threw(FamilyNames.CLEAN_LOOK, "profile cover copy", failure);
             }
             Bitmap ready = made;
-            from.post(() -> then.accept(ready));
+            // Not through the view: one taken off the page meanwhile would never hand it over.
+            MAIN.post(() -> then.accept(ready));
         });
     }
 

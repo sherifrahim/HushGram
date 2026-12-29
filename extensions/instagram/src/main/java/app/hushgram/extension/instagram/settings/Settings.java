@@ -3191,6 +3191,32 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting CLEAN_CHATS =
             new BooleanSetting("hushgram_clean_chats", FALSE);
 
+    /**
+     * What a reel leaves empty, the clock's strip and the one under the tab bar included, shows the reel blurred, as
+     * {@link #BLUR_REEL_BARS} does it. Off to start.
+     */
+    public static final BooleanSetting CLEAN_REELS_EDGES =
+            new BooleanSetting("hushgram_clean_reels_edges", FALSE);
+
+    /** A chat's messages blur up behind its top bar and the clock, as {@link #GLASS_CHAT} does it, without the rest. Off to start. */
+    public static final BooleanSetting CLEAN_CHAT_TOP =
+            new BooleanSetting("hushgram_clean_chat_top", FALSE);
+
+    /** Whether the reel shows blurred in the bars round it, by either switch. */
+    public static boolean blursReelBars() {
+        return BLUR_REEL_BARS.get() || SettingsStatus.cleanLook() && CLEAN_REELS_EDGES.get();
+    }
+
+    /** Whether those bars meet the reel softly, as Clean look has them. */
+    public static boolean softensReelBars() {
+        return SettingsStatus.cleanLook() && CLEAN_REELS_EDGES.get();
+    }
+
+    /** Whether only a chat's top is frosted, by Clean look. */
+    public static boolean frostsChatTop() {
+        return SettingsStatus.cleanLook() && CLEAN_CHAT_TOP.get();
+    }
+
     /** A profile's tabs stay as a glass pill once they're scrolled away. Off to start. */
     public static final BooleanSetting CLEAN_PROFILE_TABS =
             new BooleanSetting("hushgram_clean_profile_tabs", FALSE);

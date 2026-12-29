@@ -5174,6 +5174,30 @@ public class GlassTabBarTest {
         assertEquals("no id, nothing found", 0, GlassTabBar.reelsAboveTheBar(holder, bar, 0, 126, given));
     }
 
+    /** Folding a phone, Instagram gives its swipe pager a margin as tall as the bar was before the fold. */
+    @Test
+    public void aMarginAsTallAsTheBarWasBeforeAFoldGoesToo() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout holder = new FrameLayout(context);
+        FrameLayout content = new FrameLayout(context);
+        View pager = withMargin(new View(context), 210);
+        pager.setId(0x7f0b0001);
+        holder.addView(content);
+        holder.addView(pager);
+        java.util.Set<Integer> heights = new java.util.HashSet<>(java.util.Arrays.asList(231));
+
+        assertEquals("a height the bar never had", 0,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, heights, 0, new HashMap<>()));
+        heights.add(210);
+        assertEquals(1, GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, heights, 0, new HashMap<>()));
+        assertEquals(0, margin(pager));
+
+        withMargin(pager, 210);
+        assertEquals("not floating, a pill as tall as an old bar moves nothing", 0,
+                GlassTabBar.screensAboveTheBar(content, 0x7f0b0001, heights, 210, new HashMap<>()));
+        assertEquals(210, margin(pager));
+    }
+
     /**
      * #512: on the classic bar the Reels viewer is one of the content's own screens. A pill with no lift
      * and no navigation bar room gives it a slot as tall as Instagram's bar, and the walk that runs the

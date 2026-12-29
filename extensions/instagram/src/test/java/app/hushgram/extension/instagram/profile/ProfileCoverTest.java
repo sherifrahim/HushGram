@@ -40,6 +40,12 @@ public class ProfileCoverTest {
     }
 
     @Test
+    public void thePillFillsAPhoneAndStopsGrowingOnAFoldable() {
+        assertEquals(1080 - 96, ProfileTabsPill.wide(1080, 3f));
+        assertEquals(1155, ProfileTabsPill.wide(2208, 2.625f));
+    }
+
+    @Test
     public void anImageStillLoadingIsFlat() {
         assertTrue(ProfileCoverPhoto.flat(new int[]{0xff121417, 0xff131518, 0xff121417}));
         assertFalse(ProfileCoverPhoto.flat(new int[]{0xff121417, 0xff806040, 0xff121417}));

@@ -33,6 +33,8 @@ import app.hushgram.extension.instagram.settings.FamilyNames;
 final class ProfileTabsPill extends View {
     static final int TALL_DP = 46;
     static final int SIDE_DP = 16;
+    /** The widest it gets, on a foldable or a tablet, where its tabs would end up a hand apart. */
+    static final int WIDEST_DP = 440;
     static final int GAP_DP = 4;
     static final long MOVE_MS = 220;
     private static final String ICON = "profile_tab_icon_view";
@@ -66,6 +68,11 @@ final class ProfileTabsPill extends View {
         setVisibility(INVISIBLE);
         // Instagram's own tabs are what a screen reader reads.
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    }
+
+    /** How wide it is on a page [page] wide. */
+    static int wide(int page, float density) {
+        return Math.round(Math.min(page - 2 * SIDE_DP * density, WIDEST_DP * density));
     }
 
     void follow(ViewGroup tabs) {

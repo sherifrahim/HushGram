@@ -49,6 +49,11 @@ final class CleanLookCategory {
         clean.addPreference(toggle(context, Settings.CLEAN_REELS_FADE, L10n.t("Reels clear themselves"),
                 L10n.t("Keep watching and the buttons fade away, then everything else but the progress line. Tap once "
                         + "and it all comes back. That tap doesn't pause the reel.")));
+        if (build.contains(PatchFamily.REEL_BLUR_BARS)) {
+            clean.addPreference(toggle(context, Settings.CLEAN_REELS_EDGES, L10n.t("Reels to the edges"),
+                    L10n.t("Above and below a reel, behind the clock and the tab bar too, you see the reel itself, blurred, "
+                            + "instead of black. Open Reels again after a change.")));
+        }
         clean.addPreference(toggle(context, Settings.CLEAN_PROFILE_COVER, L10n.t("Cover photo on profiles"),
                 L10n.t("A profile opens on its first post's photo, with a big name, the counts on one line and pill "
                         + "buttons. Only you see it.")));
@@ -57,5 +62,10 @@ final class CleanLookCategory {
         clean.addPreference(toggle(context, Settings.CLEAN_CHATS, L10n.t("Simpler chats"),
                 L10n.t("A chat's picture sits over the name in the middle, and the message box is a plain outline. With "
                         + "Glass in chats on, the box keeps its glass.")));
+        if (build.contains(PatchFamily.GLASS_CHAT)) {
+            clean.addPreference(toggle(context, Settings.CLEAN_CHAT_TOP, L10n.t("Frosted top in chats"),
+                    L10n.t("As you scroll a chat, its messages blur up behind the top bar and the clock. It shows the next "
+                            + "time you open a chat.")));
+        }
     }
 }

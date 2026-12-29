@@ -232,6 +232,32 @@ public class BurnInGuardTest {
         assertEquals(0f, root.getTranslationY(), 0f);
     }
 
+    /** On an unfolded phone the column stands beside the view holding the reel and its overlay, which stays. */
+    @Test public void theReelBesideTheButtonsStaysOnAWideScreen() {
+        BurnInGuard.idForTests(BurnInGuard.MEDIA_ID, 7308);
+        FrameLayout layer = new FrameLayout(activity);
+        FrameLayout holder = new FrameLayout(activity);
+        View media = new View(activity);
+        media.setId(7308);
+        holder.addView(media, new FrameLayout.LayoutParams(300, 400));
+        View over = new View(activity);
+        over.setId(OVERLAY);
+        holder.addView(over, new FrameLayout.LayoutParams(300, 400));
+        layer.addView(holder, new FrameLayout.LayoutParams(300, 400));
+        View column = new View(activity);
+        column.setId(UFI);
+        layer.addView(column, new FrameLayout.LayoutParams(60, 300));
+        viewer.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertEquals("the buttons", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+        assertEquals("the controls over the reel", BurnInGuard.IDLE_LEVEL, over.getAlpha(), 0f);
+        assertEquals("the reel", 1f, holder.getAlpha(), 0f);
+        assertEquals("the reel's own view", 1f, media.getAlpha(), 0f);
+    }
+
     /**
      * The seek bar and the Interested row sit outside the overlay on 451, and dim and come back with
      * it (#162). Laid out as the S22 showed it: a layer without an id holding the author and caption,

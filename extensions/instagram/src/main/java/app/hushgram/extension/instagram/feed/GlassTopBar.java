@@ -106,7 +106,7 @@ public final class GlassTopBar {
 
     /** Whether Soft fade is on now (#912): the switch on, with Home's see-through top bar or Glass in chats on. */
     static boolean softFade() {
-        return Utils.settingsReady() && Settings.GLASS_SOFT_FADE.isAvailable() && Settings.GLASS_SOFT_FADE.get();
+        return Utils.settingsReady() && (Settings.frostsChatTop() || Settings.GLASS_SOFT_FADE.isAvailable() && Settings.GLASS_SOFT_FADE.get());
     }
 
     /**
@@ -205,12 +205,21 @@ public final class GlassTopBar {
      * {@link ChatReach}. Either id 0 leaves the messages where Instagram has them.
      */
     public static void glazeChat(@Nullable View header, int messages, int list, BooleanSupplier on) {
+        glazeChat(header, messages, list, 0, 0, on);
+    }
+
+    /**
+     * {@link #glazeChat(View, int, int, BooleanSupplier)}, with [lazyList] the id of the Compose list some chats draw
+     * their messages in, taken when the list with the id [list] doesn't show (#1210), and [lazyRows] the tag on it.
+     */
+    public static void glazeChat(@Nullable View header, int messages, int list, int lazyList, int lazyRows,
+                                 BooleanSupplier on) {
         try {
             if (header == null || !on.getAsBoolean() || !GLAZED.add(header)) return;
             Glass glass = new Glass(header, on, FamilyNames.GLASS_CHAT, 0, false, Settings.GLASS_CHAT_TOP_BAR_OPACITY, false);
             // Below Android 12 there's no blur, so messages under the header would only be hidden.
-            if (messages != 0 && list != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                glass.chat = new ChatReach(messages, list);
+            if (messages != 0 && (list != 0 || lazyList != 0) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                glass.chat = new ChatReach(messages, list, lazyList, lazyRows);
             }
             listen(glass);
             HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_GLAZED);
@@ -1369,6 +1378,8 @@ public final class GlassTopBar {
                 drawPill(canvas, bounds);
                 return;
             }
+            // With no messages behind it Clean look's frost would only be a pale band that stops under the clock.
+            if (glass.chat != null && glass.banded == null && Settings.frostsChatTop()) return;
             int base = glass.base;
             // Past the header's edges over the status bar: nothing clips a background's own node there.
             boolean hollow = glass.hollow;
