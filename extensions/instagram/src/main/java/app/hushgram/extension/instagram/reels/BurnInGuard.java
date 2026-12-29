@@ -1110,6 +1110,25 @@ public final class BurnInGuard {
         return landing(x, y) != 0;
     }
 
+    /**
+     * Whether a tap at [x, y] on the screen only brings a faded reel's controls back: one on the reel, or on a
+     * control that's faded. One still showing, like the tab bar while only the buttons are gone, takes its tap.
+     */
+    static boolean wakes(float x, float y) {
+        Activity activity = front.get();
+        View decor = activity == null || activity.getWindow() == null ? null : activity.getWindow().peekDecorView();
+        if (decor == null) return false;
+        View hit = landsOn(decor, x, y, new int[1], new int[2], new View[1]);
+        int[] waking = ids(decor.getContext(), WAKING_IDS);
+        int reel = id(decor.getContext(), REEL_ID);
+        for (View view = hit; view != null; view = view.getParent() instanceof View ? (View) view.getParent() : null) {
+            if (DIMMED.containsKey(view)) return true;
+            if (dims(view, waking)) return false;
+            if (reel != 0 && view.getId() == reel) return true;
+        }
+        return hit == null;
+    }
+
     /** What {@link #quietAt} found: 1 for the reel itself, 2 for Save or Download, 0 for anything else. */
     private static int landing(float x, float y) {
         Activity activity = front.get();
@@ -1270,7 +1289,9 @@ public final class BurnInGuard {
                 try {
                     MotionEvent event = (MotionEvent) args[0];
                     // Asked before the touch brings the controls back.
-                    sent = tap.follow(event, dimming && fading(), again -> pass(method, again));
+                    sent = tap.follow(event, dimming && fading()
+                            && (event.getActionMasked() != MotionEvent.ACTION_DOWN || wakes(event.getRawX(), event.getRawY())),
+                            again -> pass(method, again));
                     seen(event);
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.REEL_DECLUTTER, "burn-in guard touch", failure);

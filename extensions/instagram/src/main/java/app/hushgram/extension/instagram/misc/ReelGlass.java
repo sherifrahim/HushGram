@@ -66,7 +66,9 @@ public final class ReelGlass {
     static final int CAPSULE_PAD_Y_DP = 12;
     /** The narrowest and widest a capsule is, whatever the buttons under it say. */
     static final int CAPSULE_MIN_DP = 46;
-    static final int CAPSULE_MAX_DP = 58;
+    static final int CAPSULE_MAX_DP = 50;
+    /** The room between the capsule and the screen's edge. */
+    static final int EDGE_DP = 10;
     static final int NAME_PAD_DP = 5;
     /** The least time between two copies of the reel with Full blur off. */
     static final long EVERYDAY_COPY_MS = 66;
@@ -92,7 +94,8 @@ public final class ReelGlass {
     }
 
     static boolean wanted() {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.CLEAN_REEL_BUTTONS.get();
+        return Utils.settingsReady() && !HushgramPause.isPaused()
+                && (Settings.CLEAN_REEL_BUTTONS.get() || Settings.CLEAN_REEL_NAME.get());
     }
 
     static void watch(Activity activity) {
@@ -121,11 +124,15 @@ public final class ReelGlass {
         long now = SystemClock.uptimeMillis();
         for (ReelControls.Reel reel : session.reels) {
             if (!reel.page.isAttachedToWindow()) continue;
+            float density = reel.page.getResources().getDisplayMetrics().density;
             if (reel.column != null && reel.column.isShown()) {
-                dress(reel, reel.column, ReelControls.buttonsBox(reel.column), true, now);
+                boolean on = Settings.CLEAN_REEL_BUTTONS.get();
+                dress(reel, reel.column, on ? ReelControls.buttonsBox(reel.column) : null, true, now);
+                // The buttons stand at the screen's edge, so the capsule round them is moved off it.
+                shift(reel.column, on ? inset(reel.column, density) : 0f);
             }
-            if (reel.author != null && reel.author.isShown()) {
-                dress(reel, reel.author, ReelControls.nameBox(reel.author), false, now);
+            if (reel.nameRow != null && reel.nameRow.isShown()) {
+                dress(reel, reel.nameRow, Settings.CLEAN_REEL_NAME.get() ? ReelControls.nameBox(reel) : null, false, now);
             }
         }
     }
@@ -133,7 +140,10 @@ public final class ReelGlass {
     private static void dress(ReelControls.Reel reel, View holder, @Nullable RectF inside, boolean capsule, long now) {
         Glass glass = worn.get(holder);
         if (inside == null) {
-            if (glass != null) glass.takeOff();
+            if (glass != null) {
+                glass.takeOff();
+                worn.remove(holder);
+            }
             return;
         }
         if (glass == null) {
@@ -161,6 +171,31 @@ public final class ReelGlass {
         return page.getGlobalVisibleRect(new Rect());
     }
 
+    /** How far [column] moves so the capsule round its buttons ends {@link #EDGE_DP} before the screen's edge. */
+    private static float inset(View column, float density) {
+        RectF buttons = ReelControls.buttonsBox(column);
+        if (buttons == null || !(column.getParent() instanceof View)) return column.getTranslationX();
+        float right = column.getLeft() + capsuleBox(buttons, density).right;
+        float edge = ((View) column.getParent()).getWidth() - EDGE_DP * density;
+        // Only one at the right edge: a row of buttons elsewhere stays put.
+        return right > edge && right < edge + 40 * density ? edge - right : 0f;
+    }
+
+    private static final WeakHashMap<View, Float> shifted = new WeakHashMap<>();
+
+    private static void shift(View column, float by) {
+        Float ours = shifted.get(column);
+        if (by == 0f) {
+            if (ours != null && column.getTranslationX() == ours) column.setTranslationX(0f);
+            shifted.remove(column);
+            return;
+        }
+        if (ours != null || column.getTranslationX() == 0f) {
+            if (column.getTranslationX() != by) column.setTranslationX(by);
+            shifted.put(column, by);
+        }
+    }
+
     /** The capsule round buttons that take up [inside]: as wide as they are within limits, centered on them. */
     static RectF capsuleBox(RectF inside, float density) {
         float wide = Math.max(CAPSULE_MIN_DP * density,
@@ -179,6 +214,7 @@ public final class ReelGlass {
     static void takeOff() {
         for (Glass glass : new ArrayList<>(worn.values())) if (glass != null) glass.takeOff();
         worn.clear();
+        for (View column : new ArrayList<>(shifted.keySet())) if (column != null) shift(column, 0f);
         frames.clear();
     }
 

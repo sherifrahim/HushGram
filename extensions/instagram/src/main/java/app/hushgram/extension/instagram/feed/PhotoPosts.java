@@ -1,0 +1,1075 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.feed;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.settings.SettingsStatus;
+import app.hushgram.extension.shared.ResourceIdCache;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.ViewWatcher;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
+
+/**
+ * Photo-first posts (Clean look): a post in Home is its photo, with the name, the buttons and the caption on it
+ * over a soft shade, and the next post starts right under it.
+ *
+ * <p>Instagram lays a post out as rows of Home's list: the name, the photo, then the buttons with the likes, the
+ * caption and the time. A reel keeps its name on the video. This gives the name's and the buttons' rows no room of
+ * their own, by a margin as tall as the row taken back, and moves each onto the photo it belongs to. They stay
+ * Instagram's own views, so every tap does what it did. Within the buttons' row, Repost and Save make way, the
+ * rest stand at the right before the three dots, the caption goes above the name and the time under it.
+ *
+ * <p>A row is told by what it's made of: {@link #kindOf} reads the ids Instagram gives what it shows, once it
+ * shows, and remembers the row's own component class for the next one, which is known before it's laid out
+ * ({@link #rootOf}). That way a post scrolling in never jumps. A post that isn't these rows, like an ad with a
+ * button bar between, is left as Instagram lays it out.
+ *
+ * <p>With no room of their own the rows would come and go with the photo's far edge, so the list keeps rows laid
+ * out a little past the screen while this is on ({@link #room}, called by Home's own layout manager).
+ */
+public final class PhotoPosts {
+    static final String HOME_LIST = "MainFeedRecyclerView";
+    static final String LITHO = "com.facebook.litho.LithoView";
+    static final String NAME_ROW = "row_feed_profile_header";
+    static final String NAME = "row_feed_photo_profile_name";
+    static final String UNDER_NAME = "secondary_label";
+    static final String AVATAR = "feed_header_avatar_tap_target";
+    static final String MENU = "media_option_button";
+    static final String BUTTONS = "row_feed_view_group_buttons";
+    static final String LIKE = "row_feed_button_like";
+    static final String COMMENT = "row_feed_button_comment";
+    static final String SHARE = "row_feed_button_share";
+    static final String SAVE = "row_feed_button_save";
+    static final String REPOST = "reposts_ufi_icon";
+    static final String[] PHOTOS = {"media_group", "carousel_video_media_group", "carousel_media_group"};
+    static final String CAPTION = "IgTextLayoutView";
+    /** The row holding the stories, and the empty one before it that keeps the list clear of the top bar. */
+    static final String STORIES = "reels_tray_container";
+    static final String GAP = "gap_binder_group";
+    static final String TOP_BAR = "main_feed_action_bar";
+    static final String TOP_LEFT = "action_bar_buttons_container_left";
+    static final String TOP_RIGHT = "action_bar_buttons_container_right";
+    static final String TOP_TITLE = "action_bar_title_view";
+    static final String LOGO = "title_logo";
+    static final String LOGO_ARROW = "logo_chevron";
+    static final String PAGER = "ReboundViewPager";
+
+    static final int BOTTOM_DP = 10;
+    static final int GAP_DP = 8;
+    static final int SHADE_ABOVE_DP = 96;
+    /** The words' own room inside the name's view. */
+    static final int NAME_PAD_DP = 8;
+    static final int EDGE_DP = 16;
+    static final int SHARE_GAP_DP = 6;
+    /** Posts as cards: how round a post's corners are, and how far apart two posts stand. */
+    static final int CARD_DP = 28;
+    static final int BETWEEN_DP = 10;
+    /** The tallest an empty row between two posts is. */
+    static final int SPACER_DP = 16;
+    /** How tall what stands in the photo's bottom corners is at most: a sound button, a friend's repost. */
+    static final int CORNER_DP = 110;
+    /** How much of the list's width is kept laid out above and below the screen. */
+    static final float ROOM_ABOVE = 1.9f;
+    static final float ROOM_BELOW = 0.5f;
+
+    enum Kind { NAME, PHOTO, BUTTONS, OTHER }
+
+    private static final String PREFS = "hushgram_photo_posts";
+    private static final ResourceIdCache ids = new ResourceIdCache();
+    /** Each row component's class, by what it turned out to be. */
+    private static final Map<String, Kind> learned = new HashMap<>();
+    private static final Map<Activity, Member> members = new WeakHashMap<>();
+    private static final Map<View, Listener> lists = new WeakHashMap<>();
+    /** Rows left as Instagram lays them out, until they're used for another post. */
+    private static final Map<View, Boolean> plain = new WeakHashMap<>();
+    /** Everything moved, hidden or cut, so what isn't on a photo any more goes back. */
+    private static final Map<View, Integer> touched = new WeakHashMap<>();
+    private static int pass;
+    /** Backgrounds taken off what lies over the first photo. */
+    private static final Map<View, Drawable> cleared = new WeakHashMap<>();
+    /** Captions shown without the name they start with: Instagram's own text, then ours. */
+    private static final Map<View, android.text.Layout[]> captions = new WeakHashMap<>();
+    /** Reels' names on screen, whose lines under them Instagram swaps for a new view between two layouts. */
+    private static final List<Riding> riding = new ArrayList<>();
+    private static int repeats;
+    /** The first post's colors behind the stories, while they show. */
+    @Nullable private static PhotoGlow glow;
+    private static boolean registered;
+    private static boolean loaded;
+
+    private PhotoPosts() {
+    }
+
+    /** Called as the application starts. Does nothing in a build without Clean look. */
+    public static void install(Context context) {
+        try {
+            if (registered || !(context instanceof Application) || !SettingsStatus.cleanLook()) return;
+            registered = true;
+            ViewWatcher.onResumeAndPause((Application) context, activity -> {
+                Member member = members.computeIfAbsent(activity, made -> new Member());
+                if (!ViewWatcher.joined(activity, member)) ViewWatcher.join(activity, member);
+            }, activity -> {
+                Member member = members.remove(activity);
+                if (member != null) ViewWatcher.leave(activity, member);
+            });
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CLEAN_LOOK, "photo posts start", failure);
+        }
+    }
+
+    static boolean wanted() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.CLEAN_HOME_POSTS.get();
+    }
+
+    /** Whether Home's first photo runs up behind the status bar, the top bar and the stories. */
+    public static boolean behindTop() {
+        return SettingsStatus.cleanLook() && Settings.CLEAN_HOME_TOP.get() && wanted();
+    }
+
+    /**
+     * Injected last in Home's layout manager's own answer to how far past the screen it lays rows out, with the two
+     * distances, before and after. They grow only while the switch is on. Never throws.
+     */
+    public static void room(int[] extra) {
+        try {
+            if (extra == null || extra.length < 2 || !wanted()) return;
+            int wide = Utils.getContext().getResources().getDisplayMetrics().widthPixels;
+            extra[0] = Math.max(extra[0], Math.round(wide * ROOM_ABOVE));
+            extra[1] = Math.max(extra[1], Math.round(wide * ROOM_BELOW));
+            HookStatus.counted(FamilyNames.CLEAN_LOOK, "Home's list asked to keep more rows");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CLEAN_LOOK, "photo posts room", failure);
+        }
+    }
+
+    private static final class Member implements ViewWatcher.Member {
+        @Override public boolean wanted() {
+            return true;
+        }
+
+        @Override public boolean followsScrolls() {
+            return PhotoPosts.wanted();
+        }
+
+        @Override public boolean preDraw(Activity owner, boolean laidOut) {
+            try {
+                if (!PhotoPosts.wanted()) {
+                    if (!lists.isEmpty()) putAllBack();
+                    return false;
+                }
+                if (!laidOut) {
+                    for (Riding ride : riding) ride.follow();
+                    frames();
+                    return false;
+                }
+                boolean again = false;
+                riding.clear();
+                for (ViewGroup list : homeLists(owner.getWindow().getDecorView())) again |= look(list);
+                // Laid out over and over without settling: shown as it is.
+                repeats = again ? repeats + 1 : 0;
+                return again && repeats < 4;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.CLEAN_LOOK, "photo posts", failure);
+                return false;
+            }
+        }
+    }
+
+    private static final Map<View, java.lang.ref.WeakReference<ViewGroup>> found = new WeakHashMap<>();
+
+    /** Home's list under [root], remembered while it stays there. */
+    private static List<ViewGroup> homeLists(View root) {
+        List<ViewGroup> all = new ArrayList<>(1);
+        java.lang.ref.WeakReference<ViewGroup> kept = found.get(root);
+        ViewGroup last = kept == null ? null : kept.get();
+        if (last != null && last.isAttachedToWindow()) {
+            if (last.isShown()) all.add(last);
+            return all;
+        }
+        ArrayDeque<View> pending = new ArrayDeque<>();
+        pending.add(root);
+        for (int seen = 0; !pending.isEmpty() && seen < 600; seen++) {
+            View view = pending.poll();
+            if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) continue;
+            if (view.getClass().getSimpleName().equals(HOME_LIST)) {
+                found.put(root, new java.lang.ref.WeakReference<>((ViewGroup) view));
+                all.add((ViewGroup) view);
+                return all;
+            }
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) pending.add(group.getChildAt(i));
+        }
+        return all;
+    }
+
+    // ---- telling the rows apart
+
+    private static int id(View view, String name) {
+        Context context = view.getContext();
+        return ids.resolve(context.getResources(), Utils.resourcePackage(context), name, false);
+    }
+
+    @Nullable private static View in(View view, String name) {
+        int id = id(view, name);
+        return id == 0 ? null : view.findViewById(id);
+    }
+
+    /** What [row] shows, by the ids in it, or null while it shows nothing yet. */
+    @Nullable static Kind kindOf(View row) {
+        if (!(row instanceof ViewGroup) || ((ViewGroup) row).getChildCount() == 0) return null;
+        for (String photo : PHOTOS) if (in(row, photo) != null) return Kind.PHOTO;
+        if (((ViewGroup) row).getChildAt(0).getClass().getSimpleName().equals(PAGER)) return Kind.PHOTO;
+        if (in(row, BUTTONS) != null) return Kind.BUTTONS;
+        if (in(row, NAME_ROW) != null) return Kind.NAME;
+        return Kind.OTHER;
+    }
+
+    @Nullable private static Method treeOf;
+    @Nullable private static Field rootField;
+
+    /** The class of the component [row] is made from, which it has as soon as it's bound, or null. */
+    @Nullable static String rootOf(View row) {
+        try {
+            if (!row.getClass().getName().equals(LITHO)) return null;
+            if (treeOf == null) treeOf = row.getClass().getMethod("getComponentTree");
+            Object tree = treeOf.invoke(row);
+            if (tree == null) return null;
+            if (rootField == null) rootField = rootField(tree.getClass());
+            Object root = rootField == null ? null : rootField.get(tree);
+            return root == null ? null : root.getClass().getName();
+        } catch (ReflectiveOperationException gone) {
+            return null;
+        }
+    }
+
+    /** The tree's root: the one field of its own whose type its empty component, a static, has too. */
+    @Nullable static Field rootField(Class<?> tree) {
+        for (Field empty : tree.getDeclaredFields()) {
+            if (!Modifier.isStatic(empty.getModifiers()) || empty.getType().isPrimitive()
+                    || empty.getType().getName().startsWith("java.") || empty.getType().getName().startsWith("android.")) {
+                continue;
+            }
+            for (Field own : tree.getDeclaredFields()) {
+                if (Modifier.isStatic(own.getModifiers()) || own.getType() != empty.getType()) continue;
+                own.setAccessible(true);
+                return own;
+            }
+        }
+        return null;
+    }
+
+    private static SharedPreferences prefs() {
+        return Utils.getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** The classes an earlier run of the same Instagram learned, so the first post doesn't jump either. */
+    private static void load() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            SharedPreferences prefs = prefs();
+            String build = String.valueOf(Utils.getContext().getPackageManager()
+                    .getPackageInfo(Utils.getContext().getPackageName(), 0).getLongVersionCode());
+            if (!build.equals(prefs.getString("build", null))) {
+                prefs.edit().clear().putString("build", build).apply();
+                return;
+            }
+            for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+                for (Kind kind : Kind.values()) {
+                    if (kind.name().equals(entry.getValue())) learned.put(entry.getKey(), kind);
+                }
+            }
+        } catch (Exception unreadable) {
+            HookStatus.threw(FamilyNames.CLEAN_LOOK, "photo posts rows", unreadable);
+        }
+    }
+
+    private static void learn(View row, Kind kind) {
+        String root = rootOf(row);
+        if (root == null) return;
+        Kind known = learned.get(root);
+        if (known == kind) return;
+        // A class two kinds of row share tells nothing.
+        Kind kept = known == null ? kind : Kind.OTHER;
+        if (known == Kind.OTHER) return;
+        learned.put(root, kept);
+        prefs().edit().putString(root, kept.name()).apply();
+    }
+
+    @Nullable private static Kind kind(View row) {
+        Kind shown = kindOf(row);
+        if (shown != null && shown != Kind.OTHER) {
+            learn(row, shown);
+            return shown;
+        }
+        String root = rootOf(row);
+        Kind known = root == null ? null : learned.get(root);
+        return known != null ? known : shown;
+    }
+
+    // ---- the room each row takes
+
+    /** Hears each row as the list adds it, before it's measured: the moment its margin can change without a jump. */
+    private static final class Listener implements ViewGroup.OnHierarchyChangeListener {
+        @Override public void onChildViewAdded(View parent, View row) {
+            try {
+                plain.remove(row);
+                if (!wanted()) return;
+                // The stories' row keeps what it has: a pull down or a post before it changes nothing about it.
+                if (in(row, STORIES) != null) return;
+                Kind kind = kind(row);
+                collapse((ViewGroup) parent, row, kind == null ? Kind.OTHER : kind);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.CLEAN_LOOK, "photo posts row", failure);
+            }
+        }
+
+        @Override public void onChildViewRemoved(View parent, View row) {
+            plain.remove(row);
+            still(row);
+        }
+    }
+
+    /** Takes back the room of a name's or buttons' [row], or gives any other row its own. Says whether it changed. */
+    private static boolean collapse(ViewGroup list, View row, Kind kind) {
+        int top = 0;
+        int bottom = 0;
+        if (kind == Kind.NAME || kind == Kind.BUTTONS) {
+            int height = row.isLayoutRequested() || row.getHeight() == 0 ? natural(list, row) : row.getHeight();
+            if (kind == Kind.NAME) bottom = -height;
+            else top = -height;
+        } else if (kind == Kind.PHOTO) {
+            bottom = between(row);
+        }
+        return margins(row, top, bottom);
+    }
+
+    private static boolean margins(View row, int top, int bottom) {
+        if (!(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+        if (params.topMargin == top && params.bottomMargin == bottom) return false;
+        params.topMargin = top;
+        params.bottomMargin = bottom;
+        return true;
+    }
+
+    private static int natural(ViewGroup list, View row) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(list.getWidth() - list.getPaddingLeft() - list.getPaddingRight(),
+                View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return row.getMeasuredHeight();
+    }
+
+    // ---- the look
+
+    /** Before a frame: puts each post on screen together. Answers whether rows have to be laid out again first. */
+    static boolean look(ViewGroup list) {
+        load();
+        if (!lists.containsKey(list)) {
+            Listener listener = new Listener();
+            lists.put(list, listener);
+            list.setOnHierarchyChangeListener(listener);
+            list.setClipChildren(false);
+        }
+        pass++;
+        boolean again = false;
+        int count = list.getChildCount();
+        glow = null;
+        for (int i = 0; i < count; i++) {
+            View row = list.getChildAt(i);
+            if (in(row, STORIES) != null) {
+                View next = i + 1 == count ? null : list.getChildAt(i + 1);
+                Kind nextKind = next == null || plain.containsKey(next) ? null : kind(next);
+                again |= margins(row, 0, 0);
+                View photo = nextKind == Kind.PHOTO ? next : nextKind == Kind.NAME && i + 2 < count ? list.getChildAt(i + 2) : null;
+                if (!behindTop() || photo == null || kind(photo) != Kind.PHOTO) continue;
+                View gap = i == 0 ? null : list.getChildAt(i - 1);
+                if (gap == null || gap.getId() == View.NO_ID || gap.getId() != id(list, GAP)) {
+                    // Scrolled so far that the row before is gone: it stays as it is.
+                    if (row.getBackground() instanceof PhotoGlow) touched.put(row, pass);
+                    continue;
+                }
+                clear(row, row.getWidth());
+                if (!(row.getBackground() instanceof PhotoGlow)) row.setBackground(new PhotoGlow(row));
+                if (!cleared.containsKey(row)) cleared.put(row, null);
+                glow = (PhotoGlow) row.getBackground();
+                glow.at(photo, gap.getHeight() + list.getPaddingTop(), night(row),
+                        cards() ? Math.round(CARD_DP * row.getResources().getDisplayMetrics().density) : 0);
+                continue;
+            }
+            Kind kind = plain.containsKey(row) ? Kind.OTHER : kind(row);
+            if (kind == null) kind = Kind.OTHER;
+            if (kind == Kind.PHOTO) {
+                View before = i == 0 ? null : list.getChildAt(i - 1);
+                View after = i + 1 == count ? null : list.getChildAt(i + 1);
+                View name = before != null && kind(before) == Kind.NAME && !plain.containsKey(before) ? before : null;
+                View buttons = after != null && kind(after) == Kind.BUTTONS && !plain.containsKey(after) ? after : null;
+                // One Instagram shows other than as these rows keeps what's under it close.
+                again |= margins(row, 0, after == null || buttons != null ? between(row) : 0);
+                if (name != null || in(row, NAME_ROW) != null) round(row);
+                compose(row, name, buttons);
+            } else if (kind == Kind.NAME) {
+                View after = i + 1 == count ? null : list.getChildAt(i + 1);
+                // The last row's photo isn't laid out yet: it waits, unseen, below the screen.
+                if (after != null && kind(after) != Kind.PHOTO && kind(after) != null) {
+                    plain.put(row, Boolean.TRUE);
+                    kind = Kind.OTHER;
+                }
+                again |= collapse(list, row, kind);
+            } else if (kind == Kind.BUTTONS) {
+                View before = i == 0 ? null : list.getChildAt(i - 1);
+                if (before != null && kind(before) != Kind.PHOTO && kind(before) != null) {
+                    plain.put(row, Boolean.TRUE);
+                    kind = Kind.OTHER;
+                }
+                again |= collapse(list, row, kind);
+            } else {
+                // The strip Instagram leaves between two posts.
+                View before = i == 0 ? null : list.getChildAt(i - 1);
+                boolean spacer = kindOf(row) == null && row.getHeight() > 0 && before != null && !plain.containsKey(before)
+                        && kind(before) == Kind.BUTTONS
+                        && row.getHeight() <= SPACER_DP * row.getResources().getDisplayMetrics().density;
+                again |= margins(row, 0, spacer ? -row.getHeight() : 0);
+            }
+        }
+        if (behindTop()) topBar(list);
+        frames();
+        // Whatever no post on screen claimed this time goes back to how Instagram drew it.
+        for (View view : new ArrayList<>(touched.keySet())) {
+            Integer when = view == null ? null : touched.get(view);
+            if (when != null && when != pass) reset(view);
+        }
+        if (again) list.requestLayout();
+        return again;
+    }
+
+    /** Puts [name] and [buttons], the rows around [photo], on it. */
+    private static void compose(View photo, @Nullable View name, @Nullable View buttons) {
+        float density = photo.getResources().getDisplayMetrics().density;
+        int tall = photo.getHeight();
+        int wide = photo.getWidth();
+        if (tall <= 0 || wide <= 0) return;
+        View embedded = name == null ? in(photo, NAME_ROW) : null;
+        View header = name != null ? name : embedded;
+        if (header == null) return;
+        float bottom = tall - BOTTOM_DP * density;
+        float headerTop = bottom - header.getHeight();
+        boolean light = !night(photo);
+        if (name != null) {
+            move(name, 0f, photo.getTop() + headerTop - name.getTop());
+            if (name.getTranslationZ() != 1f) name.setTranslationZ(1f);
+            if (light) {
+                ink(in(name, NAME));
+                ink(in(name, UNDER_NAME));
+                ink(in(name, MENU));
+            }
+        } else {
+            move(header, 0f, headerTop - header.getTop());
+        }
+        View menu = in(header, MENU);
+        float right = menu != null && menu.getWidth() > 0 ? menu.getLeft() : wide - 12 * density;
+        float wordsTop = headerTop;
+        float buttonsLeft = right;
+        if (buttons != null) {
+            View row = in(buttons, BUTTONS);
+            if (row != null && row.getHeight() > 0) {
+                buttonsLeft = lineUp((ViewGroup) row, right);
+                // The whole row moves, so the buttons stay where Instagram drew them in it and keep showing to the
+                // last of the photo. What stands under them there is moved up from it.
+                // Their own middle, since a carousel's row has its dots above them.
+                float at = headerTop + header.getHeight() / 2f - middle((ViewGroup) row) - row.getTop();
+                move(buttons, 0f, photo.getTop() + at - buttons.getTop());
+                ((ViewGroup) buttons).setClipChildren(false);
+                wordsTop = words((ViewGroup) buttons, row, at, header, headerTop, density);
+                View dots = dots((ViewGroup) row);
+                if (dots != null) {
+                    wordsTop -= dots.getHeight() * 0.7f;
+                    move(dots, 0f, wordsTop - at - row.getTop() - dots.getTop());
+                }
+                if (light) ink(buttons);
+            }
+        }
+        // A Follow button beside the name gives way to the buttons; it's in the post's menu too.
+        View named = in(header, NAME);
+        if (header instanceof ViewGroup) {
+            ViewGroup inside = header.getId() == id(header, NAME_ROW) ? (ViewGroup) header : (ViewGroup) in(header, NAME_ROW);
+            for (int i = 0; inside != null && i < inside.getChildCount(); i++) {
+                View child = inside.getChildAt(i);
+                if (child != menu && child != named && child.getLeft() > wide / 2 && child.getRight() <= right + 1) hide(child);
+            }
+        }
+        float end = buttonsLeft - GAP_DP * density;
+        cut(named, end);
+        cut(in(header, UNDER_NAME), end);
+        if (embedded != null && embedded.getParent() instanceof ViewGroup) {
+            Riding ride = new Riding((ViewGroup) embedded.getParent(), embedded, headerTop - header.getTop(), end);
+            riding.add(ride);
+            ride.follow();
+            // A reel brings a shade of its own for its name, at the top.
+            View own = ownShade((ViewGroup) photo, embedded, wide);
+            if (own != null) hide(own);
+        }
+        corners((ViewGroup) photo, embedded, wordsTop - tall, tall, density, 0);
+        View under = photo;
+        if (embedded != null) {
+            // Under the name, which the reel holds itself: over the video alone.
+            under = ((ViewGroup) photo).getChildAt(0);
+            if (under == embedded || under.getHeight() != tall) return;
+        }
+        shade(under, wordsTop - SHADE_ABOVE_DP * density);
+    }
+
+    /** What moves with a reel's name: the line under it, which Instagram keeps beside the name while it swaps it. */
+    private static final class Riding {
+        final java.lang.ref.WeakReference<ViewGroup> post;
+        final java.lang.ref.WeakReference<View> header;
+        final float by;
+        final float end;
+
+        Riding(ViewGroup post, View header, float by, float end) {
+            this.post = new java.lang.ref.WeakReference<>(post);
+            this.header = new java.lang.ref.WeakReference<>(header);
+            this.by = by;
+            this.end = end;
+        }
+
+        void follow() {
+            ViewGroup post = this.post.get();
+            if (post == null) return;
+            int line = id(post, UNDER_NAME);
+            // Instagram slides the line in from where it was on the screen, which takes the name's move back off it.
+            View header = this.header.get();
+            View words = header == null || line == 0 ? null : header.findViewById(line);
+            for (View step = words; step != null && step != header; step = step.getParent() instanceof View ? (View) step.getParent() : null) {
+                if (step.getTranslationY() != 0f) step.setTranslationY(0f);
+            }
+            if (words != null) cut(words, end);
+            for (int i = 0; line != 0 && i < post.getChildCount(); i++) {
+                View child = post.getChildAt(i);
+                if (child.getId() != line) continue;
+                move(child, 0f, by);
+                cut(child, end);
+            }
+        }
+    }
+
+    private static boolean night(View view) {
+        return (view.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Black drawn white and white black, each color keeping its hue, so a liked post's heart stays red. */
+    private static final float[] INK = {
+            0.574f, -1.430f, -0.144f, 0, 255, -0.426f, -0.430f, -0.144f, 0, 255, -0.426f, -1.430f, 0.856f, 0, 255, 0, 0, 0, 1, 0};
+    private static final Map<View, Boolean> inked = new WeakHashMap<>();
+
+    /** Grey words on a photo, drawn lighter so they still read over a bright one. */
+    private static void brighten(View view) {
+        touched.put(view, pass);
+        if (inked.put(view, Boolean.TRUE) != null) return;
+        Paint paint = new Paint();
+        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
+                1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1.4f, 0, 0, 0, 0, 0, 1, 0}));
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+    }
+
+    /** In light mode Instagram writes in black, which the shade would swallow: [view] is drawn in white instead. */
+    private static void ink(@Nullable View view) {
+        if (view == null) return;
+        touched.put(view, pass);
+        if (inked.put(view, Boolean.TRUE) != null) return;
+        Paint paint = new Paint();
+        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(INK));
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+    }
+
+    /** The dots under a carousel, which its row of buttons holds, or null. */
+    @Nullable private static View dots(ViewGroup row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child.getClass().getSimpleName().equals("CirclePageIndicator") && child.getHeight() > 0) return child;
+        }
+        return null;
+    }
+
+    /** How far down [row] the middle of its like button is. */
+    private static float middle(ViewGroup row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (in(child, LIKE) != null) return child.getTop() + child.getHeight() / 2f;
+        }
+        return row.getHeight() / 2f;
+    }
+
+    /** Stands the like, comment and share buttons with their counts before [right]. Answers where they start. */
+    private static float lineUp(ViewGroup row, float right) {
+        List<View> kept = new ArrayList<>();
+        boolean keep = true;
+        List<View> children = new ArrayList<>();
+        View dots = dots(row);
+        for (int i = 0; i < row.getChildCount(); i++) if (row.getChildAt(i) != dots) children.add(row.getChildAt(i));
+        children.sort((a, b) -> Integer.compare(a.getLeft(), b.getLeft()));
+        for (View child : children) {
+            if (in(child, SAVE) != null && !SettingsStatus.feedSave() && child.getVisibility() == View.VISIBLE) {
+                // Without the Save in the post menu patch the button is the only way to save.
+                kept.add(child);
+                continue;
+            }
+            if (in(child, SAVE) != null || in(child, REPOST) != null) keep = false;
+            else if (in(child, LIKE) != null) keep = true;
+            else if (in(child, COMMENT) != null || in(child, SHARE) != null) {
+                // Its count follows it, and only the likes keep theirs: a name needs the room.
+                keep = false;
+                if (child.getWidth() > 0 && child.getVisibility() == View.VISIBLE) kept.add(child);
+                continue;
+            }
+            if (keep && child.getWidth() > 0 && child.getVisibility() == View.VISIBLE) kept.add(child);
+            else if (!keep) hide(child);
+        }
+        // The share button has less room before it than the others.
+        float gap = SHARE_GAP_DP * row.getResources().getDisplayMetrics().density;
+        float width = 0f;
+        for (View child : kept) width += child.getWidth() + (in(child, SHARE) != null ? gap : 0f);
+        float at = right - width;
+        for (View child : kept) {
+            if (in(child, SHARE) != null) at += gap;
+            move(child, at - child.getLeft(), 0f);
+            at += child.getWidth();
+        }
+        return right - width;
+    }
+
+    /**
+     * The words under the buttons: the caption goes above the name, the time under it when nothing's there, and
+     * the rest make way. Answers how high on the photo they reach.
+     */
+    private static float words(ViewGroup buttons, View row, float at, View header, float headerTop, float density) {
+        View caption = null;
+        View time = null;
+        View last = null;
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View child = buttons.getChildAt(i);
+            if (child == row || child.getHeight() <= 0) continue;
+            if (caption == null && child instanceof ViewGroup && captionIn((ViewGroup) child)) caption = child;
+            if (last == null || child.getTop() > last.getTop()) last = child;
+        }
+        if (last != null && last != caption && last.getClass().getSimpleName().equals("IgTextView")) time = last;
+        View under = in(header, UNDER_NAME);
+        View name = in(header, NAME);
+        boolean room = under == null && name != null && name.getHeight() > header.getHeight() / 2;
+        float top = headerTop;
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View child = buttons.getChildAt(i);
+            if (child == row) continue;
+            if (child == caption) {
+                float less = nameless((ViewGroup) child, name);
+                top = headerTop - child.getHeight() + less;
+                move(child, 0f, top - at - child.getTop());
+            } else if (child == time && room) {
+                float left = name.getLeft() + (NAME_PAD_DP - 12) * density;
+                move(child, left, headerTop + header.getHeight() * 0.52f - at - child.getTop());
+                move(name, 0f, -header.getHeight() * 0.14f);
+                if (night(child)) brighten(child);
+            } else {
+                hide(child);
+            }
+        }
+        return top;
+    }
+
+    /**
+     * Shows the caption in [row] without the name it starts with, since the name is right under it. Answers how much
+     * shorter that made it.
+     */
+    private static float nameless(ViewGroup row, @Nullable View name) {
+        try {
+            View words = null;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                if (row.getChildAt(i).getClass().getSimpleName().equals(CAPTION)) words = row.getChildAt(i);
+            }
+            if (words == null) return 0f;
+            Field field = layoutField(words.getClass());
+            if (field == null) return 0f;
+            android.text.Layout shown = (android.text.Layout) field.get(words);
+            android.text.Layout[] ours = captions.get(words);
+            touched.put(words, pass);
+            if (ours == null || ours[1] != shown) {
+                android.text.Layout made = shown == null ? null : withoutName(shown);
+                if (made == null) {
+                    captions.remove(words);
+                    return 0f;
+                }
+                ours = new android.text.Layout[]{shown, made};
+                captions.put(words, ours);
+                field.set(words, made);
+                words.invalidate();
+            }
+            return ours[0].getHeight() - ours[1].getHeight();
+        } catch (ReflectiveOperationException closed) {
+            return 0f;
+        }
+    }
+
+    @Nullable private static Field captionField;
+
+    @Nullable private static Field layoutField(Class<?> type) {
+        if (captionField != null) return captionField;
+        for (Field field : type.getDeclaredFields()) {
+            if (field.getType() != android.text.Layout.class) continue;
+            field.setAccessible(true);
+            return captionField = field;
+        }
+        return null;
+    }
+
+    /** [layout] without its first word when that's a name with a span of its own, or null when it's all there is. */
+    @Nullable static android.text.Layout withoutName(android.text.Layout layout) {
+        CharSequence text = layout.getText();
+        int end = nameEnd(text);
+        if (end <= 0 || !(text instanceof android.text.Spanned)) return null;
+        // The name is styled as one, up to its end: a caption that only starts with a word isn't.
+        boolean styled = false;
+        for (Object span : ((android.text.Spanned) text).getSpans(0, end, Object.class)) {
+            int from = ((android.text.Spanned) text).getSpanStart(span);
+            int to = ((android.text.Spanned) text).getSpanEnd(span);
+            if (from == 0 && to >= end - 1 && to <= end + 1) styled = true;
+        }
+        if (!styled) return null;
+        int start = end;
+        while (start < text.length() && Character.isWhitespace(text.charAt(start))) start++;
+        if (start >= text.length()) return null;
+        CharSequence rest = text.subSequence(start, text.length());
+        return android.text.StaticLayout.Builder.obtain(rest, 0, rest.length(), layout.getPaint(), layout.getWidth())
+                .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
+                .setAlignment(layout.getAlignment()).setIncludePad(false).build();
+    }
+
+    /** Where the account name [text] starts with ends, or 0 when its first word can't be one. */
+    static int nameEnd(CharSequence text) {
+        int at = 0;
+        while (at < text.length()) {
+            char letter = text.charAt(at);
+            if (!(letter >= 'a' && letter <= 'z' || letter >= '0' && letter <= '9' || letter == '.' || letter == '_')) break;
+            at++;
+        }
+        return at > 0 && at < text.length() && Character.isWhitespace(text.charAt(at)) ? at : 0;
+    }
+
+    /** Whether [row] is a caption: text across the post, not the likes beside their pictures or a comment. */
+    private static boolean captionIn(ViewGroup row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child.getClass().getSimpleName().equals(CAPTION) && child.getWidth() > row.getWidth() * 0.9f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * What stands in the photo's bottom corners, like the tagged people, sound and Use template buttons or a
+     * carousel's dots, goes up [by], clear of the words. [group] starts at the photo's top.
+     */
+    private static void corners(ViewGroup group, @Nullable View header, float by, int tall, float density, int depth) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == header || child.getVisibility() != View.VISIBLE || child.getHeight() <= 0) continue;
+            if (child.getTop() == 0 && child.getHeight() >= tall - 2) {
+                if (child instanceof ViewGroup && depth < 6) corners((ViewGroup) child, header, by, tall, density, depth + 1);
+            } else if (child.getHeight() <= CORNER_DP * density && child.getBottom() >= tall - 32 * density) {
+                move(child, 0f, by);
+            }
+        }
+    }
+
+    /** The view beside a reel's name that shades the video under it: as wide as the post, plain, at its top. */
+    @Nullable private static View ownShade(ViewGroup photo, View header, int wide) {
+        if (!(header.getParent() instanceof ViewGroup)) return null;
+        ViewGroup parent = (ViewGroup) header.getParent();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child == header || child.getWidth() != wide || child.getTop() != 0) continue;
+            if (child.getHeight() < photo.getHeight() / 2 && child.getHeight() > header.getHeight()
+                    && (!(child instanceof ViewGroup) || ((ViewGroup) child).getChildCount() == 0)) return child;
+        }
+        return null;
+    }
+
+    private static final Map<View, PhotoFrost> frosts = new WeakHashMap<>();
+
+    private static void shade(View photo, float from) {
+        PhotoFrost frost = frosts.get(photo);
+        if (frost == null) {
+            frost = new PhotoFrost(photo);
+            frosts.put(photo, frost);
+        }
+        touched.put(photo, pass);
+        frost.from(Math.max(0f, from));
+        if (photo.getForeground() != frost) photo.setForeground(frost);
+    }
+
+    private static void frames() {
+        for (Map.Entry<View, PhotoFrost> entry : frosts.entrySet()) {
+            View photo = entry.getKey();
+            if (photo != null && photo.getForeground() == entry.getValue()) entry.getValue().frame();
+        }
+        if (glow != null) glow.frame();
+    }
+
+    // ---- posts as cards
+
+    static boolean cards() {
+        return Settings.CLEAN_HOME_CARDS.get();
+    }
+
+    /** The room between two posts, none unless they're cards. */
+    private static int between(View row) {
+        return cards() ? Math.round(BETWEEN_DP * row.getResources().getDisplayMetrics().density) : 0;
+    }
+
+    private static final Map<View, android.view.ViewOutlineProvider> rounded = new WeakHashMap<>();
+    private static final android.view.ViewOutlineProvider CARD = new android.view.ViewOutlineProvider() {
+        @Override public void getOutline(View view, android.graphics.Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
+                    CARD_DP * view.getResources().getDisplayMetrics().density);
+            // Only cuts the corners: a card has no shadow of its own on Home's plain ground.
+            outline.setAlpha(0f);
+        }
+    };
+
+    private static void round(View photo) {
+        if (!cards()) return;
+        touched.put(photo, pass);
+        if (photo.getOutlineProvider() == CARD && photo.getClipToOutline()) return;
+        rounded.put(photo, photo.getOutlineProvider());
+        photo.setOutlineProvider(CARD);
+        photo.setClipToOutline(true);
+    }
+
+    // ---- the top bar over the photo
+
+    /** The soft shade that keeps the top bar readable over the posts under it, fading out a little below it. */
+    private static final class BarShade extends Drawable {
+        static final float PAST = 1.25f;
+        private final Paint paint = new Paint();
+        private int tall;
+        private int alpha;
+        int base;
+
+        /** [share] of it shows, 0 to 1. */
+        void show(float share) {
+            int alpha = Math.round(255 * Math.max(0f, Math.min(1f, share)));
+            if (this.alpha == alpha) return;
+            this.alpha = alpha;
+            invalidateSelf();
+        }
+
+        @Override public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.height() <= 0 || alpha == 0) return;
+            if (tall != bounds.height()) {
+                tall = bounds.height();
+                paint.setDither(true);
+                paint.setShader(new LinearGradient(0, 0, 0, tall * PAST,
+                        new int[]{0xf0000000 | base, 0xd9000000 | base, 0x80000000 | base, base},
+                        new float[]{0f, 0.55f, 0.8f, 1f}, Shader.TileMode.CLAMP));
+            }
+            paint.setAlpha(alpha);
+            canvas.drawRect(bounds.left, 0, bounds.right, tall * PAST, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { }
+        @Override public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** The name Instagram at the left edge, Create beside the heart, and nothing solid behind them. */
+    private static void topBar(ViewGroup list) {
+        View bar = in(list.getRootView(), TOP_BAR);
+        if (bar == null || bar.getWidth() <= 0) return;
+        float density = bar.getResources().getDisplayMetrics().density;
+        // See-through top bar puts its own glass there.
+        if (!Settings.SEE_THROUGH_HOME_TOP_BAR.get()) {
+            if (bar.getParent() instanceof ViewGroup) {
+                clear((View) bar.getParent(), bar.getWidth());
+                ((ViewGroup) bar.getParent()).setClipChildren(false);
+            }
+            if (!(bar.getBackground() instanceof BarShade)) {
+                if (!cleared.containsKey(bar)) cleared.put(bar, bar.getBackground());
+                BarShade shade = new BarShade();
+                shade.base = night(bar) ? 0 : 0xffffff;
+                bar.setBackground(shade);
+            }
+            touched.put(bar, pass);
+            // With the glow behind it the bar needs none of its own until the stories run under it.
+            View first = list.getChildAt(0);
+            boolean gap = first != null && first.getId() != View.NO_ID && first.getId() == id(list, GAP);
+            float moved = gap ? list.getPaddingTop() - first.getTop() : Float.MAX_VALUE;
+            ((BarShade) bar.getBackground()).show(moved / (32 * density));
+        }
+        View left = in(bar, TOP_LEFT);
+        View right = in(bar, TOP_RIGHT);
+        View title = in(bar, TOP_TITLE);
+        View logo = in(bar, LOGO);
+        View arrow = in(bar, LOGO_ARROW);
+        if (left == null || right == null || title == null || logo == null || !logo.isShown() || right.getWidth() <= 0) return;
+        move(left, right.getLeft() - left.getWidth() - left.getLeft(), 0f);
+        float at = 0f;
+        for (View step = logo; step != title && step.getParent() instanceof View; step = (View) step.getParent()) at += step.getLeft();
+        move(title, EDGE_DP * density - at - title.getLeft(), 0f);
+        if (arrow != null) hide(arrow);
+    }
+
+    /** Takes the backgrounds off [view] and what fills it, since a photo runs on under it. */
+    private static void clear(View view, int wide) {
+        ArrayDeque<View> pending = new ArrayDeque<>();
+        pending.add(view);
+        for (int seen = 0; !pending.isEmpty() && seen < 8; seen++) {
+            View next = pending.poll();
+            if (next.getWidth() < wide) continue;
+            touched.put(next, pass);
+            Drawable background = next.getBackground();
+            if (background != null && !(background instanceof BarShade) && !(background instanceof PhotoGlow)) {
+                cleared.put(next, background);
+                next.setBackground(null);
+            }
+            if (next.getId() != View.NO_ID && next.getId() == id(next, TOP_BAR)) continue;
+            for (int i = 0; next instanceof ViewGroup && i < ((ViewGroup) next).getChildCount(); i++) {
+                pending.add(((ViewGroup) next).getChildAt(i));
+            }
+        }
+    }
+
+    // ---- moving and putting back
+
+    private static void move(View view, float x, float y) {
+        touched.put(view, pass);
+        if (view.getTranslationX() != x) view.setTranslationX(x);
+        if (view.getTranslationY() != y) view.setTranslationY(y);
+    }
+
+    private static void hide(View view) {
+        touched.put(view, pass);
+        if (view.getVisibility() == View.VISIBLE) view.setVisibility(View.INVISIBLE);
+    }
+
+    /** Ends [words] at [right] of its row, so a long name never runs under the buttons. */
+    private static void cut(@Nullable View words, float right) {
+        if (words == null || words.getWidth() <= 0) return;
+        float left = 0f;
+        for (View step = words; step != null && !(step.getClass().getName().equals(LITHO)); ) {
+            left += step.getLeft();
+            step = step.getParent() instanceof View ? (View) step.getParent() : null;
+        }
+        int keep = Math.max(0, Math.round(right - left));
+        touched.put(words, pass);
+        if (keep >= words.getWidth()) {
+            if (words.getClipBounds() != null) words.setClipBounds(null);
+            return;
+        }
+        Rect now = words.getClipBounds();
+        if (now == null || now.right != keep) words.setClipBounds(new Rect(0, -words.getHeight(), keep, 2 * words.getHeight()));
+    }
+
+    private static void reset(View view) {
+        touched.remove(view);
+        view.setTranslationX(0f);
+        view.setTranslationY(0f);
+        view.setTranslationZ(0f);
+        if (inked.remove(view) != null) view.setLayerType(View.LAYER_TYPE_NONE, null);
+        if (cleared.containsKey(view)) {
+            Drawable own = cleared.remove(view);
+            if (view.getBackground() == null || view.getBackground() instanceof BarShade
+                    || view.getBackground() instanceof PhotoGlow) view.setBackground(own);
+        }
+        android.text.Layout[] caption = captions.remove(view);
+        if (caption != null) {
+            try {
+                Field field = layoutField(view.getClass());
+                if (field != null && field.get(view) == caption[1]) {
+                    field.set(view, caption[0]);
+                    view.invalidate();
+                }
+            } catch (ReflectiveOperationException closed) {
+                // Instagram sets it again with the next post.
+            }
+        }
+        if (view.getVisibility() == View.INVISIBLE) view.setVisibility(View.VISIBLE);
+        if (view.getClipBounds() != null) view.setClipBounds(null);
+        if (view.getForeground() instanceof PhotoFrost) {
+            ((PhotoFrost) view.getForeground()).another();
+            view.setForeground(null);
+        }
+        if (rounded.containsKey(view)) {
+            android.view.ViewOutlineProvider own = rounded.remove(view);
+            if (view.getOutlineProvider() == CARD) {
+                view.setClipToOutline(false);
+                view.setOutlineProvider(own);
+            }
+        }
+    }
+
+    /** A row leaving the list is used again for another post: everything in it goes back first. */
+    private static void still(View row) {
+        for (View view : new ArrayList<>(touched.keySet())) {
+            if (view == null) continue;
+            for (View step = view; step != null; ) {
+                if (step == row) {
+                    reset(view);
+                    break;
+                }
+                step = step.getParent() instanceof View ? (View) step.getParent() : null;
+            }
+        }
+    }
+
+    private static void putAllBack() {
+        for (View view : new ArrayList<>(touched.keySet())) if (view != null) reset(view);
+        touched.clear();
+        for (View list : new ArrayList<>(lists.keySet())) {
+            if (!(list instanceof ViewGroup)) continue;
+            ViewGroup group = (ViewGroup) list;
+            group.setOnHierarchyChangeListener(null);
+            boolean changed = false;
+            for (int i = 0; i < group.getChildCount(); i++) changed |= margins(group.getChildAt(i), 0, 0);
+            if (changed) group.requestLayout();
+        }
+        lists.clear();
+        plain.clear();
+        riding.clear();
+        glow = null;
+    }
+}

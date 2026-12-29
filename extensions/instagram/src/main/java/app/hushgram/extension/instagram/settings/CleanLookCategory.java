@@ -26,8 +26,26 @@ final class CleanLookCategory {
         clean.addPreference(toggle(context, Settings.GLASS_FULL_BLUR, L10n.t("Full blur"),
                 L10n.t("Every glass bar and button blurs in finer detail, in every frame. It uses more battery. Off, a "
                         + "lighter blur made for everyday use. Your phone's battery saver always picks the lighter one.")));
-        clean.addPreference(toggle(context, Settings.CLEAN_REEL_BUTTONS, L10n.t("Glass buttons on reels"),
-                L10n.t("Puts the buttons beside a reel in one glass capsule, and the name in a small glass pill.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_CLEAR_GLASS, L10n.t("Clear glass"),
+                L10n.t("The tab bar and the other glass bars let more of the photo through, with a rim that catches "
+                        + "the light.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_HOME_POSTS, L10n.t("Photo-first posts"),
+                L10n.t("In Home, a post's name, buttons and caption sit on the photo, and the next post starts right under "
+                        + "it. Save moves to the post's three-dot menu, and Repost is left out.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_HOME_CARDS, L10n.t("Posts as cards"),
+                L10n.t("Rounds the corners of each post in Home and leaves a gap before the next one. Works with "
+                        + "Photo-first posts on.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_HOME_TOP, L10n.t("Photo behind the top of Home"),
+                L10n.t("The first post's colors run on, softly blurred, behind the stories, the top bar and the clock. "
+                        + "Nothing covers the photo. Works with Photo-first posts on.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_REEL_BUTTONS, L10n.t("Glass behind the reel buttons"),
+                L10n.t("Puts the buttons beside a reel in one glass capsule. Off, they're Instagram's own with nothing "
+                        + "behind them, and they still fade with Reels clear themselves.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_REEL_NAME, L10n.t("Glass behind the name on reels"),
+                L10n.t("Puts the name, the song and Follow on a reel in a small glass pill.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_REELS_TITLE, L10n.t("Big Reels title"),
+                L10n.t("Makes the title of the Reels tab larger and starts it at the left edge. The Create button there "
+                        + "gives way to it.")));
         clean.addPreference(toggle(context, Settings.CLEAN_REELS_FADE, L10n.t("Reels clear themselves"),
                 L10n.t("Keep watching and the buttons fade away, then everything else but the progress line. Tap once "
                         + "and it all comes back. That tap doesn't pause the reel.")));

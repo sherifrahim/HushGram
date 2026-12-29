@@ -24,11 +24,15 @@ public final class ReelControls {
         public final ViewGroup page;
         @Nullable public final View column;
         @Nullable public final View author;
+        /** What holds the author and, beside it, Follow: the author's own parent. */
+        @Nullable public final View nameRow;
 
         Reel(ViewGroup page, @Nullable View column, @Nullable View author) {
             this.page = page;
             this.column = column;
             this.author = author;
+            nameRow = author != null && author.getParent() instanceof ViewGroup && author.getParent() != page
+                    ? (View) author.getParent() : author;
         }
     }
 
@@ -78,29 +82,34 @@ public final class ReelControls {
         return around(buttons, column);
     }
 
-    /** Where the picture, the name and what stands beside them in [author] are, or null without a name. */
+    /** Instagram's own id on the Follow button beside a reel's author. */
+    static final String FOLLOW = "inline_follow_button";
+
+    /** Where the picture, the name, the line under it and Follow are in {@link Reel#nameRow}, or null without a name. */
     @Nullable
-    public static RectF nameBox(View author) {
-        View name = author.findViewById(id(author.getContext(), ReelButtonRow.NAME));
-        View photo = author.findViewById(id(author.getContext(), ReelButtonRow.PHOTO));
+    public static RectF nameBox(Reel reel) {
+        View row = reel.nameRow;
+        View author = reel.author;
+        if (row == null || author == null) return null;
+        Context context = row.getContext();
+        View name = author.findViewById(id(context, ReelButtonRow.NAME));
+        View photo = author.findViewById(id(context, ReelButtonRow.PHOTO));
         if (name == null || !name.isShown() || name.getWidth() <= 0) return null;
         List<View> parts = new ArrayList<>();
         parts.add(name);
         if (photo != null && photo.isShown() && photo.getWidth() > 0) parts.add(photo);
-        RectF row = around(parts, author);
-        if (row == null) return null;
-        // Follow stands beside the name with no id of its own.
-        List<View> buttons = new ArrayList<>();
-        ReelButtonRow.buttonsIn(author, buttons, 0);
-        for (View button : buttons) {
-            float[] at = placeIn(button, author);
-            if (at == null) continue;
-            float middle = at[1] + button.getHeight() / 2f;
-            if (middle > row.top && middle < row.bottom && at[0] + button.getWidth() < author.getWidth() + 1) {
-                row.union(at[0], row.top, at[0] + button.getWidth(), row.bottom);
-            }
+        RectF box = around(parts, row);
+        float[] at = placeIn(author, row);
+        if (box == null || at == null) return null;
+        // The author's row is as wide as the name or the line under it, whichever is longer.
+        box.right = Math.max(box.right, at[0] + author.getWidth());
+        int followId = id(context, FOLLOW);
+        View follow = followId == 0 ? null : row.findViewById(followId);
+        if (follow != null && follow.isShown() && follow.getWidth() > 0) {
+            RectF button = around(java.util.Collections.singletonList(follow), row);
+            if (button != null) box.right = Math.max(box.right, button.right);
         }
-        return row;
+        return box;
     }
 
     @Nullable

@@ -251,7 +251,9 @@ public final class FeedSaveRow {
 
     /** Whether the row may show: its switch is on, settings are ready and HushGram isn't paused. */
     static boolean wanted() {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.SAVE_IN_POST_MENU.get();
+        return Utils.settingsReady() && !HushgramPause.isPaused()
+                // Photo-first posts have no Save button, so their menu always has the row.
+                && (Settings.SAVE_IN_POST_MENU.get() || PhotoPosts.wanted());
     }
 
     /**

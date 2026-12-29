@@ -60,6 +60,8 @@ final class MetaSees {
             Settings.VIEW_DM_MEDIA_ANONYMOUSLY,
             Settings.DONT_SEND_FEED_VIEW_HISTORY,
             Settings.DONT_SEND_REEL_WATCH_HISTORY,
+            // The log of the other Meta apps you use, never sent.
+            Settings.STOP_BACKGROUND_TRACKING,
             // Typing, presence, screenshot and Blend reports, and saved searches, held back or changed.
             Settings.HIDE_TYPING,
             Settings.HIDE_ACTIVE_STATUS,

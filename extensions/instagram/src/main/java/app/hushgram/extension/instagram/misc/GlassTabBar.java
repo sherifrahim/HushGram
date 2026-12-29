@@ -1843,7 +1843,20 @@ public final class GlassTabBar {
 
     /** The opacity slider as a share of the standard tint, read as the pill draws so a move shows at once (#391). */
     public static float opacityScale() {
-        return Settings.GLASS_TAB_BAR_OPACITY.get() / 100f;
+        return Settings.GLASS_TAB_BAR_OPACITY.get() / 100f * (clearGlass() ? CLEAR_SHARE : 1f);
+    }
+
+    /** How much of its tint glass keeps with Clean look's Clear glass on. */
+    static final float CLEAR_SHARE = 0.4f;
+
+    static boolean clearGlass() {
+        return SettingsStatus.cleanLook() && Settings.CLEAN_CLEAR_GLASS.get();
+    }
+
+    /** The rim of clear glass from its top left to its bottom right: bright where the light falls and where it leaves. */
+    static Shader clearRim(RectF rim) {
+        return new LinearGradient(rim.left, rim.top, rim.left + Math.min(rim.width(), rim.height() * 5f), rim.bottom,
+                new int[]{0xb3ffffff, 0x40ffffff, 0x33ffffff, 0x8cffffff}, new float[]{0f, 0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP);
     }
 
     /** Light and dark glass whatever the theme (#875): white, and the iPhone's dark material grey. */
@@ -4056,9 +4069,29 @@ public final class GlassTabBar {
 
                 if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
-                stroke.setColor(edge(glassDrawn));
+                rimColor(rect);
                 rect.inset(density / 2f, density / 2f);
                 canvas.drawRoundRect(rect, radius, radius, stroke);
+            }
+
+            private final java.util.Map<RectF, Shader> rims = new java.util.HashMap<>();
+
+            /** Colors the outline round [shape]: lit from the top left with Clear glass on, or one even color. */
+            private void rimColor(RectF shape) {
+                if (!clearGlass() || !isDark(glassDrawn)) {
+                    stroke.setShader(null);
+                    stroke.setColor(edge(glassDrawn));
+                    return;
+                }
+                Shader shader = rims.get(shape);
+                if (shader == null) {
+                    // The pill has a few shapes at rest and passes through others as it shrinks.
+                    if (rims.size() > 24) rims.clear();
+                    shader = clearRim(shape);
+                    rims.put(new RectF(shape), shader);
+                }
+                stroke.setColor(Color.WHITE);
+                stroke.setShader(shader);
             }
 
             /**
@@ -4103,7 +4136,7 @@ public final class GlassTabBar {
 
                 if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
-                stroke.setColor(edge(glassDrawn));
+                rimColor(shrunk);
                 float half = density / 2f;
                 outline.set(shrunk);
                 outline.inset(half, half);
@@ -4111,6 +4144,7 @@ public final class GlassTabBar {
                 if (apart) {
                     outline.set(circle);
                     outline.inset(half, half);
+                    rimColor(circle);
                     canvas.drawOval(outline, stroke);
                 }
             }

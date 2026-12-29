@@ -3144,12 +3144,48 @@ public class Settings extends BaseSettings {
                     app.hushgram.extension.instagram.misc.GlassHeight.STANDARD, true, parent(GLASS_TAB_BAR));
 
     /**
-     * Clean look's Glass buttons on reels: a reel's buttons sit in one glass capsule and its author's name in a
-     * glass pill ({@link app.hushgram.extension.instagram.misc.ReelGlass}). Read before each frame, so no restart.
-     * Off to start.
+     * Clean look's Glass behind the reel buttons: the buttons beside a reel sit in one glass capsule
+     * ({@link app.hushgram.extension.instagram.misc.ReelGlass}). Off, they're Instagram's own, with nothing behind
+     * them. Read before each frame, so no restart. Off to start.
      */
     public static final BooleanSetting CLEAN_REEL_BUTTONS =
             new BooleanSetting("hushgram_clean_reel_buttons", FALSE);
+
+    /** The same for the name on a reel: its author, song and Follow in a small glass pill. Off to start. */
+    public static final BooleanSetting CLEAN_REEL_NAME =
+            new BooleanSetting("hushgram_clean_reel_name", FALSE);
+
+    /**
+     * Clean look's Big Reels title: the Reels tab's title is larger and starts at the left edge, over the Create
+     * button ({@link app.hushgram.extension.instagram.reels.ReelsBigTitle}). Off to start.
+     */
+    public static final BooleanSetting CLEAN_REELS_TITLE =
+            new BooleanSetting("hushgram_clean_reels_title", FALSE);
+
+    /**
+     * Clean look's Photo-first posts: a post's name, buttons and caption sit on its photo in Home, and the next
+     * post starts right under it ({@link app.hushgram.extension.instagram.feed.PhotoPosts}). Off to start.
+     */
+    public static final BooleanSetting CLEAN_HOME_POSTS =
+            new BooleanSetting("hushgram_clean_home_posts", FALSE);
+
+    /**
+     * Under {@link #CLEAN_HOME_POSTS}: the first photo in Home runs up behind the clock, with the top bar and the
+     * stories on it. Off to start.
+     */
+    public static final BooleanSetting CLEAN_HOME_TOP =
+            new BooleanSetting("hushgram_clean_home_top", FALSE);
+
+    /** Under {@link #CLEAN_HOME_POSTS}: each post has round corners and a gap before the next. Off to start. */
+    public static final BooleanSetting CLEAN_HOME_CARDS =
+            new BooleanSetting("hushgram_clean_home_cards", FALSE);
+
+    /**
+     * Clean look's Clear glass: the tab bar and the other glass bars keep less than half of their tint, and their
+     * rim catches the light ({@link app.hushgram.extension.instagram.misc.GlassTabBar#opacityScale}). Off to start.
+     */
+    public static final BooleanSetting CLEAN_CLEAR_GLASS =
+            new BooleanSetting("hushgram_clean_clear_glass", FALSE);
 
     /**
      * Clean look's Reels clear themselves: while a reel plays untouched its buttons fade out, then everything

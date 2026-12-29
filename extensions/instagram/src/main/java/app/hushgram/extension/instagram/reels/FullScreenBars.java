@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.feed.PhotoPosts;
 import app.hushgram.extension.instagram.misc.BottomSpace;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.misc.HomeTopReport;
@@ -355,7 +356,8 @@ public final class FullScreenBars {
         return Settings.FULL_SCREEN_REELS.get() || Settings.FULL_SCREEN_HOME.get()
                 || Settings.FULL_SCREEN_MESSAGES.get() || Settings.FULL_SCREEN_STORIES.get()
                 || Settings.FULL_SCREEN_EXPLORE.get() || Settings.FULL_SCREEN_PROFILE.get()
-                || Settings.SEE_THROUGH_STATUS_BAR.get() || Settings.SEE_THROUGH_STATUS_BAR_REELS.get();
+                || Settings.SEE_THROUGH_STATUS_BAR.get() || Settings.SEE_THROUGH_STATUS_BAR_REELS.get()
+                || PhotoPosts.behindTop();
     }
 
     /**
@@ -367,7 +369,7 @@ public final class FullScreenBars {
     static boolean runsBehind(Screen screen, View decor) {
         // Reels have their own switch (discussion #1078): a reel has no list under a bar, only its top bar to lower.
         if (screen == Screen.REELS) return Settings.SEE_THROUGH_STATUS_BAR_REELS.get();
-        return Settings.SEE_THROUGH_STATUS_BAR.get() && screen == Screen.HOME && StatusBarRoom.homeFeedShows(decor);
+        return (Settings.SEE_THROUGH_STATUS_BAR.get() || PhotoPosts.behindTop()) && screen == Screen.HOME && StatusBarRoom.homeFeedShows(decor);
     }
 
     /**
