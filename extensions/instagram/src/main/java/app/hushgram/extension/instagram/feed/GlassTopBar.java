@@ -47,6 +47,7 @@ import java.util.function.BooleanSupplier;
 import app.hushgram.extension.instagram.misc.BlurCheck;
 import app.hushgram.extension.instagram.misc.GlassBlur;
 import app.hushgram.extension.instagram.misc.GlassLens;
+import app.hushgram.extension.instagram.misc.GlassPower;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -682,6 +683,8 @@ public final class GlassTopBar {
 
         @Nullable private RenderNode node;
         private int nodeBlurDp = -1;
+        /** How many times smaller the last recording is, which Full blur changes ({@link GlassPower}). */
+        private int nodeDown = DOWNSAMPLE;
         float nodePad;
         private int nodeAbove;
         private int nodeBelow;
@@ -1064,15 +1067,16 @@ public final class GlassTopBar {
             // A chat's bar records again at once when the view holding the messages moves over the theme picture.
             float sourceX = behind ? source.getX() - source.getScrollX() : 0f;
             float sourceY = behind ? source.getY() - source.getScrollY() : 0f;
-            boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight
+            int downsample = GlassPower.downsample();
+            boolean same = recorded && downsample == nodeDown && x == lastX && y == lastY && width == lastWidth && height == lastHeight
                     && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow
                     && sourceX == lastSourceX && sourceY == lastSourceY;
-            if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
+            if (same && now - recordedAt < GlassPower.everyMs()) return;
             // Where a blur draws nothing (#1210), the bar keeps the firmer tint it has with no recording.
             if (!BlurCheck.blurDraws() || tries.resting(now)) return;
             try {
                 float density = header.getResources().getDisplayMetrics().density;
-                float scale = 1f / DOWNSAMPLE;
+                float scale = 1f / downsample;
                 float pad = GlassBlur.radiusPx(blurDp, density);
                 float wide = width + 2 * pad;
                 float tall = height + up + down + 2 * pad;
@@ -1084,7 +1088,8 @@ public final class GlassTopBar {
                     node = backdrop;
                     nodeBlurDp = -1;
                 }
-                if (blurDp != nodeBlurDp) {
+                if (blurDp != nodeBlurDp || downsample != nodeDown) {
+                    nodeDown = downsample;
                     float blur = GlassBlur.effectRadius(blurDp, density, scale);
                     ColorMatrix saturate = new ColorMatrix();
                     saturate.setSaturation(1.5f);
@@ -1230,7 +1235,7 @@ public final class GlassTopBar {
             try {
                 canvas.clipRect(bounds);
                 canvas.translate(-nodePad, -nodePad - nodeAbove);
-                canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
+                canvas.scale(nodeDown, nodeDown);
                 canvas.drawRenderNode(node);
             } finally {
                 canvas.restoreToCount(saved);
@@ -1252,7 +1257,7 @@ public final class GlassTopBar {
                 canvas.clipRect(area);
                 canvas.translate(area.left, area.top);
                 rimBox.set(-across, -across, area.width() + across, area.height());
-                return lens().paint(canvas, node, -nodePad - area.left, -nodePad - nodeAbove - area.top, DOWNSAMPLE,
+                return lens().paint(canvas, node, -nodePad - area.left, -nodePad - nodeAbove - area.top, nodeDown,
                         area.width(), area.height(), rimBox, 0f, across);
             } finally {
                 canvas.restoreToCount(saved);
@@ -1271,7 +1276,7 @@ public final class GlassTopBar {
                 canvas.translate(bounds.left, bounds.top);
                 int height = bounds.height();
                 rimBox.set(0, 0, bounds.width(), height);
-                return lens().paint(canvas, node, -nodePad - bounds.left, -nodePad - nodeAbove - bounds.top, DOWNSAMPLE,
+                return lens().paint(canvas, node, -nodePad - bounds.left, -nodePad - nodeAbove - bounds.top, nodeDown,
                         bounds.width(), height, rimBox, pillRadius(bounds), height);
             } finally {
                 canvas.restoreToCount(saved);

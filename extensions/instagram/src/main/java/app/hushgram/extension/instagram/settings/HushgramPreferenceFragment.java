@@ -872,6 +872,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         CategoryGroups.claim(screen, CategoryGroups.CONTENT);
         LayoutCategory.add(this, screen, context, build);
         TabBarCategory.add(this, screen, context, build);
+        CleanLookCategory.add(screen, context, build);
         LiquidGlassCategory.add(screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.LOOK);
         NotificationsCategory.add(this, screen, context, build);

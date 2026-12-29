@@ -238,6 +238,8 @@ public enum PatchFamily {
             Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS, Settings.STOP_BACKGROUND_HELPERS),
     REFRESH_RATE(FamilyNames.REFRESH_RATE, "refreshRate", null, Settings.HIGHEST_REFRESH_RATE, Settings.MATCH_VIDEO_FRAME_RATE,
             Settings.SMOOTH_VIDEO_PLAYBACK),
+    CLEAN_LOOK(FamilyNames.CLEAN_LOOK, "cleanLook", null, Settings.CLEAN_REEL_BUTTONS, Settings.CLEAN_REELS_FADE,
+            Settings.GLASS_FULL_BLUR),
     BACKGROUND_JOBS(FamilyNames.BACKGROUND_JOBS, "backgroundJobs", null, Settings.STOP_PUSH_WHEN_SILENT,
             Settings.STOP_BACKGROUND_TRACKING),
     EMOJI_STYLE(FamilyNames.EMOJI_STYLE, "emojiStyle", null, Settings.NOTO_EMOJI),

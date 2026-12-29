@@ -4296,7 +4296,7 @@ public final class GlassTabBar {
                     lens = made;
                 }
                 made.boost = lensBoost(hold);
-                if (made.paint(canvas, node, nodeLeft, nodeTop, DOWNSAMPLE, bar.getWidth(), bar.getHeight(), capsule, corner)) {
+                if (made.paint(canvas, node, nodeLeft, nodeTop, nodeDown, bar.getWidth(), bar.getHeight(), capsule, corner)) {
                     fill.setColor(glassFill(glassDrawn, amoledDrawn, true, opacityScale()));
                     canvas.drawRoundRect(capsule, corner, corner, fill);
                 }
@@ -4316,7 +4316,7 @@ public final class GlassTabBar {
                     searchRim = new GlassLens(true);
                     circleRim = searchRim;
                 }
-                searchRim.paint(canvas, node, nodeLeft, nodeTop, DOWNSAMPLE, bar.getWidth(), bar.getHeight(), circle,
+                searchRim.paint(canvas, node, nodeLeft, nodeTop, nodeDown, bar.getWidth(), bar.getHeight(), circle,
                         circle.height() / 2f);
             }
 
@@ -4328,7 +4328,7 @@ public final class GlassTabBar {
                     pillRim = new GlassLens(true);
                     rimLens = pillRim;
                 }
-                pillRim.paint(canvas, node, nodeLeft, nodeTop, DOWNSAMPLE, bar.getWidth(), bar.getHeight(), box, corner);
+                pillRim.paint(canvas, node, nodeLeft, nodeTop, nodeDown, bar.getWidth(), bar.getHeight(), box, corner);
             }
 
             /**
@@ -4399,13 +4399,15 @@ public final class GlassTabBar {
                 if (backdrop == null || !recorded) return false;
                 canvas.save();
                 canvas.translate(nodeLeft, nodeTop);
-                canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
+                canvas.scale(nodeDown, nodeDown);
                 canvas.drawRenderNode(backdrop);
                 canvas.restore();
                 return true;
             }
 
             private long lastRecorded;
+            /** How many times smaller the last recording is, which Full blur changes ({@link GlassPower}). */
+            private int nodeDown = DOWNSAMPLE;
             private boolean catchUpPending;
             /** A real frame permits at most three automatic captures, including one after a rest. */
             private int catchUpsLeft = BLUR_TRIES;
@@ -4534,7 +4536,7 @@ public final class GlassTabBar {
                     recordBackdrop();
                     copyReels(now);
                 } else if (!catchUpPending) {
-                    arrangeCatchUp(Math.max(RECORD_EVERY_MS - since, 0) + 4);
+                    arrangeCatchUp(Math.max(GlassPower.everyMs() - since, 0) + 4);
                 }
             }
 
@@ -4614,7 +4616,8 @@ public final class GlassTabBar {
                 Trace.beginSection("hushgram:recordBackdrop");
                 drawingBackdrop = true;
                 try {
-                    float scale = 1f / DOWNSAMPLE;
+                    int down = GlassPower.downsample();
+                    float scale = 1f / down;
                     // The blur slider is read each recording, so a move shows on the next frame (#391).
                     int blurDp = Settings.GLASS_TAB_BAR_BLUR_RADIUS.get();
                     float pad = GlassBlur.radiusPx(blurDp, density);
@@ -4631,7 +4634,8 @@ public final class GlassTabBar {
                         nodeBlurDp = -1;
                     }
                     int saturationPercent = Settings.GLASS_TAB_BAR_SATURATION.get();
-                    boolean newBlur = blurDp != nodeBlurDp || saturationPercent != nodeSaturation;
+                    boolean newBlur = blurDp != nodeBlurDp || saturationPercent != nodeSaturation || down != nodeDown;
+                    nodeDown = down;
                     if (newBlur) {
                         float blur = GlassBlur.effectRadius(blurDp, density, scale);
                         ColorMatrix saturate = new ColorMatrix();
@@ -4758,7 +4762,7 @@ public final class GlassTabBar {
      */
     static boolean shouldRecord(boolean recordedBefore, long sinceLastMs, long inFrameMs) {
         if (!recordedBefore) return true;
-        if (sinceLastMs < RECORD_EVERY_MS) return false;
+        if (sinceLastMs < GlassPower.everyMs()) return false;
         return inFrameMs <= LATE_FRAME_MS || sinceLastMs >= MAX_STALE_MS;
     }
 

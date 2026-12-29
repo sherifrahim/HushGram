@@ -807,6 +807,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by the Clean look patch. */
+    public static boolean cleanLook() {
+        return false;
+    }
+
     public static boolean backgroundJobs() {
         return false;
     }

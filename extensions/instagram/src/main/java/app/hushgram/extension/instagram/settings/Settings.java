@@ -3144,6 +3144,30 @@ public class Settings extends BaseSettings {
                     app.hushgram.extension.instagram.misc.GlassHeight.STANDARD, true, parent(GLASS_TAB_BAR));
 
     /**
+     * Clean look's Glass buttons on reels: a reel's buttons sit in one glass capsule and its author's name in a
+     * glass pill ({@link app.hushgram.extension.instagram.misc.ReelGlass}). Read before each frame, so no restart.
+     * Off to start.
+     */
+    public static final BooleanSetting CLEAN_REEL_BUTTONS =
+            new BooleanSetting("hushgram_clean_reel_buttons", FALSE);
+
+    /**
+     * Clean look's Reels clear themselves: while a reel plays untouched its buttons fade out, then everything
+     * else but the progress line, and one tap brings it all back
+     * ({@link app.hushgram.extension.instagram.reels.BurnInGuard}). Read at each look, so no restart. Off to start.
+     */
+    public static final BooleanSetting CLEAN_REELS_FADE =
+            new BooleanSetting("hushgram_clean_reels_fade", FALSE);
+
+    /**
+     * Full blur: every glass surface works its blur out at twice the detail and in every frame
+     * ({@link app.hushgram.extension.instagram.misc.GlassPower}). Off, the lighter everyday blur. Read as each
+     * glass records, so a change shows at once. Off to start.
+     */
+    public static final BooleanSetting GLASS_FULL_BLUR =
+            new BooleanSetting("hushgram_glass_full_blur", FALSE);
+
+    /**
      * Under {@link #GLASS_TAB_BAR}: how round the pill is ({@link app.hushgram.extension.instagram.misc.GlassCorners},
      * #144). Starts on the corners the bar has always had. {@link #GLASS_TAB_BAR_LIQUID} is fully round whatever
      * is picked, so the choice rests while that's on. A change shows after a restart, so it asks for one.

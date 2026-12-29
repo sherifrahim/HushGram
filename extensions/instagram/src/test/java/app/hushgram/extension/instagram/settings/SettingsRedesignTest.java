@@ -86,6 +86,7 @@ public class SettingsRedesignTest {
             {CategoryGroups.MEDIA, "Battery", CategoryTiles.GREEN},
             {CategoryGroups.LOOK, "Layout", CategoryTiles.INDIGO},
             {CategoryGroups.LOOK, "Tab bar", CategoryTiles.INDIGO},
+            {CategoryGroups.LOOK, "Clean look", CategoryTiles.PURPLE},
             {CategoryGroups.LOOK, "Liquid glass", CategoryTiles.CYAN},
             {CategoryGroups.HUSHGRAM, "Version warnings", CategoryTiles.INDIGO},
             {CategoryGroups.HUSHGRAM, "Settings entry", CategoryTiles.INDIGO},

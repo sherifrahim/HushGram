@@ -106,6 +106,8 @@ final class ReelFrames {
         /** A copy is on its way into {@link #spare}, which nothing else writes or draws until it lands. */
         boolean copying;
         int misses;
+        /** How many copies have come into {@link #shown}. */
+        long landed;
         /** When the last copy that came back empty was asked for. */
         long missedAt;
     }
@@ -156,6 +158,7 @@ final class ReelFrames {
             if (copy == null) continue;
             frames.spare = frames.shown;
             frames.shown = copy;
+            frames.landed++;
             frames.copiedAt = now;
             frames.frameMadeAt = made;
         }
@@ -185,6 +188,7 @@ final class ReelFrames {
             frames.misses = 0;
             frames.spare = frames.shown;
             frames.shown = target;
+            frames.landed++;
             frames.frameMadeAt = made;
         });
     }
@@ -259,6 +263,22 @@ final class ReelFrames {
             }
         }
         canvas.restoreToCount(saved);
+    }
+
+    /** Whether a copy of a reel in [viewer] is ready to draw. */
+    boolean has(View viewer) {
+        Map<TextureView, Held> held = viewers.get(viewer);
+        if (held == null) return false;
+        for (Held each : held.values()) if (each.shown != null && !each.shown.isRecycled()) return true;
+        return false;
+    }
+
+    /** The copies of [viewer]'s reels that have landed so far, so what draws them knows whether one is new. */
+    long landed(View viewer) {
+        Map<TextureView, Held> held = viewers.get(viewer);
+        long sum = 0;
+        if (held != null) for (Held each : held.values()) sum += each.landed;
+        return sum;
     }
 
     /** Lets go of the copies of every viewer not in [present], the ones the last recording left out. */

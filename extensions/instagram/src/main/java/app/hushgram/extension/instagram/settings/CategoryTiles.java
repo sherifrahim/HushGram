@@ -84,6 +84,8 @@ final class CategoryTiles {
         if (SettingsIcons.LAYOUT.equals(icon) || SettingsIcons.TAB_BAR.equals(icon)) return INDIGO;
         // Not in the redesign, which came before it: glass reads as the light blue.
         if (SettingsIcons.LIQUID_GLASS.equals(icon)) return CYAN;
+        // Clean look.
+        if (SettingsIcons.APPEARANCE.equals(icon)) return PURPLE;
         if (SettingsIcons.SETTINGS.equals(icon) || SettingsIcons.BUILD.equals(icon)) return INDIGO;
         if (SettingsIcons.TOOLS.equals(icon)) return TEAL;
         if (SettingsIcons.PAUSE.equals(icon)) return GREEN;

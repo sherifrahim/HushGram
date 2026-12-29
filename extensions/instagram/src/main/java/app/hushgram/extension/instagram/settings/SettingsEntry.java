@@ -67,6 +67,7 @@ import app.hushgram.extension.instagram.metaai.MuseCard;
 import app.hushgram.extension.instagram.misc.BackgroundHelpers;
 import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
+import app.hushgram.extension.instagram.misc.ReelGlass;
 import app.hushgram.extension.instagram.misc.RefreshRate;
 import app.hushgram.extension.instagram.misc.VideoFrameRate;
 import app.hushgram.extension.instagram.misc.GlassScreens;
@@ -197,6 +198,7 @@ public final class SettingsEntry {
         BurnInGuard.install(context);
         ReelColumnFit.install(context);
         ReelButtonRow.install(context);
+        ReelGlass.install(context);
         TabIcons.install(context);
         AccentTabIcons.install(context);
         ScrollBreak.install(context);

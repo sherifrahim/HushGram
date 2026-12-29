@@ -864,6 +864,9 @@ public final class GlassScreens {
             mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         }
 
+        /** How many times smaller the last recording is, which Full blur changes ({@link GlassPower}). */
+        private int nodeDown = DOWNSAMPLE;
+
         void place(int topFrom, int topTo, int bottomFrom, int bottomTo) {
             if (this.topFrom == topFrom && this.topTo == topTo && this.bottomFrom == bottomFrom && this.bottomTo == bottomTo) return;
             this.topFrom = topFrom;
@@ -878,7 +881,7 @@ public final class GlassScreens {
         /** Records what [parent] draws under [bar], in [host]'s place, at most every {@link GlassTabBar#RECORD_EVERY_MS}. */
         void record(ViewGroup parent, View host, View bar, long now) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canBlur(host)) return;
-            if (recorded && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
+            if (recorded && nodeDown == GlassPower.downsample() && now - recordedAt < GlassPower.everyMs()) return;
             if (tries.resting(now)) return;
             recordNow(parent, host, bar, now);
         }
@@ -892,7 +895,12 @@ public final class GlassScreens {
             boolean first = !recorded;
             recordingNow = true;
             try {
-                float scale = 1f / DOWNSAMPLE;
+                int down = GlassPower.downsample();
+                if (down != nodeDown) {
+                    release();
+                    nodeDown = down;
+                }
+                float scale = 1f / down;
                 int nodeWidth = Math.max(1, (int) Math.ceil(width * scale));
                 int nodeHeight = Math.max(1, (int) Math.ceil(height * scale));
                 RenderNode backdrop = node;
@@ -970,7 +978,7 @@ public final class GlassScreens {
             int saved = canvas.save();
             try {
                 canvas.clipRect(bounds.left, from, bounds.right, to);
-                canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
+                canvas.scale(nodeDown, nodeDown);
                 canvas.drawRenderNode(backdrop);
             } finally {
                 canvas.restoreToCount(saved);

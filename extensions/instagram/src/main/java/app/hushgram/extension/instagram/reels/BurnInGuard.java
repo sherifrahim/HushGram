@@ -108,6 +108,12 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 public final class BurnInGuard {
     /** The share of Instagram's own opacity the controls dim to. */
     static final float IDLE_LEVEL = 0.25f;
+    /** Reels clear themselves: how long a reel plays untouched before its buttons fade, and then the rest. */
+    static final long FADE_BUTTONS_AFTER = 2_500L;
+    static final long FADE_REST_AFTER = 5_000L;
+    /** How long the fade out takes, and the way back. */
+    static final long FADE_OUT_MS = 550L;
+    static final long FADE_IN_MS = 180L;
     /** How long the content stays in one place. */
     static final long SHIFT_EVERY_MS = 120_000L;
     static final float STEP_DP = 2f;
@@ -138,6 +144,14 @@ public final class BurnInGuard {
             "clips_item_overlay_component", "clips_ufi_component", "clips_media_info_component",
             "clips_viewer_media_info_container", "clips_viewer_media_info", "clips_viewer_action_bar", "tab_bar",
             "scrubber", "comment_composer_inner_layout"
+    };
+
+    /** Reels clear themselves fades these first, then these: what dims, without the reel's progress line. */
+    static final String[] FADED_FIRST = {"clips_ufi_component"};
+    static final String[] FADED_IDS = {
+            "clips_item_overlay_component", "clips_ufi_component", "clips_media_info_component",
+            "clips_viewer_media_info_container", "clips_viewer_media_info", "clips_viewer_action_bar", "tab_bar",
+            "comment_composer_inner_layout"
     };
 
     /**
@@ -238,6 +252,15 @@ public final class BurnInGuard {
     private static Guarded guarded = Guarded.NONE;
     /** The last pass dimmed the controls, and nothing has brought them back since. */
     private static boolean dimming;
+    /** Reels clear themselves has moved on from the buttons to everything else. */
+    private static boolean rest;
+    /** When each view started fading, for the ones on their way out or back ({@link #fades}). */
+    private static final Map<View, Long> LEAVING = new WeakHashMap<>();
+    /** Views on their way back: their own alpha, the alpha they came back from, and when they started. */
+    private static final Map<View, float[]> RETURNING = new WeakHashMap<>();
+    private static final Map<View, Long> RETURNING_AT = new WeakHashMap<>();
+    private static final Runnable STEP = BurnInGuard::step;
+    private static boolean stepping;
     /** The finger now down went down on the reel itself or on Save or Download, and hasn't swiped. */
     private static boolean quiet;
     /** The reel on screen was paused by a tap (#457): with Light when paused on, the controls stay bright until it plays. */
@@ -255,7 +278,7 @@ public final class BurnInGuard {
     /** Called as the application starts. Does nothing in a build without Clean up Reels. */
     public static void install(Context context) {
         try {
-            if (registered || !(context instanceof Application) || !SettingsStatus.reelDeclutter()) return;
+            if (registered || !(context instanceof Application) || !SettingsStatus.reelDeclutter() && !SettingsStatus.cleanLook()) return;
             registered = true;
             ((Application) context).registerActivityLifecycleCallbacks(new Lifecycle());
         } catch (Throwable failure) {
@@ -267,28 +290,53 @@ public final class BurnInGuard {
     static BurnInMode mode() {
         if (!Utils.settingsReady() || HushgramPause.isPaused()) return BurnInMode.OFF;
         BurnInMode mode = Settings.BURN_IN_GUARD.get();
-        return mode == null ? BurnInMode.OFF : mode;
+        if (mode == null) mode = BurnInMode.OFF;
+        return mode == BurnInMode.OFF && fades() ? BurnInMode.DIM : mode;
+    }
+
+    /**
+     * Clean look's Reels clear themselves: on Reels the controls fade away whole, the buttons first
+     * ({@link #FADE_BUTTONS_AFTER}) and the rest at {@link #FADE_REST_AFTER}, all but the progress line, and the
+     * tap that brings them back does nothing else ({@link FadeTap}). It goes before Burn-in guard's own dim there.
+     */
+    static boolean fades() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && SettingsStatus.cleanLook()
+                && Settings.CLEAN_REELS_FADE.get();
+    }
+
+    /** Whether the reel on screen now is one whose controls fade. */
+    private static boolean fading() {
+        return guarded == Guarded.REELS && fades();
+    }
+
+    /** How much of its own opacity a control keeps [elapsed] into its fade, 1 to 0, easing at both ends. Pure. */
+    static float faded(long elapsed, long length) {
+        if (elapsed <= 0L) return 1f;
+        if (elapsed >= length) return 0f;
+        float t = (float) elapsed / length;
+        return 1f - t * t * (3f - 2f * t);
     }
 
     /** How long the screen goes untouched before the controls dim: the Dim after choice. */
     static long idleAfter() {
+        if (fading()) return FADE_BUTTONS_AFTER;
         BurnInWait wait = Settings.BURN_IN_WAIT.get();
         return (wait == null ? BurnInWait.FIVE_SECONDS : wait).millis;
     }
 
     /** Stay dim when I tap (#162): no finger on the Reels screen brings the controls back. Off while paused. */
     static boolean stayDim() {
-        return Settings.BURN_IN_STAY_DIM.get();
+        return !fades() && Settings.BURN_IN_STAY_DIM.get();
     }
 
     /** Light when paused (#457): a reel you pause brings the controls to full brightness until it plays again. */
     static boolean lightWhenPaused() {
-        return Settings.BURN_IN_LIGHT_WHEN_PAUSED.get();
+        return fades() || Settings.BURN_IN_LIGHT_WHEN_PAUSED.get();
     }
 
     /** Dim stories too (#479): the guard looks after a story the way it does the Reels screen. */
     static boolean stories() {
-        return Settings.BURN_IN_STORIES.get();
+        return Settings.BURN_IN_GUARD.get() != BurnInMode.OFF && Settings.BURN_IN_STORIES.get();
     }
 
     /** Dim the like animation too (#937): a double tap's heart plays as dim as the controls around it. */
@@ -365,7 +413,13 @@ public final class BurnInGuard {
 
     private static void leave() {
         Activity activity = front.get();
+        guarded = Guarded.NONE;
         undim();
+        for (Map.Entry<View, float[]> entry : RETURNING.entrySet()) {
+            if (entry.getKey() != null) write(entry.getKey(), entry.getValue()[0]);
+        }
+        RETURNING.clear();
+        RETURNING_AT.clear();
         if (activity != null) place(activity, false, 0L);
         watchLayouts(false);
         View decor = observed.get();
@@ -412,6 +466,7 @@ public final class BurnInGuard {
             boolean holding = typing || where == Guarded.REELS && paused && lightWhenPaused();
             boolean dim = on && !fingerDown && !holding && now - touchedAt >= wait;
             if (dim) {
+                rest = fading() && now - touchedAt >= FADE_REST_AFTER;
                 dimAll(decor, where);
                 dimming = true;
             } else {
@@ -420,6 +475,7 @@ public final class BurnInGuard {
             boolean shifting = on && mode == BurnInMode.DIM_AND_SHIFT;
             place(activity, shifting, now);
             long next = !on || fingerDown || holding ? Long.MAX_VALUE : dim ? now + KEEP_MS : touchedAt + wait;
+            if (dim && fading() && !rest) next = Math.min(next, touchedAt + FADE_REST_AFTER);
             schedule(Math.min(next,
                     shifting ? (now / SHIFT_EVERY_MS + 1) * SHIFT_EVERY_MS : Long.MAX_VALUE));
         } catch (Throwable failure) {
@@ -504,7 +560,7 @@ public final class BurnInGuard {
             dimAll(story, STORY_DIMMED_IDS, COUNT_STORY_DIMMED);
             dimSeekBar(story);
         } else {
-            dimAll(decor, DIMMED_IDS, COUNT_DIMMED);
+            dimAll(decor, !fading() ? DIMMED_IDS : rest ? FADED_IDS : FADED_FIRST, COUNT_DIMMED);
         }
     }
 
@@ -527,7 +583,7 @@ public final class BurnInGuard {
      */
     private static void dimAll(View root, String[] names, String count) {
         int[] ids = ids(root.getContext(), names);
-        int column = names == DIMMED_IDS ? id(root.getContext(), COLUMN_ID) : 0;
+        int column = names == DIMMED_IDS || names == FADED_IDS ? id(root.getContext(), COLUMN_ID) : 0;
         Set<View> beside = Collections.newSetFromMap(new IdentityHashMap<>());
         ArrayDeque<View> pending = new ArrayDeque<>();
         pending.add(root);
@@ -578,14 +634,36 @@ public final class BurnInGuard {
         float alpha = view.getAlpha();
         float[] held = kept.get(view);
         boolean first = held == null;
+        float level = IDLE_LEVEL;
+        if (fading() && kept == DIMMED) {
+            long now = SystemClock.uptimeMillis();
+            float[] back = first ? RETURNING.remove(view) : null;
+            RETURNING_AT.remove(view);
+            if (first) {
+                // Caught on its way back, it goes from there: its own alpha is the one it was going back to.
+                if (back != null) {
+                    float left = back[0] <= 0f ? 1f : alpha / back[0];
+                    LEAVING.put(view, now - (long) ((1f - left) * FADE_OUT_MS));
+                    alpha = back[0];
+                } else {
+                    LEAVING.put(view, now);
+                }
+            }
+            Long since = LEAVING.get(view);
+            level = faded(since == null ? FADE_OUT_MS : now - since, FADE_OUT_MS);
+            stepSoon(view);
+        }
         if (first) {
-            held = new float[]{alpha, alpha * IDLE_LEVEL};
+            held = new float[]{alpha, alpha * level};
             kept.put(view, held);
         } else if (alpha != held[1]) {
             // Instagram set its own since; that's what the dim is taken from now.
             held[0] = alpha;
-            held[1] = alpha * IDLE_LEVEL;
+            held[1] = alpha * level;
+        } else if (held[1] != held[0] * level) {
+            held[1] = held[0] * level;
         }
+        alpha = view.getAlpha();
         if (alpha != held[1]) write(view, held[1]);
         return first;
     }
@@ -599,6 +677,69 @@ public final class BurnInGuard {
             if (view != null && view.getAlpha() == held[1]) write(view, held[0]);
         }
         kept.clear();
+    }
+
+    private static void stepSoon(View view) {
+        if (stepping) return;
+        stepping = true;
+        view.postOnAnimation(STEP);
+    }
+
+    /** One frame of the fade out or the way back: moves every view on it, and asks for the next while any is left. */
+    private static void step() {
+        stepping = false;
+        try {
+            long now = SystemClock.uptimeMillis();
+            View more = null;
+            for (Map.Entry<View, Long> entry : LEAVING.entrySet()) {
+                View view = entry.getKey();
+                float[] held = view == null ? null : DIMMED.get(view);
+                if (held == null || held[1] == 0f) continue;
+                hold(DIMMED, view);
+                if (now - entry.getValue() < FADE_OUT_MS) more = view;
+            }
+            for (View view : RETURNING.keySet().toArray(new View[0])) {
+                if (view == null) continue;
+                float[] back = RETURNING.get(view);
+                Long since = RETURNING_AT.get(view);
+                if (back == null || since == null || view.getAlpha() != back[2]) {
+                    // Instagram, or a new fade, has it now.
+                    RETURNING.remove(view);
+                    RETURNING_AT.remove(view);
+                    continue;
+                }
+                float share = 1f - faded(now - since, FADE_IN_MS);
+                back[2] = share >= 1f ? back[0] : back[1] + (back[0] - back[1]) * share;
+                write(view, back[2]);
+                back[2] = view.getAlpha();
+                if (share >= 1f) {
+                    RETURNING.remove(view);
+                    RETURNING_AT.remove(view);
+                } else {
+                    more = view;
+                }
+            }
+            if (more != null) stepSoon(more);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.CLEAN_LOOK, "reels fade", failure);
+        }
+    }
+
+    /** Sends each faded view back to its own alpha over {@link #FADE_IN_MS} instead of at once. */
+    private static void bringBack() {
+        long now = SystemClock.uptimeMillis();
+        View any = null;
+        for (Map.Entry<View, float[]> entry : DIMMED.entrySet()) {
+            View view = entry.getKey();
+            float[] held = entry.getValue();
+            if (view == null || view.getAlpha() != held[1]) continue;
+            RETURNING.put(view, new float[]{held[0], held[1], held[1]});
+            RETURNING_AT.put(view, now);
+            any = view;
+        }
+        DIMMED.clear();
+        LEAVING.clear();
+        if (any != null) stepSoon(any);
     }
 
     /**
@@ -718,7 +859,14 @@ public final class BurnInGuard {
             }
             FLATTENED.clear();
         }
+        rest = false;
+        // Leaving Reels or its window puts them back at once; a touch there eases them in.
+        if (!LEAVING.isEmpty() && fading() && front.get() != null) {
+            bringBack();
+            return;
+        }
         putBack(DIMMED);
+        LEAVING.clear();
     }
 
     private static void place(Activity activity, boolean shifting, long now) {
@@ -897,10 +1045,20 @@ public final class BurnInGuard {
             // A tap on the reel plays it again: the wait starts over from here.
             paused = false;
             touchedAt = SystemClock.uptimeMillis();
+            if (fading()) {
+                touched(action);
+                return;
+            }
             quiet = true;
             quietX = event.getRawX();
             quietY = event.getRawY();
             passSoon();
+            return;
+        }
+        if (reels && fades()) {
+            // Every finger brings a faded reel's controls back, wherever it lands.
+            quiet = false;
+            touched(action);
             return;
         }
         if (reels && stayDim()) {
@@ -1090,17 +1248,39 @@ public final class BurnInGuard {
     private static final class Watcher implements InvocationHandler {
         final Window.Callback inner;
 
+        private final FadeTap tap = new FadeTap();
+
         Watcher(Window.Callback inner) {
             this.inner = inner;
+        }
+
+        private Object pass(Method method, MotionEvent event) {
+            try {
+                return method.invoke(inner, event);
+            } catch (ReflectiveOperationException failure) {
+                HookStatus.threw(FamilyNames.CLEAN_LOOK, "reels wake tap", failure);
+                return false;
+            }
         }
 
         @Override public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
             if (args != null && args.length == 1 && args[0] instanceof MotionEvent
                     && "dispatchTouchEvent".equals(method.getName())) {
+                MotionEvent sent = null;
                 try {
-                    seen((MotionEvent) args[0]);
+                    MotionEvent event = (MotionEvent) args[0];
+                    // Asked before the touch brings the controls back.
+                    sent = tap.follow(event, dimming && fading(), again -> pass(method, again));
+                    seen(event);
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.REEL_DECLUTTER, "burn-in guard touch", failure);
+                }
+                if (sent != null) {
+                    try {
+                        return pass(method, sent);
+                    } finally {
+                        sent.recycle();
+                    }
                 }
             }
             try {
@@ -1206,6 +1386,11 @@ public final class BurnInGuard {
         paused = false;
         LAYOUT.lastLook = Long.MIN_VALUE / 2;
         DIMMED.clear();
+        LEAVING.clear();
+        RETURNING.clear();
+        RETURNING_AT.clear();
+        stepping = false;
+        rest = false;
         FLATTENED.clear();
         MOVED.clear();
         GAPS.clear();

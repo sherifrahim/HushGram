@@ -24,6 +24,7 @@ import java.util.Set;
 
 import app.hushgram.extension.instagram.misc.BlurCheck;
 import app.hushgram.extension.instagram.misc.GlassBlur;
+import app.hushgram.extension.instagram.misc.GlassPower;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -43,6 +44,8 @@ final class FrostedBackdrop {
     static final int BLUR_DP = 12;
     /** Worked out at a quarter of the size, which also blurs it more for the same work. */
     static final int DOWNSAMPLE = 4;
+    /** How many times smaller the last recording is, which Full blur changes ({@link GlassPower}). */
+    private int nodeDown = DOWNSAMPLE;
 
     private final String family;
     private final String hook;
@@ -89,11 +92,17 @@ final class FrostedBackdrop {
         float x = overlay.getX();
         float y = overlay.getY();
         boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight;
-        if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
+        int down = GlassPower.downsample();
+        if (same && down == nodeDown && now - recordedAt < GlassPower.everyMs()) return;
         if (!BlurCheck.blurDraws() || tries.resting(now)) return;
         try {
             float density = overlay.getResources().getDisplayMetrics().density;
-            float scale = 1f / DOWNSAMPLE;
+            if (down != nodeDown) {
+                // The blur's radius is worked out for the size, so another size starts a node of its own.
+                release();
+                nodeDown = down;
+            }
+            float scale = 1f / down;
             float pad = GlassBlur.radiusPx(BLUR_DP, density);
             float wide = width + 2 * pad;
             float tall = height + 2 * pad;
@@ -153,7 +162,7 @@ final class FrostedBackdrop {
             clip.addRoundRect(shape, radius, radius, Path.Direction.CW);
             canvas.clipPath(clip);
             canvas.translate(-nodePad, -nodePad);
-            canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
+            canvas.scale(nodeDown, nodeDown);
             canvas.drawRenderNode(node);
         } finally {
             canvas.restoreToCount(saved);

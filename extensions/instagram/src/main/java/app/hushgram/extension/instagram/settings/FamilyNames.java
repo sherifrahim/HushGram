@@ -105,6 +105,7 @@ public final class FamilyNames {
     public static final String SAVED_ON_PROFILE = "Saved on your profile";
     public static final String STOP_HEARTBEAT = "Stop background wake-ups";
     public static final String BACKGROUND_JOBS = "Stop background jobs";
+    public static final String CLEAN_LOOK = "Clean look";
     public static final String REFRESH_RATE = "Use the highest refresh rate";
     public static final String EMOJI_STYLE = "Emoji style";
     public static final String ACCENT_COLOR = "Accent color";

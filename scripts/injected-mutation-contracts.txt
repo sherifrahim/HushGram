@@ -5322,8 +5322,8 @@ no-call Landroid/app/job/JobScheduler;->enqueue(Landroid/app/job/JobInfo;Landroi
 # emergency push fetch (a static helper on its own worker), the pushability checks (a Runnable naming
 # both its FCM and FBNS jobs) and the family apps usage log (run as a session starts). Left out, the
 # work comes back each time Instagram starts; twice or elsewhere, it isn't the hook the patch wrote.
-start-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in static (Landroid/content/Context;)V holding ig_emergency_push_periodic_fetch_work
-once-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in static (Landroid/content/Context;)V holding ig_emergency_push_periodic_fetch_work
+start-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in static (Landroid/content/Context;JZ)V holding ig_emergency_push_periodic_fetch_work
+once-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in static (Landroid/content/Context;JZ)V holding ig_emergency_push_periodic_fetch_work
 start-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in instance ()V holding FCMPushabilityCheckJob FBNSPushabilityCheckJob
 once-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in instance ()V holding FCMPushabilityCheckJob FBNSPushabilityCheckJob
 start-call Lapp/hushgram/extension/instagram/misc/BackgroundJobs;->skipWork(Ljava/lang/String;)Z in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Z)V holding ig_family_app_last_used_states_logging_background_work
