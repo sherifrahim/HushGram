@@ -14,6 +14,9 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 
+import app.hushgram.extension.instagram.media.StopLooping;
+import app.hushgram.extension.instagram.reels.ReelAutoScroll;
+import app.hushgram.extension.instagram.reels.ReelWhole;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -118,6 +121,12 @@ public final class ReelDownload {
     static final String AUDIO_OPTION = "HUSHGRAM_DOWNLOAD_AUDIO";
 
     /**
+     * The name of Download full song's option, which a reel playing a song from Instagram's music
+     * gets with its switch on (#735), right after Download audio.
+     */
+    static final String SONG_OPTION = "HUSHGRAM_DOWNLOAD_SONG";
+
+    /**
      * The name of the option Open in another player puts after Download on a reel with a video
      * file, made the same way as the two above.
      */
@@ -131,13 +140,52 @@ public final class ReelDownload {
 
     /** Instagram's info glyphs, the Details row's icon, first found wins. */
     static final String[] DETAILS_ICONS = {"instagram_info_outline_24", "instagram_info_pano_outline_24"};
+    /**
+     * Playback speed's glyph in the menu. The speed icon's speedometer is drawn at 32dp, which pushed
+     * the row's label past the others, so the menu takes the 24dp timer every other row's size matches.
+     */
+    static final String[] SPEED_ICONS = {"instagram_timer_outline_24", "instagram_timer_pano_outline_24"};
+
+    /**
+     * The name of the Playback speed row a reel with a video gets with Speed in the reel menu on
+     * (#553), after Details, so it sits right above Instagram's own Playback row.
+     */
+    static final String SPEED_OPTION = "HUSHGRAM_REEL_SPEED";
+
+    /**
+     * The name of the Loop this video row a reel or feed post with a video gets with Stop videos
+     * looping on (#610), last of ours. Its label turns to Stop looping this video once it loops.
+     */
+    static final String LOOP_OPTION = "HUSHGRAM_VIDEO_LOOP";
+
+    /** Instagram's circling arrow, the Loop this video row's icon, first found wins. */
+    static final String[] LOOP_ICONS = {"instagram_arrow_cw_outline_24", "instagram_arrow_cw_pano_outline_24"};
+
+    /**
+     * The name of the Turn off auto scroll row a reel with a video gets with Auto scroll in the reel
+     * menu on (#768), after Loop this video. Its label turns to Turn on auto scroll while it's off.
+     */
+    static final String AUTO_SCROLL_OPTION = "HUSHGRAM_REEL_AUTO_SCROLL";
+
+    /** Instagram's auto scroll glyphs, the row's icon, first found wins. */
+    static final String[] AUTO_SCROLL_ICONS = {"instagram_auto_play_outline_24", "instagram_auto_play_filled_24"};
+
+    /**
+     * The name of the Show the whole reel row a cut reel gets with Whole reel in the reel menu on
+     * (#845), last of ours. Its label turns to Fill the screen while that reel shows whole.
+     */
+    static final String WHOLE_OPTION = "HUSHGRAM_REEL_WHOLE";
+
+    /** Instagram's fit glyphs, then its crop glyph, the Show the whole reel row's icon, first found wins. */
+    static final String[] WHOLE_ICONS = {"instagram_fit_outline_24", "instagram_fit_pano_outline_24", "instagram_crop_outline_24"};
 
     /** Counted when a reel Instagram keeps Download off gets the player row alone. */
     static final String PLAYER_ALONE = "player row alone";
 
     /** Every row of ours, by name. */
     private static final List<String> OUR_ROWS = Arrays.asList(VIDEO_OPTION, PHOTO_OPTION, REEL_OPTION, COVER_OPTION,
-            AUDIO_OPTION, PLAYER_OPTION, DETAILS_OPTION);
+            AUDIO_OPTION, SONG_OPTION, PLAYER_OPTION, DETAILS_OPTION, SPEED_OPTION, LOOP_OPTION, AUTO_SCROLL_OPTION,
+            WHOLE_OPTION);
 
     /** What the menu found for a reel's cover, and what a tap on Download cover started. */
     static final String HAS_COVER = "has cover";
@@ -146,6 +194,10 @@ public final class ReelDownload {
     /** The same for a reel's sound and Download audio. */
     static final String HAS_AUDIO = "has audio";
     static final String SAVED_AUDIO = "saved audio";
+
+    /** The same for a reel's song and Download full song. */
+    static final String HAS_SONG = "has full song";
+    static final String SAVED_SONG = "saved full song";
 
     /**
      * The entry the patch calls, handed Instagram's answer as an int, non-zero for yes, so the hook
@@ -203,7 +255,8 @@ public final class ReelDownload {
         playerOnly = false;
         playerFits = false;
         if (on()) return true;
-        playerFits = ExternalPlayer.offers(media) || detailsFit(media);
+        playerFits = ExternalPlayer.offers(media) || detailsFit(media) || speedFit(media) || loopFit(media)
+                || autoScrollFit(media) || wholeFit(media);
         if (eligible) return true;
         playerOnly = playerFits;
         return playerOnly;
@@ -241,7 +294,9 @@ public final class ReelDownload {
         try {
             if (options == null || download == null || options.contains(download)) return;
             boolean player = !on();
-            if (player && !ExternalPlayer.on() && !PostInfo.on()) return;
+            if (player && !ExternalPlayer.on() && !PostInfo.on() && !ReelSpeedButton.inMenu()
+                    && !StopLooping.offersRow(true) && !ReelAutoScroll.inMenu()
+                    && !ReelWhole.inMenu()) return;
             int at = 0;
             for (int i = 0; i < options.size(); i++) {
                 Object option = options.get(i);
@@ -274,6 +329,10 @@ public final class ReelDownload {
                 Object player = media != null && ExternalPlayer.offers(media) ? InstagramMedia.reelOption(PLAYER_OPTION) : null;
                 boolean added = player != null && playerRow(menu, context, player, sheet, rowState);
                 added |= detailsRow(menu, media, context, sheet, rowState);
+                added |= speedRow(menu, media, context, sheet, rowState);
+                added |= loopRow(menu, media, context, sheet, rowState);
+                added |= autoScrollRow(menu, media, context, sheet, rowState);
+                added |= wholeRow(menu, media, context, sheet, rowState);
                 if (added && alone) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, PLAYER_ALONE);
                 return alone;
             }
@@ -298,6 +357,8 @@ public final class ReelDownload {
             try {
                 boolean went = InstagramMedia.addReelRow(menu, context, photo, sheet, rowState,
                     StoryDownload.label(StoryDownload.Choice.PHOTO));
+                Object song = songOn() ? InstagramMedia.reelOption(SONG_OPTION) : null;
+                if (song != null) songRow(menu, context, song, sheet, rowState);
                 detailsRow(menu, media, context, sheet, rowState);
                 return went;
             } catch (Throwable t) {
@@ -313,25 +374,42 @@ public final class ReelDownload {
     }
 
     /**
-     * Download, then Download cover, Download audio and Open in another player, in Download's place
-     * for [media], a reel with a video, and whether they went in. Download cover needs its switch
-     * and a picture the reel lists, Download audio its switch and a manifest, whose sound is a track
-     * of its own, and Open in another player its switch and a video file a player can open. With
-     * none, the reel keeps Instagram's one row. Once Download is in, the answer is yes even if a
+     * Download, then Download cover, Download audio, Download full song, Open in another player,
+     * Details, Playback speed, Loop this video and Turn off auto scroll, in Download's place for
+     * [media], a reel with a video, and whether they went in. Download cover needs its switch and a
+     * picture the reel lists, Download audio its switch and a manifest, whose sound is a track of its
+     * own, Download full song its switch and a song from Instagram's music with a file of its own,
+     * Open in another player its switch and a video file a player can open, and Details, Playback
+     * speed, Loop this video and Turn off auto scroll their switches. With none, the reel keeps
+     * Instagram's one row. Once Download is in, the answer is yes even if a
      * row after it isn't, so Instagram's own row doesn't come as a second Download.
      */
     private static boolean videoRows(Object menu, Object media, Object context, Object sheet, Object rowState) {
         boolean cover = coverOn() && !StoryDownload.pictures(media).isEmpty();
         boolean audio = audioOn() && InstagramMedia.dashManifest(media) != null;
+        boolean song = songOn() && songUrl(media) != null;
         boolean player = ExternalPlayer.offers(media);
         boolean details = detailsFit(media);
-        if (!cover && !audio && !player && !details) return false;
+        boolean speed = speedFit(media);
+        boolean loop = loopFit(media);
+        boolean autoScroll = autoScrollFit(media);
+        boolean whole = wholeFit(media);
+        if (!cover && !audio && !song && !player && !details && !speed && !loop && !autoScroll && !whole) return false;
         Object reel = InstagramMedia.reelOption(REEL_OPTION);
         Object coverRow = cover ? InstagramMedia.reelOption(COVER_OPTION) : null;
         Object audioRow = audio ? InstagramMedia.reelOption(AUDIO_OPTION) : null;
+        Object songRow = song ? InstagramMedia.reelOption(SONG_OPTION) : null;
         Object playerRow = player ? InstagramMedia.reelOption(PLAYER_OPTION) : null;
         Object detailsOption = details ? InstagramMedia.reelOption(DETAILS_OPTION) : null;
-        if (reel == null || coverRow == null && audioRow == null && playerRow == null && detailsOption == null) return false;
+        Object speedOption = speed ? InstagramMedia.reelOption(SPEED_OPTION) : null;
+        Object loopOption = loop ? InstagramMedia.reelOption(LOOP_OPTION) : null;
+        Object autoScrollOption = autoScroll ? InstagramMedia.reelOption(AUTO_SCROLL_OPTION) : null;
+        Object wholeOption = whole ? InstagramMedia.reelOption(WHOLE_OPTION) : null;
+        if (reel == null || coverRow == null && audioRow == null && songRow == null && playerRow == null
+                && detailsOption == null && speedOption == null && loopOption == null && autoScrollOption == null
+                && wholeOption == null) {
+            return false;
+        }
         if (!InstagramMedia.addReelRow(menu, context, reel, sheet, rowState,
                 StoryDownload.label(StoryDownload.Choice.STORY))) {
             return false;
@@ -352,8 +430,13 @@ public final class ReelDownload {
                 HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu audio row", t);
             }
         }
+        if (songRow != null) songRow(menu, context, songRow, sheet, rowState);
         if (playerRow != null) playerRow(menu, context, playerRow, sheet, rowState);
         if (detailsOption != null) addDetails(menu, context, detailsOption, sheet, rowState);
+        if (speedOption != null) addSpeed(menu, context, speedOption, sheet, rowState);
+        if (loopOption != null) addLoop(menu, media, context, loopOption, sheet, rowState);
+        if (autoScrollOption != null) addAutoScroll(menu, context, autoScrollOption, sheet, rowState);
+        if (wholeOption != null) addWhole(menu, context, wholeOption, sheet, rowState);
         return true;
     }
 
@@ -379,19 +462,35 @@ public final class ReelDownload {
 
     /**
      * The icon of the reel or feed menu row named [name]. Every row of ours starts from Download's
-     * arrow [download]; Details (the reel's or the feed post's) answers Instagram's info glyph from
-     * the package the arrow comes from, which on a second copy is still Instagram's own, or
-     * [download] when the build has none. Called by the reel and feed option bridges the patches
-     * write. Never throws.
+     * arrow [download]; Details (the reel's or the feed post's) answers Instagram's info glyph,
+     * Playback speed (the reel's or the feed post's) its 24dp timer glyph, the feed post's Block its
+     * circle with a line through it, Loop this video its circling arrow and Turn off auto scroll
+     * Instagram's own auto scroll glyph, Don't suggest posts from this account a person with a
+     * minus, from the package the arrow
+     * comes from, which on a second copy is still Instagram's own, or [download] when the build has
+     * none. Called by the reel and feed option bridges the patches write. Never throws.
      */
     public static int rowIcon(String name, int download) {
-        return rowIcon(name, download, Utils.getContext(), DETAILS_ICONS);
+        return rowIcon(name, download, Utils.getContext(), iconsOf(name));
+    }
+
+    /** The glyph names the row called [name] takes, the first its build has. */
+    static String[] iconsOf(String name) {
+        if (SPEED_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)) return SPEED_ICONS;
+        if (FeedPostRows.BLOCK_OPTION.equals(name)) return ReelBlockButton.ICON_NAMES;
+        if (AUTO_SCROLL_OPTION.equals(name)) return AUTO_SCROLL_ICONS;
+        if (WHOLE_OPTION.equals(name)) return WHOLE_ICONS;
+        if (ReelDontSuggest.OPTION.equals(name)) return ReelDontSuggest.ICON_NAMES;
+        return LOOP_OPTION.equals(name) ? LOOP_ICONS : DETAILS_ICONS;
     }
 
     static int rowIcon(String name, int download, Context context, String... icons) {
         try {
-            boolean details = DETAILS_OPTION.equals(name) || PostInfo.OPTION.equals(name);
-            if (!details || download == 0 || context == null) return download;
+            boolean own = DETAILS_OPTION.equals(name) || PostInfo.OPTION.equals(name) || SPEED_OPTION.equals(name)
+                    || LOOP_OPTION.equals(name) || AUTO_SCROLL_OPTION.equals(name) || FeedPostRows.SPEED_OPTION.equals(name)
+                    || WHOLE_OPTION.equals(name) || ReelDontSuggest.OPTION.equals(name)
+                    || FeedPostRows.BLOCK_OPTION.equals(name);
+            if (!own || download == 0 || context == null) return download;
             Resources resources = context.getResources();
             String owner = resources.getResourcePackageName(download);
             for (String icon : icons) {
@@ -427,6 +526,178 @@ public final class ReelDownload {
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu details row", t);
             return false;
+        }
+    }
+
+    /**
+     * Whether the reel [media] gets a Playback speed row: Speed in the reel menu is on and the reel
+     * has a video file or a manifest, so there's a player to speed up.
+     */
+    private static boolean speedFit(Object media) {
+        return media != null && ReelSpeedButton.inMenu()
+                && (!renditions(media).isEmpty() || InstagramMedia.dashManifest(media) != null);
+    }
+
+    /** Adds Playback speed to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean speedRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!speedFit(media)) return false;
+            Object option = InstagramMedia.reelOption(SPEED_OPTION);
+            return option != null && addSpeed(menu, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu speed row", t);
+            return false;
+        }
+    }
+
+    private static boolean addSpeed(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState,
+                    L10n.t(Utils.getContext(), "Playback speed"));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu speed row", t);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the reel [media] gets a Loop this video row: Stop videos looping offers it in a reel's
+     * menu and the reel has a video file or a manifest, so there's a player to loop.
+     */
+    private static boolean loopFit(Object media) {
+        return media != null && StopLooping.offersRow(true)
+                && (!renditions(media).isEmpty() || InstagramMedia.dashManifest(media) != null);
+    }
+
+    /** Adds Loop this video to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean loopRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!loopFit(media)) return false;
+            Object option = InstagramMedia.reelOption(LOOP_OPTION);
+            return option != null && addLoop(menu, media, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu loop row", t);
+            return false;
+        }
+    }
+
+    private static boolean addLoop(Object menu, Object media, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState, loopLabel(media));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu loop row", t);
+            return false;
+        }
+    }
+
+    /** Loop this video's label for [media], a reel or feed post: Stop looping this video once it loops. */
+    static String loopLabel(Object media) {
+        Context context = Utils.getContext();
+        return StopLooping.looping(media) ? L10n.t(context, "Stop looping this video") : L10n.t(context, "Loop this video");
+    }
+
+    /**
+     * Loops [media], a reel or the feed video on screen, or takes its loop off, when its Loop this
+     * video row is tapped, and says which. [context] is the menu's. Never throws.
+     */
+    static void toggleLoop(Context context, Object media) {
+        try {
+            Boolean loops = StopLooping.toggle(media);
+            Context application = context != null ? context.getApplicationContext() : Utils.getContext();
+            if (application == null) return;
+            String said = loops == null ? L10n.t(application, "Loop didn't change")
+                    : loops ? L10n.t(application, "Looping this video") : L10n.t(application, "This video plays once");
+            Feedback.show(application, said, false);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "video loop tap", t);
+        }
+    }
+
+    /**
+     * Whether the reel [media] gets the auto scroll row: Auto scroll in the reel menu is on and the
+     * reel has a video file or a manifest, as the rows beside it need.
+     */
+    private static boolean autoScrollFit(Object media) {
+        return media != null && ReelAutoScroll.inMenu()
+                && (!renditions(media).isEmpty() || InstagramMedia.dashManifest(media) != null);
+    }
+
+    /** Adds the auto scroll row to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean autoScrollRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!autoScrollFit(media)) return false;
+            Object option = InstagramMedia.reelOption(AUTO_SCROLL_OPTION);
+            return option != null && addAutoScroll(menu, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu auto scroll row", t);
+            return false;
+        }
+    }
+
+    private static boolean addAutoScroll(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState, autoScrollLabel());
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu auto scroll row", t);
+            return false;
+        }
+    }
+
+    /** The auto scroll row's label: Turn off auto scroll while it's on, Turn on auto scroll while it's off. */
+    static String autoScrollLabel() {
+        Context context = Utils.getContext();
+        return ReelAutoScroll.scrolling() ? L10n.t(context, "Turn off auto scroll") : L10n.t(context, "Turn on auto scroll");
+    }
+
+    /**
+     * Whether the reel [media] gets the Show the whole reel row: Whole reel in the reel menu is on, the
+     * reel has a video file or a manifest, and the reel on screen is cut or shows whole from this row.
+     */
+    private static boolean wholeFit(Object media) {
+        return media != null && ReelWhole.inMenu()
+                && (!renditions(media).isEmpty() || InstagramMedia.dashManifest(media) != null)
+                && ReelWhole.offer(Utils.getActivity()) != ReelWhole.Offer.NONE;
+    }
+
+    /** Adds the Show the whole reel row to the reel menu when [media] gets it, and whether it went in. Never throws. */
+    private static boolean wholeRow(Object menu, Object media, Object context, Object sheet, Object rowState) {
+        try {
+            if (!wholeFit(media)) return false;
+            Object option = InstagramMedia.reelOption(WHOLE_OPTION);
+            return option != null && addWhole(menu, context, option, sheet, rowState);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu whole row", t);
+            return false;
+        }
+    }
+
+    private static boolean addWhole(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        try {
+            return InstagramMedia.addReelRow(menu, context, option, sheet, rowState, wholeLabel());
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu whole row", t);
+            return false;
+        }
+    }
+
+    /** The row's label: Fill the screen while the reel on screen shows whole from it, else Show the whole reel. */
+    static String wholeLabel() {
+        Context context = Utils.getContext();
+        return ReelWhole.offer(Utils.getActivity()) == ReelWhole.Offer.CROP
+                ? L10n.t(context, "Fill the screen") : L10n.t(context, "Show the whole reel");
+    }
+
+    /** Turns auto scroll in Reels on or off when its row is tapped, and says which. [context] is the menu's. Never throws. */
+    static void toggleAutoScroll(Context context) {
+        try {
+            Boolean on = ReelAutoScroll.toggleFromMenu();
+            Context application = context != null ? context.getApplicationContext() : Utils.getContext();
+            if (application == null) return;
+            String said = on == null ? L10n.t(application, "Auto scroll didn't change")
+                    : on ? L10n.t(application, "Auto scroll on") : L10n.t(application, "Auto scroll off");
+            Feedback.show(application, said, false);
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "auto scroll row tap", t);
         }
     }
 
@@ -499,6 +770,26 @@ public final class ReelDownload {
             if (activity != null) PostInfo.show(media, null, activity);
             return true;
         }
+        // Playback speed too, and its pick goes on the reel on screen.
+        if (SPEED_OPTION.equals(row)) {
+            ReelSpeedButton.fromMenu(activity);
+            return true;
+        }
+        // Loop this video belongs to Stop videos looping, and loops the reel on screen.
+        if (LOOP_OPTION.equals(row)) {
+            toggleLoop(context, media);
+            return true;
+        }
+        // Turn off auto scroll belongs to Keep Reels auto scroll on, and goes for every reel after this one.
+        if (AUTO_SCROLL_OPTION.equals(row)) {
+            toggleAutoScroll(context);
+            return true;
+        }
+        // Show the whole reel belongs to Whole reel in the reel menu, and goes on the reel on screen.
+        if (WHOLE_OPTION.equals(row)) {
+            ReelWhole.toggle(activity != null ? activity : Utils.getActivity());
+            return true;
+        }
         if (!on()) return false;
         if ((row == null || REEL_OPTION.equals(row))
                 && ExternalDownload.handOff(context, ExternalDownload.postLink(media, true), FamilyNames.REEL_DOWNLOAD)) {
@@ -508,6 +799,7 @@ public final class ReelDownload {
             : PHOTO_OPTION.equals(row) ? savePhotos(context, media)
             : COVER_OPTION.equals(row) ? saveCover(context, media)
             : AUDIO_OPTION.equals(row) ? saveAudio(context, media)
+            : SONG_OPTION.equals(row) ? saveSong(context, media)
             : saveReel(context, media);
         if (!started) {
             Context application = context.getApplicationContext();
@@ -624,17 +916,70 @@ public final class ReelDownload {
     /**
      * Download audio on [media]: the best audio track its manifest lists, saved on its own as an
      * audio file the way a voice message is (#216). A reel with no manifest, or one whose manifest
-     * has no audio track, a reel with no sound, saves nothing.
+     * has no audio track, a reel with no sound, saves nothing. The track is saved as it is, never
+     * re-encoded, so a sound other than AAC-LC or HE-AAC is kept and its line says why.
      */
     static boolean saveAudio(Context context, Object media) {
         String manifest = InstagramMedia.dashManifest(media);
         DashManifest.Track track = manifest == null ? null : DashManifest.bestAudio(DashManifest.parse(manifest));
         Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "reel audio tapped: "
-                + (manifest == null ? "no manifest" : track == null ? "no audio track" : track.codecs + ", " + track.bandwidth + " b/s"));
+                + (manifest == null ? "no manifest" : track == null ? "no audio track"
+                    : track.codecs + ", " + track.bandwidth + " b/s" + soundNote(track)));
         if (track == null) return false;
         boolean started = MediaSave.saveAudio(context, track.url, details(media));
         if (started) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, SAVED_AUDIO);
         return started;
+    }
+
+    /**
+     * Download full song on [media] (#735): the whole song a reel plays from Instagram's music, from
+     * the song's own file, where Download audio saves only the part the reel plays. A reel with its
+     * own sound has no such file and saves nothing.
+     */
+    static boolean saveSong(Context context, Object media) {
+        String url = songUrl(media);
+        Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "reel full song tapped: "
+                + (url == null ? "no song file" : "a song file"));
+        if (url == null) return false;
+        boolean started = MediaSave.saveAudio(context, url, details(media));
+        if (started) HookStatus.counted(FamilyNames.REEL_DOWNLOAD, SAVED_SONG);
+        return started;
+    }
+
+    /** Download full song's row, counted, which never throws. */
+    private static void songRow(Object menu, Object context, Object option, Object sheet, Object rowState) {
+        HookStatus.counted(FamilyNames.REEL_DOWNLOAD, HAS_SONG);
+        try {
+            InstagramMedia.addReelRow(menu, context, option, sheet, rowState, L10n.t(Utils.getContext(), "Download full song"));
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel menu song row", t);
+        }
+    }
+
+    /**
+     * The address of the whole song [media] plays from Instagram's music, or null for a reel with
+     * its own sound, or with no address a save can fetch. Never throws.
+     */
+    static String songUrl(Object media) {
+        try {
+            MusicVideo.Music music = media == null ? null : MusicVideo.music(media);
+            return music == null ? null : music.url;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel song", t);
+            return null;
+        }
+    }
+
+    /**
+     * What Download audio's line adds when [track] isn't AAC-LC or HE-AAC. {@link DashManifest#bestAudio}
+     * takes such a track only when the manifest offers neither, and some players can't play it.
+     * Instagram's is xHE-AAC ({@code mp4a.40.42}), which a video save's line names the same way.
+     */
+    private static String soundNote(DashManifest.Track track) {
+        if (DashManifest.compatibleAudioRank(track) > 0) return "";
+        String sound = track.codecs.trim().equals("mp4a.40.42") ? "xHE-AAC" : track.codecs.trim();
+        return ", the sound is " + sound + " because the manifest offers no AAC-LC or HE-AAC, and some players can't play "
+            + sound + ", saving it as it is";
     }
 
     /**
@@ -749,6 +1094,15 @@ public final class ReelDownload {
         }
     }
 
+    private static boolean songOn() {
+        try {
+            return Utils.settingsReady() && Settings.DOWNLOAD_REEL_SONG.get();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel song switch", t);
+            return false;
+        }
+    }
+
     /** The single files [media] lists for its video, with the size each states. Never null. */
     static List<MediaSave.Rendition> renditions(Object media) {
         List<?> versions = InstagramMedia.videoVersions(media);
@@ -764,14 +1118,20 @@ public final class ReelDownload {
         return renditions;
     }
 
-    /** The id, poster and posting day of [media], each null when it doesn't say. */
+    /** The id, poster, posting day and caption of [media], each null when it doesn't say. */
     static PostDetails details(Object media) {
         Object user = InstagramMedia.owner(media);
         String owner = user == null ? null : InstagramMedia.username(user);
         Long takenAt = InstagramMedia.takenAt(media);
         Date posted = takenAt == null || takenAt <= 0 ? null : new Date(takenAt * 1000L);
         String id = InstagramMedia.mediaId(media);
-        return PostDetails.of(id, owner, posted).withPostId(id);
+        return PostDetails.of(id, owner, posted).withPostId(id).withCaption(captionText(media));
+    }
+
+    /** [media]'s caption as its poster wrote it, or null when it has none or the build can't read it. */
+    static String captionText(Object media) {
+        Object caption = media == null ? null : InstagramMedia.caption(media);
+        return caption == null ? null : InstagramMedia.captionText(caption);
     }
 
     private static int orZero(Integer value) {

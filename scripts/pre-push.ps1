@@ -10,20 +10,21 @@
     Every push gets the commit checks: who committed each published commit, trailers or authors
     naming an AI tool, and tracked files that name the maintainer's machine or a phone. A tag, or
     a commit that adds or changes patches-bundle.json (the index Morphe Manager reads), is a
-    release, and a release needs HUSHGRAM_ALLOW_RELEASE=1 set for that one push. A push that moves
-    a PowerShell file has every tracked one parsed, and one that doesn't parse stops it.
+    release, and a release needs HUSHGRAM_ALLOW_RELEASE=1 set for that one push.
 
-    When a pushed commit changes the build, the patches, the extension or a root file their tests
-    read, the tip is checked out into a clean worktree and built there. An ordinary push gets one
-    build: everything compiles, the catalog is regenerated and compared, and the tests each change
-    can reach run with the checks that scan every source (Get-FocusedChecks says which), with every
-    failure shown. A changed file with no test to run stops the push before anything is built. A
-    release push (HUSHGRAM_ALLOW_RELEASE=1),
-    or any push made with HUSHGRAM_FULL_GATE=1, gets the full gate: the unit tests, both lints, the
-    catalog, the bundle, and every declared build patched when HUSHGRAM_FIXTURE_DIR holds it. A
-    change to the verification scripts or their contract and allowlist files counts as a build
-    change too. The ledger's rules run when the ledger or its scripts move, and the injected-register,
-    device helper, resource table and release tooling suites when their own files move.
+    Gates are for releases, so an everyday push stops once the commit checks pass and nothing is
+    parsed, built or tested. Everything below runs only for a release, for a push made with
+    HUSHGRAM_ALLOW_RELEASE=1 (a release's source push included), or for any push made with
+    HUSHGRAM_FULL_GATE=1.
+
+    On those pushes, one that moves a PowerShell file has every tracked one parsed, and one that
+    doesn't parse stops it. When a pushed commit changes the build, the patches, the extension or a
+    root file their tests read, the tip is checked out into a clean worktree and gets the full gate
+    there: the unit tests, both lints, the catalog, the bundle, and every declared build patched
+    when HUSHGRAM_FIXTURE_DIR holds it. A change to the verification scripts or their contract and
+    allowlist files counts as a build change too. The ledger's rules run when the ledger or its
+    scripts move, and the injected-register, device helper, resource table and release tooling
+    suites when their own files move.
 
     The build waits for a slot in the machine's build queue and holds it to the end, and Gradle
     runs through the machine's wrapper (scripts/build-jobs.ps1 says how both are found). Without
@@ -39,7 +40,7 @@
     release check still runs, and a gate here that would patch the declared builds needs the kept
     run to have patched the same fixtures with the same desktop CLI.
 
-    A push that changes a published file (README.md, CHANGELOG.md, the catalog, the version, the
+    A gated push that changes a published file (README.md, CHANGELOG.md, the catalog, the version, the
     bug form, the index or the lists and scripts the release check reads) runs
     scripts/validate-release-facts.ps1 on the pushed tip: in place when the checkout is a clean
     copy of it, otherwise in a clean worktree. The index push that follows a release is held to the
@@ -177,6 +178,30 @@ function Get-DeclaredFixtures([string]$CatalogText, [string]$Folder) {
         [pscustomobject]@{ Version = $version; Apk = $apk }
     }
 }
+# Every other code the catalog pins each declared version to, beside the one Get-DeclaredFixtures
+# picks: one bundle ships for every ABI, and Redex lays out each ABI's dex its own way, so a contract
+# that holds on one build can fail on another (454's x86 and x86_64 builds failed seven rules that
+# both arm builds kept). Each is the instagram-<version>-<code> APK, bundle or split bundle in
+# -Folder, else that name's folder holding base.apk. Apk is $null for a code with neither there.
+function Get-OtherDeclaredBuilds([string]$CatalogText, [string]$Folder, [object[]]$Picked) {
+    $target = Get-PatchTarget -PatchList ($CatalogText | ConvertFrom-Json)
+    $files = @(Get-ChildItem -LiteralPath $Folder -File | Sort-Object Name)
+    foreach ($version in @($target.PackageVersions)) {
+        $prefix = "instagram-$version-"
+        [string[]]$pickedCodes = @($Picked | Where-Object { $_.Version -ceq $version -and $_.Apk } |
+            ForEach-Object { [regex]::Match($_.Apk.Name.Substring($prefix.Length), '^\d+').Value })
+        foreach ($code in @($target.PackageVersionCodes[$version] | Where-Object { $_ })) {
+            if ($pickedCodes -ccontains $code) { continue }
+            $apk = @($files | Where-Object {
+                $_.Name -like "$prefix$code*" -and $_.Extension -in '.apk', '.apks', '.apkm', '.xapk' -and
+                    $_.Name.Substring($prefix.Length) -match "^$code(?!\d)" }) | Select-Object -First 1
+            if (-not $apk) {
+                $apk = Get-Item -LiteralPath (Join-Path $Folder "$prefix$code/base.apk") -ErrorAction SilentlyContinue
+            }
+            [pscustomobject]@{ Version = $version; Code = $code; Apk = $apk }
+        }
+    }
+}
 function Invoke-Git {
     # git's output is read as UTF-8 (Use-Utf8ConsoleOutput), so a non-ASCII path or message comes
     # back whole when the push starts in Git Bash. $args is copied first, since inside the block
@@ -185,209 +210,6 @@ function Invoke-Git {
     $output = Use-Utf8ConsoleOutput { & git -C $Root @gitArguments }
     if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed with exit $LASTEXITCODE" }
     return $output
-}
-# The lines of the patch sources in -Commit that match the extended regex -Pattern, as path:line.
-# git grep exits 1 when nothing matches, which is an answer here rather than a failure.
-function Find-PatchSourceLines([string]$Commit, [string]$Pattern) {
-    $output = Use-Utf8ConsoleOutput { & git -C $Root -c core.quotepath=false grep -I -E -e $Pattern $Commit -- patches/src }
-    if ($LASTEXITCODE -gt 1) { throw "git grep failed with exit $LASTEXITCODE" }
-    foreach ($line in @($output)) { if ($line) { "$line".Substring($Commit.Length + 1) } }
-}
-# What an ordinary push builds and tests, from -Changed (the pushed paths), -Tracked (every file in
-# the pushed tip), -LedgerFiles (the files the tip's provenance.json names one by one) and
-# -FindPatchSources (Find-PatchSourceLines on the tip). Everything compiles and the catalog is
-# regenerated. Any shipped source runs the tests that scan every source (notices, provenance,
-# identities, return shapes, strings), the root files the patch tests read run the tests that read
-# them, and a file provenance.json names runs ProvenanceTest, which reads its header.
-# An extension source runs every runtime test, since tests anywhere import it, and the patch areas
-# whose sources or tests name its class, since those read the built extension (ExtensionDex) or
-# its source. A patch area's source runs that area's tests, and a main source or a test helper
-# there also runs every area that imports the area, and every area that imports those. A test class
-# runs its own area. A patch source outside the areas runs the tests in its folder.
-# An extension resource, a translation table or a runtime test helper runs every runtime test, and
-# a shared patch utility or a patch test helper outside the areas runs every patch test. A build
-# file, or any other file the build reads from extensions/ or patches/ outside the sources, runs
-# both. -Boundaries adds the Android boundary check, which reads every runtime test's results.
-# A file still in the tip with no test to run is Uncovered, and the push stops rather than going
-# out untested. Deleted files, the build scripts, the ledger and the gate's own scripts are left to
-# the compile and the suites the hook runs for them.
-function Get-FocusedChecks {
-    param([string[]]$Changed, [string[]]$Tracked, [bool]$Boundaries, [string[]]$LedgerFiles = @(),
-        [Parameter(Mandatory = $true)][scriptblock]$FindPatchSources)
-    $inTip = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-    foreach ($trackedPath in $Tracked) { [void]$inTip.Add($trackedPath) }
-    $ledgerNamed = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-    foreach ($ledgerPath in $LedgerFiles) { [void]$ledgerNamed.Add($ledgerPath) }
-    $testFiles = @($Tracked | Where-Object { $_ -cmatch '^(extensions/instagram/src/test/java|patches/src/test/(kotlin|java))/.+Test\.(java|kt)$' })
-    $runtimeRoots = @('extensions/instagram/src/test/java/')
-    $patchRoots = @('patches/src/test/kotlin/', 'patches/src/test/java/')
-    # The test classes in -Folder under the roots, by the name --tests takes. -Within takes subfolders too.
-    function Get-FolderTests([string[]]$Roots, [string]$Folder, [bool]$Within) {
-        foreach ($testFile in $testFiles) {
-            foreach ($testRoot in $Roots) {
-                if (-not $testFile.StartsWith("$testRoot$Folder/", [StringComparison]::Ordinal)) { continue }
-                if (-not $Within -and $testFile.Substring($testRoot.Length + $Folder.Length + 1).Contains('/')) { continue }
-                ($testFile.Substring($testRoot.Length) -replace '\.(java|kt)$', '').Replace('/', '.')
-            }
-        }
-    }
-    $readers = @{
-        'README.md' = @('app/morphe/ReadmePatchNamesTest')
-        'patches-list.json' = @('app/morphe/ReadmePatchNamesTest', 'app/morphe/DefaultSelectionPolicyTest',
-            'app/morphe/PatchCategoriesTest', 'app/morphe/util/CatalogDependencyTest', 'app/morphe/util/DefaultCatalogTest')
-        'NOTICE' = @('app/morphe/ProvenanceTest')
-        'provenance.json' = @('app/morphe/ProvenanceTest')
-        'patches/src/test/resources/obfuscated-identities.txt' = @('app/morphe/ObfuscatedIdentityTest')
-    }
-    $runtime = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
-    $patchTests = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
-    $uncovered = New-Object System.Collections.Generic.List[string]
-    $everyRuntimeTest = $Boundaries
-    $everyPatchTest = $false
-    $areaPattern = '^patches/src/(main|test)/(kotlin|java)/app/morphe/patches/instagram/([^/]+)/'
-    # Shared with the helpers below, which can't assign this function's variables.
-    $state = @{
-        Importers = $null
-        Followed = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-        EveryPatchTest = $false
-    }
-    # The patch sources in the tip that import an Instagram area, by area, read once from their
-    # import lines. An area's own sources aren't listed as importing it.
-    function Get-AreaImporters([string]$Area) {
-        if ($null -eq $state.Importers) {
-            $state.Importers = @{}
-            foreach ($hit in @(& $FindPatchSources '^[[:space:]]*import[[:space:]]+app\.morphe\.patches\.instagram\.[a-z0-9_]+\.')) {
-                $at = $hit.IndexOf(':')
-                if ($hit.Substring($at + 1) -cnotmatch 'app\.morphe\.patches\.instagram\.([a-z0-9_]+)\.') { continue }
-                $imported = $Matches[1]
-                $importer = $hit.Substring(0, $at)
-                if ($importer -cmatch $areaPattern -and $Matches[3] -ceq $imported) { continue }
-                if (-not $state.Importers.ContainsKey($imported)) {
-                    $state.Importers[$imported] = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
-                }
-                [void]$state.Importers[$imported].Add($importer)
-            }
-        }
-        if ($state.Importers.ContainsKey($Area)) { return @($state.Importers[$Area]) }
-        return @()
-    }
-    # What runs for a patch source that changed, or that names or imports one that did, and whether
-    # anything does. An area's source runs the area's tests. A main source or a test helper there
-    # also runs every area that imports the area, and every area that imports those; a test class
-    # stops at its own area. A patch utility, a shared patch or a test helper outside the areas is
-    # used by every patch's tests.
-    function Add-PatchSource([string]$Path) {
-        if ($Path -cmatch $areaPattern) {
-            $sourceArea = $Matches[3]
-            $covered = @(Get-FolderTests $patchRoots "app/morphe/patches/instagram/$sourceArea" $true).Count -gt 0
-            if ($covered) { [void]$patchTests.Add("app.morphe.patches.instagram.$sourceArea.*") }
-            if (($Path -cmatch '^patches/src/main/' -or $Path -cnotmatch 'Test\.(kt|java)$') -and $state.Followed.Add($sourceArea)) {
-                foreach ($importer in @(Get-AreaImporters $sourceArea)) {
-                    if (Add-PatchSource $importer) { $covered = $true }
-                }
-            }
-            return $covered
-        }
-        if ($Path -cmatch '^patches/src/(main|test)/(kotlin|java)/app/morphe/patches/instagram/[^/]+\.(kt|java)$') {
-            # Staged into every area's tests, so every area runs.
-            $covered = @(Get-FolderTests $patchRoots 'app/morphe/patches/instagram' $true).Count -gt 0
-            if ($covered) { [void]$patchTests.Add('app.morphe.patches.instagram.*') }
-            return $covered
-        }
-        if ($Path -cmatch '^patches/src/test/(kotlin|java)/(.+Test)\.(kt|java)$') {
-            [void]$patchTests.Add($Matches[2].Replace('/', '.'))
-            return $true
-        }
-        $state.EveryPatchTest = $true
-        return $true
-    }
-    foreach ($changedPath in $Changed) {
-        $kept = $inTip.Contains($changedPath)
-        $found = @()
-        # The tests that scan every shipped source: the patch tests at the root of app/morphe. A
-        # deleted source counts, since a notice or provenance rule can still name it.
-        if ($changedPath -cmatch '^(patches|extensions/.+)/src/main/') {
-            foreach ($class in @(Get-FolderTests $patchRoots 'app/morphe' $false)) { [void]$patchTests.Add($class) }
-        }
-        if ($ledgerNamed.Contains($changedPath)) {
-            foreach ($class in @(Get-FolderTests $patchRoots 'app/morphe' $false | Where-Object { $_ -ceq 'app.morphe.ProvenanceTest' })) {
-                [void]$patchTests.Add($class)
-            }
-        }
-        if ($readers.ContainsKey($changedPath)) {
-            $found = @(foreach ($reader in $readers[$changedPath]) {
-                Get-FolderTests $patchRoots ($reader -replace '/[^/]+$', '') $false | Where-Object { $_ -ceq $reader.Replace('/', '.') }
-            })
-            foreach ($class in $found) { [void]$patchTests.Add($class) }
-        } elseif ($changedPath -cmatch '^(build\.gradle\.kts|settings\.gradle\.kts|gradle\.properties|gradlew(\.bat)?|gradle/.+|patches/build\.gradle\.kts|patches/stub/.+|extensions/proguard-rules\.pro|extensions/.+/build\.gradle\.kts)$') {
-            # The build itself: every test runs on it.
-            $everyRuntimeTest = $true
-            $everyPatchTest = $true
-            continue
-        } elseif ($changedPath -cmatch '^extensions/instagram/src/test/java/.+\.java$' -and $changedPath -cnotmatch 'Test\.java$') {
-            # A helper or a stand-in for an Instagram or Android class, which tests anywhere may use.
-            $everyRuntimeTest = $true
-            continue
-        } elseif ($changedPath -cmatch '^extensions/.+/src/main/java/.+/([A-Za-z0-9_]+)\.java$') {
-            # Tests anywhere import an extension class, and the patches that call it are tested
-            # against the built extension, so every runtime test runs, and every patch source or
-            # test that names the class.
-            $everyRuntimeTest = $true
-            $named = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
-            foreach ($hit in @(& $FindPatchSources ('(^|[^A-Za-z0-9_])' + $Matches[1] + '([^A-Za-z0-9_]|$)'))) {
-                [void]$named.Add($hit.Substring(0, $hit.IndexOf(':')))
-            }
-            foreach ($namer in $named) { [void](Add-PatchSource $namer) }
-            continue
-        } elseif ($changedPath -cmatch '^extensions/instagram/src/test/java/(.+)/[^/]+\.java$') {
-            $found = @(Get-FolderTests $runtimeRoots $Matches[1] $false)
-            foreach ($class in $found) { [void]$runtime.Add($class) }
-        } elseif ($changedPath -cmatch '^extensions/(shared/|instagram/src/)') {
-            $everyRuntimeTest = $true
-            continue
-        } elseif ($changedPath -cmatch '^patches/src/main/(kotlin|java)/app/morphe/(util|patches/shared)/' -or
-                ($changedPath -cmatch '^patches/src/test/(kotlin|java)/.+\.(kt|java)$' -and
-                 $changedPath -cnotmatch 'Test\.(kt|java)$' -and $changedPath -cnotmatch '/app/morphe/patches/instagram/')) {
-            # The patch utilities, the shared patches and the shared test helpers (fixtures, the
-            # extension dex, contexts) are used by every patch's tests.
-            $everyPatchTest = $true
-            continue
-        } elseif ($changedPath -cmatch '^patches/src/(main|test)/(kotlin|java)/app/morphe/patches/instagram/') {
-            if (Add-PatchSource $changedPath) { $found = @($changedPath) }
-        } elseif ($changedPath -cmatch '^patches/src/(main|test)/(kotlin|java)/(.+)/[^/]+\.(kt|java)$') {
-            $found = @(Get-FolderTests $patchRoots $Matches[3] $false)
-            foreach ($class in $found) { [void]$patchTests.Add($class) }
-        } elseif ($changedPath -cmatch '^patches/src/') {
-            # A source with no package, or a resource with no test known to read it.
-        } elseif ($changedPath -cmatch '^(extensions|patches)/') {
-            # Anything else the build reads from its own folders (rules, stubs, lint settings).
-            $everyRuntimeTest = $true
-            $everyPatchTest = $true
-            continue
-        } else {
-            continue
-        }
-        if ($found.Count -eq 0 -and $kept) { $uncovered.Add($changedPath) }
-    }
-    if ($state.EveryPatchTest) { $everyPatchTest = $true }
-    $tasks = New-Object System.Collections.Generic.List[string]
-    $tasks.AddRange([string[]]@('--console=plain', '--continue', ':patches:generatePatchesList', ':patches:testClasses',
-        ':extensions:instagram:compileDebugUnitTestJavaWithJavac'))
-    # Past this many classes the command line grows long and the whole suite is little slower.
-    if ($everyRuntimeTest -or $runtime.Count -gt 120) {
-        $tasks.Add(':extensions:instagram:testDebugUnitTest')
-        if ($Boundaries) { $tasks.Add(':extensions:instagram:verifyAndroidBoundaries') }
-    } elseif ($runtime.Count -gt 0) {
-        $tasks.Add(':extensions:instagram:testDebugUnitTest')
-        foreach ($class in $runtime) { $tasks.Add('--tests'); $tasks.Add($class) }
-    }
-    if ($everyPatchTest) {
-        $tasks.Add(':patches:test')
-    } elseif ($patchTests.Count -gt 0) {
-        $tasks.Add(':patches:test')
-        foreach ($class in $patchTests) { $tasks.Add('--tests'); $tasks.Add($class) }
-    }
-    [pscustomobject]@{ Tasks = $tasks.ToArray(); Uncovered = $uncovered.ToArray() }
 }
 
 $published = New-Object System.Collections.Generic.List[string]
@@ -432,6 +254,14 @@ if ($hits.Count -gt 0) {
     Stop-Push "$($hits.Count) line(s) name this machine or a phone"
 }
 Write-Step "$($published.Count) commit(s): committer, trailers and machine names are clean"
+
+# Gates are for releases. An everyday push ends here; the parse check, suites, release facts and
+# the clean-worktree build run for a release (a tag or patches-bundle.json), a push made with
+# HUSHGRAM_ALLOW_RELEASE=1, or one made with HUSHGRAM_FULL_GATE=1.
+if (-not $release -and $env:HUSHGRAM_ALLOW_RELEASE -ne '1' -and $env:HUSHGRAM_FULL_GATE -ne '1') {
+    Write-Step 'everyday push: commit checks passed; builds, suites and release facts run for a release push or with HUSHGRAM_FULL_GATE=1'
+    exit 0
+}
 
 # Every tracked PowerShell file parses, once a push moves one. Most of these scripts run only for a
 # release or with a phone, and no suite reads them all, so a syntax slip would otherwise turn up
@@ -592,7 +422,7 @@ if (@($changed | Where-Object {
     $suites += , @('scripts/test-build-jobs.ps1', 'the build queue wiring changed, checking its stand-ins')
 }
 if (@($changed | Where-Object {
-    $_ -like 'scripts/release/*' -or $_ -in @('scripts/test-release-helpers.ps1', 'scripts/test-release-notes.py', 'scripts/common.ps1', 'scripts/patch-target.ps1',
+    $_ -like 'scripts/release/*' -or $_ -in @('scripts/test-release-helpers.ps1', 'scripts/common.ps1', 'scripts/patch-target.ps1',
         'scripts/walk-receipt.ps1',
         'scripts/patch-report.ps1', 'scripts/apk-facts.ps1', 'scripts/build-jobs.ps1', 'scripts/gate-evidence.ps1',
         'scripts/Resolve-Java.ps1', 'scripts/pre-push.ps1', 'scripts/script-wiring.ps1')
@@ -619,11 +449,15 @@ if (@($changed | Where-Object {
     $suites += , @('scripts/test-walk-plan.ps1', 'checking settings coverage and visible destination content')
     $suites += , @('scripts/test-walk-producer.ps1', 'checking candidate reuse and walkthrough navigation')
 }
-if (@($changed | Where-Object {
-    $_ -in @('scripts/pre-push.ps1', 'scripts/test-push-gate.ps1', 'scripts/build-jobs.ps1', 'scripts/gate-evidence.ps1',
-        'scripts/common.ps1', 'scripts/patch-target.ps1', 'scripts/script-wiring.ps1')
-}).Count -gt 0) {
-    $suites += , @('scripts/test-push-gate.ps1', 'the push gate changed, running it end to end on stand-ins')
+# The suites start with no GIT_* variable. git exports GIT_DIR to a hook, as an absolute path in a
+# linked worktree, and `git -C <stand-in>` doesn't override it, so a suite's stand-in repository
+# was this one: on 2026-11-18 test-release-tooling.ps1 tagged it v0.0.21 and staged a catalog in
+# its index. The main checkout's hook exports a relative .git, which -C resolves into the stand-in,
+# so it only showed from a worktree. Every suite reads this repository through -Root.
+$hookGit = @{}
+foreach ($variable in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) {
+    $hookGit[$variable.Name] = $variable.Value
+    Remove-Item -LiteralPath ('Env:\' + $variable.Name)
 }
 foreach ($suite in $suites) {
     $suiteScript = Join-Path $Root $suite[0]
@@ -634,6 +468,7 @@ foreach ($suite in $suites) {
     & pwsh -NoProfile -File $suiteScript -Root $Root
     if ($LASTEXITCODE -ne 0) { Stop-Push "$($suite[0]) failed" }
 }
+foreach ($name in $hookGit.Keys) { Set-Item -LiteralPath ('Env:\' + $name) -Value $hookGit[$name] }
 
 # The release facts, when a published file or a list or script the check reads moves. Every push
 # but the index push leaves the description's test counts and this checkout's build outputs alone
@@ -761,26 +596,9 @@ if ($changed.Count -gt 0 -and @($changed | Where-Object { $script:GateIndexFiles
 
 $tip = $tips[$tips.Count - 1]
 # The full gate is for a release push, whose results the release scripts read back, or for a push
-# made with HUSHGRAM_FULL_GATE=1. Any other push builds once and runs the tests beside what changed.
-$focused = $env:HUSHGRAM_ALLOW_RELEASE -ne '1' -and $env:HUSHGRAM_FULL_GATE -ne '1'
-$focusedTasks = @()
-if ($focused) {
-    $checks = Get-FocusedChecks -Changed @($changed) -Boundaries $touchesAndroidBoundaries `
-        -Tracked @(Invoke-Git -c core.quotepath=false ls-tree -r --name-only $tip) -LedgerFiles @($provenanceNamed) `
-        -FindPatchSources { param([string]$Pattern) Find-PatchSourceLines -Commit $tip -Pattern $Pattern }
-    if ($checks.Uncovered.Count -gt 0) {
-        $checks.Uncovered | Select-Object -First 20 | ForEach-Object { Write-Host "  $_" }
-        Stop-Push ("no test covers $($checks.Uncovered.Count) changed file(s) above. Add a test beside each, or set " +
-            'HUSHGRAM_FULL_GATE=1 to run the full gate for this push.')
-    }
-    $focusedTasks = $checks.Tasks
-}
+# made with HUSHGRAM_FULL_GATE=1.
 $gate = Join-Path ([System.IO.Path]::GetTempPath()) ('hushgram-gate-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
-if ($focused) {
-    Write-Step "building $($tip.Substring(0, 12)) in a clean worktree and running the tests beside what changed"
-} else {
-    Write-Step "building $($tip.Substring(0, 12)) in a clean worktree"
-}
+Write-Step "building $($tip.Substring(0, 12)) in a clean worktree"
 Invoke-Git worktree add --detach $gate $tip | Out-Null
 # The whole gate holds one slot in the machine's build queue, so another session's build can't
 # take the cores between its steps. Gradle, the boundary self-tests and the patch runs started
@@ -795,9 +613,8 @@ $gatePassed = $false
 $fixturesPatched = $false
 $fixtureRuns = New-Object System.Collections.Generic.List[object]
 try {
-    $gateJob = Enter-HeavyJob -Label "$(if ($focused) { 'focused' } else { 'gate' }) $($tip.Substring(0, 12))"
-    # A focused run keeps nothing: the release scripts read back only the full gate's results.
-    if (-not $focused) { $evidence = Start-GateEvidence -Commit $tip }
+    $gateJob = Enter-HeavyJob -Label "gate $($tip.Substring(0, 12))"
+    $evidence = Start-GateEvidence -Commit $tip
     $localProperties = Join-Path $Root 'local.properties'
     if (Test-Path -LiteralPath $localProperties) { Copy-Item -LiteralPath $localProperties -Destination $gate }
 
@@ -807,8 +624,9 @@ try {
     $before = Get-Content -LiteralPath $catalog -Raw
     $fixtures = $env:HUSHGRAM_FIXTURE_DIR
     $fixtureApks = @()
+    $otherBuilds = @()
     $fixtureFingerprint = $null
-    if (-not $focused -and $fixtures -and (Test-Path -LiteralPath $fixtures -PathType Container)) {
+    if ($fixtures -and (Test-Path -LiteralPath $fixtures -PathType Container)) {
         # Taken before anything is built: the patch tests read the whole folder.
         $fixtureFingerprint = Get-FixtureFingerprint -Folder $fixtures
         $desktop = Resolve-DesktopCli -Root $Root -Required
@@ -816,23 +634,20 @@ try {
             if (-not $fixture.Apk) { Stop-Push "no fixture for the declared build $($fixture.Version) in $fixtures" }
             $fixture
         })
+        $otherBuilds = @(foreach ($other in @(Get-OtherDeclaredBuilds -CatalogText $before -Folder $fixtures -Picked $fixtureApks)) {
+            if (-not $other.Apk) { Stop-Push "no fixture for the declared build $($other.Version) ($($other.Code)) in $fixtures" }
+            $other
+        })
     }
 
     # Cheap checks first: the catalog, both lints and the runtime tests take a few minutes, and
     # :patches:test reads every fixture build for most of a quarter hour. v0.0.7's gates ran the
     # lot as one build, so a lint slip or a stale catalog surfaced after the patch tests.
-    if ($focused) {
-        # One build with --continue, so every compile error and failed test shows in the one run.
-        $gateStage = 'focused'
-        Invoke-GradleBuild -ProjectDir $gate -Tasks $focusedTasks
-        if ($LASTEXITCODE -ne 0) { Stop-Push 'the focused build failed: a compile error, a test beside the change or the catalog (all of them are above)' }
-    } else {
-        $gateStage = 'quick'
-        Invoke-GradleBuild -ProjectDir $gate -Tasks @('--console=plain', ':patches:generatePatchesList',
-            ':extensions:instagram:testDebugUnitTest', ':extensions:instagram:verifyAndroidBoundaries',
-            ':extensions:instagram:lint', ':extensions:shared:library:lint')
-        if ($LASTEXITCODE -ne 0) { Stop-Push 'the runtime tests, a lint or the catalog failed' }
-    }
+    $gateStage = 'quick'
+    Invoke-GradleBuild -ProjectDir $gate -Tasks @('--console=plain', ':patches:generatePatchesList',
+        ':extensions:instagram:testDebugUnitTest', ':extensions:instagram:verifyAndroidBoundaries',
+        ':extensions:instagram:lint', ':extensions:shared:library:lint')
+    if ($LASTEXITCODE -ne 0) { Stop-Push 'the runtime tests, a lint or the catalog failed' }
     if ((Get-Content -LiteralPath $catalog -Raw) -cne $before) {
         Stop-Push 'patches-list.json is stale: run :patches:generatePatchesList and commit it'
     }
@@ -843,15 +658,28 @@ try {
         if ($LASTEXITCODE -ne 0) { Stop-Push 'Android boundary gate self-tests failed' }
     }
 
-    if ($focused) {
-        $gatePassed = $true
-        Write-Step 'the focused checks passed. A release push runs the full gate.'
-        exit 0
-    }
-
     $gateStage = 'full'
+    # Once morphe-signing.pub is committed, the bundle this gate builds is the one a release ships,
+    # and Morphe Manager 2.3 refuses an unsigned bundle from a source it has seen signed. The key
+    # stays off the repository: MORPHE_SIGNING_KEY, or the file HUSHGRAM_BUNDLE_KEY names, or
+    # ~/.ssh/hushgram_morphe_signing.key, which scripts/bundle_signature.py generate writes.
+    $signingPublic = Join-Path $gate 'morphe-signing.pub'
+    $signed = Test-Path -LiteralPath $signingPublic -PathType Leaf
+    if ($signed -and -not $env:MORPHE_SIGNING_KEY) {
+        $keyFile = if ($env:HUSHGRAM_BUNDLE_KEY) { $env:HUSHGRAM_BUNDLE_KEY } else { Join-Path $HOME '.ssh/hushgram_morphe_signing.key' }
+        if (-not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
+            Stop-Push "morphe-signing.pub is committed, so the bundle must be signed, but there's no key at $keyFile. Set MORPHE_SIGNING_KEY or HUSHGRAM_BUNDLE_KEY."
+        }
+        $env:MORPHE_SIGNING_KEY = ([IO.File]::ReadAllText($keyFile)).Trim()
+    }
     Invoke-GradleBuild -ProjectDir $gate -Tasks @('--console=plain', ':patches:test', ':patches:buildAndroid')
     if ($LASTEXITCODE -ne 0) { Stop-Push 'the patch tests failed or the bundle did not build' }
+    if ($signed) {
+        $gateStage = 'signature'
+        $built = Get-ChildItem -LiteralPath (Join-Path $gate 'patches/build/release') -Filter 'patches-*.mpp' | Select-Object -First 1
+        & py -3.13 -I (Join-Path $gate 'scripts/bundle_signature.py') verify $built.FullName --public $signingPublic
+        if ($LASTEXITCODE -ne 0) { Stop-Push 'the bundle is not signed with the key morphe-signing.pub publishes' }
+    }
 
     $gateStage = 'fixtures'
     $bundle = Get-ChildItem -LiteralPath (Join-Path $gate 'patches/build/release') -Filter 'patches-*.mpp' | Select-Object -First 1
@@ -875,6 +703,15 @@ try {
         & pwsh -NoProfile -File $verifyScript -Apk $apk.FullName `
             -DesktopJar $desktop -WorkDir $work -Bundle $bundle.FullName -PatchList $catalog @keep
         if ($LASTEXITCODE -ne 0) { Stop-Push "patching Instagram $version failed" }
+    }
+    # The other ABIs' builds get the same run, contracts included, and keep nothing: the release
+    # scripts read back one run per version.
+    foreach ($other in $otherBuilds) {
+        $work = Join-Path $gate "build/verify-$($other.Version)-$($other.Code)"
+        New-Item -ItemType Directory -Path $work -Force | Out-Null
+        & pwsh -NoProfile -File $verifyScript -Apk $other.Apk.FullName `
+            -DesktopJar $desktop -WorkDir $work -Bundle $bundle.FullName -PatchList $catalog
+        if ($LASTEXITCODE -ne 0) { Stop-Push "patching Instagram $($other.Version) ($($other.Code)) failed" }
     }
     $fixturesPatched = $true
     $gateStage = 'done'

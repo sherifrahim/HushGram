@@ -21,10 +21,12 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.ControlFlow
 import app.morphe.util.entryReads
 import app.morphe.util.extendsClass
 import app.morphe.util.literalReads
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -255,7 +257,7 @@ internal fun BytecodePatchContext.findStorySeen(): StorySeenTargets {
  * shared strings, which Redex picks differently per build (451's 385713073 asks a pool for
  * [FORCE_SEEN_KEY]). The pools themselves aren't taken, though they hold the strings.
  */
-private fun BytecodePatchContext.methodLoading(what: String, vararg strings: String): MutableMethod {
+internal fun BytecodePatchContext.methodLoading(what: String, vararg strings: String): MutableMethod {
     val found = classesLoadingString(strings.first()).flatMap { owner ->
         owner.methods.filter { method -> !method.isStringPool() && strings.all { loadsString(method, it) } }
     }
@@ -323,17 +325,28 @@ private fun requireByteRegister(where: String, register: Int) {
 
 /**
  * Refuses unless the send only reads the batch it's handed before the request: everything naming
- * the batch's register but the request's build is a null check, or a call of one of the batch's
- * own methods that changes nothing ([readOnly]) with the batch only as its receiver. The hook's
- * answer takes the batch's place before any of it, so nothing is added to it on the way.
+ * the batch's register but the request's build is a null check, a call of one of the batch's own
+ * methods that changes nothing ([readOnly]) with the batch only as its receiver, or that same kind
+ * of read written out in the send ([onlyAsked]). The hook's answer takes the batch's place before
+ * any of it, so nothing is added to it on the way.
  */
 private fun requireSendLeavesItsBatchAlone(send: Method, build: Int, batchClass: ClassDef) {
     val where = "${send.definingClass}->${send.name}"
     val register = send.parameterRegisterNumber(0)
-    send.code().forEachIndexed { index, instruction ->
+    val code = send.code()
+    // 457's send hands the batch to the request's success callback once the request is built, and
+    // only what can run before the request can change what it sends.
+    val beforeRequest = leadingTo(send, build)
+    code.forEachIndexed { index, instruction ->
         val named = instruction.namedRegisters()
-        if (index == build || register !in named) return@forEachIndexed
+        if (index == build || index !in beforeRequest || register !in named) return@forEachIndexed
         val called = instruction.methodReference()
+        if (instruction.opcode in IGETS) {
+            if (!onlyAsked(code, index, register)) {
+                refuse("$where reads ${instruction.fieldReference()} off its batch at instruction $index and does more with it than ask isEmpty() or size(), before the request, which may change what it sends")
+            }
+            return@forEachIndexed
+        }
         val reads = when {
             instruction.opcode == Opcode.IF_EQZ || instruction.opcode == Opcode.IF_NEZ -> true
             instruction.opcode in VIRTUAL_INVOKES && called != null && called.definingClass == batchClass.type &&
@@ -342,9 +355,39 @@ private fun requireSendLeavesItsBatchAlone(send: Method, build: Int, batchClass:
             else -> false
         }
         if (!reads) {
-            refuse("$where hands its batch to ${called ?: instruction.opcode.name} at instruction $index, before the request, which may change what it sends")
+            refuse("$where hands its batch to ${called ?: instruction.opcode.name} at instruction $index, before the request, which may change what it sends") // opcode-name-ok
         }
     }
+}
+
+/** The instructions of [method] some path leads from to instruction [at], along a branch, a switch or a catch. */
+private fun leadingTo(method: Method, at: Int): Set<Int> {
+    val flow = try { ControlFlow.of(method) } catch (failure: IllegalArgumentException) {
+        refuse("${method.definingClass}->${method.name} has control flow the patch can't follow: ${failure.message}")
+    }
+    val into = Array(flow.instructions.size) { mutableListOf<Int>() }
+    for (from in flow.instructions.indices) for (to in flow.normal[from] + flow.exceptional[from]) into[to] += from
+    val reached = mutableSetOf<Int>()
+    val waiting = ArrayDeque(listOf(at))
+    while (waiting.isNotEmpty()) for (from in into[waiting.removeFirst()]) if (reached.add(from)) waiting += from
+    return reached
+}
+
+/**
+ * Whether the field read at [index] off the batch in [batch] goes no further than a question: a
+ * value field read into a register other than the batch's, or a collection asked isEmpty() or
+ * size() of java.util on the very next instruction, with the answer written over the register that
+ * held it, so the collection itself goes nowhere. 456's 386214574 writes the batch's emptiness
+ * check out in the send this way, three fields each asked isEmpty(), where other builds call it.
+ */
+private fun onlyAsked(code: List<Instruction>, index: Int, batch: Int): Boolean {
+    val read = code[index] as? TwoRegisterInstruction ?: return false
+    if (read.registerB != batch || code[index].writes(batch)) return false
+    if (code[index].opcode != Opcode.IGET_OBJECT) return true
+    val asked = code.getOrNull(index + 1) ?: return false
+    val answer = code.getOrNull(index + 2) ?: return false
+    return asked.opcode in VIRTUAL_INVOKES && asked.methodReference()?.query() == true &&
+        asked.namedRegisters() == listOf(read.registerA) && answer.opcode == Opcode.MOVE_RESULT && answer.writes(read.registerA)
 }
 
 /**
@@ -612,7 +655,7 @@ private fun BytecodePatchContext.requireEveryRouteToTheRequest(
 ): StoreRetry? {
     val storeClass = classDefBy(store)
     val owner = storeClass.superclass?.let { classDefByOrNull(it) }
-    val builders = owner?.methods?.filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) &&
+    val builders = owner?.methods?.filter { it.leftToEachStore() &&
         it.parameterTypes.map(Any::toString) == listOf(OBJECT) && it.returnType.startsWith("L") }.orEmpty()
     if (storeClass.methods.any { method ->
             (AccessFlags.NATIVE.isSet(method.accessFlags) || AccessFlags.ABSTRACT.isSet(method.accessFlags)) && builders.any {
@@ -628,7 +671,7 @@ private fun BytecodePatchContext.requireEveryRouteToTheRequest(
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT) || classDef.type !in calling) return@classDefForEach
         for (method in classDef.methods) {
-            method.implementation?.instructions?.forEachIndexed { index, instruction ->
+            method.readOnly().implementation?.instructions?.forEachIndexed { index, instruction ->
                 if (instruction.methodReference()?.sameAs(request) == true) callers += method to index
             }
         }
@@ -681,7 +724,7 @@ private fun retryOf(method: Method, build: Int, store: String, batch: String): S
  * field it reads only has constants added to it, so nothing that batch sends names a story you
  * watched.
  */
-private fun freshRoute(method: Method, build: Int, batch: String, constructors: List<Method>): Boolean {
+private fun BytecodePatchContext.freshRoute(method: Method, build: Int, batch: String, constructors: List<Method>): Boolean {
     val code = method.code()
     val handed = code[build].namedRegisters()
     val receiver = handed.firstOrNull() ?: return false
@@ -713,7 +756,7 @@ private fun freshRoute(method: Method, build: Int, batch: String, constructors: 
  * constants put or added into it, each loaded after [from] on the same straight run, until the
  * register is written again.
  */
-private fun onlyConstantsInto(code: List<Instruction>, at: Int, register: Int, build: Int, from: Int): Boolean {
+private fun BytecodePatchContext.onlyConstantsInto(code: List<Instruction>, at: Int, register: Int, build: Int, from: Int): Boolean {
     for (index in at + 1 until build) {
         val instruction = code[index]
         val named = instruction.namedRegisters()
@@ -730,17 +773,24 @@ private fun onlyConstantsInto(code: List<Instruction>, at: Int, register: Int, b
     return register !in code[build].namedRegisters()
 }
 
-/** Whether [register] at [at] holds a constant loaded after [from], on the straight run between them. */
-private fun constantAt(code: List<Instruction>, at: Int, register: Int, from: Int): Boolean {
+/**
+ * Whether [register] at [at] holds a constant loaded after [from], on the straight run between them:
+ * a constant load, or the answer of a static pool asked for a string by a constant number, as 455's
+ * armeabi-v7a build 386113915 has the Reset NUX route's key.
+ */
+private fun BytecodePatchContext.constantAt(code: List<Instruction>, at: Int, register: Int, from: Int): Boolean {
     val loaded = (at - 1 downTo from + 1).firstOrNull { code[it].writes(register) } ?: return false
-    return code[loaded].opcode in CONSTANTS
+    if (code[loaded].opcode in CONSTANTS) return true
+    return code[loaded].opcode == Opcode.MOVE_RESULT_OBJECT && loaded - 2 > from &&
+        code[loaded - 1].opcode == Opcode.INVOKE_STATIC && stringLoadedAt(code, loaded - 1) != null
 }
 
 /**
  * The public getter of the account the store sends for, the instance method taking nothing that
  * answers a [USER_SESSION], declared on the store or the closest class it extends that has one.
+ * The story like store's is found the same way ([findStoryAnswers]).
  */
-private fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
+internal fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
     var type: String? = storeClass.type
     repeat(8) {
         val classDef = type?.takeIf { it != OBJECT }?.let { classDefByOrNull(it) } ?: return@repeat
@@ -940,7 +990,7 @@ internal fun StorySeenTargets.fillStubs() {
     )
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

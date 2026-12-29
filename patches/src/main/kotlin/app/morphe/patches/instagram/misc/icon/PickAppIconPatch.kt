@@ -16,6 +16,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.misc.settings.sendToStandIn
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -66,7 +67,7 @@ internal fun BytecodePatchContext.routeComponentCalls(): Int {
     var sent = 0
     for (type in calling) {
         for (method in mutableClassDefBy(type).methods) {
-            val sites = method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
+            val sites = method.readOnly().implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
                 instruction.componentCall()?.let { index to it }
             }.orEmpty()
             // From the end, though a stand-in is the same size as the call it replaces.
@@ -87,8 +88,8 @@ private val appIconResourcesPatch = resourcePatch {
 
 /**
  * A home screen icon picked in HushGram's settings (#284): Instagram's own, HushGram's mark,
- * Instagram's glyph on black or on plum, or a black glyph on white (#353). Included in the default selection with Instagram's icon
- * picked.
+ * Instagram's glyph on black or on plum, a black glyph on white (#353), or a pencil drawing of the
+ * glyph on white (#406). Included in the default selection with Instagram's icon picked.
  *
  * Android shows one icon per enabled launcher activity, so the patch adds an alias per icon next to
  * Instagram's launcher alias, each a copy of it that's off, and the extension turns the picked one on
@@ -101,12 +102,15 @@ private val appIconResourcesPatch = resourcePatch {
 @Suppress("unused")
 val pickAppIconPatch = bytecodePatch(
     name = "Pick the app icon",
-    description = "Lets you pick the icon Instagram shows on your home screen: Instagram's own, HushGram's, or " +
-        "Instagram's glyph on black, on plum, or in black on white. The new icon shows once you leave Instagram, and you may need to add it to " +
+    description = "Lets you pick the icon Instagram shows on your home screen: Instagram's own, HushGram's, " +
+        "Instagram's glyph on black, on plum, or in black on white, a hand-drawn Instagram glyph on white, " +
+        "Instagram's gradient glyph on dark, the old retro camera icon, Instagram's glyph in pink on pale pink, " +
+        "or Instagram's glyph as frosted glass on its own gradient. " +
+        "The new icon shows once you leave Instagram, and you may need to add it to " +
         "your home screen again from the app drawer. Starts on Instagram's own. Pick one in HushGram settings > Layout.",
     default = true,
 ) {
-    category("Interface")
+    category("Settings")
     dependsOn(settingsPatch, instagramExtensionPatch, appIconResourcesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 

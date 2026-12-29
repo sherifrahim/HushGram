@@ -36,6 +36,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowPopupMenu;
 import org.robolectric.shadows.ShadowToast;
@@ -65,6 +66,7 @@ public class ProfileExtrasTest {
     private ImageView dots;
     private final Object user = new Object();
     private final Object screen = new Object();
+    private final Object session = new Object();
     private final List<String> ran = new ArrayList<>();
 
     @Before public void prepare() {
@@ -95,12 +97,14 @@ public class ProfileExtrasTest {
 
     @After public void restore() {
         activity.close();
+        ProfileExtras.resetForTests();
         ProfileExtras.source = ProfilePicture::entries;
         ProfileExtras.account = ProfileExtras::accountOf;
         Settings.PROFILE_EXTRAS_BUTTON.resetToDefault();
         Settings.SAVE_PROFILE_PICTURES.resetToDefault();
         Settings.VIEW_PROFILE_PICTURES.resetToDefault();
         Settings.COPY_PROFILE_TEXT.resetToDefault();
+        Settings.SAVED_PROFILES.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -110,7 +114,7 @@ public class ProfileExtrasTest {
     private void bind() {
         right.removeAllViews();
         right.addView(dots);
-        ProfileExtras.bound(bar, right);
+        ProfileExtras.bound(bar, right, session);
         ProfileExtras.screen(bar, screen);
         ShadowLooper.idleMainLooper();
     }
@@ -119,12 +123,20 @@ public class ProfileExtrasTest {
         return ProfileExtras.find(right);
     }
 
+    /** A profile actions button as the extension makes it, for other tests' top bars (#842). */
+    public static ImageView actionsButton(android.content.Context context) {
+        ImageView button = new ImageView(context);
+        button.setImageDrawable(new ProfileExtras.Actions(context.getResources().getDisplayMetrics().density, 0xFF000000));
+        button.setContentDescription("HushGram profile actions");
+        return button;
+    }
+
     @Test public void aScreenWithNoAccountReadsAsNone() {
         ProfileExtras.account = ProfileExtras::accountOf;
         assertNull(ProfileExtras.accountOf(new Object()));
         right.removeAllViews();
         right.addView(dots);
-        ProfileExtras.bound(bar, right);
+        ProfileExtras.bound(bar, right, session);
         ProfileExtras.screen(bar, new Object());
         ShadowLooper.idleMainLooper();
         assertNull(button());
@@ -161,7 +173,7 @@ public class ProfileExtrasTest {
 
     @Test public void aBindThatLeavesTheButtonAloneAddsNoSecond() {
         bind();
-        ProfileExtras.bound(bar, right);
+        ProfileExtras.bound(bar, right, session);
         ShadowLooper.idleMainLooper();
         assertEquals(1, count());
     }
@@ -198,10 +210,35 @@ public class ProfileExtrasTest {
         assertNull(button());
     }
 
+    @Test public void theRowIsGreyedUntilOneOfItsActionsIsOn() {
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.VIEW_PROFILE_PICTURES.save(false);
+        Settings.COPY_PROFILE_TEXT.save(false);
+        assertFalse(Settings.PROFILE_EXTRAS_BUTTON.isAvailable());
+        Settings.SAVE_PROFILE_PICTURES.save(true);
+        assertTrue("Save profile picture alone is enough", Settings.PROFILE_EXTRAS_BUTTON.isAvailable());
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.VIEW_PROFILE_PICTURES.save(true);
+        assertTrue("View profile picture alone is enough", Settings.PROFILE_EXTRAS_BUTTON.isAvailable());
+        Settings.VIEW_PROFILE_PICTURES.save(false);
+        Settings.COPY_PROFILE_TEXT.save(true);
+        assertTrue("Copy username and bio alone is enough", Settings.PROFILE_EXTRAS_BUTTON.isAvailable());
+        Settings.COPY_PROFILE_TEXT.save(false);
+        Settings.SAVED_PROFILES.save(true);
+        assertTrue("Saved profiles alone is enough", Settings.PROFILE_EXTRAS_BUTTON.isAvailable());
+    }
+
+    @Test public void savedProfilesAloneGivesTheButton() {
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.SAVED_PROFILES.save(true);
+        bind();
+        assertNotNull("Save profile is something to list", button());
+    }
+
     @Test public void withoutAnAccountThereIsNoButton() {
         right.removeAllViews();
         right.addView(dots);
-        ProfileExtras.bound(bar, right);
+        ProfileExtras.bound(bar, right, session);
         ShadowLooper.idleMainLooper();
         assertNull(button());
         ProfileExtras.screen(bar, null);
@@ -210,9 +247,9 @@ public class ProfileExtrasTest {
     }
 
     @Test public void nothingToWorkWithThrowsNothing() {
-        ProfileExtras.bound(null, right);
-        ProfileExtras.bound(bar, null);
-        ProfileExtras.bound(bar, new View(context));
+        ProfileExtras.bound(null, right, session);
+        ProfileExtras.bound(bar, null, session);
+        ProfileExtras.bound(bar, new View(context), session);
         ProfileExtras.screen(null, screen);
         ProfileExtras.place(new FrameLayout(context));
         ShadowLooper.idleMainLooper();
@@ -298,6 +335,264 @@ public class ProfileExtrasTest {
         for (int i = 0; i < right.getChildCount(); i++) {
             if (right.getChildAt(i) instanceof ImageView && ((ImageView) right.getChildAt(i)).getDrawable() instanceof ProfileExtras.Info) found++;
         }
+        return found;
+    }
+
+    private ProfileExtras.AboutButton about() {
+        return ProfileExtras.findAbout(right);
+    }
+
+    private void aboutOn() {
+        Settings.ABOUT_ACCOUNT_BUTTON.save(true);
+        ProfileExtras.available = () -> true;
+        ProfileExtras.ids = held -> held == user ? "1234" : null;
+        ProfileExtras.opener = (at, held, id, referer) -> ran.add("about " + id + (held == session ? " session" : "") + " from " + referer);
+    }
+
+    private void aboutOff() {
+        Settings.ABOUT_ACCOUNT_BUTTON.resetToDefault();
+        ProfileExtras.available = ProfileExtras::aboutAvailable;
+        ProfileExtras.ids = ProfileExtras::userId;
+        ProfileExtras.opener = (at, held, id, referer) -> { };
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void theTwoButtonsBesideEachOtherDontLookTheSame() {
+        aboutOn();
+        try {
+            bind();
+            android.graphics.Bitmap extras = pictureOf(button());
+            android.graphics.Bitmap about = pictureOf(about());
+            assertFalse("it draws at all", extras.sameAs(android.graphics.Bitmap.createBitmap(72, 72, android.graphics.Bitmap.Config.ARGB_8888)));
+            assertFalse(extras.sameAs(about));
+        } finally {
+            aboutOff();
+        }
+    }
+
+    private static android.graphics.Bitmap pictureOf(ImageView button) {
+        android.graphics.Bitmap picture = android.graphics.Bitmap.createBitmap(72, 72, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.drawable.Drawable drawable = button.getDrawable();
+        drawable.setBounds(0, 0, 72, 72);
+        drawable.draw(new android.graphics.Canvas(picture));
+        return picture;
+    }
+
+    @Test public void theAboutButtonStartsOff() {
+        Settings.ABOUT_ACCOUNT_BUTTON.resetToDefault();
+        assertFalse(Settings.ABOUT_ACCOUNT_BUTTON.defaultValue);
+        ProfileExtras.available = () -> true;
+        try {
+            bind();
+            assertNull(about());
+        } finally {
+            aboutOff();
+        }
+    }
+
+    @Test public void theAboutButtonSitsAfterTheExtrasOneAndOpensTheScreenForTheAccount() {
+        aboutOn();
+        try {
+            bind();
+            bind();
+            assertNotNull(about());
+            assertSame(button(), right.getChildAt(0));
+            assertSame(about(), right.getChildAt(1));
+            assertSame(dots, right.getChildAt(2));
+            assertEquals(1, countOf(ProfileExtras.AboutButton.class));
+            about().performClick();
+            assertEquals("the profile menu's own referer, since the call's default is its feed ads one and that fails on a Page",
+                Collections.singletonList("about 1234 session from ProfileMore"), ran);
+        } finally {
+            aboutOff();
+        }
+    }
+
+    @Test public void theAboutButtonNeedsNoOtherSwitchAndLeadsAloneWhenTheExtrasOneIsOff() {
+        aboutOn();
+        Settings.PROFILE_EXTRAS_BUTTON.save(false);
+        try {
+            bind();
+            assertNull(button());
+            assertSame(about(), right.getChildAt(0));
+        } finally {
+            aboutOff();
+        }
+    }
+
+    @Test public void theAboutButtonGoesWhenPausedOrWhenThisBuildHasNoCall() {
+        aboutOn();
+        try {
+            bind();
+            assertNotNull(about());
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            bind();
+            assertNull(about());
+            PauseForTests.resume();
+            BaseSettings.PAUSED.save(false);
+            bind();
+            assertNotNull(about());
+            ProfileExtras.available = () -> false;
+            bind();
+            assertNull(about());
+        } finally {
+            aboutOff();
+        }
+    }
+
+    @Test public void aTapWhilePausedOrWithoutASessionOrIdOpensNothing() {
+        aboutOn();
+        try {
+            bind();
+            ProfileExtras.AboutButton button = about();
+            ProfileExtras.ids = held -> null;
+            button.performClick();
+            ProfileExtras.ids = held -> "1234";
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            button.performClick();
+            assertTrue(ran.isEmpty());
+        } finally {
+            PauseForTests.resume();
+            BaseSettings.PAUSED.save(false);
+            aboutOff();
+        }
+    }
+
+    /**
+     * Your own profile's bar (#850): Create on the left, the username, then the calendar, this button,
+     * About this account and Instagram's menu. With all three the username was cut to "i...". The bar
+     * folds the calendar and About this account into this button's menu, the name gets its room, the
+     * menu runs both, and the next bind keeps the bar folded.
+     */
+    @Test public void aBarThatCutsTheUsernameFoldsTheCalendarAndAboutIntoTheMenu() {
+        aboutOn();
+        Settings.PROFILE_GRID_JUMP.save(true);
+        try {
+            Bar own = new Bar();
+            own.bind();
+            assertEquals("unfolded first: calendar, extras, About, menu", 4, own.right.getChildCount());
+            assertNotNull(app.hushgram.extension.instagram.profile.GridJump.calendarIn(own.right));
+            // Wide enough for the name only once two buttons have left.
+            own.layOut(own.nameWidth() + own.left.getLayoutParams().width + own.oneButton() + own.dotsWidth() + 4);
+            assertTrue("the name is cut at first", ProfileExtras.cut(own.bar));
+            ShadowLooper.idleMainLooper();
+            own.layOut(own.width);
+
+            assertNull(app.hushgram.extension.instagram.profile.GridJump.calendarIn(own.right));
+            assertNull(ProfileExtras.findAbout(own.right));
+            assertNotNull(ProfileExtras.find(own.right));
+            assertEquals(2, own.right.getChildCount());
+            assertFalse("the name has its room", ProfileExtras.cut(own.bar));
+            assertTrue(ProfileExtras.folded(own.right));
+
+            ProfileExtras.find(own.right).performClick();
+            PopupMenu menu = ShadowPopupMenu.getLatestPopupMenu();
+            assertEquals(Arrays.asList("Save profile picture", "Copy bio", "Jump to a date", "About this account"), titles(menu.getMenu()));
+            Shadows.shadowOf(menu).getOnMenuItemClickListener().onMenuItemClick(menu.getMenu().getItem(3));
+            assertEquals(Collections.singletonList("about 1234 session from ProfileMore"), ran);
+
+            own.bind();
+            own.layOut(own.width);
+            assertEquals("still folded after Instagram binds the bar again", 2, own.right.getChildCount());
+            assertNull(app.hushgram.extension.instagram.profile.GridJump.calendarIn(own.right));
+
+            // With nothing else on for it, the button still shows for what it holds.
+            Settings.PROFILE_EXTRAS_BUTTON.save(false);
+            own.bind();
+            assertNotNull(ProfileExtras.find(own.right));
+            ProfileExtras.find(own.right).performClick();
+            assertEquals(Arrays.asList("Jump to a date", "About this account"), titles(ShadowPopupMenu.getLatestPopupMenu().getMenu()));
+
+            // A bar with room for everything keeps its buttons where they were.
+            Settings.PROFILE_EXTRAS_BUTTON.save(true);
+            Bar roomy = new Bar();
+            roomy.bind();
+            roomy.layOut(roomy.nameWidth() + roomy.left.getLayoutParams().width + 3 * roomy.oneButton() + roomy.dotsWidth() + 40);
+            ShadowLooper.idleMainLooper();
+            assertFalse(ProfileExtras.folded(roomy.right));
+            assertEquals(4, roomy.right.getChildCount());
+        } finally {
+            Settings.PROFILE_GRID_JUMP.resetToDefault();
+            aboutOff();
+        }
+    }
+
+    /** A profile bar laid out as Instagram's: Create, the username taking what's left, then the right row. */
+    private final class Bar {
+        final LinearLayout bar = new LinearLayout(activity.get());
+        final View left = new View(activity.get());
+        final android.widget.TextView name = new android.widget.TextView(activity.get());
+        final LinearLayout right = new LinearLayout(activity.get());
+        final ImageView menu = new ImageView(activity.get());
+        int width;
+
+        Bar() {
+            int titleId = View.generateViewId();
+            ProfileExtras.putIdForTests(context, ProfileExtras.TITLE, titleId);
+            name.setId(titleId);
+            name.setText("instagram_username");
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            menu.setPaddingRelative(7, 9, 7, 9);
+            bar.addView(left, new LinearLayout.LayoutParams(24, 24));
+            bar.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            bar.addView(right, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            // A fixed width inside the window, so a window pass lays the bar out as layOut does.
+            FrameLayout holder = new FrameLayout(activity.get());
+            holder.addView(bar, new FrameLayout.LayoutParams(1000, 56));
+            activity.get().setContentView(holder);
+        }
+
+        void bind() {
+            right.removeAllViews();
+            right.addView(menu);
+            ProfileExtras.bound(bar, right, session);
+            ProfileExtras.screen(bar, screen);
+            app.hushgram.extension.instagram.profile.GridJump.bound(right);
+            ShadowLooper.idleMainLooper();
+        }
+
+        void layOut(int wide) {
+            width = wide;
+            bar.getLayoutParams().width = wide;
+            bar.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(56, View.MeasureSpec.EXACTLY));
+            bar.layout(0, 0, wide, 56);
+        }
+
+        int nameWidth() {
+            return (int) Math.ceil(name.getPaint().measureText(name.getText().toString()))
+                    + name.getTotalPaddingLeft() + name.getTotalPaddingRight();
+        }
+
+        /** One of HushGram's buttons as the row lays it out: its icon and the menu's padding. */
+        int oneButton() {
+            return Math.round(24 * context.getResources().getDisplayMetrics().density) + 14;
+        }
+
+        int dotsWidth() {
+            return 14;
+        }
+    }
+
+    @Test public void noSessionNoAboutButton() {
+        aboutOn();
+        try {
+            right.removeAllViews();
+            right.addView(dots);
+            ProfileExtras.bound(bar, right, null);
+            ProfileExtras.screen(bar, screen);
+            ShadowLooper.idleMainLooper();
+            assertNull(about());
+        } finally {
+            aboutOff();
+        }
+    }
+
+    private int countOf(Class<?> type) {
+        int found = 0;
+        for (int i = 0; i < right.getChildCount(); i++) if (type.isInstance(right.getChildAt(i))) found++;
         return found;
     }
 

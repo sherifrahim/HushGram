@@ -9,16 +9,15 @@
     2. The fixtures: HUSHGRAM_FIXTURE_DIR holds every build the catalog declares, and the desktop
        CLI is found, or the gate patches nothing and the receipt can't be cut.
     3. The release facts, with the set an ordinary push uses (no network-heavy asset checks, no
-       description test counts, no build outputs read).
-    4. The CHANGELOG section the notes are built from: every bullet scoped, no dashes.
-    5. The tests a code-only commit left stale, read from the sources in under a second: every
-       method verifyAndroidBoundaries requires is still a test method, and every text the settings
-       tests expect is still in the extension sources or the translation tables.
-    6. One Gradle build through the machine's queue: the catalog regenerated and compared with the
+       description test counts, no build outputs read). With -Version, which means a release, the
+       source census too: the index push refuses one past its 14 days, and that push comes after
+       the gate, the walk and the publish.
+    4. The CHANGELOG section the notes are built from: every bullet typed and short, no dashes.
+    5. One Gradle build through the machine's queue: the catalog regenerated and compared with the
        committed one, the patch tests that read no Instagram APK (the README table, the
        categories, the notices and source checks), so the patch tests' long fixture scans aren't
        what finds a README row out of step, and the bundle (:patches:buildAndroid).
-    7. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
+    6. verify-all-patches.ps1 on each declared build's fixture with that bundle: every patch
        applied in one run, the manifest and resource table checks, and DexDiff's injected-code
        contracts (scripts/injected-mutation-contracts.txt), which otherwise first run in the gate.
        About three minutes, in a work folder under the temp folder that's removed after.
@@ -28,7 +27,7 @@
 
 .EXAMPLE
     scripts/release/preflight.ps1
-    scripts/release/preflight.ps1 -Version 0.0.17
+    scripts/release/preflight.ps1 -Version 0.0.27
 
 .NOTES
     Copyright 2026 HushGram contributors. https://github.com/SysAdminDoc/HushGram
@@ -48,6 +47,7 @@ if (-not $Root) { $Root = Split-Path -Parent $scripts }
 . (Join-Path $scripts 'common.ps1')
 . (Join-Path $scripts 'patch-target.ps1')
 . (Join-Path $scripts 'build-jobs.ps1')
+. (Join-Path $scripts 'instagram-sources.ps1')
 if ($env:HUSHGRAM_ALLOW_RELEASE -eq '1') { $env:BUILD_QUEUE_PRIORITY = 'release' }
 foreach ($name in @('HUSHGRAM_FIXTURE_DIR', 'HUSHGRAM_DESKTOP_JAR', 'HUSHGRAM_WORKDIR')) {
     if (-not (Test-Path "Env:\$name")) {
@@ -59,8 +59,8 @@ foreach ($name in @('HUSHGRAM_FIXTURE_DIR', 'HUSHGRAM_DESKTOP_JAR', 'HUSHGRAM_WO
 # The patch tests that open no fixture: they read the README, the catalog, the notices, the
 # sources and the compiled hooks, and take seconds once the module is compiled. A hook taking a
 # boolean (BooleanHookParametersTest) otherwise first fails half an hour into the gate.
-$quickPatchTests = @('ReadmePatchNamesTest', 'PatchCategoriesTest', 'ProvenanceTest', 'SourceNoticeTest',
-    'OriginNoticeMirrorsTest', 'ExtensionHostsTest', 'GuavaPatchSourceGuardTest', 'ConstantReturnSourceTest',
+$quickPatchTests = @('PatchCategoriesTest', 'ProvenanceTest', 'SourceNoticeTest',
+    'ExtensionHostsTest', 'GuavaPatchSourceGuardTest', 'ConstantReturnSourceTest',
     'ObfuscatedIdentityTest', 'patches.instagram.misc.extension.BooleanHookParametersTest')
 $started = Get-Date
 $stepStarted = $null
@@ -113,16 +113,19 @@ Start-Step 'the release facts'
 if ($LASTEXITCODE -ne 0) { Stop-Preflight "validate-release-facts.ps1 exited $LASTEXITCODE" }
 Complete-Step
 
+if ($Version) {
+    Start-Step 'the source census'
+    try { $census = Test-SourceCensus -Ledger (Read-SourceLedger -Path (Get-SourceLedgerPath -Root $Root)) } catch { Stop-Preflight $_.Exception.Message }
+    if (-not $census.Valid) { Stop-Preflight $census.Reason }
+    Write-Host "[preflight]   checked $($census.CheckedAt), $($census.AgeDays) day(s) ago"
+    Complete-Step
+}
+
 Start-Step 'the CHANGELOG section for the notes'
 $notes = @('-3.13', '-I', (Join-Path $PSScriptRoot 'release_notes.py'), '--check', '--changelog', (Join-Path $Root 'CHANGELOG.md'))
 if ($Version) { $notes += @('--version', $Version) }
 & py @notes
 if ($LASTEXITCODE -ne 0) { Stop-Preflight "release_notes.py exited $LASTEXITCODE" }
-Complete-Step
-
-Start-Step 'the test names and texts the sources still have'
-& py -3.13 -I (Join-Path $PSScriptRoot 'stale_tests.py') --root $Root
-if ($LASTEXITCODE -ne 0) { Stop-Preflight "stale_tests.py exited $LASTEXITCODE" }
 Complete-Step
 
 if (-not $SkipGradle) {

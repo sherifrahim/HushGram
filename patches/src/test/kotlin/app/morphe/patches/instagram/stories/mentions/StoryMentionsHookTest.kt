@@ -11,13 +11,17 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.download.accountBridges
 import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
+import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.instagram.stories.time.STORY_ITEM
+import app.morphe.patches.instagram.stories.zoom.PAUSE_MARK
+import app.morphe.patches.instagram.stories.zoom.RESUME_MARK
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -43,6 +48,7 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
@@ -68,6 +74,7 @@ class StoryMentionsHookTest {
     private val otherShared = "Lfixture/MentionHolderToo;"
     private val mainBinder = "Lfixture/ReelBinder;"
     private val catchUpBinder = "Lfixture/CatchUpBinder;"
+    private val string = "Ljava/lang/String;"
     private val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
     private fun method(owner: String, name: String, parameters: List<String>, returns: String, flags: Int, registers: Int, vararg code: Instruction) =
@@ -103,12 +110,12 @@ class StoryMentionsHookTest {
      * A binder loading the trace name, reading the story's Media and putting the story into the
      * page, as 450's do. In registers v0 and v1 its locals, then the page and the story.
      */
-    private fun binder(owner: String, static: Boolean, puts: Int = 1): ClassDef {
+    private fun binder(owner: String, static: Boolean, puts: Int = 1, readsMedia: Boolean = true): ClassDef {
         val pageRegister = if (static) 2 else 3
         val itemRegister = pageRegister + 1
-        val code = listOf(
+        val code = listOfNotNull(
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(BIND_MEDIA)),
-            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, itemRegister, ImmutableFieldReference(STORY_ITEM, "A17", MEDIA)),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, itemRegister, ImmutableFieldReference(STORY_ITEM, "A17", MEDIA)).takeIf { readsMedia },
         ) + List(puts) {
             ImmutableInstruction22c(Opcode.IPUT_OBJECT, itemRegister, pageRegister, ImmutableFieldReference(page, "A03", STORY_ITEM))
         } + ImmutableInstruction10x(Opcode.RETURN_VOID)
@@ -119,7 +126,11 @@ class StoryMentionsHookTest {
         )
     }
 
-    /** [closed] names the parts made package-private: item, media, mentions, mention, user or fullName. */
+    /**
+     * [closed] names the parts made package-private: item, media, mentions, mention, user or fullName.
+     * With [bindersReadMedia] off the binders leave the story's Media alone, as 458's does, and the
+     * story item gets one getter per name in [itemGetters], each answering that Media field.
+     */
     private fun standIns(
         puts: Int = 1,
         mentionTypes: List<String> = listOf(mention),
@@ -127,13 +138,25 @@ class StoryMentionsHookTest {
         binders: Boolean = true,
         closed: Set<String> = emptySet(),
         interfaces: List<String> = listOf(shared),
+        bindersReadMedia: Boolean = true,
+        itemGetters: List<String> = emptyList(),
     ): List<ClassDef> {
         fun flags(part: String, open: Int) = if (part in closed) open and AccessFlags.PUBLIC.value.inv() else open
+        val getters = itemGetters.mapIndexed { index, held ->
+            method(
+                STORY_ITEM, "A0$index", emptyList(), MEDIA, public, 2,
+                ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, ImmutableFieldReference(STORY_ITEM, held, MEDIA)),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            )
+        }
         return listOfNotNull(
-            binder(mainBinder, static = true, puts = puts).takeIf { binders },
-            binder(catchUpBinder, static = false).takeIf { binders },
+            binder(mainBinder, static = true, puts = puts, readsMedia = bindersReadMedia).takeIf { binders },
+            binder(catchUpBinder, static = false, readsMedia = bindersReadMedia).takeIf { binders },
             type(page, listOf(field(page, "A1Y", REEL_VIEW_GROUP, viewFlags), field(page, "A03", STORY_ITEM)), flags = public),
-            type(STORY_ITEM, listOf(field(STORY_ITEM, "A17", MEDIA, public), field(STORY_ITEM, "A08", MEDIA)), flags = flags("item", public)),
+            type(
+                STORY_ITEM, listOf(field(STORY_ITEM, "A17", MEDIA, public), field(STORY_ITEM, "A08", MEDIA)), getters,
+                flags = flags("item", public),
+            ),
             type(MEDIA, methods = listOf(
                 getter(MEDIA, "A9U", "Ljava/util/List;", REEL_MENTIONS, *mentionTypes.toTypedArray(), flags = flags("mentions", public)),
                 getter(MEDIA, "A9V", "Ljava/util/List;", "carousel_media"),
@@ -160,6 +183,117 @@ class StoryMentionsHookTest {
         assertTrue("bind is not in the extension: $declared", BIND.substringAfter("->").substringBefore(")") + ")" in declared)
         assertTrue("touch is not in the extension: $declared", PILL_TOUCH.substringAfter("->").substringBefore(")") + ")" in declared)
         for (stub in STUBS) assertTrue("$stub is not in the extension: $declared", "$stub(Ljava/lang/Object;)" in declared)
+        for (hook in listOf(VIEWER_SHOWN, HOLDS_STORY)) {
+            assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->").substringBefore(")") + ")" in declared)
+        }
+        for ((stub, count) in HOLD_STUBS) {
+            assertTrue("$stub is not in the extension: $declared", "$stub(${"Ljava/lang/Object;".repeat(count)})" in declared)
+        }
+    }
+
+    /**
+     * The story viewer: its static pause and resume loading their marks, and its own onResume. The
+     * resume has [resumeLocals] locals, [jumpsBack] branches back onto its first instruction, and
+     * [closed] names what's made package-private: viewer, pause or resume.
+     */
+    private fun viewer(resumeLocals: Int = 5, onResume: Boolean = true, jumpsBack: Boolean = false, closed: Set<String> = emptySet()): ClassDef {
+        fun flags(part: String, open: Int) = if (part in closed) open and AccessFlags.PUBLIC.value.inv() else open
+        val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        // With no local the mark goes in the reason's register.
+        val mark = if (resumeLocals > 0) 0 else 1
+        val resume = listOfNotNull(
+            ImmutableInstruction21c(Opcode.CONST_STRING, mark, ImmutableStringReference(RESUME_MARK)),
+            ImmutableInstruction21t(Opcode.IF_EQZ, resumeLocals + 2, -2).takeIf { jumpsBack },
+            ImmutableInstruction10x(Opcode.RETURN_VOID),
+        )
+        return type(
+            STORY_VIEWER,
+            methods = listOfNotNull(
+                method(
+                    STORY_VIEWER, "A18", listOf(STORY_VIEWER, string), "V", flags("pause", static), 3,
+                    ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(PAUSE_MARK)),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ),
+                method(STORY_VIEWER, "A19", listOf(STORY_VIEWER, string, "Z"), "V", flags("resume", static), resumeLocals + 3, *resume.toTypedArray()),
+                method(STORY_VIEWER, "onResume", emptyList(), "V", AccessFlags.PUBLIC.value, 1, ImmutableInstruction10x(Opcode.RETURN_VOID))
+                    .takeIf { onResume },
+            ),
+            flags = flags("viewer", public),
+        )
+    }
+
+    /**
+     * #403: the viewer's onResume says which viewer shows, its resume asks first whether a list
+     * holds that viewer's story and returns when one does, and the stubs pause through the viewer's
+     * pause and play through its resume the way lifting a finger does.
+     */
+    @Test
+    fun theListHoldsTheStoryThroughTheViewersOwnPauseAndResume() {
+        val context = PatchContexts.of(standIns() + viewer())
+        context.hookStoryHold(context.findStoryHold(), context.storyHoldStubs())
+
+        val methods = context.mutableClassDefBy(STORY_VIEWER).methods
+        val shown = methods.single { it.name == "onResume" }.instructions()
+        assertEquals(VIEWER_SHOWN, shown[0].referenceText())
+        assertEquals("the viewer itself", listOf(0, 1), (shown[0] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals(Opcode.RETURN_VOID, shown[1].opcode)
+
+        val resume = methods.single { it.name == "A19" }.instructions()
+        assertEquals(HOLDS_STORY, resume[0].referenceText())
+        assertEquals("the viewer", listOf(5, 1), (resume[0] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+        assertEquals(Opcode.MOVE_RESULT, resume[1].opcode)
+        assertEquals("into a local", 0, (resume[1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_EQZ, resume[2].opcode)
+        assertEquals("a no plays the story as Instagram asked", 4, (resume[2] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("a yes keeps it held", Opcode.RETURN_VOID, resume[3].opcode)
+        assertEquals(Opcode.CONST_STRING, resume[4].opcode)
+
+        val held = context.stub("holdStory")
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID), held.take(4).map { it.opcode })
+        assertEquals(STORY_VIEWER, ((held[0] as ReferenceInstruction).reference as TypeReference).type)
+        assertEquals(HOLD_REASON, ((held[1] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals("$STORY_VIEWER->A18($STORY_VIEWER$string)V", held[2].referenceText())
+        val played = context.stub("playStory")
+        assertEquals(
+            listOf(Opcode.CHECK_CAST, Opcode.CONST_STRING, Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+            played.take(5).map { it.opcode },
+        )
+        assertEquals("resume", ((played[1] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals("with true", 1, (played[2] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$STORY_VIEWER->A19($STORY_VIEWER${string}Z)V", played[3].referenceText())
+    }
+
+    @Test
+    fun noViewerFailsTheHold() = refuses("no $STORY_VIEWER loads") { PatchContexts.of(standIns()).findStoryHold() }
+
+    @Test
+    fun aResumeWithNoLocalFailsTheHold() =
+        refuses("no local register for the hold's answer") { PatchContexts.of(standIns() + viewer(resumeLocals = 0)).findStoryHold() }
+
+    @Test
+    fun aResumeJumpingBackToItsStartFailsTheHold() =
+        refuses("jumps back to its first instruction") { PatchContexts.of(standIns() + viewer(jumpsBack = true)).findStoryHold() }
+
+    @Test
+    fun aViewerWithoutItsOwnOnResumeFailsTheHold() =
+        refuses("has no onResume() of its own") { PatchContexts.of(standIns() + viewer(onResume = false)).findStoryHold() }
+
+    /** The stubs cast to the viewer and call its pause and resume from the extension's package. */
+    @Test
+    fun whatTheHoldsStubsCantReachFailsTheHold() {
+        for ((part, named) in mapOf("viewer" to STORY_VIEWER, "pause" to "$STORY_VIEWER->A18", "resume" to "$STORY_VIEWER->A19")) {
+            refuses("$named isn't public") { PatchContexts.of(standIns() + viewer(closed = setOf(part))).findStoryHold() }
+        }
+    }
+
+    @Test
+    fun aHoldRefusalChangesNothing() {
+        val built = standIns() + viewer(onResume = false)
+        val context = PatchContexts.of(built)
+        val before = built.associate { it.type to it.methods.sumOf { m -> m.instructions().size } }
+        assertThrows(PatchException::class.java) { context.findStoryHold() }
+        val after = built.associate { c -> c.type to context.classDefBy(c.type).methods.sumOf { it.instructions().size } }
+        assertEquals(before, after)
     }
 
     /** Both binders call bind right after the put, with the page and the story, and each stub reads its part. */
@@ -272,6 +406,25 @@ class StoryMentionsHookTest {
     @Test
     fun aBinderPuttingTheStoryTwiceFailsThePatch() = refuses("found 2") { PatchContexts.of(standIns(puts = 2)).findStoryMentions() }
 
+    /** 458's binder doesn't read the story's Media itself, so the field is the one the story's own getters answer. */
+    @Test
+    fun aBinderLeavingTheMediaAloneTakesTheFieldTheStorysGettersAnswer() {
+        val context = PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A17")))
+        val found = context.findStoryMentions()
+        context.storyMentionStubs().fill(found)
+        assertEquals("$STORY_ITEM->A17:$MEDIA", context.stub("media")[1].referenceText())
+    }
+
+    @Test
+    fun aStoryWhoseGettersAnswerTwoMediaFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 2") {
+        PatchContexts.of(standIns(bindersReadMedia = false, itemGetters = listOf("A17", "A08"))).findStoryMentions()
+    }
+
+    @Test
+    fun aStoryWhoseMediaNothingReadsFailsThePatch() = refuses("to read one Media field of $STORY_ITEM, found 0") {
+        PatchContexts.of(standIns(bindersReadMedia = false)).findStoryMentions()
+    }
+
     @Test
     fun mentionsOfTwoTypesFailThePatch() =
         refuses("one type of mention, found 2") { PatchContexts.of(standIns(mentionTypes = listOf(mention, USER))).findStoryMentions() }
@@ -324,6 +477,8 @@ class StoryMentionsHookTest {
         assertEquals("the declared build and the others", Fixtures.BUILDS, bundles.size)
         run {
             for (bundle in bundles) {
+                val MEDIA = FixtureDex.models(bundle).media
+                val USER = FixtureDex.models(bundle).user
                 // 452's catch-up binder asks a string pool for the name, so the pool and its askers come too.
                 val binders = FixtureDex.classesLoading(bundle, BIND_MEDIA)
                 val pages = binders.flatMap { it.methods }.flatMap { it.instructions() }
@@ -332,21 +487,31 @@ class StoryMentionsHookTest {
                     .toSet()
                 val models = FixtureDex.classes(bundle, pages + setOf(STORY_ITEM, MEDIA, USER, PROFILE_PICTURE_INFO, IMAGE_URL, FRAGMENT_ACTIVITY))
                 val key = REEL_MENTIONS.hashCode()
-                val mentionTypes = models.getValue(MEDIA).methods
-                    .filter { method -> method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key } }
-                    .flatMap { it.instructions() }
+                // 458 holds the list, and names its type in the refresh's case asking the tree for it.
+                val held = heldFieldIn(models.getValue(MEDIA), REEL_MENTIONS, FixtureDex.holders(bundle))
+                val mentionCode = held?.let { it.refresh.instructions().subList(it.keyIndex, it.writeIndex) }
+                    ?: models.getValue(MEDIA).methods
+                        .filter { method -> method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key } }
+                        .flatMap { it.instructions() }
+                val mentionTypes = mentionCode
                     .filter { it.opcode == Opcode.CONST_CLASS }
                     .map { ((it as ReferenceInstruction).reference as TypeReference).type }
                     .toSet()
                 val mentionClasses = FixtureDex.classes(bundle, mentionTypes)
                 val holders = FixtureDex.classes(bundle, mentionClasses.values.flatMap { it.interfaces }.toSet())
-                val classes = (binders + models.values + mentionClasses.values + holders.values +
+                // The story viewer, whose pause and resume hold the story under the list, and the pools they ask.
+                val viewers = FixtureDex.withStringPools(
+                    bundle, listOf(PAUSE_MARK, RESUME_MARK).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type },
+                )
+                val classes = (binders + models.values + mentionClasses.values + holders.values + viewers +
                     ExtensionDex.classDef(STORY_MENTIONS) + ExtensionDex.classDef(INSTAGRAM_MEDIA)).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
 
                 val found = context.findStoryMentions()
                 val touch = context.findPillTouch()
                 val stubs = context.storyMentionStubs()
+                val hold = context.findStoryHold()
+                val holdStubs = context.storyHoldStubs()
                 val pictures = context.accountBridges(PATCH)
                 val cast = { context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
                     .filter { it.instructions().firstOrNull()?.opcode == Opcode.CHECK_CAST }.map { it.name }.toSet() }
@@ -355,8 +520,34 @@ class StoryMentionsHookTest {
                 pictures()
                 context.hookStoryBinds(found)
                 hookPillTouch(touch)
+                context.hookStoryHold(hold, holdStubs)
 
-                assertEquals("${buildOf(bundle)}: the binders", 2, found.binds.size)
+                val viewerMethods = context.mutableClassDefBy(STORY_VIEWER).methods
+                val shown = viewerMethods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }.instructions()
+                assertEquals("${buildOf(bundle)}: onResume says which viewer shows, first thing", VIEWER_SHOWN, shown[0].referenceText())
+                val resume = viewerMethods.single {
+                    it.name == hold.playback.resume.name && it.parameterTypes.map(Any::toString) == hold.playback.resume.parameterTypes.map(Any::toString)
+                }.instructions()
+                assertEquals("${buildOf(bundle)}: the resume asks first", HOLDS_STORY, resume[0].referenceText())
+                assertEquals("${buildOf(bundle)}: Instagram's own resume after the guard", 4, (resume[2] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("${buildOf(bundle)}: a held story returns", Opcode.RETURN_VOID, resume[3].opcode)
+                assertEquals("${buildOf(bundle)}: the hold pauses through the viewer", hold.playback.pause.name,
+                    ((context.stub("holdStory")[2] as ReferenceInstruction).reference as MethodReference).name)
+                assertEquals("${buildOf(bundle)}: the play resumes through it", hold.playback.resume.name,
+                    ((context.stub("playStory")[3] as ReferenceInstruction).reference as MethodReference).name)
+
+                // Two up to 457. 458 kept one: the catch-up binder calls it instead of carrying its own copy.
+                val naming = binders.flatMap { owner -> owner.methods.map { owner.type to it } }.filter { (_, method) ->
+                    method.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == BIND_MEDIA } &&
+                        method.instructions().any { it.opcode == Opcode.IPUT_OBJECT && (it.referenceText() ?: "").endsWith(":$STORY_ITEM") }
+                }.map { (owner, method) -> "$owner->${method.name}" }
+                assertTrue("${buildOf(bundle)}: a binder", found.binds.isNotEmpty())
+                assertTrue(
+                    "${buildOf(bundle)}: every binder naming the trace is hooked: $naming",
+                    found.binds.map { "${it.type}->${it.name}" }.containsAll(naming),
+                )
+                // Every 459 build has one method naming the trace (0Ifs, 03UW and 0Ikz->A03).
+                assertEquals("${buildOf(bundle)}: one of them since 458, two before", 1, found.binds.size)
                 val touched = touch.implementation!!.instructions.toList()
                 assertEquals("${buildOf(bundle)}: the pill's hook first in dispatchTouchEvent", PILL_TOUCH, touched[0].referenceText())
                 assertEquals("${buildOf(bundle)}: Instagram's own code after it", 4, (touched[2] as BuilderOffsetInstruction).target.location.index)

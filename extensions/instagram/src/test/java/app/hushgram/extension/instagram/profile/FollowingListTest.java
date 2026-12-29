@@ -6,12 +6,21 @@ package app.hushgram.extension.instagram.profile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.text.method.SingleLineTransformationMethod;
+
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -77,6 +86,7 @@ public class FollowingListTest {
 
     @After
     public void restore() {
+        FollowingList.pictureIdsForTests(-1, -1);
         FollowingList.forgetAnswers();
         Settings.MARK_FOLLOWING_LIST.resetToDefault();
         Settings.FOLLOWING_NOT_BACK_FIRST.resetToDefault();
@@ -134,6 +144,46 @@ public class FollowingListTest {
                 android.text.TextUtils.TruncateAt.END);
         assertTrue(shown.toString(), shown.toString().startsWith(MARK));
         assertTrue(shown.toString(), shown.length() < row.text().length());
+    }
+
+    /**
+     * #351: the row's Message button can leave too little room for the mark itself, so a marked line
+     * may take two. Instagram doesn't set the lines again on a rebind, so the row hands them back,
+     * however it was limited to one and whichever way the mark goes.
+     */
+    @Test
+    public void aMarkedLineTakesTwoLinesAndGivesThemBack() {
+        Reader reader = new Reader(Kind.FOLLOWING, ME, ME);
+        for (int shape = 0; shape < 3; shape++) {
+            TextView line = new TextView(context);
+            boolean singleLine = shape == 0;
+            if (shape == 0) {
+                line.setSingleLine(true);
+            } else if (shape == 1) {
+                line.setMaxLines(1);
+            } else {
+                // Instagram's own line on the phone: single-line with no transformation to show for it.
+                line.setSingleLine(true);
+                line.setTransformationMethod(null);
+            }
+            Row row = new Row(line);
+
+            row.bind(notFollowing, "Ana", reader, ON);
+            assertEquals(FollowingList.MARKED_LINES, line.getMaxLines());
+            assertFalse(line.getTransformationMethod() instanceof SingleLineTransformationMethod);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) assertFalse("shape " + shape + " can wrap", line.isSingleLine());
+
+            row.bind(following, "Ben", reader, ON);
+            assertEquals("Ben", row.text());
+            assertEquals(1, line.getMaxLines());
+            assertEquals(singleLine, line.getTransformationMethod() instanceof SingleLineTransformationMethod);
+
+            row.bind(notFollowing, "Ana", reader, ON);
+            FollowingList.row(binder, row.view, notFollowing, reader, OFF);
+            assertEquals("Ana", row.text());
+            assertEquals(1, line.getMaxLines());
+            assertEquals(singleLine, line.getTransformationMethod() instanceof SingleLineTransformationMethod);
+        }
     }
 
     /** Before Instagram has checked, the row says nothing, whether it has a name or not. */
@@ -359,6 +409,132 @@ public class FollowingListTest {
         assertFalse(row.text(), row.text().contains(MARK));
     }
 
+    /**
+     * #572: with the picture switch on, on your own Following list, an account that follows you back
+     * gets a green check on its profile picture and one that doesn't a red cross, by the same answers
+     * as the words. One not checked yet gets nothing, the name line stays as Instagram wrote it, and
+     * no other list gets a badge.
+     */
+    @Test
+    public void thePictureSwitchPutsACheckOrACrossOnThePicture() {
+        Reader reader = new Reader(Kind.FOLLOWING, ME, ME);
+        Object answeredYes = new Object();
+        reader.follows.put(answeredYes, null);
+        reader.answers.put(answeredYes, true);
+        Object cachedYes = new Object();
+        reader.follows.put(cachedYes, true);
+        reader.answers.put(cachedYes, false);
+        Row ana = new Row(), ben = new Row(), cat = new Row(), dan = new Row(), eve = new Row();
+
+        ana.bind(notFollowing, "Ana", reader, ON, ON);
+        ben.bind(following, "Ben", reader, ON, ON);
+        cat.bind(unknown, "Cat", reader, ON, ON);
+        dan.bind(answeredYes, "Dan", reader, ON, ON);
+        eve.bind(cachedYes, "Eve", reader, ON, ON);
+
+        assertNotNull(ana.badge());
+        assertFalse(ana.badge().followsYou);
+        assertEquals(Gravity.BOTTOM | Gravity.END, ana.picture.getForegroundGravity());
+        assertTrue(ben.badge().followsYou);
+        assertNull(cat.badge());
+        assertTrue(dan.badge().followsYou);
+        assertTrue(eve.badge().followsYou);
+        assertEquals("Ana", ana.text());
+        assertEquals("Ben", ben.text());
+
+        for (Reader other : new Reader[] {new Reader(Kind.FOLLOWERS, ME, ME), new Reader(Kind.FOLLOWING, "2002", ME)}) {
+            Row row = new Row();
+            row.bind(notFollowing, "Ana", other, ON, ON);
+            row.bind(following, "Ben", other, ON, ON);
+            assertNull(other.toString(), row.badge());
+        }
+    }
+
+    /**
+     * A recycled row gets its picture back as Instagram left it before the new account is looked at,
+     * and switching the mark or the picture switch off takes the badge away.
+     */
+    @Test
+    public void aRecycledRowLosesItsBadge() {
+        Reader reader = new Reader(Kind.FOLLOWING, ME, ME);
+        Row row = new Row();
+        ColorDrawable stock = new ColorDrawable(Color.BLUE);
+        row.picture.setForeground(stock);
+        row.picture.setForegroundGravity(Gravity.FILL);
+        int stockGravity = row.picture.getForegroundGravity();
+
+        row.bind(notFollowing, "Ana", reader, ON, ON);
+        assertFalse(row.badge().followsYou);
+        row.bind(following, "Ben", reader, ON, ON);
+        assertTrue(row.badge().followsYou);
+        row.bind(unknown, "Cat", reader, ON, ON);
+        assertSame(stock, row.picture.getForeground());
+        assertEquals(stockGravity, row.picture.getForegroundGravity());
+
+        row.bind(notFollowing, "Ana", reader, ON, ON);
+        row.bind(notFollowing, "Ana", reader, OFF, ON);
+        assertSame(stock, row.picture.getForeground());
+        assertEquals("Ana", row.text());
+
+        // The picture switch off: the badge goes and the words come back.
+        row.bind(notFollowing, "Ana", reader, ON, ON);
+        row.bind(notFollowing, "Ana", reader, ON, OFF);
+        assertSame(stock, row.picture.getForeground());
+        assertEquals(MARK + FriendshipStatus.SEPARATOR + "Ana", row.text());
+
+        // Instagram set a foreground of its own over the badge: that one stays, with the old gravity.
+        row.bind(notFollowing, "Ana", reader, ON, ON);
+        ColorDrawable later = new ColorDrawable(Color.RED);
+        row.picture.setForeground(later);
+        row.bind(unknown, "Cat", reader, ON, ON);
+        assertSame(later, row.picture.getForeground());
+        assertEquals(stockGravity, row.picture.getForegroundGravity());
+    }
+
+    /** A row whose picture can't be found gets the words, and a throwing picture switch leaves the row alone. */
+    @Test
+    public void noPictureGetsTheWordsAndAThrowingSwitchIsReported() {
+        Reader blind = new Reader(Kind.FOLLOWING, ME, ME) {
+            @Override
+            public View picture(View row) {
+                return null;
+            }
+        };
+        Row row = new Row();
+        row.bind(notFollowing, "Ana", blind, ON, ON);
+        assertEquals(MARK + FriendshipStatus.SEPARATOR + "Ana", row.text());
+        assertNull(row.badge());
+
+        Row other = new Row();
+        other.bind(notFollowing, "Ana", new Reader(Kind.FOLLOWING, ME, ME), ON, THROWS);
+        assertNull(other.badge());
+        assertEquals("Ana", other.text());
+        assertTrue(String.join("\n", HookStatus.report()), String.join("\n", HookStatus.report()).contains(FollowingList.ROW));
+    }
+
+    /** The patch finds the picture by Instagram's ids, the follow list's own first, and a build with neither gives null. */
+    @Test
+    public void thePictureIsFoundByInstagramsIds() {
+        int own = 0x7f0b18af, shared = 0x7f0b3884;
+        FrameLayout row = new FrameLayout(context);
+        View sharedPicture = new View(context);
+        sharedPicture.setId(shared);
+        View ownPicture = new View(context);
+        ownPicture.setId(own);
+        row.addView(sharedPicture);
+        row.addView(ownPicture);
+
+        FollowingList.pictureIdsForTests(own, shared);
+        assertSame(ownPicture, FollowingList.PATCHED.picture(row));
+        row.removeView(ownPicture);
+        assertSame(sharedPicture, FollowingList.PATCHED.picture(row));
+        FollowingList.pictureIdsForTests(0, 0);
+        assertNull(FollowingList.PATCHED.picture(row));
+        FollowingList.pictureIdsForTests(-1, -1);
+        assertNull(FollowingList.PATCHED.picture(row));
+        assertEquals(0, FollowingList.pictureIds[0]);
+    }
+
     /** Unpatched, the stubs know nothing, so the hook leaves every row alone and nothing it's handed makes it throw. */
     @Test
     public void theHookNeverThrows() {
@@ -499,10 +675,76 @@ public class FollowingListTest {
         SettingsContextRule.withoutContext(() -> assertFalse(FollowingList.asking()));
     }
 
-    /** A row of the list: its view, whose tag is the holder, and the holder's name line. */
+    /**
+     * #847: with Follow dates on, a row of your own Followers or Following list says since when, ahead
+     * of the name, and after Doesn't follow you when both apply. A rebind for an undated account, or
+     * another list, takes it back.
+     */
+    @Test
+    public void aDatedRowSaysSinceWhenAheadOfItsName() {
+        String since = "Since Mar 3";
+        FollowingList.Dates dated = (kind, owner, viewer, user) ->
+                ME.equals(owner) && ME.equals(viewer) && user != unknown ? since : null;
+
+        Row follower = new Row();
+        follower.name.setText("Ana");
+        FollowingList.row(binder, follower.view, following, new Reader(Kind.FOLLOWERS, ME, ME), OFF, OFF, dated);
+        assertEquals(since + FriendshipStatus.SEPARATOR + "Ana", follower.text());
+
+        Row followed = new Row();
+        followed.name.setText("Ben");
+        Reader ownFollowing = new Reader(Kind.FOLLOWING, ME, ME);
+        FollowingList.row(binder, followed.view, notFollowing, ownFollowing, ON, OFF, dated);
+        assertEquals(MARK + FriendshipStatus.SEPARATOR + since + FriendshipStatus.SEPARATOR + "Ben", followed.text());
+
+        followed.name.setText("Ben");
+        FollowingList.row(binder, followed.view, following, ownFollowing, ON, OFF, dated);
+        assertEquals(since + FriendshipStatus.SEPARATOR + "Ben", followed.text());
+
+        Row nameless = new Row();
+        nameless.name.setVisibility(View.GONE);
+        FollowingList.row(binder, nameless.view, following, ownFollowing, OFF, OFF, dated);
+        assertEquals(since, nameless.text());
+        assertEquals(View.VISIBLE, nameless.name.getVisibility());
+
+        FollowingList.row(binder, follower.view, unknown, new Reader(Kind.FOLLOWERS, ME, ME), OFF, OFF, dated);
+        assertEquals("an undated account's row is Instagram's", "Ana", follower.text());
+        FollowingList.row(binder, follower.view, following, new Reader(Kind.FOLLOWERS, "2002", ME), OFF, OFF, dated);
+        assertEquals("someone else's list", "Ana", follower.text());
+    }
+
+    /** With the picture switch on, the picture says whether they follow you and the name line still says since when. */
+    @Test
+    public void theDateStaysOnTheNameLineWhenThePictureIsBadged() {
+        Row row = new Row();
+        row.name.setText("Ana");
+
+        FollowingList.row(binder, row.view, notFollowing, new Reader(Kind.FOLLOWING, ME, ME), ON, ON,
+                (kind, owner, viewer, user) -> "Since Mar 3");
+
+        assertEquals("Since Mar 3" + FriendshipStatus.SEPARATOR + "Ana", row.text());
+        assertNotNull(row.badge());
+    }
+
+    /** A row Follow dates has a date for turns back into Instagram's once the switch goes off. */
+    @Test
+    public void turningFollowDatesOffTakesTheDateBack() {
+        Row row = new Row();
+        row.name.setText("Ana");
+        Reader reader = new Reader(Kind.FOLLOWERS, ME, ME);
+        FollowingList.row(binder, row.view, following, reader, OFF, OFF, (kind, owner, viewer, user) -> "Since Mar 3");
+        assertEquals("Since Mar 3" + FriendshipStatus.SEPARATOR + "Ana", row.text());
+
+        FollowingList.row(binder, row.view, following, reader, OFF, OFF, FollowingList.NO_DATES);
+
+        assertEquals("Ana", row.text());
+    }
+
+    /** A row of the list: its view, whose tag is the holder, and the holder's name line and profile picture. */
     private final class Row {
         final View view = new View(context);
         final TextView name;
+        final ImageView picture = new ImageView(context);
 
         Row() {
             this(new TextView(context));
@@ -510,30 +752,41 @@ public class FollowingListTest {
 
         Row(TextView name) {
             this.name = name;
-            view.setTag(new Holder(name));
+            view.setTag(new Holder(name, picture));
         }
 
         /** What Instagram's binder does with the name line, then the hook. */
         void bind(Object user, String fullName, Reader reader, BooleanSupplier on) {
+            bind(user, fullName, reader, on, OFF);
+        }
+
+        void bind(Object user, String fullName, Reader reader, BooleanSupplier on, BooleanSupplier onPicture) {
             if (fullName != null) {
                 name.setText(fullName);
                 name.setVisibility(View.VISIBLE);
             } else {
                 name.setVisibility(View.GONE);
             }
-            FollowingList.row(binder, view, user, reader, on);
+            FollowingList.row(binder, view, user, reader, on, onPicture);
         }
 
         String text() {
             return name.getText().toString();
         }
+
+        /** The badge on the picture, or null. */
+        FollowBadge badge() {
+            return picture.getForeground() instanceof FollowBadge ? (FollowBadge) picture.getForeground() : null;
+        }
     }
 
     private static final class Holder {
         final TextView name;
+        final View picture;
 
-        Holder(TextView name) {
+        Holder(TextView name, View picture) {
             this.name = name;
+            this.picture = picture;
         }
     }
 
@@ -586,6 +839,12 @@ public class FollowingListTest {
         @Override
         public TextView subtitle(Object holder) {
             return ((Holder) holder).name;
+        }
+
+        @Override
+        public View picture(View row) {
+            Object holder = row.getTag();
+            return holder instanceof Holder ? ((Holder) holder).picture : null;
         }
 
         @Override

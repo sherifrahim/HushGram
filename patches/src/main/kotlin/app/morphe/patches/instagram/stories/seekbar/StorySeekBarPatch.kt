@@ -15,6 +15,7 @@ import app.morphe.patches.instagram.media.taptoplay.REEL_VIEWER_FRAGMENT
 import app.morphe.patches.instagram.media.taptoplay.RESUME_STORY
 import app.morphe.patches.instagram.media.taptoplay.VIDEO_PLAYER_FIELD
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
@@ -23,7 +24,10 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.stories.time.STORY_ITEM
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -39,6 +43,9 @@ internal const val STORY_SEEK_BAR = "$EXTENSION_PACKAGE/stories/StorySeekBar;"
 internal const val STORY_SEEK_READER = "$EXTENSION_PACKAGE/stories/StorySeekReader;"
 internal const val SEEK_RESUMED = "$STORY_SEEK_BAR->resumed(Ljava/lang/Object;)V"
 internal const val SEEK_PAUSED = "$STORY_SEEK_BAR->paused(Ljava/lang/Object;)V"
+internal const val SEEK_PLAYING = "$STORY_SEEK_BAR->playing(Ljava/lang/Object;)V"
+internal const val STORY_STUCK_HOLD = "$EXTENSION_PACKAGE/stories/StoryStuckHold;"
+internal const val STUCK_PAUSED = "$STORY_STUCK_HOLD->paused(Ljava/lang/Object;Ljava/lang/String;)V"
 
 /** The string the viewer's own resume passes, which picks it out beside the resume holding [RESUME_STORY]. */
 internal const val RESUME = "resume"
@@ -65,12 +72,25 @@ private const val VIEW = "Landroid/view/View;"
  * which pauses the video and the story's timer) and resume (the one handing [RESUME] to the method
  * holding [RESUME_STORY] and calling nothing else), and right after the viewer's onResume and onPause hand on to its
  * superclass, tells the extension the viewer came and went. Nothing else of Instagram's changes.
+ *
+ * The bar catches up with the video every quarter of a second, so on a story whose video wasn't ready
+ * as it came up, such as a reel shared to a story, it hid and came back that long after the video had
+ * started (#618). Before each return of the viewer's callback for a story's video starting, the patch
+ * also tells the extension, which shows the bar then.
+ *
+ * The viewer's resume is one request that a held check (the pager paging, the story being dragged
+ * down) drops for good, so a seek's end or a pinch's could leave a story paused until it was opened
+ * again (#1012). First thing in the viewer's pause, the patch tells StoryStuckHold the viewer and
+ * the reason, which looks once the fingers lift whether the story it expected to play did.
+ *
+ * Scrub through stories (#1000) rides on this patch too: see [findStoryScrubber].
  */
 @Suppress("unused")
 val storySeekBarPatch = bytecodePatch(
     name = "Seek bar on stories",
     description = "Shows a bar near the bottom of a video story that you can drag to jump to any point in the " +
-        "video. Photos don't get one. Starts off. Turn it on in HushGram settings > Stories.",
+        "video. Photos don't get one. A choice under it makes the bar see-through or puts it on frosted glass, and " +
+        "another moves it into the space under the Send message box. Starts off. Turn it on in HushGram settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -78,7 +98,10 @@ val storySeekBarPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storySeekBar")
-        hookStorySeek(findStorySeek())
+        val seek = findStorySeek()
+        val scrubber = findStoryScrubber()
+        hookStorySeek(seek)
+        hookStoryScrubber(scrubber)
         enableStatus("storySeekBar")
     }
 }
@@ -87,8 +110,9 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 
 /**
  * What the stubs call and where the viewer tells the extension: the player interface and its
- * method names, the viewer's static pause and its resume's name, and the viewer's onResume and
- * onPause, each of which hands on to its superclass once with `this`.
+ * method names, the viewer's static pause and its resume's name, the viewer's onResume and
+ * onPause, each of which hands on to its superclass once with `this`, and the viewer's callback for
+ * a story's video starting, by name and parameters.
  */
 internal class StorySeekSites(
     val viewer: String,
@@ -98,6 +122,8 @@ internal class StorySeekSites(
     val seekTo: String,
     val pause: String,
     val resume: String,
+    val started: String,
+    val startedParameters: List<String>,
 )
 
 /**
@@ -112,9 +138,14 @@ internal class StorySeekSites(
  *   holding [SCRUBBER] read (Bvx, which loads -1, answers only for a live story);
  * - the viewer's public static (viewer, String) method holding [PAUSE_STORY], and its public
  *   instance no-argument method loading [RESUME] whose only call is the static (viewer, String, boolean)
- *   one holding [RESUME_STORY] (on 452 F8S; Grw makes the same call and then posts more of its own);
+ *   one holding [RESUME_STORY] (on 452 F8S; Grw makes the same call and then posts more of its own),
+ *   an instance (String, boolean) method on 454;
  * - the viewer's own onResume and onPause, each with one call on to its superclass's, on `this`,
- *   whose next instruction nothing jumps to and where `this` is still the viewer.
+ *   whose next instruction nothing jumps to and where `this` is still the viewer;
+ * - the viewer's callback for a story's video starting (#618), its one instance method taking a story
+ *   first and an object second that calls the player's one (float) method, its speed setter (Gi1 on
+ *   457), with `this` still the viewer at each of its returns. Speed button on stories hooks the same
+ *   callback.
  */
 internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
     val viewer = classDefByOrNull(REEL_VIEWER_FRAGMENT) ?: refuse("this build has no $REEL_VIEWER_FRAGMENT")
@@ -126,11 +157,11 @@ internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
         ?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         ?: refuse("$REEL_VIEWER_FRAGMENT->$VIDEO_PLAYER_FIELD isn't a public interface")
     val players = mutableListOf<ClassDef>()
-    val scrubbers = mutableListOf<Method>()
     classDefForEach { classDef ->
         if (playerInterface.type in classDef.interfaces && !AccessFlags.ABSTRACT.isSet(classDef.accessFlags)) players += classDef
-        classDef.methods.filterTo(scrubbers) { it.holds(SCRUBBER) }
     }
+    // Only the classes the patcher's string index names for the scrubber's string are read (#173).
+    val scrubbers = classesHolding(SCRUBBER).flatMap { classDef -> classDef.methods.filter { it.holds(SCRUBBER) } }
     if (players.isEmpty()) refuse("nothing implements ${playerInterface.type}")
     val where = playerInterface.type
 
@@ -179,11 +210,12 @@ internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one static pause on $REEL_VIEWER_FRAGMENT holding $PAUSE_STORY, found ${pauses.size}")
     if (!AccessFlags.PUBLIC.isSet(pause.accessFlags)) refuse("$REEL_VIEWER_FRAGMENT->${pause.name} isn't public")
+    // 454 made it an instance (String, boolean) method.
     val resumers = viewer.methods.filter {
-        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameters() == listOf(viewer.type, STRING, "Z") &&
-            RESUME_STORY.all { value -> loadsString(it, value) }
+        it.returnType == "V" && RESUME_STORY.all { value -> loadsString(it, value) } &&
+            it.parameters() == if (AccessFlags.STATIC.isSet(it.accessFlags)) listOf(viewer.type, STRING, "Z") else listOf(STRING, "Z")
     }
-    val resumer = resumers.singleOrNull() ?: refuse("expected one static resume on $REEL_VIEWER_FRAGMENT holding $RESUME_STORY, found ${resumers.size}")
+    val resumer = resumers.singleOrNull() ?: refuse("expected one resume on $REEL_VIEWER_FRAGMENT holding $RESUME_STORY, found ${resumers.size}")
     val resumes = viewer.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) &&
             method.returnType == "V" && method.parameterTypes.isEmpty() && loadsString(method, RESUME) &&
@@ -195,12 +227,43 @@ internal fun BytecodePatchContext.findStorySeek(): StorySeekSites {
         ?: refuse("expected one public no-argument method on $REEL_VIEWER_FRAGMENT handing $RESUME to ${resumer.name} and calling nothing else, found ${resumes.size}")
 
     listOf("onResume", "onPause").forEach { viewer.lifecycleSite(it) }
+    val started = viewer.videoStart(where, shaped(listOf("F"), "V"))
+    if (pause.code().any { it.method()?.definingClass == STORY_STUCK_HOLD }) {
+        refuse("$REEL_VIEWER_FRAGMENT->${pause.name} already calls $STORY_STUCK_HOLD")
+    }
     val reader = classDefByOrNull(STORY_SEEK_READER) ?: refuse("the extension has no $STORY_SEEK_READER")
     STUBS.forEach { (name, shape) ->
         reader.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.shape() == shape }
             ?: refuse("$STORY_SEEK_READER has no static $name$shape")
     }
-    return StorySeekSites(viewer.type, playerInterface.type, position, duration, seekTo, pause.reference(), resume.name)
+    return StorySeekSites(
+        viewer.type, playerInterface.type, position, duration, seekTo, pause.reference(), resume.name,
+        started.name, started.parameters(),
+    )
+}
+
+/**
+ * The viewer's callback for a story's video starting (#618): its one instance method taking a story
+ * first and an object second that calls [player]'s one (float) method, of [setters], refused when it
+ * already tells the extension or `this` may hold something else at a return.
+ */
+private fun ClassDef.videoStart(player: String, setters: List<String>): Method {
+    val setter = setters.singleOrNull() ?: refuse("expected one (float) method on $player, its speed setter, found ${setters.size}")
+    val reference = "$player->$setter(F)V"
+    val callbacks = methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameters().size >= 2 &&
+            method.parameters()[0] == STORY_ITEM && method.parameters()[1].startsWith("L") &&
+            method.code().any { it.opcode == Opcode.INVOKE_INTERFACE && it.method()?.toString() == reference }
+    }
+    val callback = callbacks.singleOrNull()
+        ?: refuse("expected one method on $REEL_VIEWER_FRAGMENT taking a story and its page that sets the video's speed, found ${callbacks.size}")
+    if (callback.code().any { it.method()?.definingClass == STORY_SEEK_BAR }) {
+        refuse("$REEL_VIEWER_FRAGMENT->${callback.name} already calls $STORY_SEEK_BAR")
+    }
+    val returns = callback.returns()
+    if (returns.isEmpty()) refuse("$REEL_VIEWER_FRAGMENT->${callback.name} never returns")
+    callback.requireThisIntact(PATCH, returns)
+    return callback
 }
 
 /** The extension's stubs, by name and shape. */
@@ -241,7 +304,11 @@ private fun ClassDef.lifecycleSite(name: String): Int {
     return at
 }
 
-/** Fills the stubs and puts the two calls in, finding each lifecycle site again on the class as it is now. */
+/**
+ * Fills the stubs and puts the calls in, finding each lifecycle site again on the class as it is now:
+ * after onResume's and onPause's super calls, before each return of the video start callback, and
+ * first thing in the pause (#1012).
+ */
 internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
     val viewer = found.viewer
     val field = "$viewer->$VIDEO_PLAYER_FIELD:${found.playerInterface}"
@@ -314,15 +381,30 @@ internal fun BytecodePatchContext.hookStorySeek(found: StorySeekSites) {
         target.methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == "V" }
             .addInstructions(at, "invoke-static { p0 }, $hook")
     }
+
+    // #618: before each return of the video start callback, on the label any branch to it carries, from
+    // the last return up so each index found before the first insert still points at its return.
+    val callback = target.methods.single {
+        it.name == found.started && it.parameters() == found.startedParameters && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    for (at in callback.returns().sortedDescending()) {
+        callback.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $SEEK_PLAYING")
+    }
+
+    // #1012: first thing in the viewer's static pause, its viewer and reason, which it has read nothing into yet.
+    target.methods.single { it.reference() == found.pause }
+        .addInstructions(0, "invoke-static/range { p0 .. p1 }, $STUCK_PAUSED")
 }
 
 private fun Method.parameters(): List<String> = parameterTypes.map(Any::toString)
+
+private fun Method.returns(): List<Int> = code().let { code -> code.indices.filter { code[it].opcode == Opcode.RETURN_VOID } }
 
 private fun Method.shape(): String = "(${parameters().joinToString("")})$returnType"
 
 private fun Method.reference(): String = "$definingClass->$name${shape()}"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.method(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

@@ -39,14 +39,14 @@ public class CaughtUpCardSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.HIDE_CAUGHT_UP_CARD.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -60,7 +60,7 @@ public class CaughtUpCardSettingsTest {
         Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_CAUGHT_UP_CARD.key);
         assertNotNull(row);
         assertEquals("Hide the caught up card", row.getTitle().toString());
-        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("When Home has no new posts at all, the card stays."));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().contains("When Home has no new posts at all, only that line goes and the link stays."));
         PreferenceGroup feed = (PreferenceGroup) row.getParent();
         assertEquals("Feed", feed.getTitle().toString());
         int at = -1, interestAt = -1;

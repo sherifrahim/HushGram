@@ -12,6 +12,16 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.ads.hideAdsPatch
+import app.morphe.patches.instagram.feed.ADD_PAGE_HEADER
+import app.morphe.patches.instagram.feed.NEW_POSTS_HEADER
+import app.morphe.patches.instagram.feed.emptiedPageHeaderPatch
+import app.morphe.patches.instagram.feed.guardNewPostsHeader
+import app.morphe.patches.instagram.feed.home.hideHomeFeedPatch
+import app.morphe.patches.instagram.feed.reels.hideFeedReelsPatch
+import app.morphe.patches.instagram.metaai.hideMetaAiPatch
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -26,7 +36,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -36,6 +45,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private const val PAGES = "Lfixture/FeedPages;"
+private const val HEADER_INSERT = "Ljava/util/AbstractList;->add(ILjava/lang/Object;)V"
+private const val PLAIN_INSERT = "Ljava/util/ArrayList;->add(ILjava/lang/Object;)V"
 
 class EmptyFeedEndTest {
     private val adapter = "Lfixture/MainFeedAdapter;"
@@ -194,10 +207,10 @@ class EmptyFeedEndTest {
 
     /**
      * In each build of the declared version, the declared bundle and the other builds of it, the home
-     * feed adapter reads its flag twice, in its model builder and its empty check, and both reads go
-     * past the extension with the feed handed over first. The feed's empty check is public, so the
-     * extension's stub can ask it. On 451's 385713073 that's LX/05cW reading LX/05cY;->A02:Z in A05
-     * and asking LX/05Gi;->A0D()Z.
+     * feed adapter reads its flag three times, and every read goes past the extension with the feed
+     * handed over first. The feed's empty check is public, so the extension's stub can ask it. On
+     * 454's 386014758 that's LX/07ca reading LX/07cb;->A02:Z in its builder A06 at 261, in its empty
+     * check A1M, and in the copy of A1M Redex inlined into A06 at 1834, and asking LX/06gS;->A0D()Z.
      */
     @Test
     fun eachBuildEndsTheEmptiedFeed() {
@@ -205,23 +218,20 @@ class EmptyFeedEndTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"
-            val classes = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                for (classDef in dex.classes) {
-                    if (classDef.methods.any { it.holds(BUILD_MODELS) || it.holds(FOLLOWING_FEED) }) classes += ImmutableClassDef.of(classDef)
-                }
-            }
+            // Some builds ask a string pool for the Following feed's name, so the slice takes those askers and the pool.
+            val classes = (FixtureDex.classesHolding(bundle, BUILD_MODELS) + FixtureDex.classesLoading(bundle, FOLLOWING_FEED))
+                .distinctBy { it.type }.toMutableList()
             val found = PatchContexts.of(classes.distinctBy { it.type }).findFeedEnd()
             // The feed's class and its supers, for the stub's empty check.
             val feedTypes = generateSequence(found.empty.definingClass) { type ->
                 FixtureDex.classes(bundle, setOf(type))[type]?.superclass?.takeIf { it.startsWith("LX/") }
             }.toSet()
             val feedClasses = FixtureDex.classes(bundle, feedTypes).values.map { ImmutableClassDef.of(it) }
-            val all = (classes + feedClasses + ExtensionDex.classDef(FEED_SUGGESTIONS)).distinctBy { it.type }
+            val all = (classes + feedClasses + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(FEED_SUGGESTIONS)).distinctBy { it.type }
             val context = PatchContexts.of(all)
 
             val end = context.findFeedEnd()
@@ -231,7 +241,7 @@ class EmptyFeedEndTest {
                 val code = method.implementation?.instructions?.toList().orEmpty()
                 code.indices.filter { code[it].reads(end.flag.toString()) }.map { code to it }
             }
-            assertEquals("$where: ${end.adapter} reads ${end.flag}", 2, reads.size)
+            assertEquals("$where: ${end.adapter} reads ${end.flag}", 3, reads.size)
             for ((code, at) in reads) {
                 assertTrue("$where: right after the read", code[at + 1].calls(FEED_ENDED))
                 assertEquals(Opcode.MOVE_RESULT, code[at + 2].opcode)
@@ -251,7 +261,7 @@ class EmptyFeedEndTest {
                 }
                 assertEquals("$where: $hook asked once", 1, asked.size)
                 val (shows, code, at) = asked.single()
-                assertTrue("$where: in the show check", shows.holds(FOLLOWING_FEED))
+                assertTrue("$where: in the show check", context.loadsString(shows, FOLLOWING_FEED))
                 assertEquals(Opcode.MOVE_RESULT, code[at - 1].opcode)
                 val question = (code[at - 2] as ReferenceInstruction).reference as MethodReference
                 val expected = if (hook == END_CARD_RULE) "Ljava/lang/String;" else shows.definingClass
@@ -370,17 +380,16 @@ class EmptyFeedEndTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"
-            val policies = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                for (classDef in dex.classes) {
-                    if (classDef.methods.any { it.holds(FOLLOWING_FEED) }) policies += ImmutableClassDef.of(classDef)
-                }
-            }
-            val interfaces = PatchContexts.of(policies.distinctBy { it.type }).findLoadMoreRow().first.interfaces.toSet()
+            val policies = FixtureDex.classesLoading(bundle, FOLLOWING_FEED)
+            val state = FixtureDex.loadMoreState(bundle)
+            val slice = PatchContexts.of((policies + state).distinctBy { it.type })
+            val policy = slice.findLoadMoreRow().first
+            val question = slice.loadingQuestion(policy)
+            val interfaces = policy.interfaces.toSet()
             assertTrue("$where: the load more row implements an interface", interfaces.isNotEmpty())
             val askers = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
@@ -388,13 +397,13 @@ class EmptyFeedEndTest {
                     val asks = classDef.methods.any { method ->
                         method.implementation?.instructions?.any { instruction ->
                             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
-                                ?.let { it.name == "isLoading" && it.definingClass in interfaces } == true
+                                ?.let { it.name == question && it.definingClass in interfaces } == true
                         } == true
                     }
                     if (asks) askers += ImmutableClassDef.of(classDef)
                 }
             }
-            val context = PatchContexts.of((policies + askers).distinctBy { it.type })
+            val context = PatchContexts.of((policies + state + askers).distinctBy { it.type })
             val rows = context.findLoadingRows()
             assertTrue("$where: ${rows.size} builders", rows.size in 1..2)
             context.endOlderPostsSpinner(rows)
@@ -406,7 +415,7 @@ class EmptyFeedEndTest {
                 assertEquals("$where: ${row.type}->${row.name} hooked once", 1, hooks.size)
                 val hook = hooks.single()
                 assertEquals("$where: right after the answer", Opcode.MOVE_RESULT, code[hook - 1].opcode)
-                assertEquals("$where: the question", "isLoading", ((code[hook - 2] as ReferenceInstruction).reference as MethodReference).name)
+                assertEquals("$where: the question", question, ((code[hook - 2] as ReferenceInstruction).reference as MethodReference).name)
                 val answer = (code[hook - 1] as OneRegisterInstruction).registerA
                 assertEquals("$where: the answer", answer, (code[hook] as RegisterRangeInstruction).startRegister)
                 assertEquals("$where: back in the register", answer, (code[hook + 1] as OneRegisterInstruction).registerA)
@@ -426,6 +435,162 @@ class EmptyFeedEndTest {
         assertEquals("every build was checked", bundles.size + others.size, checked)
     }
 
+    @Test
+    fun theHeaderHookIsInTheExtension() {
+        val declared = ExtensionDex.classDef(ADD_PAGE_HEADER.substringBefore("->")).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$ADD_PAGE_HEADER is not in the extension: $declared", ADD_PAGE_HEADER.substringAfter("->") in declared)
+    }
+
+    /** Only the insert after the header's title changes hands, on the same registers. */
+    @Test
+    fun theHeadersInsertGoesThroughTheExtension() {
+        val context = PatchContexts.of(listOf(feedPages()))
+        val before = context.pageCode()
+
+        context.guardNewPostsHeader()
+
+        val code = context.pageCode()
+        assertEquals(before.size, code.size)
+        val guarded = code.indices.single { code[it].calls(ADD_PAGE_HEADER) }
+        assertEquals(before.indices.single { before[it].calls(HEADER_INSERT) }, guarded)
+        assertEquals(Opcode.INVOKE_STATIC, code[guarded].opcode)
+        val call = code[guarded] as FiveRegisterInstruction
+        assertEquals(listOf(3, 0, 1, 2), listOf(call.registerCount, call.registerC, call.registerD, call.registerE))
+        assertEquals("the page's other inserts stay", 2, code.count { it.calls(PLAIN_INSERT) })
+    }
+
+    @Test
+    fun aHeaderInsertOnHighRegistersStaysARangeCall() {
+        val type = "Lfixture/HighPages;"
+        val context = PatchContexts.of(listOf(classDef(type, listOf(
+            method(type, "build", "V", registers = 20, static = true, body = """
+                const-string v0, "$NEW_POSTS_HEADER"
+                invoke-virtual/range { v16 .. v18 }, $HEADER_INSERT
+                return-void
+            """),
+        ))))
+
+        context.guardNewPostsHeader()
+
+        val call = context.classDefBy(type).methods.single().implementation!!.instructions.toList()[1]
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
+        assertTrue(call.calls(ADD_PAGE_HEADER))
+        assertEquals(listOf(16, 3), (call as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+    }
+
+    /** 457 names the header by making it: its constructor holds the title, and the insert after the making is guarded. */
+    @Test
+    fun aHeaderWhoseConstructorHoldsTheTitleIsGuardedWhereItsMade() {
+        val banner = "Lfixture/Banner;"
+        val type = "Lfixture/BannerPages;"
+        val context = PatchContexts.of(listOf(
+            classDef(banner, listOf(method(banner, "<init>", "V", registers = 2, body = """
+                const-string v0, "$NEW_POSTS_HEADER"
+                return-void
+            """))),
+            classDef(type, listOf(method(type, "build", "V", registers = 3, static = true, body = """
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
+                const/4 v1, 0x1
+                new-instance v2, $banner
+                invoke-direct { v2 }, $banner-><init>()V
+                invoke-virtual { v0, v1, v2 }, $HEADER_INSERT
+                invoke-virtual { v0, v1, v2 }, $PLAIN_INSERT
+                return-void
+            """))),
+        ))
+
+        context.guardNewPostsHeader()
+
+        val code = context.classDefBy(type).methods.single().implementation!!.instructions.toList()
+        assertEquals("the insert after the making", listOf(5), code.indices.filter { code[it].calls(ADD_PAGE_HEADER) })
+        assertEquals("the next one stays", 1, code.count { it.calls(PLAIN_INSERT) })
+    }
+
+    /** Hide suggested posts and the others still go in on a build that moved the header. */
+    @Test
+    fun aBuildWithoutTheHeaderInsertStillPatches() {
+        val type = "Lfixture/NoInsert;"
+        val context = PatchContexts.of(listOf(classDef(type, listOf(
+            method(type, "build", "V", registers = 3, static = true, body = """
+                invoke-virtual { v0, v1, v2 }, $HEADER_INSERT
+                const-string v0, "$NEW_POSTS_HEADER"
+                return-void
+            """),
+        ))))
+
+        context.guardNewPostsHeader()
+
+        val code = context.classDefBy(type).methods.single().implementation!!.instructions.toList()
+        assertTrue("an insert before the title isn't the header's", code[0].calls(HEADER_INSERT))
+        PatchContexts.of(listOf(feedNames())).guardNewPostsHeader()
+    }
+
+    @Test
+    fun everyPatchThatEmptiesAPageGuardsTheHeader() {
+        for (patch in listOf(hideSuggestedPostsPatch, hideHomeFeedPatch, hideAdsPatch, hideMetaAiPatch, hideFeedReelsPatch)) {
+            assertTrue("${patch.name} can leave a page with no posts", emptiedPageHeaderPatch in patch.dependencies)
+        }
+    }
+
+    @Test
+    fun eachBuildGuardsItsOneHeaderInsert() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+        val others = Fixtures.otherBuilds()
+        assertTrue("no fixture of a declared build", bundles.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
+        for (bundle in bundles + others) {
+            val where = "${bundle.parentFile.name}/${bundle.name}"
+            val loading = FixtureDex.classesLoading(bundle, NEW_POSTS_HEADER)
+            // 457 makes the header from a class whose constructor holds the title (0C2n), so the page making one joins the slice.
+            val headers = loading.flatMap { it.methods }
+                .filter { it.name == "<init>" && FixtureDex.loads(it, NEW_POSTS_HEADER, loading.associateBy { c -> c.type }) }
+                .map { it.definingClass }.toSet()
+            fun Method.makesHeader() = implementation?.instructions?.any { instruction ->
+                val made = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_DIRECT && made?.name == "<init>" && made.definingClass in headers
+            } == true
+            val makers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in headers } }) { it.makesHeader() }
+                .map { it.definingClass }.toSet() - headers
+            val classes = (loading + FixtureDex.classes(bundle, makers).values).distinctBy { it.type }
+            val context = PatchContexts.of(classes)
+
+            context.guardNewPostsHeader()
+
+            val guarded = classes.flatMap { context.classDefBy(it.type).methods }.filter { method ->
+                method.implementation?.instructions?.any { it.calls(ADD_PAGE_HEADER) } == true
+            }
+            assertEquals("$where: one method guarded", 1, guarded.size)
+            val method = guarded.single()
+            assertTrue("$where: the one naming the header", context.loadsString(method, NEW_POSTS_HEADER) || method.makesHeader())
+            assertEquals("$where: one insert", 1, method.implementation!!.instructions.count { it.calls(ADD_PAGE_HEADER) })
+        }
+    }
+
+    private fun BytecodePatchContext.pageCode() =
+        classDefBy(PAGES).methods.single().implementation!!.instructions.toList()
+
+    /** A page being built: a post goes in, then the header's title and its insert, then one more item. */
+    private fun feedPages() = classDef(PAGES, listOf(
+        method(PAGES, "build", "V", registers = 3, static = true, body = """
+            new-instance v0, Ljava/util/ArrayList;
+            invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
+            const/4 v1, 0x0
+            const-string v2, "post"
+            invoke-virtual { v0, v1, v2 }, $PLAIN_INSERT
+            const/4 v1, 0x1
+            const-string v2, "$NEW_POSTS_HEADER"
+            invoke-virtual { v0, v1, v2 }, $HEADER_INSERT
+            const/4 v1, 0x2
+            const-string v2, "more"
+            invoke-virtual { v0, v1, v2 }, $PLAIN_INSERT
+            return-void
+        """),
+    ))
+
     /** The index of the instruction the branch at [at] lands on. */
     private fun target(code: List<Instruction>, at: Int): Int {
         val address = IntArray(code.size + 1)
@@ -438,10 +603,6 @@ class EmptyFeedEndTest {
 
     private fun Instruction.reads(reference: String) =
         ((this as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == reference
-
-    private fun Method.holds(string: String): Boolean = implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
-    } == true
 
     private fun BytecodePatchContext.code(name: String): List<Instruction> =
         classDefBy(adapter).methods.single { it.name == name }.implementation!!.instructions.toList()

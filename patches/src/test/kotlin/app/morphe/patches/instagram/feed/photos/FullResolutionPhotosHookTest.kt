@@ -15,10 +15,13 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.asksModelField
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.imageBridges
+import app.morphe.patches.instagram.download.pickerPagesBridge
 import app.morphe.patches.instagram.download.pickerSizesBridge
+import app.morphe.patches.instagram.misc.extension.heldField
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,12 +44,16 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA_HELPERS as MEDIA_EXT
 
 class FullResolutionPhotosHookTest {
     private val contextType = "Landroid/content/Context;"
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val useCase = "Lfixture/FeedImageUseCase;"
     private val forScreen = "$MEDIA_EXT->forScreen($contextType$MEDIA)$EXTENDED_IMAGE_URL"
+
+    /** Where a Media keeps its fields from 458 on. */
+    private val holder = "Lfixture/Held;"
     private val parameters = listOf(contextType, session, MEDIA)
 
     /** The hook the patch writes is in the FullResolution the bundle ships, public and static. */
@@ -79,6 +86,24 @@ class FullResolutionPhotosHookTest {
         assertEquals("the branch past the pick moved", none, branch.target.location.index)
     }
 
+    /**
+     * 460 has the pick fall into a test for no size that other posts jump to with a size of their
+     * own. Those still land on the test, past the hook, and the pick runs into the hook first.
+     */
+    @Test
+    fun aSharedTestForNoSizeStaysWhereTheOthersLand() {
+        val patched = PatchContexts.of(classes(jumpPastPick = true))
+
+        patched.load()
+
+        val method = patched.mutableClassDefBy(useCase).methods.single()
+        assertHooked("stand-in", method, media = 3, size = 4)
+        val hook = method.code().indexOfFirst { it.referenceText() == PHOTO }
+        val others = method.implementation!!.instructions.first { it.opcode == Opcode.IF_NEZ } as BuilderOffsetInstruction
+        assertEquals("the others don't land on the test", hook + 3, others.target.location.index)
+        assertEquals("what the others land on", Opcode.IF_NEZ, method.code()[hook + 3].opcode)
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -92,7 +117,7 @@ class FullResolutionPhotosHookTest {
             classes(keepsSize = false) to "$where doesn't keep the size it's handed",
             classes(sizeRegister = 3) to "$where keeps the size in the post's own register v3",
             classes(sizeRegister = 17) to "$where keeps the post in v3 and the size in v17, past what a plain invoke can name",
-            classes(jumpPastPick = true) to "something in $where jumps in right after the size it's handed",
+            classes(jumpPastPick = true, testsSize = false) to "something in $where jumps in right after the size it's handed",
         )
         for ((classes, expected) in cases) {
             val context = PatchContexts.of(classes)
@@ -107,7 +132,9 @@ class FullResolutionPhotosHookTest {
     /**
      * The picker's own read of the post's sizes is found through the helper the use case asks: its
      * one ask for the size for a width, and in that one the one read of the post's sizes, kept and
-     * handed first to what picks the size. Anything else stops the patch, saying what it found.
+     * handed first to what picks the size. 460 has that read written into the picker, which takes the
+     * sizes off Media's holder or a page of one of its two lists, so the lists are what's found.
+     * Anything else stops the patch, saying what it found.
      */
     @Test
     fun thePickersReadIsFoundOrThePatchStops() {
@@ -123,17 +150,24 @@ class FullResolutionPhotosHookTest {
             helpers(keeps = false) to "$forWidth doesn't keep the sizes it reads",
             helpers(handsOn = false) to handed,
             helpers(overwritten = true) to handed,
+            helpers(lists = 1) to "expected $forWidth to take a page's sizes from two lists of pages, found 1",
+            helpers(lists = 3) to "expected $forWidth to take a page's sizes from two lists of pages, found 3",
         )
         for ((helpers, expected) in cases) {
             val context = PatchContexts.of(classes() + helpers)
             val site = context.findFullResolution()
             if (expected == null) {
-                assertEquals("$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO", context.findPickerSizes(site).toString())
+                assertEquals("$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO", context.findPickerSizes(site).helper.toString())
                 continue
             }
             val failure = assertThrows(expected, PatchException::class.java) { context.findPickerSizes(site) }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
         }
+        val inlined = PatchContexts.of(classes() + helpers(lists = 2))
+        val sizes = inlined.findPickerSizes(inlined.findFullResolution())
+        assertEquals(null, sizes.helper)
+        assertEquals("$MEDIA->held:$holder", sizes.holder.toString())
+        assertEquals(listOf("$holder->pages0:Ljava/util/List;", "$holder->pages1:Ljava/util/List;"), sizes.pages.map { it.toString() })
     }
 
     /**
@@ -168,6 +202,9 @@ class FullResolutionPhotosHookTest {
                 }
             }
         }
+        // 458 renamed the post and its helpers: the slice carries them, as the APK does.
+        val models = FixtureDex.models(bundle)
+        holders += FixtureDex.classes(bundle, setOf(models.media, models.mediaHelpers)).values.filter { model -> holders.none { it.type == model.type } }
         val context = PatchContexts.of(holders)
 
         val site = context.findFullResolution()
@@ -178,9 +215,9 @@ class FullResolutionPhotosHookTest {
         }
         // The middle value is the session on 451 and an image address on 452.
         assertEquals("$label: the context first", parameters.first(), site.parameters.first())
-        assertEquals("$label: the post last", parameters.last(), site.parameters.last())
+        assertEquals("$label: the post last", models.media, site.parameters.last())
         assertEquals("$label: three values", parameters.size, site.parameters.size)
-        assertHooked(label, method, site.media, site.size)
+        assertHooked(label, method, site.media, site.size, models.mediaHelpers, models.media)
         val written = holders.map { it.type }.distinct().flatMap { context.mutableClassDefBy(it).methods }
             .filter { written -> written.code().any { it.referenceText() == PHOTO } }
         assertEquals("$label: methods hooked", 1, written.size)
@@ -213,6 +250,8 @@ class FullResolutionPhotosHookTest {
     }
 
     private fun pickerBuilds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val MEDIA_EXT = FixtureDex.models(bundle).mediaHelpers
         val wanted = setOf(MEDIA_EXT, MEDIA)
         val pool = linkedMapOf<String, ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -228,20 +267,34 @@ class FullResolutionPhotosHookTest {
         val site = PatchContexts.of(pool.values).findFullResolution()
         // 452 inlines the helper for a screen, so the pick is the helper for a width.
         val forWidth = if (site.forScreen.parameterTypes.map(Any::toString) == listOf(MEDIA, "I")) site.forScreen
-        else pool.getValue(MEDIA_EXT).method(site.forScreen).code().mapNotNull { it.call() }
-            .single { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
-        val picker = pool.getValue(MEDIA_EXT).method(forWidth).code().mapNotNull { it.call() }
-        val onPost = picker.single { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
-        val read = picker.single { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
-        val choose = picker.single { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
-        pool.putAll(FixtureDex.classes(bundle, setOf(choose.definingClass)))
-        val candidates = pool.getValue(choose.definingClass).method(choose).code().mapNotNull { it.call() }
-            .single { it.definingClass == IMAGE_INFO && it.returnType == "Ljava/util/List;" }
+        else pool.getValue(MEDIA_EXT).method(site.forScreen, label).code().mapNotNull { it.call() }
+            .one("$label: ${site.forScreen}'s ask for a width") { it.definingClass == MEDIA_EXT && it.returnType == EXTENDED_IMAGE_URL }
+        val pickerCode = pool.getValue(MEDIA_EXT).method(forWidth, label).code()
+        val picker = pickerCode.mapNotNull { it.call() }
+        val onPost = picker.singleOrNull { it.definingClass == MEDIA && it.returnType == IMAGE_INFO }
+        // 460 writes the read into the picker, which takes a page off one of two lists instead.
+        val read = picker.singleOrNull { it.definingClass == MEDIA_EXT && it.returnType == IMAGE_INFO }
+        val choose = picker.one("$label: $forWidth's pick") { it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO }
+        fun calls(method: MethodReference): List<MethodReference> {
+            pool.putAll(FixtureDex.classes(bundle, setOf(method.definingClass)))
+            return pool.getValue(method.definingClass).method(method, label).code().mapNotNull { it.call() }
+        }
+        fun MethodReference.readsCandidates() = definingClass == IMAGE_INFO && returnType == "Ljava/util/List;"
+        val chosen = calls(choose)
+        // 459's pick hands the sizes on to a static that reads their candidates (LX/09ia;->A02 on 386513489).
+        val candidates = if (chosen.any { it.readsCandidates() }) chosen.one("$label: $choose's candidates") { it.readsCandidates() }
+        else {
+            val handedTo = chosen.one("$label: $choose's hand-over of the sizes") {
+                it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO
+            }
+            calls(handedTo).one("$label: $handedTo's candidates") { it.readsCandidates() }
+        }
         val context = PatchContexts.of(pool.values + ExtensionDex.classDef(INSTAGRAM_MEDIA))
 
-        val helper = context.findPickerSizes(context.findFullResolution())
+        val pickerSizes = context.findPickerSizes(context.findFullResolution())
         context.imageBridges("test")()
-        context.pickerSizesBridge("test", helper)()
+        val helper = pickerSizes.helper
+        (if (helper != null) context.pickerSizesBridge("test", helper) else context.pickerPagesBridge("test", pickerSizes.holder!!, pickerSizes.pages))()
 
         val what = label
         val bridges = context.mutableClassDefBy(INSTAGRAM_MEDIA).methods
@@ -251,11 +304,34 @@ class FullResolutionPhotosHookTest {
             assertEquals("$what: $name casts to", receiver, (code[0].reference() as TypeReference).type)
             assertEquals("$what: $name calls", call.toString(), code[1].call().toString())
         }
-        assertEquals("$what: the helper found", read.toString(), helper.toString())
-        assertReads("imageVersions", MEDIA, onPost)
-        assertReads("pickerImageVersions", MEDIA, read)
+        assertEquals("$what: the helper found", read?.toString(), helper?.toString())
+        if (onPost != null) {
+            assertReads("imageVersions", MEDIA, onPost)
+        } else {
+            // 458's picker reads the sizes Media holds straight off its holder, and the bridge asks the getter written over that field.
+            val asked = bridge("imageVersions")[1].call()!!
+            assertEquals("$what: imageVersions casts to", MEDIA, (bridge("imageVersions")[0].reference() as TypeReference).type)
+            val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") {
+                it.name == asked.name && it.parameterTypes.isEmpty() && it.returnType == IMAGE_INFO
+            }
+            assertTrue("$what: the picker reads what ${getter.name} answers", context.asksModelField(pool.getValue(MEDIA_EXT).method(forWidth, label), getter))
+        }
+        if (read != null) {
+            assertReads("pickerImageVersions", MEDIA, read)
+        } else {
+            val pages = pickerSizes.pages.map { it.toString() }
+            assertTrue("$what: carousel_media isn't one of $pages", context.heldField(MEDIA, "carousel_media")!!.value.toString() in pages)
+            for ((stub, list) in listOf("pickerPages", "pickerOtherPages").zip(pages)) {
+                val asked = bridge(stub)[1].call()!!
+                val getter = context.classDefBy(MEDIA).methods.toList().one("$what: Media's getter $asked") { it.name == asked.name }
+                assertEquals("$what: $stub reads", listOf(pickerSizes.holder.toString(), list), getter.code().mapNotNull { it.referenceText() })
+                assertTrue("$what: the picker doesn't read $list", pickerCode.any { it.referenceText() == list })
+            }
+        }
         assertReads("imageCandidates", IMAGE_INFO, candidates)
-        val listed = pool.getValue(PANDO_IMAGE_INFO).methods.single { it.name == candidates.name && it.parameterTypes.isEmpty() }
+        val listed = pool.getValue(PANDO_IMAGE_INFO).methods.toList().one("$what: the tree-backed sizes' ${candidates.name}") {
+            it.name == candidates.name && it.parameterTypes.isEmpty()
+        }
         assertTrue(
             "$what: the candidates aren't of the pick's class",
             listed.code().any { it.opcode == Opcode.NEW_INSTANCE && (it.reference() as TypeReference).type == EXTENDED_IMAGE_URL },
@@ -267,9 +343,15 @@ class FullResolutionPhotosHookTest {
         }
     }
 
-    private fun ClassDef.method(reference: MethodReference): Method = methods.single {
+    private fun ClassDef.method(reference: MethodReference, label: String): Method = methods.toList().one("$label: $type's $reference") {
         it.name == reference.name && it.returnType == reference.returnType &&
             it.parameterTypes.map(CharSequence::toString) == reference.parameterTypes.map(CharSequence::toString)
+    }
+
+    /** The one element matching [predicate], or a failure naming [what] and how many matched. */
+    private fun <T> List<T>.one(what: String, predicate: (T) -> Boolean): T {
+        val matches = filter(predicate)
+        return matches.singleOrNull() ?: throw AssertionError("$what: expected one, found ${matches.size} among ${size}: ${take(40)}")
     }
 
     /** [type], its superclasses and every interface they implement, as far as [pool] holds them. */
@@ -289,21 +371,22 @@ class FullResolutionPhotosHookTest {
     /**
      * Once in the method: the static call to Media's helpers taking a Context and the post, the
      * move-result keeping the size, then the hook with the post and the size, its answer back in
-     * the size's register and the cast to a size. Nothing jumps onto the hook.
+     * the size's register and the cast to a size. Nothing jumps onto the hook. [helpers] and [post]
+     * are the build's own names for Media's helpers and Media, renamed on 458.
      */
-    private fun assertHooked(what: String, method: MutableMethod, media: Int, size: Int) {
+    private fun assertHooked(what: String, method: MutableMethod, media: Int, size: Int, helpers: String = MEDIA_EXT, post: String = MEDIA) {
         val code = method.code()
         assertEquals("$what: hooks", 1, code.count { it.referenceText() == PHOTO })
         val hook = code.indexOfFirst { it.referenceText() == PHOTO }
         val pick = code[hook - 2]
         val picked = (pick as ReferenceInstruction).reference as MethodReference
-        assertEquals("$what: what comes before", MEDIA_EXT, picked.definingClass)
+        assertEquals("$what: what comes before", helpers, picked.definingClass)
         val handed = picked.parameterTypes.map(CharSequence::toString)
         // 451 hands the Context and the post. 452 inlines that and hands the post and a width.
-        assertTrue("$what: what it's handed: $handed", handed == listOf(contextType, MEDIA) || handed == listOf(MEDIA, "I"))
+        assertTrue("$what: what it's handed: $handed", handed == listOf(contextType, post) || handed == listOf(post, "I"))
         assertEquals("$what: what it answers", EXTENDED_IMAGE_URL, picked.returnType)
         assertEquals("$what: the post handed to the pick", media,
-            if (handed.first() == MEDIA) (pick as FiveRegisterInstruction).registerC else (pick as FiveRegisterInstruction).registerD)
+            if (handed.first() == post) (pick as FiveRegisterInstruction).registerC else (pick as FiveRegisterInstruction).registerD)
         assertEquals("$what: the kept size", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
         assertEquals("$what: the kept size's register", size, (code[hook - 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[hook].opcode)
@@ -333,6 +416,7 @@ class FullResolutionPhotosHookTest {
         keepsSize: Boolean = true,
         sizeRegister: Int = 4,
         jumpPastPick: Boolean = false,
+        testsSize: Boolean = true,
     ): List<ClassDef> {
         fun source(name: String): Method {
             val ask = "invoke-static {v0, v3}, $forScreen"
@@ -355,6 +439,7 @@ class FullResolutionPhotosHookTest {
                         "move-object/from16 v0, v$context",
                     ) + asks + listOf(
                         ":after",
+                        if (testsSize) "nop" else "const/4 v2, 0x0",
                         "if-nez v4, :found",
                         ":none",
                         "const-string v0, \"$NO_IMAGE_URL\"",
@@ -377,7 +462,8 @@ class FullResolutionPhotosHookTest {
 
     /**
      * Media's helpers shaped like Instagram 450's: the one for the screen asks the one for a width,
-     * which reads the post's sizes into v1 and hands them first to what picks the size.
+     * which reads the post's sizes into v1 and hands them first to what picks the size. With [lists],
+     * it has that read written into it like 460's: a page of each list, then the post's own.
      */
     private fun helpers(
         widths: Int = 1,
@@ -385,11 +471,17 @@ class FullResolutionPhotosHookTest {
         keeps: Boolean = true,
         handsOn: Boolean = true,
         overwritten: Boolean = false,
+        lists: Int = 0,
     ): ClassDef {
         val forWidth = "$MEDIA_EXT->forWidth(${MEDIA}I)$EXTENDED_IMAGE_URL"
         val sizes = "$MEDIA_EXT->sizes($MEDIA)$IMAGE_INFO"
         val screen = List(widths) { "invoke-static {p1, v0}, $forWidth\nmove-result-object v0" }
-        val read = List(reads) { "invoke-static {p0}, $sizes" + if (keeps) "\nmove-result-object v1" else "" }
+        val read = if (lists > 0) {
+            List(lists) { "iget-object v0, p0, $MEDIA->held:$holder\niget-object v0, v0, $holder->pages$it:Ljava/util/List;" } +
+                listOf("const/4 v0, 0x0", "check-cast v0, $MEDIA", "iget-object v0, p0, $MEDIA->held:$holder", "iget-object v1, v0, $holder->sizes:$IMAGE_INFO")
+        } else {
+            List(reads) { "invoke-static {p0}, $sizes" + if (keeps) "\nmove-result-object v1" else "" }
+        }
         val handOn = "invoke-static {${if (handsOn) "v1" else "v0"}, p1}, Lfixture/Sizes;->choose(${IMAGE_INFO}I)$EXTENDED_IMAGE_URL"
         return classDef(
             MEDIA_EXT,

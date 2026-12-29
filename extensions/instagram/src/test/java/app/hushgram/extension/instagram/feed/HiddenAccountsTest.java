@@ -20,6 +20,9 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
@@ -74,6 +77,16 @@ public class HiddenAccountsTest {
     public void restore() {
         clear();
         Settings.HIDE_FEED_VIDEOS.resetToDefault();
+        Settings.HIDDEN_IN_FAVORITES.resetToDefault();
+        Settings.HIDDEN_KEEP_REELS.resetToDefault();
+        Settings.HIDDEN_KEEP_POSTS.resetToDefault();
+    }
+
+    /** What Instagram's request for a page of Home carries, with [source] as its paging source. */
+    private static void asks(String source) {
+        Map<String, String> params = new LinkedHashMap<>();
+        if (source != null) params.put(HiddenAccounts.PAGINATION_SOURCE, source);
+        HiddenAccounts.homeRequest(params);
     }
 
     private void clear() {
@@ -144,6 +157,171 @@ public class HiddenAccountsTest {
         assertTrue(HiddenAccounts.saved().isEmpty());
         Item back = new Item("nasa");
         assertSame(back, home(back));
+    }
+
+    /**
+     * With Keep hidden accounts in Favorites on, a hidden account's post stays on a page Home asked
+     * Favorites for, and still leaves For you and Following, and Favorites too with the switch off (#601).
+     */
+    @Test
+    public void favoritesKeepsHiddenAccountsWhileItsSwitchIsOn() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Settings.HIDDEN_IN_FAVORITES.save(true);
+
+        asks(HiddenAccounts.FAVORITES);
+        Item kept = new Item("nasa");
+        assertSame(kept, home(kept));
+        assertTrue(String.join("\n", HookStatus.report()).contains(HiddenAccounts.KEPT_IN_FAVORITES + " 1"));
+
+        asks("following");
+        assertNull("Following still leaves it out", home(new Item("nasa")));
+        asks(null);
+        assertNull("For you still leaves it out", home(new Item("nasa")));
+
+        asks(HiddenAccounts.FAVORITES);
+        Settings.HIDDEN_IN_FAVORITES.save(false);
+        assertNull("off, Favorites leaves it out too", home(new Item("nasa")));
+    }
+
+    /**
+     * 454 sends Favorites' paging source in the request's extra parameters, not its parameters: a
+     * page asked that way still keeps the post, and the next request with neither reads as For you's.
+     */
+    @Test
+    public void favoritesInTheExtrasKeepsHiddenAccountsToo() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Settings.HIDDEN_IN_FAVORITES.save(true);
+
+        asks(null);
+        Map<String, String> extras = new LinkedHashMap<>();
+        extras.put(HiddenAccounts.PAGINATION_SOURCE, HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestExtras(extras);
+        Item kept = new Item("nasa");
+        assertSame(kept, home(kept));
+
+        asks(null);
+        HiddenAccounts.homeRequestExtras(new LinkedHashMap<String, String>());
+        assertNull("For you still leaves it out", home(new Item("nasa")));
+
+        asks(HiddenAccounts.FAVORITES);
+        Map<String, Object> odd = new LinkedHashMap<>();
+        odd.put(HiddenAccounts.PAGINATION_SOURCE, 7);
+        HiddenAccounts.homeRequestExtras(odd);
+        HiddenAccounts.homeRequestExtras(null);
+        Item still = new Item("nasa");
+        assertSame("extras with no text source leave the parameters' alone", still, home(still));
+        assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
+    }
+
+    /**
+     * 458's builder hands the paging source over by itself, not in a map: Favorites' still keeps a
+     * hidden account's post, and Following's, none at all or something that isn't text leaves it out.
+     */
+    @Test
+    public void aSourceHandedOverByItselfCountsTheSame() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Settings.HIDDEN_IN_FAVORITES.save(true);
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestExtras(new LinkedHashMap<String, String>());
+        Item kept = new Item("nasa");
+        assertSame(kept, home(kept));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FOLLOWING_SOURCE);
+        assertNull("Following leaves it out", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestSource(null);
+        assertNull("no source reads as For you's", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestSource(7);
+        assertNull("and so does one that isn't text", home(new Item("nasa")));
+
+        HiddenAccounts.homeRequestSource(null);
+        Map<String, String> extras = new LinkedHashMap<>();
+        extras.put(HiddenAccounts.PAGINATION_SOURCE, HiddenAccounts.FAVORITES);
+        HiddenAccounts.homeRequestExtras(extras);
+        Item fromExtras = new Item("nasa");
+        assertSame("the extras still say Favorites after it", fromExtras, home(fromExtras));
+        assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
+    }
+
+    /**
+     * #1056: Keep hidden accounts' reels leaves a hidden account's reels and videos in Home and still
+     * takes its photos and carousels out, and Keep hidden accounts' photos and carousels does the
+     * opposite. Off, every post of theirs goes whatever its kind, and a kind neither switch names, or
+     * a type that can't be read, goes as it always did. Other accounts' posts never change.
+     */
+    @Test
+    public void eachKindSwitchKeepsOnlyItsKindOfAHiddenAccountsPosts() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Map<Object, Integer> types = new IdentityHashMap<>();
+        Item reel = new Item("nasa");
+        Item photo = new Item("nasa");
+        Item carousel = new Item("nasa");
+        Item other = new Item("nasa");
+        Item friend = new Item("cnn");
+        types.put(reel, FeedSuggestions.VIDEO);
+        types.put(photo, FeedSuggestions.PHOTO);
+        types.put(carousel, FeedSuggestions.CAROUSEL);
+        types.put(other, 0);
+        types.put(friend, FeedSuggestions.PHOTO);
+        ToIntFunction<Object> typeOf = types::get;
+        Function<Object, Object> home = item -> FeedSuggestions.homeItem(item, typeOf, notLiked, authorOf);
+
+        for (Item item : Arrays.asList(reel, photo, carousel, other)) assertNull("off, every kind goes", home.apply(item));
+        assertSame(friend, home.apply(friend));
+        assertFalse(String.join("\n", HookStatus.report()).contains(HiddenAccounts.KEPT_BY_KIND));
+
+        Settings.HIDDEN_KEEP_REELS.save(true);
+        assertSame("the reel stays", reel, home.apply(reel));
+        assertNull("the photo goes", home.apply(photo));
+        assertNull("the carousel goes", home.apply(carousel));
+        assertNull("an unknown kind goes", home.apply(other));
+        assertSame(friend, home.apply(friend));
+        assertTrue(String.join("\n", HookStatus.report()).contains(HiddenAccounts.KEPT_BY_KIND + " 1"));
+
+        Settings.HIDDEN_KEEP_REELS.save(false);
+        Settings.HIDDEN_KEEP_POSTS.save(true);
+        assertNull("the reel goes", home.apply(reel));
+        assertSame("the photo stays", photo, home.apply(photo));
+        assertSame("the carousel stays", carousel, home.apply(carousel));
+        assertNull(home.apply(other));
+
+        Settings.HIDDEN_KEEP_REELS.save(true);
+        for (Item item : Arrays.asList(reel, photo, carousel)) assertSame("both on, each kind stays", item, home.apply(item));
+        assertNull(home.apply(other));
+
+        ToIntFunction<Object> unreadable = item -> {
+            throw new IllegalStateException("no type");
+        };
+        assertNull("a type that can't be read leaves it hidden",
+                FeedSuggestions.homeItem(new Item("nasa"), unreadable, notLiked, authorOf));
+        assertTrue(String.join("\n", HookStatus.report()).contains("threw"));
+    }
+
+    /** A request with no parameters, or a paging source that isn't text, reads as For you's and never throws. */
+    @Test
+    public void anOddRequestReadsAsForYou() {
+        signIn("1");
+        HiddenAccounts.add("nasa");
+        Settings.HIDDEN_IN_FAVORITES.save(true);
+        asks(HiddenAccounts.FAVORITES);
+
+        HiddenAccounts.homeRequest(null);
+        assertNull(home(new Item("nasa")));
+
+        asks(HiddenAccounts.FAVORITES);
+        Map<String, Object> odd = new LinkedHashMap<>();
+        odd.put(HiddenAccounts.PAGINATION_SOURCE, 7);
+        HiddenAccounts.homeRequest(odd);
+        assertNull(home(new Item("nasa")));
+        assertFalse(String.join("\n", HookStatus.report()).contains("threw"));
     }
 
     /** The list is saved, so it's there after a restart, before and after Home's session comes back. */

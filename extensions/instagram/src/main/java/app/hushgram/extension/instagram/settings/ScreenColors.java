@@ -9,6 +9,7 @@ package app.hushgram.extension.instagram.settings;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -18,17 +19,20 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.TwoStatePreference;
-import android.util.SparseBooleanArray;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -41,11 +45,23 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import app.hushgram.extension.instagram.misc.GlassMenu;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.preference.ImmediateAction;
 
 /** Shared black and charcoal surfaces, in Instagram's own blues, for HushGram's settings and runtime controls. */
 public final class ScreenColors {
     public final boolean light;
+    /**
+     * Instagram's own settings look (#797): rows flat on the page with no cards, plain section
+     * names and Instagram's pill switch.
+     */
+    public final boolean flat;
     /** The page, behind the title bar and every row. */
     public final int background;
     /** A dialog's surface. */
@@ -54,6 +70,11 @@ public final class ScreenColors {
     public final int title;
     /** Row summaries and a dialog's message. */
     public final int summary;
+    /**
+     * A dialog field's placeholder. Quieter than {@link #summary}, so an example in an empty field
+     * doesn't read as a value already saved, and still 4.5:1 on every surface.
+     */
+    public final int hint;
     /** Section titles. */
     public final int heading;
     /** A switch that's on, and the buttons of a dialog. */
@@ -69,34 +90,231 @@ public final class ScreenColors {
     public final int onAccent;
     /** Calm validation feedback on the charcoal dialog surface. */
     public final int error;
+    /**
+     * The settings page's grouped cards and the search field (#970): a raised grey on the black
+     * page and white on the light grey one, with no edge. Dialogs keep {@link #card}.
+     */
+    public final int rows;
+    /** The hairline between two rows of one card. */
+    public final int divider;
+    /** The track of a switch that's on: a green the white knob reads on at 3.4:1. */
+    public final int switchOn;
 
     /** The colours the screen on show was built with, or null for the black page. */
     @Nullable
     static volatile ScreenColors shown;
-    public static final ScreenColors DEFAULT = new ScreenColors();
+    public static final ScreenColors DEFAULT = new ScreenColors(SettingsStatus.pureBlack());
+    /** Black cards and dialogs, for the black look (#455). */
+    static final ScreenColors BLACK = new ScreenColors(true);
+    /** The white page, cards and dialogs, for the light look while the settings show (#762). */
+    static final ScreenColors LIGHT = new ScreenColors(false, true);
+    /** Instagram's own settings look on its light screens, while the settings show (#797). */
+    static final ScreenColors INSTAGRAM_LIGHT = instagram(false);
+    /** Instagram's own settings look on its dark screens, while the settings show (#797). */
+    static final ScreenColors INSTAGRAM_DARK = instagram(true);
+    /** How many settings screens are up. The light look keeps to them. */
+    private static final AtomicInteger SETTINGS_SCREENS = new AtomicInteger();
+    /** Whether the Instagram screen the settings last opened over was dark, or null before they first opened. */
+    @Nullable
+    private static volatile Boolean instagramNight;
 
-    private ScreenColors() {
-        light = false;
+    /**
+     * The colours to paint with now: the screen's own, or the white ones while Light settings page
+     * is on and the settings show, or the black ones while Black settings page is on, or
+     * {@link #DEFAULT}. Read each time, so a flip of the switch shows on the next bind.
+     */
+    public static ScreenColors current() {
+        ScreenColors colors = shown;
+        if (colors != null) return colors;
+        if (!Utils.settingsReady()) return DEFAULT;
+        if (SETTINGS_SCREENS.get() > 0) return settingsPage();
+        return Settings.SETTINGS_BLACK_LOOK.savedValue() ? BLACK : DEFAULT;
+    }
+
+    /** The colours the settings screen shows in, whether or not it's up yet: the shortcut's cover takes them. */
+    static ScreenColors settingsPage() {
+        if (!Utils.settingsReady()) return DEFAULT;
+        if (Settings.SETTINGS_INSTAGRAM_LOOK.savedValue()) return instagram();
+        // Settings page follows dark mode (#930): white or dark as Instagram is, whatever Light says.
+        boolean light = Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue()
+                ? !instagramIsNight() : Settings.SETTINGS_LIGHT_LOOK.savedValue();
+        if (light) return LIGHT;
+        return Settings.SETTINGS_BLACK_LOOK.savedValue() ? BLACK : DEFAULT;
+    }
+
+    /** Instagram settings page's colours: dark or light as {@link #instagramIsNight} says. */
+    static ScreenColors instagram() {
+        return instagramIsNight() ? INSTAGRAM_DARK : INSTAGRAM_LIGHT;
+    }
+
+    /**
+     * Whether the Instagram screen the settings last opened over was dark. Before they first open,
+     * the app's own night mode decides.
+     */
+    private static boolean instagramIsNight() {
+        Boolean night = instagramNight;
+        if (night != null) return night;
+        Context app = Utils.getContext();
+        return app != null && night(app);
+    }
+
+    /**
+     * Instagram's own colours for something put on one of its screens shown in [context], dark or
+     * light as that screen is, such as the Search viewers bar in a story's viewer list (#833).
+     */
+    static ScreenColors instagramFor(Context context) {
+        return night(context) ? INSTAGRAM_DARK : INSTAGRAM_LIGHT;
+    }
+
+    /**
+     * From the settings screen and the shortcut's cover, with the Instagram screen they show over,
+     * so Instagram settings page goes dark or light as Instagram is (#797). Instagram's own Dark
+     * mode setting reaches its screens, not always the app's context.
+     */
+    static void followNight(@Nullable Context context) {
+        if (context != null) instagramNight = night(context);
+    }
+
+    private static boolean night(Context context) {
+        return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** No screen seen yet. For tests. */
+    static void forgetNightForTests() {
+        instagramNight = null;
+    }
+
+    /**
+     * From the settings screen's onCreate, before it builds anything, and its onStart after a stop:
+     * the light look shows from here on. A dialog over one of Instagram's own screens, a story's
+     * mention list or a lock, keeps the dark colours it was made in.
+     */
+    static void settingsOpened() {
+        SETTINGS_SCREENS.incrementAndGet();
+    }
+
+    /** From the settings screen's onStop or onDestroy, once for each settingsOpened. */
+    static void settingsClosed() {
+        SETTINGS_SCREENS.updateAndGet(open -> Math.max(0, open - 1));
+    }
+
+    /** No settings screen is up. For tests. */
+    static void settingsClosedForTests() {
+        SETTINGS_SCREENS.set(0);
+    }
+
+    /**
+     * [pureBlack]: the build has Pure black dark mode, so the cards and dialogs go black like
+     * Instagram's own sheets do, and their outlines keep them apart (#374).
+     */
+    ScreenColors(boolean pureBlack) {
+        this(pureBlack, false);
+    }
+
+    /**
+     * [light]: Instagram's own light screen, white with near-black text and its blues darkened to
+     * read on it. Every colour clears the same bars the dark ones do, on the page, the cards and
+     * the dialogs alike.
+     */
+    ScreenColors(boolean pureBlack, boolean light) {
+        this.light = light;
+        flat = false;
+        // 4.9:1 on the dark cards and 3.4:1 on white, with the white knob at 3.4:1 on it.
+        switchOn = 0xFF2E9E4C;
+        if (light) {
+            // A light grey page under white cards (#970).
+            background = 0xFFF2F2F7;
+            rows = Color.WHITE;
+            divider = 0xFFC6C6C8;
+            dialog = Color.WHITE;
+            // 19:1 on the page, 17:1 on the card.
+            title = 0xFF0C1014;
+            summary = 0xFF5C5C5C;
+            // Quieter than the summary, so lighter here, and still 4.8:1 on the card.
+            hint = 0xFF6B6B6B;
+            // Instagram's indigo, darkened to 7:1 on white for the section titles and icons.
+            heading = 0xFF3346D3;
+            accent = 0xFF4A5DF9;
+            // 4.0:1 on the white rows and 3.6:1 on the page, with the white knob at 4.0:1 on it.
+            switchOff = 0xFF7A7F85;
+            card = 0xFFF2F3F5;
+            outline = 0xFFDBDBDB;
+            iconSurface = 0xFFE6E8EB;
+            onAccent = Color.WHITE;
+            // Material 3's error at tone 40, 5.8:1 on the card.
+            error = 0xFFBA1A1A;
+            return;
+        }
         background = Color.BLACK;
-        dialog = 0xFF18161D;
+        // The raised grey of the redesign's cards on the black page (#970): every text colour below
+        // reads on it at 4.8:1 or more.
+        rows = 0xFF1C1C1E;
+        divider = 0xFF38383A;
+        dialog = pureBlack ? Color.BLACK : 0xFF18161D;
         title = 0xFFF8F5F8;
         summary = 0xFFAAA5AF;
+        hint = 0xFF8C8792;
         // Instagram's own blues (AccentColor.role): its link on a dark screen, 7:1 on the charcoal,
         // and its Prism indigo button fill, which white text reads on at 5:1.
         heading = 0xFF85A1FF;
         accent = 0xFF4A5DF9;
-        // At least 3:1 against either charcoal surface, with a white thumb above 5:1.
-        switchOff = 0xFF696370;
-        card = 0xFF151419;
+        // 3.6:1 on the cards, 4.5:1 on the black page and 3.8:1 on a dialog, with the grey knob at
+        // 3.4:1 on it.
+        switchOff = 0xFF737379;
+        card = pureBlack ? Color.BLACK : 0xFF151419;
         outline = 0xFF2D2832;
         iconSurface = 0xFF211D27;
         onAccent = Color.WHITE;
         error = 0xFFFFB4AB;
     }
 
-    /** A switch's white thumb remains distinct from either track. */
+    /** Every colour given, for Instagram's own look. */
+    private ScreenColors(boolean light, int background, int dialog, int title, int summary, int hint, int heading,
+            int accent, int switchOff, int card, int outline, int iconSurface, int onAccent, int error) {
+        this.light = light;
+        this.flat = true;
+        this.background = background;
+        this.dialog = dialog;
+        this.title = title;
+        this.summary = summary;
+        this.hint = hint;
+        this.heading = heading;
+        this.accent = accent;
+        this.switchOff = switchOff;
+        this.card = card;
+        this.outline = outline;
+        this.iconSurface = iconSurface;
+        this.onAccent = onAccent;
+        this.error = error;
+        // Instagram's look keeps its rows flat on the page, with its own switch colours.
+        rows = card;
+        divider = outline;
+        switchOn = accent;
+    }
+
+    /**
+     * Instagram's own settings colours, from its Prism palette (#797): its page, text, greys and
+     * links, and its switch, near-black on white and near-white on dark. The rows sit on the page,
+     * so the card is the page. Where Instagram's grey fell under the bars the other looks clear,
+     * its accessible grey or the next shade stands in.
+     */
+    private static ScreenColors instagram(boolean night) {
+        if (night) {
+            return new ScreenColors(false, 0xFF0C1014, 0xFF191C1F, 0xFFF8F9F9, 0xFFA2AAB4, 0xFF8E95A0,
+                    0xFF8593FF, 0xFFF8F9F9, 0xFF6F7680, 0xFF0C1014, 0xFF2B3036, 0xFF25292E, 0xFF0C1014, 0xFFFFB4AB);
+        }
+        return new ScreenColors(true, Color.WHITE, Color.WHITE, 0xFF0C1014, 0xFF6A717A, 0xFF6F7680,
+                0xFF3849DA, 0xFF0C1014, 0xFF838993, Color.WHITE, 0xFFDBDFE4, 0xFFF3F5F7, Color.WHITE, 0xFFBA1A1A);
+    }
+
+    /**
+     * A switch's knob while it's off, distinct from the off track by 3:1 or more. Instagram's is
+     * white, as is the light look's on its grey track; the dark looks' is a light grey (#970).
+     */
     int offThumb() {
-        return light ? title : onAccent;
+        if (flat || light) return Color.WHITE;
+        return 0xFFD9D9DE;
     }
 
     /**
@@ -109,18 +327,51 @@ public final class ScreenColors {
         return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
     }
 
+    /**
+     * [color] for a disabled row's summary, at 75%. The summary is where a greyed-out row says
+     * what to turn on first, and at 38% it read at about 2:1 on the card. The title and switch
+     * keep the 38% that shows the row is off.
+     */
+    static ColorStateList readableWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0xC0000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
+     * A row's summary, readable when the row is off. On white, the grey summary at 75% fell to
+     * about 3.7:1, so the light look dims its near-black title colour to 60% instead, about 5:1
+     * on the card (#762).
+     */
+    ColorStateList disabledSummary() {
+        if (!light) return readableWhenDisabled(summary);
+        int dimmed = (title & 0x00FFFFFF) | 0x99000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, summary});
+    }
+
     /** Native list navigation uses selected/activated as well as focused. Keep each visible. */
     ColorStateList interactionOutline(int normal) {
         return interactionOutline(normal, heading);
     }
 
     private ColorStateList interactionOutline(int normal, int focused) {
+        return interactionOutline(normal, focused, (normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24));
+    }
+
+    private static ColorStateList interactionOutline(int normal, int focused, int disabled) {
         return new ColorStateList(new int[][]{
                 {-android.R.attr.state_enabled}, {android.R.attr.state_focused},
                 {android.R.attr.state_hovered}, {android.R.attr.state_selected},
                 {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
-                new int[]{(normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24),
-                        focused, focused, focused, focused, focused, normal});
+                new int[]{disabled, focused, focused, focused, focused, focused, normal});
+    }
+
+    /**
+     * A card row's edge: the row's own colour until focus outlines it. A greyed-out row keeps that
+     * colour too. Dimmed like other outlines, the half of the stroke outside the fill let the page
+     * through as a dark seam over and under every greyed-out row.
+     */
+    ColorStateList rowOutline() {
+        return interactionOutline(rows, heading, rows);
     }
 
     static ColorStateList interactionRipple(int color) {
@@ -149,10 +400,36 @@ public final class ScreenColors {
         return light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar;
     }
 
-    /** {@link #theme()} of {@link #forScreen}, or the dark Material theme the black page has always had. */
+    /**
+     * {@link #theme()} of {@link #forScreen}, or of the colours on show: the light Material theme
+     * under the light look, so what this class doesn't paint reads on white too.
+     */
     static int themeFor(Context context) {
         ScreenColors colors = forScreen(context);
-        return colors == null ? android.R.style.Theme_Material_NoActionBar : colors.theme();
+        return (colors == null ? current() : colors).theme();
+    }
+
+    /**
+     * Dark status and navigation bar icons over the white page, light ones over the black. The
+     * settings draw edge to edge, under both bars. Only once the window has its decor view, which
+     * setContentView makes: before that, the insets controller throws, and making the decor here would
+     * come before the dialog's own window features. A window without one is left for a later call.
+     */
+    @SuppressWarnings("deprecation")
+    void paintBars(@Nullable Window window) {
+        View decor = window == null ? null : window.peekDecorView();
+        if (decor == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.view.WindowInsetsController bars = window.getInsetsController();
+            if (bars == null) return;
+            int both = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            bars.setSystemBarsAppearance(light ? both : 0, both);
+            return;
+        }
+        int both = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int now = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(light ? now | both : now & ~both);
     }
 
     /** A row's title and summary, its switch if it has one, and its chevron if a tap opens something. */
@@ -163,16 +440,25 @@ public final class ScreenColors {
             title.setTextColor(dimmedWhenDisabled(this.title));
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP,
                     "hushgram_status".equals(preference.getKey()) ? 14 : overview ? 15 : 16);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            // Instagram's rows name themselves in its regular weight.
+            title.setTypeface(Typeface.create(flat ? "sans-serif" : "sans-serif-medium", Typeface.NORMAL));
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
                 text.setMinimumHeight(0);
             }
+            // Across the row, so a switch's "?" sits by the switch and the badges line up down the
+            // card (#970). Reset to defaults is a button: its name centred, in the heading blue.
+            boolean reset = HushgramPreferenceFragment.RESET_ROW_KEY.equals(preference.getKey());
+            ViewGroup.LayoutParams size = title.getLayoutParams();
+            if (size != null && size.width != ViewGroup.LayoutParams.MATCH_PARENT) fillWidth(title);
+            title.setGravity(reset ? android.view.Gravity.CENTER : android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            title.setTextAlignment(reset ? View.TEXT_ALIGNMENT_GRAVITY : View.TEXT_ALIGNMENT_VIEW_START);
+            if (reset) title.setTextColor(dimmedWhenDisabled(heading));
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setTextColor(dimmedWhenDisabled(this.summary));
+            summary.setTextColor(disabledSummary());
             summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
             summary.setLineSpacing(0, 1);
         }
@@ -181,51 +467,221 @@ public final class ScreenColors {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.RECTANGLE);
-            thumb.setCornerRadius(dp(row, 4));
-            thumb.setSize(dp(row, 20), dp(row, 20));
-            thumb.setColor(Color.WHITE);
-            GradientDrawable track = new GradientDrawable();
-            track.setCornerRadius(dp(row, 6));
-            track.setSize(dp(row, 40), dp(row, 24));
-            track.setColor(Color.WHITE);
-            toggle.setThumbDrawable(thumb);
-            toggle.setTrackDrawable(track);
-            toggle.setSwitchMinWidth(dp(row, 40));
+            // Material 3 switches (#923) go with any of the looks, in its colours. Otherwise every
+            // look draws the round knob in a pill (#970): green under a white knob while on, grey
+            // under a lighter one while off. Instagram's look keeps its own colours.
+            boolean material = Utils.settingsReady() && Settings.SETTINGS_MATERIAL_SWITCHES.savedValue();
+            toggle.setThumbDrawable(material ? materialThumb(row) : instagramThumb(row));
+            toggle.setTrackDrawable(material ? materialTrack(row, states) : instagramTrack(row));
+            toggle.setSwitchMinWidth(dp(row, INSTAGRAM_TRACK_WIDTH_DP));
             toggle.setSplitTrack(false);
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+            int handleOff = material ? switchOff : offThumb();
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(handleOff), onAccent, handleOff}));
+            // Material's track carries its own fill and outline for each state, so no tint goes over them.
+            toggle.setTrackTintList(material ? null
+                    : new ColorStateList(states, new int[]{half(switchOn), half(switchOff), switchOn, switchOff}));
         }
         paintChevron(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
         // Decoration: the row's title already says what it is, so a screen reader skips the icon.
         if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int lead = 0;
         if (icon != null && preference.getIcon() != null) {
+            // The main page's rows wear a coloured tile with the glyph in white (#970); every other
+            // row keeps its line icon.
+            int tile = CategoryTiles.color(preference);
+            int size = tile != 0 ? CategoryTiles.TILE_DP : 24;
             ViewGroup.LayoutParams imageSize = icon.getLayoutParams();
-            imageSize.width = dp(row, 24);
-            imageSize.height = dp(row, 24);
+            imageSize.width = dp(row, size);
+            imageSize.height = dp(row, size);
             icon.setLayoutParams(imageSize);
-            icon.setPadding(0, 0, 0, 0);
+            int glyph = tile != 0 ? dp(row, CategoryTiles.GLYPH_INSET_DP) : 0;
+            icon.setPadding(glyph, glyph, glyph, glyph);
             icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            icon.setImageTintList(dimmedWhenDisabled(heading));
-            icon.setBackground(null);
+            if (tile != 0) {
+                icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                icon.setBackground(CategoryTiles.tile(row.getContext(), tile));
+                icon.setImageAlpha(preference.isEnabled() ? 0xFF : 0x80);
+            } else {
+                // Instagram's settings draw their icons in the text's colour.
+                icon.setImageTintList(dimmedWhenDisabled(flat ? this.title : heading));
+                icon.setBackground(null);
+                icon.setImageAlpha(0xFF);
+            }
             if (icon.getParent() instanceof ViewGroup) {
                 ViewGroup frame = (ViewGroup) icon.getParent();
                 frame.setPaddingRelative(0, 0, dp(row, 14), 0);
-                ViewGroup.LayoutParams size = frame.getLayoutParams();
-                size.width = dp(row, 38);
-                frame.setLayoutParams(size);
+                ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
+                frameSize.width = dp(row, size + 14);
+                frame.setLayoutParams(frameSize);
+                if (frame.getVisibility() == View.VISIBLE) lead = frameSize.width;
             }
         }
         paintSurface(row, preference, opensCard(preference), closesCard(preference));
+        // Two rows of one card meet at a hairline that starts where the text does (#970).
+        if (!flat && !opensCard(preference)) {
+            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead, dp(row, CARD_SIDE_DP),
+                    Math.max(1, dp(row, 1) / 2)));
+        } else row.setForeground(null);
+    }
+
+    /**
+     * The line across the top of a row that shares a card with the one above, from [start] in from
+     * the reading start to [end] in from the other side, so it never touches the card's edge.
+     */
+    static final class Hairline extends Drawable {
+        final int color;
+        final int start;
+        final int end;
+        final int width;
+        private final Paint paint = new Paint();
+
+        Hairline(int color, int start, int end, int width) {
+            this.color = color;
+            this.start = start;
+            this.end = end;
+            this.width = width;
+            paint.setColor(color);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int left = bounds.left + (rtl ? end : start);
+            int right = bounds.right - (rtl ? start : end);
+            if (right > left) canvas.drawRect(left, bounds.top, right, bounds.top + width, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            paint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Instagram's switch (prism_switch_background_active and prism_switch_handle): a 52 by 32 pill. */
+    static final int INSTAGRAM_TRACK_WIDTH_DP = 52;
+    static final int INSTAGRAM_TRACK_HEIGHT_DP = 32;
+    /** Its round handle, 24 across, 4 in from the pill's edge. */
+    static final int INSTAGRAM_HANDLE_DP = 24;
+    /**
+     * The handle's side padding. Switch slides a thumb its width less this padding, so the handle
+     * counts as 20 wide: two of them and the track's padding fill the 52 pill, and it travels 20.
+     */
+    private static final int INSTAGRAM_HANDLE_SIDE_DP = 2;
+
+    /**
+     * The round handle, kept at its own size in the middle of the pill's height so the pill shows
+     * around it. An InsetDrawable reported its inset as optical insets, and Switch trims its track
+     * by those, so the pill came out as tall as the handle with the handle over its end (#797). A
+     * layer of a set size reports none. The tint list reaches the handle through the layer.
+     */
+    private static Drawable instagramThumb(View row) {
+        GradientDrawable handle = new GradientDrawable();
+        handle.setShape(GradientDrawable.OVAL);
+        handle.setColor(Color.WHITE);
+        LayerDrawable thumb = new LayerDrawable(new Drawable[]{handle});
+        int size = dp(row, INSTAGRAM_HANDLE_DP);
+        thumb.setLayerSize(0, size, size);
+        thumb.setLayerGravity(0, Gravity.CENTER);
+        int side = dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        thumb.setPadding(side, 0, side, 0);
+        return thumb;
+    }
+
+    /** The pill, with side padding that makes the handle stop 4 short of either end. */
+    private static Drawable instagramTrack(View row) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(row, INSTAGRAM_TRACK_HEIGHT_DP / 2));
+        int width = dp(row, INSTAGRAM_TRACK_WIDTH_DP);
+        pill.setSize(width, dp(row, INSTAGRAM_TRACK_HEIGHT_DP));
+        pill.setColor(Color.WHITE);
+        LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
+        // From the rounded pixel sizes, so two slid handles and this never come to more than the pill.
+        int slid = dp(row, INSTAGRAM_HANDLE_DP) - 2 * dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        int side = (width - 2 * slid) / 2;
+        track.setPadding(side, 0, side, 0);
+        return track;
+    }
+
+    /** Material 3's handle (#923): 16 across while off, 24 while on, in a 24 box so it slides as Instagram's does. */
+    static final int MATERIAL_HANDLE_OFF_DP = 16;
+    static final int MATERIAL_HANDLE_ON_DP = 24;
+    /** The outline round Material 3's track. */
+    static final int MATERIAL_OUTLINE_DP = 2;
+
+    /**
+     * Material 3's handle, small while off and full size while on. Both sizes sit centred in a box as
+     * big as Instagram's handle, so the switch measures and slides the same, and the constant size
+     * gives the switch a width to measure before it has said whether it's on.
+     */
+    private static Drawable materialThumb(View row) {
+        StateListDrawable thumb = new StateListDrawable();
+        thumb.addState(new int[]{android.R.attr.state_checked}, materialHandle(row, MATERIAL_HANDLE_ON_DP));
+        thumb.addState(new int[]{}, materialHandle(row, MATERIAL_HANDLE_OFF_DP));
+        Drawable.ConstantState shared = thumb.getConstantState();
+        if (shared instanceof DrawableContainer.DrawableContainerState) {
+            ((DrawableContainer.DrawableContainerState) shared).setConstantSize(true);
+        }
+        return thumb;
+    }
+
+    private static Drawable materialHandle(View row, int sizeDp) {
+        GradientDrawable handle = new GradientDrawable();
+        handle.setShape(GradientDrawable.OVAL);
+        handle.setColor(Color.WHITE);
+        LayerDrawable box = new LayerDrawable(new Drawable[]{handle});
+        int boxSize = dp(row, INSTAGRAM_HANDLE_DP);
+        int size = dp(row, sizeDp);
+        int before = (boxSize - size) / 2;
+        int after = boxSize - size - before;
+        box.setLayerSize(0, size, size);
+        box.setLayerInset(0, before, before, after, after);
+        box.setLayerGravity(0, Gravity.CENTER);
+        int side = dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        box.setPadding(side, 0, side, 0);
+        return box;
+    }
+
+    /**
+     * Material 3's track: Instagram's 52 by 32 pill, filled in the accent with the same outline while
+     * on, and while off an outline in the off colour, which the handle shares, round the row's own
+     * surface. That colour clears 3:1 on every surface the look has; the darker icon surface under
+     * it came to 2.9:1 on the black look. A switch on a row that takes no taps shows them all at
+     * half strength.
+     */
+    private Drawable materialTrack(View row, int[][] states) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(row, INSTAGRAM_TRACK_HEIGHT_DP / 2));
+        int width = dp(row, INSTAGRAM_TRACK_WIDTH_DP);
+        pill.setSize(width, dp(row, INSTAGRAM_TRACK_HEIGHT_DP));
+        pill.setColor(new ColorStateList(states, new int[]{half(accent), Color.TRANSPARENT, accent, Color.TRANSPARENT}));
+        pill.setStroke(dp(row, MATERIAL_OUTLINE_DP),
+                new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+        LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
+        int slid = dp(row, INSTAGRAM_HANDLE_DP) - 2 * dp(row, INSTAGRAM_HANDLE_SIDE_DP);
+        int side = (width - 2 * slid) / 2;
+        track.setPadding(side, 0, side, 0);
+        return track;
     }
 
     /**
      * Whether [preference] is the top row of the card it sits in. A section's rows share one card.
      * On the page itself, the rows that open each category's page share one too, and Report a
-     * problem and Support HushGram join the About row they follow; every other row there is a card
-     * of its own.
+     * problem joins the About row it follows; If your account gets suspended, Support HushGram and
+     * every other row there is a card of its own, but for the pairs {@link #sharesCard} names.
      */
     static boolean opensCard(Preference preference) {
         PreferenceGroup parent = preference.getParent();
@@ -245,17 +701,32 @@ public final class ScreenColors {
     }
 
     /**
-     * Two neighbours on the page itself that draw as one card: both open a page, or one of the two
-     * last rows (Report a problem, Support HushGram) follows a page's row or the other one.
+     * Two neighbours on the page itself that draw as one card: both open a page, or Report a
+     * problem follows a page's row, or Import follows Export (#984), or the two view switches sit
+     * together (#970). If your account gets suspended and Support HushGram, last, are cards of
+     * their own.
      */
     private static boolean sharesCard(Preference above, Preference below) {
-        return (opensPage(above) && (opensPage(below) || closesPage(below))) || (closesPage(above) && closesPage(below));
+        // A category open in place shows its rows under its own, so the next one starts a card.
+        if (above instanceof HushgramPreferenceFragment.Heading && ((HushgramPreferenceFragment.Heading) above).expanded) return false;
+        return (opensPage(above) && (opensPage(below) || report(below)))
+                || (backup(above) && backup(below)) || (viewSwitch(above) && viewSwitch(below));
     }
 
-    /** Report a problem and Support HushGram, which end the page. */
-    private static boolean closesPage(Preference preference) {
+    /** Show all settings as a list, and Show categories as a grid. */
+    private static boolean viewSwitch(Preference preference) {
         String key = preference.getKey();
-        return HushgramPreferenceFragment.REPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.SUPPORT_ROW_KEY.equals(key);
+        return HushgramPreferenceFragment.VIEW_TOGGLE_KEY.equals(key) || HushgramPreferenceFragment.GRID_TOGGLE_KEY.equals(key);
+    }
+
+    private static boolean report(Preference preference) {
+        return HushgramPreferenceFragment.REPORT_ROW_KEY.equals(preference.getKey());
+    }
+
+    /** Export and Import HushGram settings. */
+    private static boolean backup(Preference preference) {
+        String key = preference.getKey();
+        return HushgramPreferenceFragment.EXPORT_ROW_KEY.equals(key) || HushgramPreferenceFragment.IMPORT_ROW_KEY.equals(key);
     }
 
     private static boolean opensPage(Preference preference) {
@@ -270,38 +741,106 @@ public final class ScreenColors {
     }
 
     /**
-     * Group boundaries follow the visible rows, including a filtered search result. The card's
-     * height is the row's: its text wraps at any font size and the row grows to fit.
+     * A card's outer corners (#970). The rows inside one meet square, with a hairline between
+     * them, so the card reads as one piece.
+     */
+    static final int CARD_RADIUS_DP = 14;
+    static final int JOIN_RADIUS_DP = 0;
+    /** How far a card keeps from either side of the screen. */
+    static final int CARD_SIDE_DP = 18;
+
+    /**
+     * Group boundaries follow the visible rows, including a filtered search result. A card's rows
+     * join with square corners and a hairline where they meet, and round ones at its top and
+     * bottom, on the main page as on a category's (#650, #970). The card has no edge of its own;
+     * a keyboard's focus still outlines the row it's on. The card's height is the row's: its text
+     * wraps at any font size and the row grows to fit.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last) {
         boolean overview = preference.getParent() instanceof PreferenceScreen;
-        float radius = overview ? 0 : dp(row, 10);
+        if (flat) {
+            paintFlat(row, preference, overview);
+            return;
+        }
+        float top = dp(row, first ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
+        float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
-                : ColorStateList.valueOf(outline));
-        surface.setCornerRadii(new float[]{
-                first ? radius : 0, first ? radius : 0,
-                first ? radius : 0, first ? radius : 0,
-                last ? radius : 0, last ? radius : 0,
-                last ? radius : 0, last ? radius : 0});
-        int side = overview ? 0 : dp(row, 18);
-        Drawable inset = new InsetDrawable(surface, side, overview ? -dp(row, 1) : first ? dp(row, 4) : -dp(row, 1),
-                side, !overview && last ? dp(row, 4) : 0);
+        surface.setColor(rows);
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(rows));
+        surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+        // Cards keep clear of both screen edges, so no stroke runs along one.
+        int side = dp(row, CARD_SIDE_DP);
+        int above = first ? 6 : 0;
+        int below = last ? 6 : 0;
+        Drawable inset = new InsetDrawable(surface, side, dp(row, above), side, dp(row, below));
         row.setBackground(preference.isSelectable()
                 ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
-        int horizontal = overview ? 20 : 30;
+        int horizontal = overview ? 32 : 30;
         int vertical = overview ? 6 : 10;
-        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + (!overview && first ? 4 : 0)),
-                dp(row, horizontal), dp(row, vertical + (!overview && last ? 4 : 0)));
-        row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey()) ? 48
-                : "hushgram_status".equals(preference.getKey()) ? 56 : overview ? 52 : 64));
+        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
+                dp(row, horizontal), dp(row, vertical + below));
+        row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey())
+                || "hushgram_grid_toggle".equals(preference.getKey()) ? 48
+                : "hushgram_status".equals(preference.getKey()) ? 56 : overview ? 56 : 64));
     }
 
-    /** A section title. */
+    /** Instagram's rows reach from edge to edge, with its 16 at each side. */
+    static final int FLAT_SIDE_DP = 16;
+
+    /**
+     * A row the way Instagram's settings draw one (#797): on the page itself, edge to edge, no card
+     * and no edge. The surface is still an inset under the ripple, so a keyboard's focus draws its
+     * outline round the row the same way, and nothing else.
+     */
+    private void paintFlat(View row, Preference preference, boolean overview) {
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(card);
+        surface.setStroke(dp(row, 2), interactionOutline(Color.TRANSPARENT));
+        Drawable inset = new InsetDrawable(surface, 0);
+        row.setBackground(preference.isSelectable()
+                ? new RippleDrawable(interactionRipple(title), inset, null).mutate() : inset);
+        int vertical = overview ? 10 : 12;
+        row.setPaddingRelative(dp(row, FLAT_SIDE_DP), dp(row, vertical), dp(row, FLAT_SIDE_DP), dp(row, vertical));
+        row.setMinimumHeight(dp(row, "hushgram_view_toggle".equals(preference.getKey())
+                || "hushgram_grid_toggle".equals(preference.getKey()) ? 48 : 56));
+    }
+
+    /**
+     * A group's name over its first category: quiet small capitals outside any card, lined up
+     * with the card's text edge (#642, #970). Instagram's look keeps its sentence case.
+     */
+    void paintGroupLabel(View row) {
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextColor(summary);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            title.setTypeface(Typeface.create(flat ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            title.setLetterSpacing(flat ? 0.02f : 0.06f);
+            title.setAllCaps(!flat);
+        }
+        row.setBackground(null);
+        row.setForeground(null);
+        int side = flat ? FLAT_SIDE_DP : CARD_SIDE_DP + 14;
+        row.setPaddingRelative(dp(row, side), dp(row, flat ? 18 : 22), dp(row, side), dp(row, flat ? 4 : 8));
+        row.setMinimumHeight(0);
+    }
+
+    /** A section title. Under Instagram's look, its plain grey name in sentence case, as Instagram's settings name theirs. */
     void paintHeading(View row) {
         TextView title = row.findViewById(android.R.id.title);
+        row.setForeground(null);
+        if (flat) {
+            if (title != null) {
+                title.setTextColor(summary);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                title.setLetterSpacing(0);
+                title.setAllCaps(false);
+            }
+            row.setPaddingRelative(dp(row, FLAT_SIDE_DP), dp(row, 20), dp(row, FLAT_SIDE_DP), dp(row, 8));
+            return;
+        }
         if (title != null) {
             title.setTextColor(heading);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -356,8 +895,15 @@ public final class ScreenColors {
             frame.addView(image, new LinearLayout.LayoutParams(dp(row, 16), dp(row, 24)));
         }
         Drawable drawn = image.getDrawable();
-        int direction = preference instanceof HushgramPreferenceFragment.Heading
-                ? ((HushgramPreferenceFragment.Heading) preference).expanded ? -1 : 1 : 0;
+        // A category that opens a page of its own points on to it, as the redesign draws it (#970);
+        // one that opens under its row points down, and up while it's open. If your account gets
+        // suspended always opens under its row.
+        int direction = 0;
+        boolean inPlace = HushgramPreferenceFragment.SUSPENDED_KEY.equals(preference.getKey())
+                || !(Utils.settingsReady() && HushgramPreferenceFragment.ownPages());
+        if (preference instanceof HushgramPreferenceFragment.Heading && inPlace) {
+            direction = ((HushgramPreferenceFragment.Heading) preference).expanded ? -1 : 1;
+        }
         if (!(drawn instanceof Chevron) || ((Chevron) drawn).color != summary
                 || ((Chevron) drawn).direction != direction) {
             image.setImageDrawable(new Chevron(summary, dp(row, 2), direction));
@@ -496,7 +1042,7 @@ public final class ScreenColors {
 
     static void recoveryMessage(View row) {
         ScreenColors palette = forScreen(row.getContext());
-        if (palette == null) palette = DEFAULT;
+        if (palette == null) palette = current();
         HushgramPreferenceFragment.showAllText(row);
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
@@ -537,11 +1083,16 @@ public final class ScreenColors {
         if (dialog == null) return;
         Window window = dialog.getWindow();
         if (window != null) {
-            GradientDrawable panel = new GradientDrawable();
-            panel.setColor(this.dialog);
-            panel.setCornerRadius(dp(window.getDecorView(), 12));
-            panel.setStroke(dp(window.getDecorView(), 1), outline);
-            window.setBackgroundDrawable(panel);
+            if (GlassMenu.glassDialogs()) {
+                // Glass dialogs (D#1075): the menus' glass, over this look's own dialog surface.
+                GlassMenu.dialogPane(window, this.dialog);
+            } else {
+                GradientDrawable panel = new GradientDrawable();
+                panel.setColor(this.dialog);
+                panel.setCornerRadius(dp(window.getDecorView(), 12));
+                panel.setStroke(dp(window.getDecorView(), 1), outline);
+                window.setBackgroundDrawable(panel);
+            }
             int width = Math.min(dialog.getContext().getResources().getDisplayMetrics().widthPixels
                     - dp(window.getDecorView(), 32), dp(window.getDecorView(), 560));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -562,14 +1113,7 @@ public final class ScreenColors {
         if (window != null) paintMessages(window.getDecorView());
         android.widget.ListView choices = dialog.getListView();
         if (choices != null && choices.getAdapter() != null && !(choices.getAdapter() instanceof DialogChoices)) {
-            SparseBooleanArray checked = choices.getCheckedItemPositions();
-            checked = checked == null ? null : checked.clone();
-            choices.setAdapter(new DialogChoices(choices.getAdapter(), this));
-            if (checked != null) {
-                for (int index = 0; index < checked.size(); index++) {
-                    if (checked.valueAt(index)) choices.setItemChecked(checked.keyAt(index), true);
-                }
-            }
+            DialogChoices.swap(choices, new DialogChoices(choices.getAdapter(), this));
             choices.setDivider(null);
         }
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
@@ -582,6 +1126,43 @@ public final class ScreenColors {
         }
         View field = dialog.findViewById(android.R.id.edit);
         if (field instanceof EditText) paintField((EditText) field);
+        if (window != null) startTextAtTheStart(window.getDecorView());
+        if (window != null) followFont(window.getDecorView());
+    }
+
+    /** Dialog windows already following the picked font, so a repaint doesn't watch one twice. */
+    private static final Set<View> FONT_WATCHED = Collections.synchronizedSet(
+            Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /**
+     * With the font patch in the build, a dialog's text follows the font picked for Instagram's,
+     * as the settings page's does (#166). The "i" descriptions, pickers and prompts are windows of
+     * their own, which the page's watcher never sees.
+     */
+    private static void followFont(View decor) {
+        if (!PatchFamily.FONT.inBuild() || !FONT_WATCHED.add(decor)) return;
+        decor.getViewTreeObserver().addOnPreDrawListener(new SettingsDialog.FontDraw(decor));
+    }
+
+    /**
+     * Text set to start at its start edge starts at the layout's: on the right in a right-to-left
+     * layout, under the title, where HushGram's English otherwise sits flush left. Centred text and
+     * buttons keep their gravity, a field keeps the direction of what's typed, and a list's rows
+     * are its adapter's.
+     */
+    public static void startTextAtTheStart(View view) {
+        if (view instanceof android.widget.AdapterView) return;
+        if (view instanceof TextView && !(view instanceof EditText)) {
+            TextView text = (TextView) view;
+            if ((text.getGravity() & android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) == android.view.Gravity.START
+                    && text.getTextAlignment() == View.TEXT_ALIGNMENT_GRAVITY) {
+                text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) startTextAtTheStart(group.getChildAt(index));
+        }
     }
 
     /**
@@ -589,7 +1170,7 @@ public final class ScreenColors {
      * the framework's teal, so they take the accent the buttons have.
      */
     void paintField(EditText field) {
-        field.setHintTextColor(dimmedWhenDisabled(summary));
+        field.setHintTextColor(dimmedWhenDisabled(hint));
         GradientDrawable outline = new GradientDrawable();
         outline.setColor(dialog);
         outline.setCornerRadius(dp(field, 12));
@@ -644,40 +1225,37 @@ public final class ScreenColors {
 
     /** Paints a row with the colours on show, if there are any. */
     static void row(View row, Preference preference) {
-        ScreenColors colors = shown;
-        ScreenColors used = colors == null ? DEFAULT : colors;
+        ScreenColors used = current();
         used.paintRow(row, preference);
         NewRowDots.paint(row, preference, used.accent);
+        // After paintRow, whose icon tint would turn the red "!" the heading's colour.
+        MetaSees.paint(row, preference, used);
     }
 
     /** Paints a section title with the colours on show, if there are any. */
     static void heading(View row) {
-        ScreenColors colors = shown;
-        (colors == null ? DEFAULT : colors).paintHeading(row);
+        current().paintHeading(row);
     }
 
     /** Paints both recovery actions even if the ordinary settings page failed to initialize. */
     static void recoveryAction(View row, boolean primary) {
         ScreenColors colors = forScreen(row.getContext());
-        (colors == null ? DEFAULT : colors).paintRecoveryAction(row, primary);
+        (colors == null ? current() : colors).paintRecoveryAction(row, primary);
     }
 
     /** Paints a dialog with the colours on show, if there are any. */
     public static void dialog(@Nullable AlertDialog dialog) {
-        ScreenColors colors = shown;
-        (colors == null ? DEFAULT : colors).paint(dialog);
+        current().paint(dialog);
     }
 
     /** Styles a runtime dialog's own input without changing its validation or input type. */
     public static void styleField(EditText field) {
-        ScreenColors colors = shown;
-        (colors == null ? DEFAULT : colors).paintField(field);
+        current().paintField(field);
     }
 
     /** Styles an existing action without replacing its content, listeners or accessibility delegate. */
     public static void styleAction(TextView action, boolean primary) {
-        ScreenColors colors = shown;
-        (colors == null ? DEFAULT : colors).paintAction(action, primary);
+        current().paintAction(action, primary);
     }
 
     private void paintAction(TextView action, boolean primary) {
@@ -710,7 +1288,7 @@ public final class ScreenColors {
 
     /** Compact actions retain the shared interaction states without becoming filled buttons. */
     public static void styleIconAction(View action) {
-        ScreenColors colors = shown == null ? DEFAULT : shown;
+        ScreenColors colors = current();
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(Color.TRANSPARENT);
         surface.setCornerRadius(dp(action, 8));

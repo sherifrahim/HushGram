@@ -13,17 +13,35 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 
 /**
  * Adds a bookmark to the tabs on your own profile that opens Saved. See ProfileSaved in the extension.
+ * Its second switch, Fast scroll in Saved, is SavedFastScroll in the extension (#644), which also
+ * carries Fast scroll on Home and Fast scroll in chats (#826).
  *
- * It changes no Instagram code. The extension finds the profile's tabs by the ids Instagram's own code
- * looks them up by, and the application-start hook the settings patch already writes is what starts the
- * watching; this patch only switches the status method on, so the settings screen offers the switch and
- * the extension acts. In the default selection with its switch off.
+ * The bookmark and the fast scroll change no Instagram code. The extension finds the profile's tabs by
+ * the ids Instagram's own code looks them up by, and the application-start hook the settings patch
+ * already writes is what starts the watching.
+ *
+ * Two hooks do change Instagram's code, both for #762 (SavedHomeHooks). The screen Instagram's Saved
+ * link opens, which the bookmark starts, makes the tabbed Saved the profile menu opens, on All, when
+ * the bookmark started it. And both Saved screens ask the extension before they add the + that makes a
+ * new collection, the third switch. For #810 the tabbed Saved hands the extension the list of its tabs,
+ * which takes the Reels tab out of it, and the Search tab's top bar asks before it makes its Saved
+ * bookmark. A build where any of them can't be read keeps Instagram's own, with a warning in the patch
+ * log, and the bookmark still works. In the default selection with its switches off.
+ *
+ * Likes in the profile menu (#1030, LikesShortcut and LikesOpener) changes no Instagram code either: the
+ * patch reads the launch Instagram's link handler makes for a Bloks link and writes it into the
+ * extension's stub, which the Likes row on Settings and activity calls with the Likes screen's app id.
+ * A build whose handler has moved keeps the stub's false and the switch isn't offered.
  */
 @Suppress("unused")
 val savedOnProfilePatch = bytecodePatch(
     name = "Saved on your profile",
     description = "Adds a bookmark to the tabs on your own profile, beside posts, reels and tagged, that opens " +
-        "Saved. Starts off. Turn it on in HushGram settings > Profiles, then restart Instagram.",
+        "Saved on All, a handle to drag through Saved and your collections, and switches that hide the + " +
+        "for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle " +
+        "can run down Home and your chats, and a Likes row can sit at the top of the screen your profile's " +
+        "three lines open. All start off. Turn them on in HushGram settings > Profiles, " +
+        "Feed and Messages. The bookmarks need an Instagram restart.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -31,6 +49,21 @@ val savedOnProfilePatch = bytecodePatch(
 
     execute {
         requireStatusMethod("savedOnProfile")
+        requireStatusMethod("savedOnAll")
+        requireStatusMethod("savedNewCollection")
+        requireStatusMethod("savedReelsTab")
+        requireStatusMethod("exploreSaved")
+        requireStatusMethod("likesShortcut")
+        val likes = findLikesOpenerOrSkip()
+        val hooked = hookSavedHome()
+        if (hooked.opensOnAll) enableStatus("savedOnAll")
+        if (hooked.newCollectionScreens > 0) enableStatus("savedNewCollection")
+        if (hooked.reelsTab) enableStatus("savedReelsTab")
+        if (hooked.exploreSaved) enableStatus("exploreSaved")
+        if (likes != null) {
+            writeLikesOpener(likes)
+            enableStatus("likesShortcut")
+        }
         enableStatus("savedOnProfile")
     }
 }

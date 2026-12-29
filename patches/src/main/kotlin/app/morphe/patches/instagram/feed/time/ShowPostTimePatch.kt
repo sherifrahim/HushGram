@@ -5,7 +5,6 @@
 package app.morphe.patches.instagram.feed.time
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -15,6 +14,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -25,19 +25,20 @@ import app.morphe.patches.instagram.misc.extension.uniqueMethod
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val POST_TIME_PATCH = "Show a post's exact time"
@@ -55,11 +56,11 @@ internal const val TIME_AS_LONG = "$POST_TIME->time($OBJECT${CONTEXT}J)$STRING"
 
 /**
  * The hook for a time Instagram writes from the resources rather than a context, on the static
- * call's own arguments: the resources, the unit, the formatter, the style, the time and a flag.
- * The flag is taken as an int, never a boolean: a register Instagram's code types as int fails
- * verification handed to a Z parameter, and the stub hands it on as Instagram's boolean.
+ * call's own arguments: the resources, the unit, the formatter and the style, and the time. Up to
+ * 458 a flag came last; 459 dropped it (`LX/03ea;->A08` on 386513489). 460 made the style an enum
+ * and put it before the formatter (`LX/03eg;->A09` on 386614099), so both go over as objects.
  */
-internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${INTEGER}DI)$STRING"
+internal const val TIME_FROM_RESOURCES = "$POST_TIME->time($RESOURCES$OBJECT$OBJECT${OBJECT}D)$STRING"
 
 /** The stubs the patch fills with Instagram's own call, one for each of the three shapes. */
 internal const val INSTAGRAM_TIME = "instagramTime"
@@ -76,8 +77,14 @@ internal const val FEED_FOOTER = "CoalescedFooterUseCase#getUiState"
  */
 internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
 
-/** How Compose names the comment header (author, time and badges), less the line number. */
-internal const val COMMENT_HEADER = "com.instagram.comments.mvvm.view.compose.CommentAuthorHeader ("
+/**
+ * The Compose trace keys of the comment header (author, time and badges), CommentAuthorHeader in
+ * CommentAuthorHeader.kt (`LX/036q;->A00` on 386214574). 456 dropped the trace name this patch knew
+ * it by; the first key is the one 455 to 457 had. 458's header takes one more flag and its key
+ * moved with that (`LX/0DZr;->A00` on 386421780), the second. 459's header moved again
+ * (`LX/0Cqr;->A00` on 386513489), the third.
+ */
+internal val COMMENT_HEADER_KEYS = listOf(0xf9c68cf7.toInt(), 0x7c18d253, 0xda35d31c.toInt())
 
 /** The test tag of a comment row's time, in the row's render. */
 internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
@@ -85,16 +92,34 @@ internal const val COMMENT_ROW_TIME = "row_comment_textview_time_ago"
 /**
  * The core of Instagram's relative time formatter: a static method of the formatter's class taking
  * the resources, the unit to start from, the formatter itself, the style, the time and now as
- * doubles and four flags, which writes an old time as a date.
+ * doubles and four flags, which writes an old time as a date. The style is an Integer up to 459.
+ * 460's is an enum handed over before the formatter (`LX/03eg;->A0A` on 386614099, whose
+ * `LX/01JC;` it reads with ordinal()), which [findPostTimes] checks.
  */
 internal object RelativeTimeFingerprint : Fingerprint(
     returnType = STRING,
-    parameters = listOf("Landroid/content/res/Resources;", "L", "L", "Ljava/lang/Integer;", "D", "D", "Z", "Z", "Z", "Z"),
+    parameters = listOf("Landroid/content/res/Resources;", "L", "L", "L", "D", "D", "Z", "Z", "Z", "Z"),
     strings = listOf(LONG_AGO_PATTERN),
     custom = { method, classDef ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes[2].toString() == classDef.type
+        AccessFlags.STATIC.isSet(method.accessFlags) && styleBesideFormatter(method.parameterTypes, classDef.type) != null
     },
 )
+
+/** Where the platform's own classes live, which the style's never does. */
+private val PLATFORM = listOf("Ljava/", "Landroid/", "Lkotlin/")
+
+/**
+ * The style's type among the parameters of one of [formatter]'s static methods: an Integer after
+ * the formatter, or a class of Instagram's before it. Null for any other parameters.
+ */
+private fun styleBesideFormatter(parameters: List<CharSequence>, formatter: String): String? {
+    val (before, after) = parameters.drop(2).map(CharSequence::toString)
+    return when {
+        before == formatter && after == INTEGER -> after
+        after == formatter && before != formatter && before.startsWith("L") && PLATFORM.none(before::startsWith) -> before
+        else -> null
+    }
+}
 
 /**
  * Shows the date and time a post went up, under it in the feed, and when each comment was written,
@@ -119,6 +144,11 @@ val showPostTimePatch = bytecodePatch(
 }
 
 private fun refuse(why: String): Nothing = throw PatchException("$POST_TIME_PATCH: $why")
+
+/** Whether this loads [key] as a narrow constant, the way a composable hands its trace key on. */
+private fun Method.loadsTraceKey(key: Int) = code().any {
+    !it.opcode.setsWideRegister() && (it as? NarrowLiteralInstruction)?.narrowLiteral == key
+}
 
 /** How a call hands the time over: with a context as a double or a long, or with the resources. */
 internal enum class TimeShape { DOUBLE, LONG, RESOURCES }
@@ -150,20 +180,25 @@ internal class PostTimes(
  *  - the relative formatter, the class of the one core method [RelativeTimeFingerprint] finds;
  *  - the feed: the one method loading [FEED_FOOTER] that calls the formatter, and the one loading
  *    [FEED_LABEL] that does, the same method on 453, whose calls are taken once;
- *  - the comment header: the one method holding a string starting with [COMMENT_HEADER]. Up to 451
+ *  - the comment header: the one method loading one of [COMMENT_HEADER_KEYS]. Up to 451
  *    it called the formatter itself. From 452 its callers hand it the time's formatting as a
  *    lambda, so the calls are the formatter's static resources overload in the classes those
- *    callers create;
+ *    callers create, themselves or through a static method that only makes one and returns it
+ *    (454's 386014759: LX/0Wtj;->A00 gets its lambda LX/0BZ7 from LX/0AxE;->A19);
  *  - the comment row: the one class whose render loads [COMMENT_ROW_TIME] and that keeps one Long,
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.
  * A formatter call here is one answering a String from a context and a time, as a double or a long,
- * or from the resources, a unit, the formatter, a style, the time as a double and a flag.
+ * or from the resources, a unit, the formatter beside the core's own style and the time as a double.
  * Each shape must reach one formatting of Instagram's, which its stub is filled with.
  */
 internal fun BytecodePatchContext.findPostTimes(): PostTimes {
     val core = uniqueMethod(POST_TIME_PATCH, "relative time formatter holding \"$LONG_AGO_PATTERN\"", RelativeTimeFingerprint)
     val formatter = core.definingClass
+    val style = styleBesideFormatter(core.parameterTypes, formatter)!!
+    if (style != INTEGER && classDefByOrNull(style)?.superclass != "Ljava/lang/Enum;") {
+        refuse("$formatter's style is $style, neither an Integer nor an enum")
+    }
 
     fun Method.formatterCalls(): List<PostTimeSite> = code().mapIndexedNotNull { at, instruction ->
         val call = instruction.call() ?: return@mapIndexedNotNull null
@@ -178,8 +213,8 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
         val call = instruction.call() ?: return@mapIndexedNotNull null
         val shape = call.parameterTypes.map(CharSequence::toString)
         if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapIndexedNotNull null
-        if (call.definingClass != formatter || call.returnType != STRING || shape.size != 6) return@mapIndexedNotNull null
-        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[2] != formatter || shape.drop(3) != listOf(INTEGER, "D", "Z")) {
+        if (call.definingClass != formatter || call.returnType != STRING || shape.size != 5) return@mapIndexedNotNull null
+        if (shape[0] != RESOURCES || !shape[1].startsWith("L") || shape[4] != "D" || styleBesideFormatter(shape, formatter) != style) {
             return@mapIndexedNotNull null
         }
         PostTimeSite(this, at, call)
@@ -197,14 +232,23 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
         one("feed footer builder loading \"$FEED_FOOTER\"", FEED_FOOTER) +
             one("feed label builder loading \"$FEED_LABEL\"", FEED_LABEL)
         ).distinctBy { Triple(it.method.definingClass, it.method.name + it.method.parameterTypes + it.method.returnType, it.index) }
-    val headers = classDefByStrings(COMMENT_HEADER, StringComparisonType.STARTS_WITH).filterNot { it.type.startsWith(EXTENSION_ROOT) }
-        .flatMap { it.methods }.filter { method -> method.code().any { (it.reference() as? StringReference)?.string?.startsWith(COMMENT_HEADER) == true } }
-    val headerMethod = headers.singleOrNull()
-        ?: refuse("expected one comment header holding \"$COMMENT_HEADER\", found ${headers.size}")
+    val headers = COMMENT_HEADER_KEYS.flatMap { key ->
+        classesLoading(key.toLong()).filterNot { it.type.startsWith(EXTENSION_ROOT) }.flatMap { it.methods }.filter { it.loadsTraceKey(key) }
+    }
+    val headerMethod = headers.singleOrNull() ?: refuse(
+        "expected one comment header loading its trace key " +
+            "${COMMENT_HEADER_KEYS.joinToString(" or ") { "0x${Integer.toHexString(it)}" }}, found ${headers.size}",
+    )
     val header = headerMethod.formatterCalls().ifEmpty {
         val callers = classesCalling(headerMethod.definingClass, headerMethod.name).flatMap { it.methods }.filter { it.calls(headerMethod) }
         val created = callers.flatMap { caller ->
-            caller.code().filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { (it.reference() as? TypeReference)?.type }
+            caller.code().mapNotNull { instruction ->
+                when (instruction.opcode) {
+                    Opcode.NEW_INSTANCE -> (instruction.reference() as? TypeReference)?.type
+                    Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE -> instruction.call()?.let { madeBy(it) }
+                    else -> null
+                }
+            }
         }.distinct().filter { it != formatter }
         created.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.flatMap { it.resourcesCalls() }
     }
@@ -241,7 +285,7 @@ internal fun BytecodePatchContext.findPostTimes(): PostTimes {
     } ?: refuse("$POST_TIME has no static $STRING $INSTAGRAM_TIME(${parameters.joinToString("")})")
     return PostTimes(
         formatter, feed, header, rowSites,
-        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, INTEGER, "D", "Z"),
+        stub(OBJECT, CONTEXT, "D"), stub(OBJECT, CONTEXT, "J"), stub(RESOURCES, OBJECT, OBJECT, OBJECT, "D"),
     )
 }
 
@@ -255,7 +299,7 @@ private val TimeShape.hook get() = when (this) {
 /**
  * Fills each stub with the formatting its shape's calls reached, then puts the matching hook in
  * place of every call, on the same registers: the formatter, the context and the time, or the
- * static call's resources, unit, formatter, style, time and flag.
+ * static call's resources, unit, formatter and style in Instagram's order, and time.
  */
 internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
     for ((shape, sites) in found.sites.groupBy { it.shape }) {
@@ -274,8 +318,9 @@ internal fun BytecodePatchContext.showPostTime(found: PostTimes) {
                 0,
                 """
                     check-cast p1, ${called.parameterTypes[1]}
-                    check-cast p2, ${found.formatter}
-                    invoke-static/range { p0 .. p6 }, $called
+                    check-cast p2, ${called.parameterTypes[2]}
+                    check-cast p3, ${called.parameterTypes[3]}
+                    invoke-static/range { p0 .. p5 }, $called
                     move-result-object p0
                     return-object p0
                 """,
@@ -347,7 +392,28 @@ private fun lastWrite(code: List<Instruction>, before: Int, register: Int, pair:
         instruction.opcode.setsRegister() && written.any { it in wanted }
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+/**
+ * The class [call] answers when it's a static method doing nothing but make one, construct it and
+ * return it, a constructor Redex moved out of its caller; otherwise null.
+ */
+private fun BytecodePatchContext.madeBy(call: MethodReference): String? {
+    val shape = call.parameterTypes.map(CharSequence::toString)
+    val method = classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+        it.name == call.name && it.returnType == call.returnType && it.parameterTypes.map(CharSequence::toString) == shape
+    } ?: return null
+    if (!AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    val code = method.code().filter { it.opcode != Opcode.NOP }
+    if (code.size != 3 || code[0].opcode != Opcode.NEW_INSTANCE || code[2].opcode != Opcode.RETURN_OBJECT) return null
+    val made = (code[0].reference() as? TypeReference)?.type ?: return null
+    val constructor = code[1].call()
+    if (made != call.returnType || (code[1].opcode != Opcode.INVOKE_DIRECT && code[1].opcode != Opcode.INVOKE_DIRECT_RANGE) ||
+        constructor?.definingClass != made || constructor.name != "<init>" ||
+        (code[0] as OneRegisterInstruction).registerA != (code[2] as OneRegisterInstruction).registerA
+    ) return null
+    return made
+}
+
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 private fun Instruction.call() = reference() as? MethodReference
 

@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,10 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * Instagram's own action names, not its labels, so they don't change with the phone's language.
  * The list Instagram returns is sometimes one it keeps, so it's never changed, only copied.
  *
+ * <p>Hide Meta AI in the share sheet (Meta AI) takes Meta AI's name off the list here too, as if it were
+ * unticked (#899). The Meta AI patch's own hook answers "not Meta AI" in the row's builder, and on 457 the
+ * row kept an empty slot there, a blank between WhatsApp and Copy link.
+ *
  * <p>Nothing unticked, HushGram paused, the settings not read yet, or anything unexpected, and the
  * list goes through as it came.
  */
@@ -41,7 +46,7 @@ public final class ShareSheetActions {
      * settings list shows them. A name not here is never hidden.
      */
     public static final List<String> ACTIONS = Collections.unmodifiableList(Arrays.asList(
-            "add_to_your_story", "system_share_sheet", "whatsapp", "copy_link", "download_media", "user_sms",
+            "add_to_your_story", "system_share_sheet", "whatsapp", "copy_link", "meta_ai", "download_media", "user_sms",
             "messenger", "facebook", "snapchat", "twitter", "barcelona", "add_to_channel", "save", "qr_code",
             "whatsapp_status", "reply_to_author", "watch_on_tv", "profile_card_download", "line", "kakaotalk",
             "discord", "band"));
@@ -49,9 +54,13 @@ public final class ShareSheetActions {
     /**
      * Names a button goes by on some sheets, and the choice in [ACTIONS] that hides it. A reel the
      * poster lets people download gets its Download as clips_download, on a reel sent in a chat too,
-     * and download_media elsewhere. Both are Download in the list.
+     * and download_media elsewhere. Both are Download in the list. The Meta AI button comes as
+     * meta_ai on some accounts and as hatch on others (#826, #899), and both are Meta AI in the list.
      */
-    private static final Map<String, String> ALSO_CALLED = Collections.singletonMap("clips_download", "download_media");
+    private static final Map<String, String> ALSO_CALLED = alsoCalled();
+
+    /** The choice that stands for the Meta AI button, which Hide Meta AI in the share sheet hides as well. */
+    private static final String META_AI = "meta_ai";
 
     /** What a row with buttons taken off is counted under. */
     static final String APPLIED = "Share sheet buttons hidden";
@@ -59,6 +68,13 @@ public final class ShareSheetActions {
     private static volatile boolean logged;
 
     private ShareSheetActions() {
+    }
+
+    private static Map<String, String> alsoCalled() {
+        Map<String, String> names = new HashMap<>();
+        names.put("clips_download", "download_media");
+        names.put("hatch", "meta_ai");
+        return Collections.unmodifiableMap(names);
     }
 
     /**
@@ -70,6 +86,7 @@ public final class ShareSheetActions {
             HookStatus.invoked(FamilyNames.SHARE_SHEET);
             if (names == null || names.isEmpty() || !Utils.settingsReady() || HushgramPause.isPaused()) return names;
             Set<String> hidden = hidden(Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
+            if (Settings.HIDE_META_AI_SHARE_TARGET.get()) hidden.add(META_AI);
             if (hidden.isEmpty()) return names;
             List<Object> shown = new ArrayList<>(names.size());
             for (Object name : names) {

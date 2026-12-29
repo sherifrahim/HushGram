@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.TextPaint;
 
 import org.junit.After;
 import org.junit.Before;
@@ -41,7 +42,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
  * Picked files go after free native formats and before paid ones only with the switch on. Native
- * paid entries keep their gates, a name rebuild keeps the last local pick, and unknowns stay native.
+ * paid entries keep their gates, a reopened sticker finds its own font's row, and unknowns stay native.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -89,6 +90,7 @@ public class StoryFontsTest {
 
     private void reset() {
         Settings.STORY_FONTS.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -180,8 +182,7 @@ public class StoryFontsTest {
         assertFalse("the second local font applies without a Plus offer", nativePaidClick(list, 3));
         assertTrue("Arcade still requires its native entitlement", nativePaidClick(list, 4));
         assertTrue("Gothic still requires its native entitlement", nativePaidClick(list, 5));
-        StoryFonts.applied(nativeImport);
-        assertNull("native imports do not acquire local ownership", StoryFonts.named(StoryFonts.IMPORT_FONT));
+        assertEquals("native imports do not acquire local ownership", -1, StoryFonts.row(nativeImport, list));
 
         StoryFonts.formats(list);
         assertEquals("the same list is not duplicated", 6, list.size());
@@ -276,7 +277,8 @@ public class StoryFontsTest {
         List<Object> list = instagrams();
         SettingsContextRule.withoutContext(() -> StoryFonts.formats(list));
         assertEquals(instagrams(), list);
-        SettingsContextRule.withoutContext(() -> assertNull(StoryFonts.named(StoryFonts.IMPORT_FONT)));
+        StoryFonts.formats(list);
+        SettingsContextRule.withoutContext(() -> assertEquals(-1, StoryFonts.row(list.get(2), list)));
     }
 
     /** A stub that throws leaves the list as it was and says the hook threw. */
@@ -296,33 +298,78 @@ public class StoryFontsTest {
     }
 
     /**
-     * A rebuild by IMPORT_FONT gets back the last picked font the editor applied, and nothing for
-     * any other name, for one of Instagram's, for an equal format that isn't ours, or once its file
-     * is taken out.
+     * Every picked font has Instagram's one name for a font file, so a lookup by name lands all of
+     * them on the first. Each answers its own row here, and so does a copy of it, which is what a
+     * sticker can hold.
      */
     @Test
-    public void aRebuildByNameGetsTheLastAppliedFontBack() {
+    public void eachPickedFontFindsItsOwnRow() {
         Settings.STORY_FONTS.save(true);
         add("Lobster.ttf");
         add("comic.otf");
         List<Object> list = instagrams();
         StoryFonts.formats(list);
-        assertNull("nothing applied yet", StoryFonts.named(StoryFonts.IMPORT_FONT));
+        assertEquals(2, StoryFonts.row(list.get(2), list));
+        assertEquals(3, StoryFonts.row(list.get(3), list));
+        assertEquals("a sticker's copy", 3, StoryFonts.row(new Format(((Format) list.get(3)).path), list));
+        assertTrue(report(), report().contains(StoryFonts.FOUND + " 3"));
+    }
 
-        StoryFonts.applied(list.get(3));
-        StoryFonts.applied("classic");
-        StoryFonts.applied(new Format(((Format) list.get(2)).path));
-        StoryFonts.applied(null);
-        assertSame(list.get(3), StoryFonts.named(StoryFonts.IMPORT_FONT));
-        assertNull(StoryFonts.named("classic"));
-        assertNull(StoryFonts.named(null));
-        assertTrue(report(), report().contains(StoryFonts.KEPT + " 1"));
+    /** Anything that isn't a picked font in this list is left to Instagram's own lookup. */
+    @Test
+    public void anythingElseGoesToInstagramsLookup() {
+        Settings.STORY_FONTS.save(true);
+        add("Lobster.ttf");
+        List<Object> list = instagrams();
+        StoryFonts.formats(list);
+        assertEquals(-1, StoryFonts.row("classic", list));
+        assertEquals(-1, StoryFonts.row(new Format("/native/imported.ttf"), list));
+        assertEquals(-1, StoryFonts.row(null, list));
+        assertEquals(-1, StoryFonts.row(list.get(2), null));
+        assertEquals("the same font, not in this list", -1, StoryFonts.row(list.get(2), instagrams()));
 
         Settings.STORY_FONTS.save(false);
-        assertNull("off, Instagram makes it", StoryFonts.named(StoryFonts.IMPORT_FONT));
+        assertEquals("off", -1, StoryFonts.row(list.get(2), list));
         Settings.STORY_FONTS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals("paused", -1, StoryFonts.row(list.get(2), list));
+    }
+
+    /** A sticker whose file was taken out never lands on the font of another sticker. */
+    @Test
+    public void aRemovedFontNeverAnswersAnotherFontsRow() {
+        Settings.STORY_FONTS.save(true);
+        add("Lobster.ttf");
+        add("comic.otf");
+        List<Object> list = instagrams();
+        StoryFonts.formats(list);
+        Object comic = list.get(2);
+        Object lobster = list.get(3);
         assertTrue(StoryFonts.remove(context, "Lobster.ttf"));
-        assertNull("its file is gone", StoryFonts.named(StoryFonts.IMPORT_FONT));
+        List<Object> after = instagrams();
+        StoryFonts.formats(after);
+        assertEquals(3, after.size());
+        assertEquals(-1, StoryFonts.row(lobster, after));
+        assertEquals("the one left keeps its row", 2, StoryFonts.row(comic, after));
+    }
+
+    /** A list that throws goes to Instagram's lookup and says the hook threw. */
+    @Test
+    public void aThrowingListGoesToInstagramsLookupAndIsReported() {
+        Settings.STORY_FONTS.save(true);
+        add("Lobster.ttf");
+        List<Object> list = instagrams();
+        StoryFonts.formats(list);
+        List<Object> unreadable = new ArrayList<>(list) {
+            @Override
+            public Object get(int index) {
+                throw new IllegalStateException("no row");
+            }
+        };
+        assertEquals(-1, StoryFonts.row(list.get(2), unreadable));
+        String missing = HookStatus.missing(FamilyNames.STORY_FONTS).toString();
+        assertTrue(missing, missing.contains("'" + StoryFonts.ROW + "'"));
     }
 
     /** A file that isn't a font keeps nothing; a taken name gets a number; a removed one leaves the list. */
@@ -379,6 +426,113 @@ public class StoryFontsTest {
         StoryFonts.resetForTests();
         StoryFonts.formatFor = Format::new;
         StoryFonts.premiumOf = format -> format instanceof String && ((String) format).startsWith("paid:") ? 1 : 0;
+    }
+
+    /** A stand-in for a mention or hashtag sticker's text drawable: one TextPaint and a font setter that lays the text out again. */
+    public static final class TextSticker {
+        private final TextPaint paint = new TextPaint();
+        int laidOut;
+
+        TextSticker(Typeface instagrams) {
+            paint.setTypeface(instagrams);
+        }
+
+        public void setFace(Typeface face) {
+            paint.setTypeface(face);
+            laidOut++;
+        }
+
+        Typeface face() {
+            return paint.getTypeface();
+        }
+    }
+
+    /** A text drawable with no font setter of its own. */
+    public static final class PaintOnly {
+        final TextPaint paint = new TextPaint();
+    }
+
+    private static Typeface instagramsFace() {
+        return Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+    }
+
+    /**
+     * #275: with the sticker switch off (its start), or the story fonts off under it, a sticker keeps
+     * Instagram's font, both hooks are counted as called, and nothing is loaded.
+     */
+    @Test
+    public void stickersKeepInstagramsFontUntilTheirSwitchIsOn() {
+        add("Alpha.ttf");
+        List<String> asked = new ArrayList<>();
+        FontsForTests.loadEveryFile(Typeface.SERIF, asked);
+        assertFalse(Settings.STORY_FONT_STICKERS.get());
+        Typeface instagrams = instagramsFace();
+
+        Settings.STORY_FONTS.save(true);
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertEquals(0, sticker.laidOut);
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+
+        Settings.STORY_FONTS.save(false);
+        Settings.STORY_FONT_STICKERS.save(true);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+
+        assertTrue(asked.toString(), asked.isEmpty());
+        assertTrue(report(), report().contains(FamilyNames.STORY_FONTS + ": invoked 4"));
+        assertFalse(report(), report().contains(StoryFonts.STICKER));
+    }
+
+    /**
+     * On, a sticker's text drawable takes the first story font by name through its own setter, so
+     * it's laid out again, and a paint's font is swapped for it. The file is read once.
+     */
+    @Test
+    public void stickersTakeTheFirstStoryFontWithTheirSwitchOn() {
+        add("Zebra.ttf");
+        add("Alpha.otf");
+        List<String> asked = new ArrayList<>();
+        FontsForTests.loadEveryFile(Typeface.SERIF, asked);
+        Settings.STORY_FONTS.save(true);
+        Settings.STORY_FONT_STICKERS.save(true);
+        Typeface instagrams = instagramsFace();
+
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertNotNull(sticker.face());
+        assertTrue("the sticker's font changed", sticker.face() != instagrams);
+        assertEquals("laid out again through its own setter", 1, sticker.laidOut);
+
+        Typeface swapped = StoryFonts.stickerFace(instagrams);
+        assertNotNull(swapped);
+        assertTrue("the paint's font is swapped", swapped != instagrams);
+
+        PaintOnly plain = new PaintOnly();
+        plain.paint.setTypeface(instagrams);
+        StoryFonts.stickerText(plain);
+        assertTrue("a drawable without a setter takes it on its paint", plain.paint.getTypeface() != instagrams);
+
+        assertEquals("the first by name, read once", List.of("Alpha.otf"), asked);
+        assertTrue(report(), report().contains(StoryFonts.STICKER + " 3"));
+    }
+
+    /** On with no story font kept, or handed nothing it can use, a sticker keeps Instagram's font and nothing throws. */
+    @Test
+    public void stickersWithoutAStoryFontKeepInstagrams() {
+        Settings.STORY_FONTS.save(true);
+        Settings.STORY_FONT_STICKERS.save(true);
+        Typeface instagrams = instagramsFace();
+        TextSticker sticker = new TextSticker(instagrams);
+        StoryFonts.stickerText(sticker);
+        assertSame(instagrams, sticker.face());
+        assertSame(instagrams, StoryFonts.stickerFace(instagrams));
+        StoryFonts.stickerText(null);
+        StoryFonts.stickerText("no paint here");
+        assertFalse(report(), report().contains(StoryFonts.STICKER));
+        assertFalse(report(), report().contains("threw"));
     }
 
     /** The picker's name, made safe for a file: no folders, no control characters, never empty, not too long. */

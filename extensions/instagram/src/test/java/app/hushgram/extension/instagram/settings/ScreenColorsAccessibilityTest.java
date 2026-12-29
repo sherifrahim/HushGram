@@ -18,6 +18,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
 import android.preference.SwitchPreference;
@@ -77,7 +78,7 @@ public class ScreenColorsAccessibilityTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         RuntimeEnvironment.setFontScale(1f);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.TAB_ORDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         BaseSettings.SAFE_MODE.save(false);
@@ -91,7 +92,7 @@ public class ScreenColorsAccessibilityTest {
         for (AlertDialog alert : opened) alert.dismiss();
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.TAB_ORDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         PatchFamily.inBuildForTests = null;
@@ -101,18 +102,104 @@ public class ScreenColorsAccessibilityTest {
     }
 
     @Test public void enabledTextAndSwitchPartsRemainDistinctOnEverySurface() {
-        ScreenColors colors = ScreenColors.DEFAULT;
-        for (int surface : new int[]{colors.background, colors.card, colors.dialog}) {
+        readable(ScreenColors.DEFAULT);
+    }
+
+    @Test public void theLightPageKeepsEveryPartReadableOnWhite() {
+        ScreenColors light = ScreenColors.LIGHT;
+        assertTrue(light.light);
+        // #970: white cards of rows on a light grey page.
+        assertEquals(0xFFF2F2F7, light.background);
+        assertEquals(Color.WHITE, light.rows);
+        assertEquals(Color.WHITE, light.dialog);
+        contrast("card on the page", light.rows, light.background, 1.05);
+        readable(light);
+        ColorStateList summary = light.disabledSummary();
+        int reason = color(summary, false, false);
+        assertTrue("The reason line still looks unavailable", Color.alpha(reason) < 0xFF);
+        assertNotEquals(light.summary, reason);
+        for (int surface : new int[]{light.background, light.card, light.dialog}) {
+            contrast("disabled summary", over(reason, surface), surface, 4.5);
+        }
+        assertEquals(light.summary, color(summary, true, false));
+    }
+
+    /** Instagram settings page (#797), light and dark: every part clears the bars the other looks do. */
+    @Test public void instagramsLooksKeepEveryPartReadable() {
+        for (ScreenColors look : new ScreenColors[]{ScreenColors.INSTAGRAM_LIGHT, ScreenColors.INSTAGRAM_DARK}) {
+            readable(look);
+            contrast("field edge", look.outline, look.background, 1.3);
+            int reason = color(look.disabledSummary(), false, false);
+            for (int surface : new int[]{look.background, look.card, look.dialog}) {
+                contrast("placeholder", look.hint, surface, 4.5);
+                contrast("disabled summary", over(reason, surface), surface, 4.5);
+            }
+            assertTrue("A placeholder must read quieter than a saved summary", look.light
+                    ? luminance(look.hint) > luminance(look.summary)
+                    : luminance(look.hint) < luminance(look.summary));
+        }
+    }
+
+    @Test public void pureBlackTurnsCardsAndDialogsBlackAndKeepsTheirOutlines() {
+        ScreenColors black = new ScreenColors(true);
+        assertEquals(Color.BLACK, black.card);
+        assertEquals(Color.BLACK, black.dialog);
+        assertEquals(ScreenColors.DEFAULT.outline, black.outline);
+        contrast("card edge", black.outline, Color.BLACK, 1.3);
+        readable(black);
+        ScreenColors charcoal = new ScreenColors(false);
+        assertNotEquals(Color.BLACK, charcoal.card);
+        assertNotEquals(Color.BLACK, charcoal.dialog);
+    }
+
+    @Test public void anEmptyFieldsPlaceholderStaysReadableAndQuieterThanSavedText() {
+        for (ScreenColors colors : new ScreenColors[]{ScreenColors.DEFAULT, new ScreenColors(true), new ScreenColors(false),
+                ScreenColors.LIGHT}) {
+            for (int surface : new int[]{colors.background, colors.card, colors.dialog}) {
+                contrast("placeholder", colors.hint, surface, 4.5);
+            }
+            // Quieter means closer to the surface: darker on the dark looks, lighter on the white one.
+            assertTrue("A placeholder must read quieter than a saved summary", colors.light
+                    ? luminance(colors.hint) > luminance(colors.summary)
+                    : luminance(colors.hint) < luminance(colors.summary));
+        }
+        EditText field = new EditText(controller.get());
+        field.setHint("Your words");
+        ScreenColors.styleField(field);
+        assertEquals(ScreenColors.current().hint,
+                field.getHintTextColors().getColorForState(new int[]{android.R.attr.state_enabled}, 0));
+    }
+
+    @Test public void anUnpickedChoiceStillShowsItsPressInsideThePanel() {
+        Activity activity = controller.get();
+        CheckedTextView choice = new CheckedTextView(activity);
+        choice.setText("Smaller file");
+        new DialogChoices(singleRow(choice), ScreenColors.DEFAULT).getView(0, null, new FrameLayout(activity));
+        assertFalse(choice.isChecked());
+        RippleDrawable ripple = (RippleDrawable) choice.getBackground();
+        Drawable mask = ripple.findDrawableByLayerId(android.R.id.mask);
+        assertNotNull("A clear unpicked row masks its ripple to nothing without a mask of its own", mask);
+        assertTrue(ripple.getDrawable(0) instanceof InsetDrawable);
+        assertTrue(mask instanceof InsetDrawable);
+        mask.setBounds(0, 0, dp(160), dp(48));
+        assertEquals("The press keeps to the picked row's shape", dp(12),
+                ((InsetDrawable) mask).getDrawable().getBounds().left);
+    }
+
+    private static void readable(ScreenColors colors) {
+        // #970: the rows sit on their own card colour, and a switch that's on is green.
+        for (int surface : new int[]{colors.background, colors.card, colors.dialog, colors.rows}) {
             contrast("title", colors.title, surface, 4.5);
             contrast("summary", colors.summary, surface, 4.5);
             contrast("heading and secondary action", colors.heading, surface, 4.5);
             contrast("validation error", colors.error, surface, 4.5);
-            contrast("enabled on track", colors.accent, surface, 3.0);
+            contrast("checked control", colors.accent, surface, 3.0);
+            contrast("enabled on track", colors.switchOn, surface, 3.0);
             contrast("enabled off track", colors.switchOff, surface, 3.0);
         }
         contrast("icon", colors.heading, colors.iconSurface, 3.0);
         contrast("filled action text", colors.onAccent, colors.accent, 4.5);
-        contrast("thumb on checked track", colors.onAccent, colors.accent, 3.0);
+        contrast("thumb on checked track", colors.onAccent, colors.switchOn, 3.0);
         contrast("thumb on unchecked track", colors.offThumb(), colors.switchOff, 3.0);
     }
 
@@ -150,7 +237,7 @@ public class ScreenColorsAccessibilityTest {
 
     @Test @Config(sdk = {28, 37})
     public void freshActionsPaintEnabledFillAndOutlineBeforeAnyStateToggle() {
-        ScreenColors colors = ScreenColors.DEFAULT;
+        ScreenColors colors = ScreenColors.current();
         for (int theme : new int[]{android.R.style.Theme_Material_Light_NoActionBar,
                 android.R.style.Theme_Material_NoActionBar}) {
             for (boolean primary : new boolean[]{true, false}) {
@@ -283,20 +370,19 @@ public class ScreenColorsAccessibilityTest {
         TextView enabledSummary = enabled.findViewById(android.R.id.summary);
         Switch enabledSwitch = enabled.findViewById(android.R.id.switch_widget);
         assertNotNull(enabledSwitch);
-        assertTrue(enabledSwitch.getThumbDrawable() instanceof GradientDrawable);
-        assertTrue(enabledSwitch.getTrackDrawable() instanceof GradientDrawable);
-        GradientDrawable thumb = (GradientDrawable) enabledSwitch.getThumbDrawable();
-        GradientDrawable track = (GradientDrawable) enabledSwitch.getTrackDrawable();
-        assertEquals("The native switch thumb stays rectangular", GradientDrawable.RECTANGLE, thumb.getShape());
-        assertEquals("The switch track must not become a capsule", GradientDrawable.RECTANGLE, track.getShape());
-        assertEquals(dp(4), thumb.getCornerRadius(), 0.01f);
-        assertEquals(dp(6), track.getCornerRadius(), 0.01f);
-        assertEquals(dp(20), thumb.getIntrinsicWidth());
-        assertEquals(dp(20), thumb.getIntrinsicHeight());
-        assertEquals(dp(40), track.getIntrinsicWidth());
-        assertEquals(dp(24), track.getIntrinsicHeight());
-        contrast("actual enabled title", color(enabledTitle.getTextColors(), true, false), ScreenColors.DEFAULT.card, 4.5);
-        contrast("actual enabled summary", color(enabledSummary.getTextColors(), true, false), ScreenColors.DEFAULT.card, 4.5);
+        // #970: a round knob in a 52 by 32 pill, as the redesign draws it, in place of the square one.
+        assertTrue(enabledSwitch.getThumbDrawable() instanceof LayerDrawable);
+        assertTrue(enabledSwitch.getTrackDrawable() instanceof LayerDrawable);
+        GradientDrawable thumb = (GradientDrawable) ((LayerDrawable) enabledSwitch.getThumbDrawable()).getDrawable(0);
+        GradientDrawable track = (GradientDrawable) ((LayerDrawable) enabledSwitch.getTrackDrawable()).getDrawable(0);
+        assertEquals("a round knob", GradientDrawable.OVAL, thumb.getShape());
+        assertEquals("in a pill", dp(16), track.getCornerRadius(), 0.01f);
+        assertEquals(dp(24), enabledSwitch.getThumbDrawable().getIntrinsicHeight());
+        assertEquals(dp(52), track.getIntrinsicWidth());
+        assertEquals(dp(32), track.getIntrinsicHeight());
+        // #970: the row's words sit on the grouped card's grey.
+        contrast("actual enabled title", color(enabledTitle.getTextColors(), true, false), ScreenColors.DEFAULT.rows, 4.5);
+        contrast("actual enabled summary", color(enabledSummary.getTextColors(), true, false), ScreenColors.DEFAULT.rows, 4.5);
         int activeTrack = color(enabledSwitch.getTrackTintList(), true, true);
         preference.setEnabled(false);
         View disabled = preference.getView(null, new FrameLayout(activity));
@@ -311,6 +397,23 @@ public class ScreenColorsAccessibilityTest {
         assertTrue("Unavailable text must keep the disabled visual state",
                 Color.alpha(color(disabledTitle.getTextColors(), false, false))
                         < Color.alpha(color(enabledTitle.getTextColors(), true, false)));
+        // A greyed-out row's summary says what to turn on first, so it still has to read.
+        TextView disabledSummary = disabled.findViewById(android.R.id.summary);
+        int reason = color(disabledSummary.getTextColors(), false, false);
+        assertTrue("The reason line still looks unavailable", Color.alpha(reason) < 0xFF);
+        for (ScreenColors look : new ScreenColors[]{new ScreenColors(false), new ScreenColors(true)}) {
+            contrast("disabled summary on the card", over(reason, look.card), look.card, 4.5);
+            contrast("disabled summary on the row", over(reason, look.rows), look.rows, 4.5);
+            contrast("disabled summary on the page", over(reason, look.background), look.background, 4.5);
+        }
+    }
+
+    /** [foreground] drawn over [background], the colour the screen actually shows. */
+    private static int over(int foreground, int background) {
+        float a = Color.alpha(foreground) / 255f;
+        return Color.rgb(Math.round(Color.red(foreground) * a + Color.red(background) * (1 - a)),
+                Math.round(Color.green(foreground) * a + Color.green(background) * (1 - a)),
+                Math.round(Color.blue(foreground) * a + Color.blue(background) * (1 - a)));
     }
 
     @Test public void stylingPreservesEachCheckedAndUncheckedItemAndItsNativeCallback() {

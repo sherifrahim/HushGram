@@ -42,7 +42,7 @@ public class PostsListSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -51,7 +51,7 @@ public class PostsListSettingsTest {
         Settings.PROFILE_POSTS_LIST.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -85,9 +85,9 @@ public class PostsListSettingsTest {
         assertEquals("Profiles", profiles.getTitle().toString());
         String[] keys = new String[profiles.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = profiles.getPreference(i).getKey();
-        int share = Arrays.asList(keys).indexOf(Settings.HIDE_SHARE_PROFILE_BUTTON.key);
-        assertTrue(Arrays.toString(keys), share >= 0);
-        assertEquals("right after Hide the Threads button's switches", Settings.PROFILE_POSTS_LIST.key, keys[share + 1]);
+        int arrow = Arrays.asList(keys).indexOf(Settings.HIDE_PROFILE_OVERFLOW_BUTTON.key);
+        assertTrue(Arrays.toString(keys), arrow >= 0);
+        assertEquals("right after Hide the Threads button's switches", Settings.PROFILE_POSTS_LIST.key, keys[arrow + 1]);
         assertFalse(row.isChecked());
         assertFalse(Settings.PROFILE_POSTS_LIST.get());
         assertFalse("each posts tab reads the switch, so no restart prompt", Settings.PROFILE_POSTS_LIST.rebootApp);

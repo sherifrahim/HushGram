@@ -9,9 +9,13 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.IS_LOADING
+import app.morphe.patches.instagram.misc.extension.LOAD_MORE_BUTTON
+import app.morphe.patches.instagram.misc.extension.SET_VIEW_TYPE
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
+import app.morphe.patches.instagram.misc.extension.firstQuestionOf
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -19,6 +23,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -41,8 +46,6 @@ internal const val TRACK_STATE = "$EXTENSION_PACKAGE/explore/ExploreGrid;->track
 internal const val LOAD_MORE_ROW = "$EXTENSION_PACKAGE/explore/ExploreGrid;->loadMoreRow(Ljava/lang/Object;I)I"
 
 /** The load more row's view and the method that picks what it draws, both kept names. */
-internal const val LOAD_MORE_BUTTON = "Lcom/instagram/ui/widget/loadmore/LoadMoreButton;"
-internal const val SET_VIEW_TYPE = "setViewType"
 
 /** A log tag one of the Explore fragment's own methods holds. */
 internal const val EXPLORE_FRAGMENT_TAG = "ExploreFragment.setupAutoplay"
@@ -62,15 +65,26 @@ private val FIELD_WRITES = setOf(
 /**
  * Empties the Search tab's Explore grid. In the default selection with its switch off: Explore is
  * one of Instagram's main screens, so taking it away is the user's pick. A second switch, off too,
- * leaves the suggested accounts out of what shows when you tap the search bar (SearchSuggestions.kt).
- * Everything is found before anything is written.
+ * leaves the suggested accounts out of what shows when you tap the search bar (SearchSuggestions.kt),
+ * and a third the You may also like posts below search results (SearchRecommendations.kt). A
+ * fourth keeps the grid and has [HIDE_GRID] take the sections built around a tall reel out of each
+ * page (#880), and another its wide videos: the wide sections whole, and single wide videos out of
+ * a grid section, read through the bridges ExploreItems.kt writes (#985). A fifth keeps only the
+ * search results posted between a From and a To day, filtering the posts Instagram sent back, in the
+ * results grid and in a keyword search's For you tab (SearchDates.kt, #898). A sixth opens a
+ * keyword search's results on the Accounts tab (SearchTabs.kt, #1079), and a seventh puts a
+ * calendar on the top bar of search results that picks those days (SearchDateButton.kt), left out
+ * on a build whose bar has moved. Everything is found before anything is written.
  */
 @Suppress("unused")
 val hideExploreGridPatch = bytecodePatch(
     name = "Hide the Explore grid",
     description = "Empties the grid of posts and reels on the Search tab. Search, recent searches and results " +
-        "stay. A second switch hides the suggested accounts that show when you tap the search bar. Starts off. " +
-        "Turn it on in HushGram settings > Explore.",
+        "stay. Two more switches hide the suggested accounts that show when you tap the search bar and the You " +
+        "may also like posts below search results. Another keeps the grid but leaves out its tall reels, and " +
+        "another keeps only the search results posted between two days you pick. One more opens search " +
+        "results on Accounts. Starts off. Turn it on in " +
+        "HushGram settings > Explore.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -78,13 +92,27 @@ val hideExploreGridPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("exploreGrid")
+        requireStatusMethod(SEARCH_DATE_BUTTON_STATUS)
         val parser = findExploreParser()
         val row = findLoadMoreRow()
         val adapter = findExploreAdapter(findExploreFragment(), row)
         val search = findSearchSuggestions()
+        val recommendations = findSearchRecommendations()
+        val dates = findSearchDates()
+        val tiles = findSearchTiles(dates.post)
+        val items = exploreItemBridges(PATCH)
+        val tabs = searchTabsStep()
+        val dateButton = searchDateButton()
+        // First, since their hooks go in at indexes the finders read off the stock code.
+        filterSearchDates(dates)
+        filterSearchTiles(tiles)
         emptyExplorePages(parser)
+        items?.invoke()
+        tabs?.invoke()
         hideLoadMoreRow(row, adapter)
         hideSearchSuggestions(search)
+        hideSearchRecommendations(recommendations)
+        dateButton?.invoke()
         enableStatus("exploreGrid")
     }
 }
@@ -139,13 +167,18 @@ internal fun BytecodePatchContext.findExploreParser(): ExploreParser {
 
     // 453 hands the parsed list to the page at the label its loop branches to, after the other keys'
     // cases, so the first field write after the key is the next case's. Find the list write through
-    // the loop's own exit branch instead; older builds write it straight after the key.
+    // the loop's own exit branch instead; older builds write it straight after the key. 455 makes the
+    // list through a static helper with no arguments (LX/000H;->A0g() on 386113969), not new-instance.
     fun sectionsField(): Pair<FieldReference, Int> {
         val at = code.indices.firstOrNull { stringLoadedAt(code, it) == SECTIONS } ?: refuse("$where doesn't read $SECTIONS")
         val next = code.indices.firstOrNull { it > at && stringLoadedAt(code, it) != null } ?: code.size
         val listAt = (at until next).firstOrNull {
-            code[it].opcode == Opcode.NEW_INSTANCE &&
+            val made = code[it].opcode == Opcode.NEW_INSTANCE &&
                 ((code[it] as ReferenceInstruction).reference as TypeReference).type == "Ljava/util/ArrayList;"
+            val helper = (code.getOrNull(it - 1)?.takeIf { call -> call.opcode == Opcode.INVOKE_STATIC } as? ReferenceInstruction)
+                ?.reference as? MethodReference
+            made || code[it].opcode == Opcode.MOVE_RESULT_OBJECT && helper != null &&
+                helper.parameterTypes.isEmpty() && helper.returnType == "Ljava/util/ArrayList;"
         }
         if (listAt != null) {
             val listRegister = (code[listAt] as OneRegisterInstruction).registerA
@@ -240,15 +273,20 @@ internal fun BytecodePatchContext.findLoadMoreRow(): LoadMoreRow {
     val pickers = setViewType.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
         .map { (it as ReferenceInstruction).reference as MethodReference }
         .filter { it.returnType == "Ljava/lang/Integer;" && it.parameterTypes.map(CharSequence::toString) == listOf(state) }
-    val picker = pickers.singleOrNull()?.definingClass
+    val picks = pickers.singleOrNull()
         ?: refuse("$SET_VIEW_TYPE picks its state through ${pickers.size} statics, expected one")
+    val picker = picks.definingClass
     val checks = classDefBy(picker).methods.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(state)
     }
     val check = checks.singleOrNull() ?: refuse("$picker has ${checks.size} boolean statics taking $state, expected one")
     val asks = check.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_INTERFACE }
         .map { ((it as ReferenceInstruction).reference as MethodReference).name }
-    if ("isLoading" !in asks) refuse("$picker->${check.name} doesn't ask isLoading")
+    // 460's 32-bit builds rename isLoading, the question the picker asks first ([loadingQuestion]).
+    val first = classDefBy(picker).methods.singleOrNull {
+        it.name == picks.name && it.returnType == picks.returnType && it.parameterTypes.map(CharSequence::toString) == listOf(state)
+    }?.firstQuestionOf(state)
+    if (IS_LOADING !in asks && first !in asks) refuse("$picker->${check.name} doesn't ask isLoading")
     return LoadMoreRow(state, ImmutableMethodReference(picker, check.name, check.parameterTypes, check.returnType))
 }
 
@@ -342,7 +380,7 @@ private val CONSTRUCTOR_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT
 private fun Instruction.calls(method: MethodReference) =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == method.toString()
 
-private fun Method.strings(): Set<String> = implementation?.instructions
+private fun Method.strings(): Set<String> = readOnly().implementation?.instructions
     ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     ?.toSet() ?: emptySet()
 

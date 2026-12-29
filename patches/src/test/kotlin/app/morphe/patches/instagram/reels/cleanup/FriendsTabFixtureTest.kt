@@ -7,19 +7,24 @@ package app.morphe.patches.instagram.reels.cleanup
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31i
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -60,7 +65,7 @@ class FriendsTabFixtureTest {
     fun eachOtherBuildMarksTheFriendsTabOnceToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) marksTheFriendsTab(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun marksTheFriendsTab(bundle: File, label: String) {
@@ -69,8 +74,14 @@ class FriendsTabFixtureTest {
         val site = context.findFriendsTab()
         assertEquals("$label: the strip comes first", TAB_LAYOUT, site.method.parameterTypes.first().toString())
         val before = site.method.code()
-        val icon = before[site.at - 2]
+        val icon = before[site.icon]
         assertEquals("$label: the icon", FRIENDS_TAB_ICON, (icon as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: the tab's int setter right after the icon", Opcode.INVOKE_VIRTUAL, before[site.icon + 1].opcode)
+        // 459 gives the tab its label and icon in one branch of several, which goes to the read they share.
+        if (site.at != site.icon + 2) {
+            assertTrue("$label: a goto after the setter", before[site.icon + 2].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+            assertEquals("$label: landing on the read", site.at, gotoTarget(before, site.icon + 2))
+        }
         val read = before[site.at] as TwoRegisterInstruction
         assertEquals("$label: the view read off the tab", site.tab, read.registerB)
         val field = (read as ReferenceInstruction).reference as FieldReference
@@ -92,11 +103,25 @@ class FriendsTabFixtureTest {
         val without = PatchContexts.of(classes.filter { it.type != site.method.definingClass })
         val failure = assertThrows(PatchException::class.java) { without.findFriendsTab() }
         assertTrue("$label: ${failure.message}", failure.message!!.contains("found none"))
+
+        // The same build with the facepile numbered differently (#533): no class loads the known
+        // icon, and the tab strip's callers still give the one place, with the same registers.
+        val renumbered = PatchContexts.of(classes)
+        val building = renumbered.mutableClassDefBy(site.method.definingClass).methods.single {
+            it.name == site.method.name && it.parameterTypes.map(Any::toString) == site.method.parameterTypes.map(Any::toString)
+        }
+        val register = (icon as OneRegisterInstruction).registerA
+        building.replaceInstruction(site.icon, BuilderInstruction31i(Opcode.CONST, register, RENUMBERED_ICON))
+        val moved = renumbered.findFriendsTab()
+        assertEquals("$label: renumbered, the same method", site.method.name, moved.method.name)
+        assertEquals("$label: renumbered, the same class", site.method.definingClass, moved.method.definingClass)
+        assertEquals("$label: renumbered, the same read", listOf(site.at, site.tab, site.view), listOf(moved.at, moved.tab, moved.view))
     }
 
     /**
-     * The classes loading the facepile icon, from the dex files that name the tab strip (a method
-     * taking it needs it there), and the classes up the chain of every field those methods read.
+     * From the dex files that name the tab strip (a method taking it needs it there): the classes
+     * loading the facepile icon and every class calling into the strip, where a build that numbers
+     * the icon differently is searched, and the classes up the chain of every field they read.
      */
     private fun friendsTabClasses(bundle: File): List<ClassDef> {
         val loading = mutableListOf<ClassDef>()
@@ -105,7 +130,8 @@ class FriendsTabFixtureTest {
             for (classDef in dex.classes) {
                 val loads = classDef.methods.any { method ->
                     method.implementation?.instructions?.any {
-                        it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == FRIENDS_TAB_ICON
+                        it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == FRIENDS_TAB_ICON ||
+                            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == TAB_LAYOUT
                     } == true
                 }
                 if (loads) loading += ImmutableClassDef.of(classDef)
@@ -138,8 +164,17 @@ class FriendsTabFixtureTest {
 
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
+    /** The index of the instruction the goto at [at] lands on, by code addresses. */
+    private fun gotoTarget(code: List<Instruction>, at: Int): Int {
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        return addresses.indexOf(addresses[at] + (code[at] as OffsetInstruction).codeOffset)
+    }
+
     private companion object {
         const val TOP_BAR = "Lapp/hushgram/extension/instagram/reels/ReelsTopBar;"
+
+        /** A facepile id no 454 build gives it, as an APK with a reshuffled resource table might. */
+        const val RENUMBERED_ICON = FRIENDS_TAB_ICON + 0x41
         val VIEWS = setOf(
             "Landroid/view/View;", "Landroid/view/ViewGroup;", "Landroid/widget/LinearLayout;",
             "Landroid/widget/FrameLayout;", "Landroid/widget/RelativeLayout;",

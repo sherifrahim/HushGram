@@ -100,8 +100,17 @@ class FollowBacksHookTest {
             assertTrue("${bundle.name}: the way past the section is before it", patched.targetOf(call + 2) < call)
             val targets = patched.jumpTargets()
             assertFalse("${bundle.name}: a jump lands in or skips the call", call in targets || call + 1 in targets || call + 2 in targets)
-            val hash = (call + 3 until code.size).first { code[it].referenceText() == "Ljava/lang/String;->hashCode()I" }
-            val switched = (code[hash] as? RegisterRangeInstruction)?.startRegister ?: (code[hash] as FiveRegisterInstruction).registerC
+            val hash = (call + 3 until code.size).firstOrNull { code[it].referenceText() == "Ljava/lang/String;->hashCode()I" }
+            val switched = if (hash != null) {
+                (code[hash] as? RegisterRangeInstruction)?.startRegister ?: (code[hash] as FiveRegisterInstruction).registerC
+            } else {
+                // 454 compares with equals instead, FOLLOW_BACK's register asking the type.
+                val loaded = (code[call + 3] as OneRegisterInstruction).registerA
+                val compare = (call + 4 until code.size).first {
+                    code[it].referenceText() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z" && code[it].registers().first() == loaded
+                }
+                code[compare].registers()[1]
+            }
             assertEquals("${bundle.name}: the type the header switch reads", site.section, switched)
         }
     }
@@ -127,6 +136,39 @@ class FollowBacksHookTest {
         val outOfAccounts = code.indexOfFirst { it.referenceText() == "$json->user()Ljava/lang/Object;" } + 2
         assertEquals("the loop's test", Opcode.IF_EQZ, code[outOfAccounts].opcode)
         assertEquals("the loop's way out lands on the call", hook, patched.targetOf(outOfAccounts))
+    }
+
+    /**
+     * 459's armeabi-v7a and x86 read each key in a static of the parser's own class answering whether
+     * it took the key (`LX/03V9;->A01` on 386513438), and the list is answered there the same way.
+     */
+    @Test
+    fun aKeyReadInAStaticOfTheParsersClassIsAnswered() {
+        val context = PatchContexts.of(splitClasses())
+        val site = context.findFollowBacks()
+        context.hideFollowBacks(site)
+
+        assertEquals("the reader", "read", site.name)
+        assertEquals("what it answers", "I", site.returnType)
+        assertEquals("the field", followBacksField, site.field)
+        val patched = context.mutableClassDefBy(parser).methods.single { it.name == "read" }
+        assertAnswered("split stand-in", patched, site.register, site.field)
+        val code = patched.code()
+        val hook = code.indexOfFirst { it.referenceText() == FOLLOW_BACKS }
+        val outOfAccounts = code.indexOfFirst { it.referenceText() == "$json->user()Ljava/lang/Object;" } + 2
+        assertEquals("the loop's way out lands on the call", hook, patched.targetOf(outOfAccounts))
+        assertTrue("the parser itself is left alone", context.mutableClassDefBy(parser).methods.single { it.name == "unsafeParseFromJson" }
+            .code().none { it.referenceText() == FOLLOW_BACKS })
+    }
+
+    /** The same static in a class that parses nothing isn't the notifications' parser. */
+    @Test
+    fun aKeyReaderOutsideAParsersClassFailsBeforeAnythingChanges() {
+        val classes = splitClasses(parses = false)
+        val context = PatchContexts.of(classes)
+        val failure = assertThrows(PatchException::class.java) { context.findFollowBacks() }
+        assertTrue(failure.message, failure.message!!.contains("expected one parser loading \"$FOLLOW_BACKS_KEY\" once, found 0 loads"))
+        assertTrue("nothing written", context.mutableClassDefBy(parser).methods.none { method -> method.code().any { it.referenceText() == FOLLOW_BACKS } })
     }
 
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
@@ -175,9 +217,12 @@ class FollowBacksHookTest {
             context.hideFollowBacks(site)
 
             val patched = context.mutableClassDefBy(site.type).methods.single {
-                it.name == "unsafeParseFromJson" && it.returnType == "Ljava/lang/Object;" &&
-                    it.parameterTypes.map(CharSequence::toString) == site.parameters
+                it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
             }
+            assertTrue(
+                "${bundle.name}: ${site.name} is neither the parser nor a static of its class reading the key",
+                site.name == "unsafeParseFromJson" || AccessFlags.STATIC.isSet(patched.accessFlags) && site.returnType == "I",
+            )
             assertAnswered(bundle.name, patched, site.register, site.field)
             val hook = patched.code().indexOfFirst { it.referenceText() == FOLLOW_BACKS }
             val targets = patched.jumpTargets()
@@ -211,6 +256,19 @@ class FollowBacksHookTest {
         assertNull("the patch goes on without the hook", bad.findFollowBackSectionOrWarn())
         assertTrue("nothing written", bad.mutableClassDefBy(builder).methods.single().code().none { it.referenceText() == SUGGESTION_SECTION })
     }
+
+    /** 454 compares the type with a chain of equals instead of switching on its hash, so the type is what FOLLOW_BACK is asked about. */
+    @Test
+    fun anEqualsChainNamesTheSectionsType() {
+        val context = PatchContexts.of(builderClasses(retyped = false, equalsChain = true))
+        val site = context.findFollowBackSection()
+        context.hideFollowBackSection(site)
+        assertEquals("the type's register", 15, site.section)
+        assertEquals("hooked", 1, context.mutableClassDefBy(builder).methods.single().code().count { it.referenceText() == SUGGESTION_SECTION })
+    }
+
+    private fun Instruction.registers(): List<Int> = (this as? RegisterRangeInstruction)?.let { range -> List(range.registerCount) { range.startRegister + it } }
+        ?: (this as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }
 
     /** The range call with the list's register, its answer back in that register, then the parser's own write of it. */
     private fun assertAnswered(what: String, method: Method, register: Int, field: String) {
@@ -286,13 +344,66 @@ class FollowBacksHookTest {
     }
 
     /**
+     * Shaped like 459's armeabi-v7a `LX/03V9;`: the parser hands each key's name to a static of its own
+     * class with the model and the reply, which answers 1 when the key was its own, after making and
+     * filling the follow back list and writing it into the model. [parses] false leaves the parser out.
+     */
+    private fun splitClasses(parses: Boolean = true): List<ClassDef> {
+        val read = method(parser, "read", listOf(inbox, json, "Ljava/lang/String;"), "I", 4, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, """
+            const/4 v3, 0x0
+            const-string v0, "$FOLLOW_BACKS_KEY"
+            invoke-virtual {p2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :other
+            new-instance v2, Ljava/util/ArrayList;
+            invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
+            :item
+            invoke-virtual {p1}, $json->user()Ljava/lang/Object;
+            move-result-object v0
+            if-eqz v0, :kept
+            invoke-virtual {v2, v0}, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z
+            goto :item
+            :kept
+            iput-object v2, p0, $inbox->followBacks:Ljava/util/List;
+            const/4 v0, 0x1
+            return v0
+            :other
+            return v3
+        """)
+        val parse = method(parser, "unsafeParseFromJson", listOf(json), "Ljava/lang/Object;", 3, AccessFlags.PUBLIC.value, """
+            new-instance v0, $inbox
+            invoke-direct {v0}, $inbox-><init>()V
+            :next
+            invoke-virtual {p1}, $json->name()Ljava/lang/String;
+            move-result-object v1
+            if-eqz v1, :done
+            invoke-static {v0, p1, v1}, $parser->read($inbox${json}Ljava/lang/String;)I
+            goto :next
+            :done
+            return-object v0
+        """)
+        return listOf(classDef(parser, "Ljava/lang/Object;", if (parses) listOf(parse, read) else listOf(read)))
+    }
+
+    /**
      * Shaped like 450's builder around FOLLOW_BACK: the section's type copied from a String parameter,
      * its rows checked, FOLLOW_BACK loaded, a branch, then the header's switch on the type. [retyped]
      * puts an int in the type's register instead and writes the String only on a path the load jumps
      * to, so hashCode still reads a String while the load sees the int.
      */
-    private fun builderClasses(retyped: Boolean): List<ClassDef> {
-        val body = listOfNotNull(
+    private fun builderClasses(retyped: Boolean, equalsChain: Boolean = false): List<ClassDef> {
+        val switch = if (equalsChain) {
+            listOf("invoke-virtual {v11, v15}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z", "move-result v4", "if-eqz v4, :done")
+        } else {
+            listOf(
+                "invoke-virtual {v15}, Ljava/lang/String;->hashCode()I",
+                "move-result v4",
+                "const v2, ${FOLLOW_BACK_TYPE.hashCode()}",
+                "if-ne v4, v2, :done",
+                "invoke-virtual {v15, v11}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
+            )
+        }
+        val body = (listOfNotNull(
             "const-string v0, \"$FALLBACK_SECTION\"",
             if (retyped) "const/16 v15, 0x7" else "move-object/from16 v15, p0",
             "move-object/from16 v8, p1",
@@ -302,17 +413,13 @@ class FollowBacksHookTest {
             "const-string v11, \"$FOLLOW_BACK_TYPE\"",
             if (retyped) "goto :typed" else "if-eqz v8, :header",
             ":header",
-            "invoke-virtual {v15}, Ljava/lang/String;->hashCode()I",
-            "move-result v4",
-            "const v2, ${FOLLOW_BACK_TYPE.hashCode()}",
-            "if-ne v4, v2, :done",
-            "invoke-virtual {v15, v11}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
+        ) + switch + listOfNotNull(
             ":done",
             "return-void",
             if (retyped) ":typed" else null,
             if (retyped) "move-object/from16 v15, p0" else null,
             if (retyped) "goto :header" else null,
-        ).joinToString("\n")
+        )).joinToString("\n")
         val flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
         val build = method(builder, "build", listOf("Ljava/lang/String;", "Ljava/util/List;"), "V", 16, flags, body)
         return listOf(classDef(builder, "Ljava/lang/Object;", listOf(build)))

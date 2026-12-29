@@ -24,8 +24,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.download.InstagramMedia;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -40,7 +43,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Every story on screen goes through Instagram's story item binder, and the patch calls
  * {@link #bind} first thing in its toolbar bind with the account signed in, the story and its view
  * holder (451 has no header binder; its media bind and item bind call the toolbar bind instead).
- * The button goes in the row of buttons at the top end of the header, before the three-dot menu,
+ * The button goes in the row of buttons at the top end of the header, before the three-dot menu, or
+ * at the bottom right by Like and Share with Story buttons at the bottom on ({@link StoryButtonRows}),
  * and shows where the story stands ({@link StoryMarks}): an eye crossed out while it's held back, a
  * solid eye once it's marked, dimmed once it's been sent. A tap marks the story, or takes the mark
  * back before it goes. A story a batch already held back is sent straight away, through
@@ -53,7 +57,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * button forgets its story, so it can't mark one later.
  *
  * <p>A mark belongs to the account signed in when it was made ({@link StoryMarks}), so a story
- * marked on one account is never sent for another.
+ * marked on one account is never sent for another. Your own story or highlight, whose id names the
+ * account signed in as its owner, has no view to mark and gets no button (#850).
+ *
+ * <p>With Where story buttons sit on In the story menu (#1012), no story gets the button. Each bind
+ * remembers the story instead, and the story's three-dot menu gets Mark as seen as its first row
+ * ({@link #menuLabel}), which does what a tap on the button does ({@link #fromMenu}). The menu is a
+ * list of labels with no room for an icon at the end of a row, so it's a row of its own.
  */
 public final class StorySeenButton {
     /** Instagram's row of buttons at the top end of the story header, and its three-dot menu in it. */
@@ -67,6 +77,23 @@ public final class StorySeenButton {
 
     /** Whether a button was ever added, so a switch that was never on costs nothing per story. */
     private static volatile boolean added;
+
+    /** The step a failed menu row is reported under. */
+    static final String MENU_ROW = "story menu Mark as seen";
+
+    /** How many stories bound with the buttons in the menu are remembered for it. */
+    static final int REMEMBERED = 32;
+
+    /**
+     * The stories bound while the buttons sit in the story menu, by story ID, with the account and
+     * session each was bound for, so the menu's row can mark the one it's open on. Newest last.
+     */
+    private static final Map<String, Bound> IN_MENU = new LinkedHashMap<String, Bound>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Bound> eldest) {
+            return size() > REMEMBERED;
+        }
+    };
 
     private StorySeenButton() {
     }
@@ -131,26 +158,54 @@ public final class StorySeenButton {
 
     static void bind(@Nullable Object session, @Nullable Object item, @Nullable Object holder, Reader reader,
                      BooleanSupplier on, StoryMarks marks, Sender sender) {
+        bind(session, item, holder, reader, on, StoryButtonRows::byThumb, marks, sender);
+    }
+
+    /**
+     * As above, with [thumb] saying whether the button goes in the bottom row by Like and Share
+     * instead (#647, {@link StoryButtonRows}).
+     */
+    static void bind(@Nullable Object session, @Nullable Object item, @Nullable Object holder, Reader reader,
+                     BooleanSupplier on, BooleanSupplier thumb, StoryMarks marks, Sender sender) {
+        bind(session, item, holder, reader, on, thumb, StorySeenButton::inStoryMenu, marks, sender);
+    }
+
+    /**
+     * As above, with [menu] saying whether the button leaves the story for its three-dot menu
+     * instead (#1012): the story is remembered for the menu's row, and a button in the header goes.
+     */
+    static void bind(@Nullable Object session, @Nullable Object item, @Nullable Object holder, Reader reader,
+                     BooleanSupplier on, BooleanSupplier thumb, BooleanSupplier menu, StoryMarks marks, Sender sender) {
         try {
             HookStatus.invoked(FamilyNames.STORY_SEEN);
             boolean showing = on.getAsBoolean();
             if (!showing && !added) return;
+            boolean inMenu = showing && menu.getAsBoolean();
+            if (inMenu) remember(session, item, reader);
+            boolean header = showing && !inMenu;
+            if (!header && !added) return;
             View root = holder == null ? null : reader.itemView(holder);
             if (root == null) return;
-            LinearLayout row = row(root, showing);
-            if (row == null) return;
-            ImageView button = find(row);
-            String story = showing && item != null ? StoryMarks.storyOf(reader.storyId(item)) : null;
+            boolean low = header && thumb.getAsBoolean();
+            LinearLayout row = row(root, header);
+            LinearLayout footer = StoryButtonRows.footer(root, FamilyNames.STORY_SEEN, low);
+            ImageView button = row == null ? null : find(row);
+            if (button == null && footer != null) button = find(footer);
+            String id = header && item != null ? reader.storyId(item) : null;
+            String story = StoryMarks.storyOf(id);
             String account = story != null && session != null ? reader.account(session) : null;
-            if (story == null || account == null) {
+            // Your own story or highlight sends no view to mark (#850), so it gets no button.
+            if (story == null || account == null || account.equals(StoryMarks.ownerOf(id))) {
                 if (button != null) hide(button);
                 return;
             }
+            if (row == null && (!low || footer == null)) return;
             if (button == null) {
-                button = create(row.getContext(), on, marks, sender);
-                insert(row, button);
+                button = create(root.getContext(), on, marks, sender);
                 added = true;
             }
+            StoryButtonRows.place(button, root, row, footer, low, StorySeenButton::insert, true, FamilyNames.STORY_SEEN);
+            StoryButtonRows.color(button);
             button.setTag(new Bound(story, account, session));
             show(button, marks.state(account, story));
             button.setVisibility(View.VISIBLE);
@@ -167,16 +222,127 @@ public final class StorySeenButton {
                 hide(button);
                 return;
             }
-            Bound bound = (Bound) button.getTag();
-            if (marks.toggle(bound.account, bound.story) == StoryMarks.State.MARKED && marks.held(bound.account, bound.story)) {
-                Object session = bound.session.get();
-                if (session != null) sender.send(session);
-            }
-            StoryMarks.State now = marks.state(bound.account, bound.story);
+            StoryMarks.State now = flip((Bound) button.getTag(), marks, sender);
             show(button, now);
             button.announceForAccessibility(describe(now));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SEEN, HOOK, failure);
+        }
+    }
+
+    /**
+     * Marks [bound]'s story or takes the mark back, as a tap on the button or the menu's row does, and
+     * answers where it stands. A story a batch already held back is sent straight away.
+     */
+    private static StoryMarks.State flip(Bound bound, StoryMarks marks, Sender sender) {
+        if (marks.toggle(bound.account, bound.story) == StoryMarks.State.MARKED && marks.held(bound.account, bound.story)) {
+            Object session = bound.session.get();
+            if (session != null) sender.send(session);
+        }
+        return marks.state(bound.account, bound.story);
+    }
+
+    /** Whether the buttons sit in the story's three-dot menu (#1012). */
+    static boolean inStoryMenu() {
+        return StoryButtonsPlace.now() == StoryButtonsPlace.MENU;
+    }
+
+    /** Remembers [item]'s story for the menu's row, unless it's your own or can't be read. */
+    private static void remember(@Nullable Object session, @Nullable Object item, Reader reader) {
+        String id = item == null ? null : reader.storyId(item);
+        String story = StoryMarks.storyOf(id);
+        String account = story != null && session != null ? reader.account(session) : null;
+        if (story == null || account == null || account.equals(StoryMarks.ownerOf(id))) return;
+        synchronized (IN_MENU) {
+            IN_MENU.put(story, new Bound(story, account, session));
+        }
+    }
+
+    /**
+     * The first row of the menu a story's three dots open, for [media], the story it's open on, while
+     * the buttons sit in the menu (#1012): Mark as seen, Undo Mark as seen once it's marked, or
+     * Marked as seen and sent. Null for your own story, a story that was never bound, or with Mark as
+     * seen button off. Never throws.
+     */
+    @Nullable
+    public static String menuLabel(@Nullable Object media) {
+        try {
+            return menuLabel(media == null ? null : InstagramMedia.mediaId(media), StorySeenButton::switchedOn, StorySeen.MARKS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_SEEN, MENU_ROW, failure);
+            return null;
+        }
+    }
+
+    @Nullable
+    static String menuLabel(@Nullable String mediaId, BooleanSupplier on, StoryMarks marks) {
+        Bound bound = remembered(mediaId, on);
+        return bound == null ? null : rowFor(marks.state(bound.account, bound.story));
+    }
+
+    /** What the menu's row says for a story that stands at [state]. */
+    static String rowFor(StoryMarks.State state) {
+        switch (state) {
+            case MARKED:
+                return L10n.t("Undo Mark as seen");
+            case SENT:
+                return L10n.t("Marked as seen and sent");
+            default:
+                return L10n.t("Mark as seen");
+        }
+    }
+
+    /** Whether [label], a tapped row of the menu open on [media], is the Mark as seen row. Never throws. */
+    public static boolean isMenuLabel(@Nullable CharSequence label, @Nullable Object media) {
+        if (label == null) return false;
+        String row = menuLabel(media);
+        return row != null && row.contentEquals(label);
+    }
+
+    /**
+     * A tap on the menu's Mark as seen row: marks the story [media] is, or takes the mark back, as
+     * the button does, and says which. Answers whether it did. Never throws.
+     */
+    public static boolean fromMenu(@Nullable Object media) {
+        try {
+            return fromMenu(media == null ? null : InstagramMedia.mediaId(media), StorySeenButton::switchedOn,
+                    StorySeen.MARKS, StorySeen::sendMarked);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_SEEN, MENU_ROW, failure);
+            return false;
+        }
+    }
+
+    static boolean fromMenu(@Nullable String mediaId, BooleanSupplier on, StoryMarks marks, Sender sender) {
+        try {
+            Bound bound = remembered(mediaId, on);
+            if (bound == null) return false;
+            switch (flip(bound, marks, sender)) {
+                case MARKED:
+                    Utils.showToastShort(L10n.t("Marked as seen"));
+                    break;
+                case SENT:
+                    Utils.showToastShort(L10n.t("Marked as seen and sent"));
+                    break;
+                default:
+                    Utils.showToastShort(L10n.t("No longer marked as seen"));
+                    break;
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_SEEN, MENU_ROW, failure);
+            return false;
+        }
+    }
+
+    /** The story [mediaId] names as a bind remembered it, while the button is on and in the menu, or null. */
+    @Nullable
+    private static Bound remembered(@Nullable String mediaId, BooleanSupplier on) {
+        if (!on.getAsBoolean() || !inStoryMenu()) return null;
+        String story = StoryMarks.storyOf(mediaId);
+        if (story == null) return null;
+        synchronized (IN_MENU) {
+            return IN_MENU.get(story);
         }
     }
 
@@ -197,14 +363,17 @@ public final class StorySeenButton {
         }
     }
 
-    /** Forgets the ids looked up and that a button was added. */
+    /** Forgets the ids looked up, that a button was added, and the stories remembered for the menu. */
     static void resetForTests() {
         IDS.clear();
         added = false;
+        synchronized (IN_MENU) {
+            IN_MENU.clear();
+        }
     }
 
     static void putIdForTests(Context context, String name, int id) {
-        IDS.putForTests(context.getPackageName(), name, id);
+        IDS.putForTests(Utils.resourcePackage(context), name, id);
     }
 
     /** The header's row of buttons under [root], reporting a build without it while the button is wanted. */
@@ -221,7 +390,7 @@ public final class StorySeenButton {
     }
 
     private static int id(View view, String name) {
-        return IDS.resolve(view.getResources(), view.getContext().getPackageName(), name, false);
+        return IDS.resolve(view.getResources(), Utils.resourcePackage(view.getContext()), name, false);
     }
 
     @Nullable
@@ -234,7 +403,7 @@ public final class StorySeenButton {
     }
 
     /** Puts [button] before the three-dot menu, or its stub, or at the end when the row has neither. */
-    private static void insert(LinearLayout row, ImageView button) {
+    private static void insert(LinearLayout row, View button) {
         int at = row.getChildCount();
         int menu = id(row, MENU);
         int stub = id(row, MENU_STUB);
@@ -255,6 +424,8 @@ public final class StorySeenButton {
         params.bottomMargin = overhang;
         params.gravity = Gravity.CENTER;
         row.addView(button, at, params);
+        // A crowded header shrinks these boxes so the name keeps its room (#1052).
+        StoryNameRoom.added(row, button);
     }
 
     private static ImageView create(Context context, BooleanSupplier on, StoryMarks marks, Sender sender) {
@@ -290,9 +461,9 @@ public final class StorySeenButton {
     /**
      * The button's eye, drawn rather than taken from Instagram's resources: crossed out while the
      * story is held back, solid once it's marked or sent. White with a soft shadow, like the
-     * header's other buttons over a story.
+     * header's other buttons over a story, or in the color {@link StoryButtonRows#color} gives it.
      */
-    static final class Eye extends Drawable {
+    static final class Eye extends Drawable implements StoryButtonRows.Colored {
         private final float unit;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint solid = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -317,6 +488,16 @@ public final class StorySeenButton {
 
         StoryMarks.State state() {
             return state;
+        }
+
+        @Override
+        public void color(int color) {
+            int rgb = color & 0xffffff;
+            int now = (line.getColor() & 0xff000000) | rgb;
+            if (line.getColor() == now) return;
+            line.setColor(now);
+            solid.setColor((solid.getColor() & 0xff000000) | rgb);
+            invalidateSelf();
         }
 
         void setState(StoryMarks.State state) {

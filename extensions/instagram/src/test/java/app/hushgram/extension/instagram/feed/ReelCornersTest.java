@@ -12,8 +12,11 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Outline;
+import android.graphics.Rect;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -107,6 +110,132 @@ public class ReelCornersTest {
         Outline outline = new Outline();
         view.getOutlineProvider().getOutline(view, outline);
         return outline.getRadius();
+    }
+
+    private Rect outlineRect(View view) {
+        Outline outline = new Outline();
+        view.getOutlineProvider().getOutline(view, outline);
+        Rect rect = new Rect();
+        assertTrue("a rounded rectangle", outline.getRect(rect));
+        return rect;
+    }
+
+    /** A reel frame that counts each time its outline is asked for again. */
+    private static final class Frame extends FrameLayout {
+        int asked;
+
+        Frame(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void invalidateOutline() {
+            asked++;
+            super.invalidateOutline();
+        }
+    }
+
+    /**
+     * A reel shorter than the screen sits in its full-screen frame between black bars. The corners go
+     * on the video, not in the bars, and move with it when it's laid out again (#456).
+     */
+    @Test
+    public void aLetterboxedReelIsRoundedAtItsVideoAndFollowsIt() {
+        Frame frame = new Frame(activity);
+        frame.setId(first.getId());
+        View video = new View(activity);
+        frame.addView(video, new FrameLayout.LayoutParams(400, 600, Gravity.CENTER));
+        pager.addView(frame, new FrameLayout.LayoutParams(400, 800));
+        shadowOf(Looper.getMainLooper()).idle();
+        Settings.ROUNDED_REEL_CORNERS.save(true);
+
+        ReelCorners.watch(activity);
+        frame();
+
+        assertTrue(frame.getClipToOutline());
+        assertEquals(new Rect(0, 100, 400, 700), outlineRect(frame));
+        assertEquals("a frame filled by its video keeps its own edges", new Rect(0, 0, 400, 800), outlineRect(first));
+
+        int asked = frame.asked;
+        frame();
+        assertEquals("nothing moved, nothing asked again", asked, frame.asked);
+
+        video.setLayoutParams(new FrameLayout.LayoutParams(400, 500, Gravity.CENTER));
+        shadowOf(Looper.getMainLooper()).idle();
+        frame();
+
+        assertTrue("the outline is asked for again", frame.asked > asked);
+        assertEquals(new Rect(0, 150, 400, 650), outlineRect(frame));
+    }
+
+    /**
+     * Opening the comments on a wide reel slides its video up by moving it, with no new layout, and a
+     * portrait reel's video is scaled down too. The outline goes where the video is drawn in the same
+     * frame, rather than staying at its laid-out place and cutting it to a strip (#522).
+     */
+    @Test
+    public void aWideReelSlidUpForTheCommentsKeepsItsVideoWhole() {
+        Frame frame = new Frame(activity);
+        frame.setId(first.getId());
+        View video = new View(activity);
+        frame.addView(video, new FrameLayout.LayoutParams(400, 240, Gravity.CENTER));
+        pager.addView(frame, new FrameLayout.LayoutParams(400, 800));
+        shadowOf(Looper.getMainLooper()).idle();
+        Settings.ROUNDED_REEL_CORNERS.save(true);
+        ReelCorners.watch(activity);
+        frame();
+        assertEquals(new Rect(0, 280, 400, 520), outlineRect(frame));
+
+        int asked = frame.asked;
+        video.setTranslationY(-240);
+        assertFalse("the frame is drawn", frame());
+
+        assertTrue("the outline is asked for again without a layout", frame.asked > asked);
+        assertEquals(new Rect(0, 40, 400, 280), outlineRect(frame));
+
+        video.setTranslationY(0);
+        video.setPivotX(0);
+        video.setPivotY(0);
+        video.setScaleX(0.5f);
+        video.setScaleY(0.5f);
+        frame();
+
+        assertEquals("scaled from its top left corner", new Rect(0, 280, 200, 400), outlineRect(frame));
+    }
+
+    /**
+     * A photo reel has no video frame: one photo sits in a frame of its own size, and a photo
+     * carousel's page is the photo's view itself. Both stayed square while videos were rounded (#796).
+     */
+    @Test
+    public void aPhotoReelsFrameAndACarouselsPhotoAreRounded() {
+        int photoId = View.generateViewId(), carouselId = View.generateViewId();
+        ReelCorners.photoIdForTests(activity, ReelCorners.PHOTO_FRAME, photoId);
+        ReelCorners.photoIdForTests(activity, ReelCorners.CAROUSEL_PHOTO, carouselId);
+        FrameLayout single = new FrameLayout(activity);
+        single.setId(photoId);
+        single.addView(new View(activity), new FrameLayout.LayoutParams(400, 300));
+        pager.addView(single, new FrameLayout.LayoutParams(400, 300, Gravity.CENTER));
+        View page = new View(activity);
+        page.setId(carouselId);
+        pager.addView(page, new FrameLayout.LayoutParams(400, 500, Gravity.CENTER));
+        shadowOf(Looper.getMainLooper()).idle();
+        Settings.ROUNDED_REEL_CORNERS.save(true);
+
+        ReelCorners.watch(activity);
+        frame();
+
+        assertTrue("the one photo's frame", single.getClipToOutline());
+        assertEquals(new Rect(0, 0, 400, 300), outlineRect(single));
+        assertTrue("the carousel's photo", page.getClipToOutline());
+        assertEquals(new Rect(0, 0, 400, 500), outlineRect(page));
+        assertTrue(radius(page) > 0);
+        assertTrue("video frames still rounded", first.getClipToOutline());
+
+        Settings.ROUNDED_REEL_CORNERS.save(false);
+        ReelCorners.watch(activity);
+        assertFalse(single.getClipToOutline());
+        assertFalse(page.getClipToOutline());
     }
 
     @Test

@@ -21,13 +21,20 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -38,26 +45,57 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 import app.hushgram.extension.instagram.direct.MessagesLock;
+import app.hushgram.extension.instagram.download.ReelColumnFit;
 import app.hushgram.extension.instagram.download.SaveLeftovers;
+import app.hushgram.extension.instagram.feed.AmbientLight;
+import app.hushgram.extension.instagram.feed.CarouselArrows;
 import app.hushgram.extension.instagram.feed.CarouselPeek;
+import app.hushgram.extension.instagram.feed.CommentBox;
 import app.hushgram.extension.instagram.feed.CommentEmojiRow;
+import app.hushgram.extension.instagram.feed.CommentGifs;
+import app.hushgram.extension.instagram.feed.CommentSheetExtras;
 import app.hushgram.extension.instagram.feed.FeedFollowButton;
+import app.hushgram.extension.instagram.feed.FeedSaveRow;
+import app.hushgram.extension.instagram.feed.HideCaptions;
+import app.hushgram.extension.instagram.feed.ProfileFollowCounts;
 import app.hushgram.extension.instagram.feed.FollowingFeed;
 import app.hushgram.extension.instagram.feed.ReelCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.instagram.misc.BackgroundJobs;
+import app.hushgram.extension.instagram.media.BackgroundPlay;
+import app.hushgram.extension.instagram.metaai.MuseCard;
+import app.hushgram.extension.instagram.misc.BackgroundHelpers;
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
+import app.hushgram.extension.instagram.misc.RefreshRate;
+import app.hushgram.extension.instagram.misc.VideoFrameRate;
+import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.GlassTabBar;
+import app.hushgram.extension.instagram.misc.PureBlackNav;
+import app.hushgram.extension.instagram.misc.StoryBands;
+import app.hushgram.extension.instagram.misc.AccentTabIcons;
+import app.hushgram.extension.instagram.misc.TabIcons;
+import app.hushgram.extension.instagram.direct.CenterChatName;
+import app.hushgram.extension.instagram.direct.GlassChat;
+import app.hushgram.extension.instagram.download.CallRecorder;
 import app.hushgram.extension.instagram.reels.BurnInGuard;
 import app.hushgram.extension.instagram.reels.FullScreenBars;
+import app.hushgram.extension.instagram.reels.ReelButtonRow;
 import app.hushgram.extension.instagram.reels.ReelsTopBar;
 import app.hushgram.extension.instagram.reels.ScrollBreak;
 import app.hushgram.extension.instagram.reels.TabStart;
+import app.hushgram.extension.instagram.misc.LikesShortcut;
 import app.hushgram.extension.instagram.misc.ProfileSaved;
+import app.hushgram.extension.instagram.misc.SavedFastScroll;
 import app.hushgram.extension.instagram.misc.LaunchScreen;
+import app.hushgram.extension.instagram.misc.HeaderText;
 import app.hushgram.extension.instagram.misc.AppIcon;
+import app.hushgram.extension.instagram.misc.TextSize;
+import app.hushgram.extension.instagram.profile.ActivitySelectAll;
 import app.hushgram.extension.instagram.profile.ProfileTitle;
+import app.hushgram.extension.instagram.stories.StoryButtonsRoom;
 import app.hushgram.extension.instagram.stories.StoryProgressBar;
+import app.hushgram.extension.instagram.stories.StoryReplyBox;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -145,25 +183,54 @@ public final class SettingsEntry {
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }
+        BackgroundWork.install(context);
+        BackgroundHelpers.install(context);
         GlassTabBar.install(context);
+        GlassChat.install(context);
+        GlassScreens.install(context);
+        CenterChatName.install(context);
+        CallRecorder.install(context);
         FullScreenBars.install(context);
+        RefreshRate.install(context);
+        VideoFrameRate.install(context);
         ReelsTopBar.install(context);
         BurnInGuard.install(context);
+        ReelColumnFit.install(context);
+        ReelButtonRow.install(context);
+        TabIcons.install(context);
+        AccentTabIcons.install(context);
         ScrollBreak.install(context);
         TabStart.install(context);
         ProfileSaved.install(context);
+        SavedFastScroll.install(context);
         CommentEmojiRow.install(context);
+        CommentBox.install(context);
+        CommentSheetExtras.install(context);
+        CommentGifs.install(context);
         FeedFollowButton.install(context);
+        ProfileFollowCounts.install(context);
+        FeedSaveRow.install(context);
+        HideCaptions.install(context);
         FollowingFeed.install(context);
         ReelCorners.install(context);
         StoryCorners.install(context);
         CarouselPeek.install(context);
+        CarouselArrows.install(context);
+        AmbientLight.install(context);
+        PureBlackNav.install(context);
+        StoryBands.install(context);
         StoryProgressBar.install(context);
+        StoryReplyBox.install(context);
+        StoryButtonsRoom.install(context);
         ProfileMenuPress.install(context);
         ProfileTitle.install(context);
+        ActivitySelectAll.install(context);
+        MuseCard.install(context);
         LaunchScreen.install(context);
         AppIcon.install(context);
+        TextSize.install(context);
         if (SettingsStatus.messagesLock()) MessagesLock.watch(context);
+        if (SettingsStatus.backgroundPlay()) BackgroundPlay.watch(context);
         // A save Android stopped halfway left a pending gallery row, a work file or a notification.
         SaveLeftovers.sweepAfterStart(context);
         // With the patch in, the media cache is cleared on the way to the background once it's too large.
@@ -372,8 +439,13 @@ public final class SettingsEntry {
     /** Injected at the start of the main activity's {@code onNewIntent}. */
     public static void onNewIntent(Activity activity, Intent intent) {
         try {
-            if (noteIntent(intent)) ShortcutCover.show(activity);
-            else if (leavesSettings(intent)) closeForLink(activity);
+            if (noteIntent(intent)) {
+                ShortcutCover.show(activity);
+            } else {
+                // A link or notification that brings back a restore opens what it's for, not Home (#929).
+                TabStart.newIntent(intent);
+                if (leavesSettings(intent)) closeForLink(activity);
+            }
             if (openPending) OpenWhenResumed.openWhenSettled(activity);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: onNewIntent failure", ex);
@@ -400,7 +472,7 @@ public final class SettingsEntry {
      * Closes the settings shown on [activity] as if the person had, so a link that came in shows.
      * A request that hasn't shown yet is dropped with its cover, or it would open over the link.
      */
-    private static void closeForLink(Activity activity) {
+    static void closeForLink(Activity activity) {
         if (openPending) {
             openPending = false;
             onClosedByUser();
@@ -434,8 +506,9 @@ public final class SettingsEntry {
     static void sayWhyPaused() {
         try {
             if (HushgramPause.reason() != HushgramPause.Reason.CRASH_LOOP || !pauseSaid.compareAndSet(false, true)) return;
-            Utils.showToastLong(L10n.t("HushGram paused itself because Instagram kept crashing as it started. "
-                    + "Its switches stay off until you turn it back on in HushGram settings."));
+            // Two toasts, since a toast shows two lines and the way back on is the half that matters.
+            Utils.showToastLong(L10n.t("Instagram kept crashing, so HushGram paused itself."));
+            Utils.showToastLong(L10n.t("Turn it back on in HushGram settings."));
         } catch (Throwable failure) {
             Logger.printException(() -> "Settings entry: could not say why HushGram is paused", failure);
         }
@@ -631,6 +704,8 @@ public final class SettingsEntry {
             closedByUser = false;
             SettingsDialog.onPage(page).show(fragments, DIALOG_TAG);
             host = new WeakReference<>(activity);
+            // Opened another way since the viewing history's Open, so Back is Instagram's again.
+            ViewingHistoryReturn.disarm();
             Logger.printInfo(() -> "Settings opened over " + name);
             return true;
         } catch (Exception ex) {
@@ -657,11 +732,17 @@ public final class SettingsEntry {
      * since this is a way back to the switch that resumes HushGram. The listener reads it on every
      * press, and off, the press is Instagram's. Anything that goes wrong leaves the title view with
      * Instagram's listener.
+     *
+     * <p>Only a finger held still opens the screen. Android's long press on a view only ends when
+     * the finger leaves the view, and the title is wide, so a slow swipe across the story tray that
+     * started on the logo, with Home scrolled up under it, opened HushGram (#991). {@link LogoTouch}
+     * watches the title's touches for that.
      */
     public static void setLogoLongClickListener(View title, View.OnLongClickListener instagrams) {
         View.OnLongClickListener listener = instagrams;
         try {
             listener = new LogoPress(instagrams);
+            LogoTouch.watch(title);
             if (!logoWatched) {
                 logoWatched = true;
                 Logger.printInfo(() -> "Settings entry: a long press on the Instagram logo opens the settings");
@@ -671,6 +752,8 @@ public final class SettingsEntry {
         }
         // Instagram's own call, with the listener above or Instagram's.
         title.setOnLongClickListener(listener);
+        // Home header text (#454) puts its words or picture on the same logo. Never throws.
+        HeaderText.dress(title);
     }
 
     /**
@@ -707,9 +790,99 @@ public final class SettingsEntry {
         public boolean onLongClick(View title) {
             // The logo's long press is the way into HushGram, so Instagram's app icon sheet can't
             // take it first. Instagram's listener gets the press only when this screen can't open,
-            // or with the switch off.
-            if (logoPressOn() && openFromLogo(title)) return true;
+            // with the switch off, or when the finger didn't stay put, as it would without HushGram.
+            if (logoPressOn() && !LogoTouch.wandered(title) && openFromLogo(title)) return true;
             return instagrams != null && instagrams.onLongClick(title);
+        }
+    }
+
+    /**
+     * Watches the touches on the logo's view, so its long press opens this screen only for a finger
+     * held where it went down (#991). A finger that moves past Android's touch slop, a second finger,
+     * or the gesture taken by a view around the logo (a cancel) all mean it wasn't a long press on the
+     * logo. It sits in the view's touch delegate, which the view asks first with every touch it handles
+     * itself, so no listener of Instagram's is taken. One Instagram set there is still asked, and
+     * answers as before. Never consumes a touch.
+     */
+    static final class LogoTouch extends TouchDelegate {
+        /** The touch delegate Instagram gave the view, or null. */
+        @Nullable final TouchDelegate instagrams;
+        private final float slop;
+        private float downX;
+        private float downY;
+        /** Whether the gesture under way stopped being a still press. A new finger down starts over. */
+        boolean wandered;
+
+        LogoTouch(View title, @Nullable TouchDelegate instagrams) {
+            super(new Rect(), title);
+            this.instagrams = instagrams;
+            this.slop = ViewConfiguration.get(title.getContext()).getScaledTouchSlop();
+        }
+
+        /** Puts a watch on [title]'s touches, once, keeping a touch delegate Instagram set there. Never throws. */
+        static void watch(View title) {
+            try {
+                TouchDelegate current = title.getTouchDelegate();
+                if (current instanceof LogoTouch) return;
+                title.setTouchDelegate(new LogoTouch(title, current));
+            } catch (Throwable failure) {
+                Logger.printException(() -> "Settings entry: could not watch the touches on the Instagram logo", failure);
+            }
+        }
+
+        /** Whether the gesture on [title] left its spot, so its long press isn't one held on the logo. */
+        static boolean wandered(View title) {
+            TouchDelegate delegate = title.getTouchDelegate();
+            return delegate instanceof LogoTouch && ((LogoTouch) delegate).wandered;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            follow(event);
+            return instagrams != null && instagrams.onTouchEvent(event);
+        }
+
+        void follow(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = event.getRawX();
+                    downY = event.getRawY();
+                    wandered = false;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    float x = event.getRawX() - downX;
+                    float y = event.getRawY() - downY;
+                    if (x * x + y * y > slop * slop) wandered = true;
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_CANCEL:
+                    wandered = true;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    // Lifted, no long press is on its way: one asked for without a finger, as by
+                    // accessibility, is a press on the logo.
+                    wandered = false;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        /** Android asks this only from 10 on, with TalkBack exploring by touch. */
+        @Override
+        @TargetApi(Build.VERSION_CODES.Q)
+        public boolean onTouchExplorationHoverEvent(MotionEvent event) {
+            return instagrams != null && instagrams.onTouchExplorationHoverEvent(event);
+        }
+
+        /**
+         * Instagram's, or none: this one hands no part of the view to another for accessibility.
+         * Android asks this only from 10 on, and takes none as no delegate.
+         */
+        @Override
+        @TargetApi(Build.VERSION_CODES.Q)
+        public AccessibilityNodeInfo.TouchDelegateInfo getTouchDelegateInfo() {
+            return instagrams != null ? instagrams.getTouchDelegateInfo() : null;
         }
     }
 
@@ -755,8 +928,22 @@ public final class SettingsEntry {
         Logger.printInfo(() -> "Settings requested again after Restart now");
     }
 
+    /**
+     * Back from the viewing history that came back after its Open (#865): the screen on [page]
+     * over [activity] again, as it was under the history. "" is the top of the list.
+     */
+    static void openOn(Activity activity, String page) {
+        requestedPage = page;
+        closedByUser = false;
+        requestedAt = SystemClock.elapsedRealtime();
+        openPending = true;
+        themeRetryPending = false;
+        Logger.printInfo(() -> "Settings requested again by Back from the viewing history");
+        OpenWhenResumed.openWhenSettled(activity);
+    }
+
     /** Queues a gesture through the shortcut's same resume/account handoff, without starting a tab. */
-    static boolean requestOpen(Activity activity) {
+    public static boolean requestOpen(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
         if (!closedByUser && ((host != null && host.get() == activity)
                 || (openPending && SystemClock.elapsedRealtime() - requestedAt <= REQUEST_LIFETIME_MS))) return true;
@@ -795,16 +982,18 @@ public final class SettingsEntry {
      * the screen's arguments and the view it made. On the top screen, Settings and activity, it
      * answers that view with the HushGram settings row above it; on every other screen, and when
      * anything goes wrong, the view as it came. With {@link Settings#HIDE_MENU_ROW} on, the row
-     * is left out while another way can open HushGram instead ({@link #menuRowLeftOut}).
+     * is left out while another way can open HushGram instead ({@link #menuRowLeftOut}). With Likes in
+     * the profile menu on, a Likes row goes under it, or on its own when it's left out (#1030).
      */
     public static View withSettingsRow(Bundle arguments, View screen) {
         try {
             if (screen == null || !SettingsScreenRow.isMainScreen(arguments)) return screen;
+            boolean likes = LikesShortcut.rowOn();
             if (menuRowLeftOut()) {
                 Logger.printInfo(() -> "Settings entry: menu row left out, another way opens HushGram");
-                return screen;
+                return SettingsScreenRow.above(screen, false, likes);
             }
-            return SettingsScreenRow.above(screen);
+            return SettingsScreenRow.above(screen, true, likes);
         } catch (Throwable t) {
             Logger.printException(() -> "Settings entry: could not add the row to Instagram's settings", t);
             return screen;

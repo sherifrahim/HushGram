@@ -47,12 +47,44 @@ public class ShareSheetButtonsSettingsTest {
         Settings.HIDDEN_SHARE_SHEET_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
+    }
+
+    /** Keep people after a search sits right under Hide people until you search, off and greyed while that's off (#1074). */
+    @Test public void keepPeopleSitsUnderItsParent() throws Exception {
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SHARE_SHEET);
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        HushgramPreferenceFragment page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+
+        Preference child = page.getPreferenceScreen().findPreference(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key);
+        android.preference.PreferenceGroup sharing = child.getParent();
+        assertEquals("Sharing", sharing.getTitle().toString());
+        assertEquals(Settings.HIDE_SHARE_SHEET_GROUP.key, sharing.getPreference(0).getKey());
+        assertEquals(Settings.HIDDEN_SHARE_SHEET_BUTTONS.key, sharing.getPreference(1).getKey());
+        assertEquals(Settings.HIDE_SHARE_SHEET_SEARCH.key, sharing.getPreference(2).getKey());
+        assertEquals(Settings.HIDE_SHARE_SHEET_PEOPLE.key, sharing.getPreference(3).getKey());
+        assertEquals(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key, sharing.getPreference(4).getKey());
+        assertEquals(Settings.QUICK_SEND.key, sharing.getPreference(5).getKey());
+        assertEquals("Keep people after a search", child.getTitle().toString());
+        assertFalse(((android.preference.TwoStatePreference) child).isChecked());
+        assertFalse("greyed while its parent is off", child.isEnabled());
+        assertTrue(PatchFamily.SHARE_SHEET.switches.contains(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SHARE_SHEET_PEOPLE_AFTER_SEARCH.key));
     }
 
     @Test public void everyButtonShowsToStart() {
         assertEquals("", Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
         assertTrue(PatchFamily.SHARE_SHEET.choices().contains(Settings.HIDDEN_SHARE_SHEET_BUTTONS));
+    }
+
+    /** Instagram builds these two on one kind of sheet only, so the list says where to look for them. */
+    @Test public void aButtonThatShowsOnOneKindOfSheetSaysWhere() {
+        assertTrue(HushgramPreferenceFragment.shareSheetButtonLabel("reply_to_author").contains("posts and reels"));
+        assertTrue(HushgramPreferenceFragment.shareSheetButtonLabel("profile_card_download").contains("on profiles"));
     }
 
     @Test public void theChoiceIsInABackupOnlyWithThePatch() {
@@ -69,6 +101,14 @@ public class ShareSheetButtonsSettingsTest {
         assertFalse(ConfigurationBackup.textAllowed(Settings.HIDDEN_SHARE_SHEET_BUTTONS, "whatsapp,add_to_your_story"));
     }
 
+    /** The Meta AI button is in the list under its own name (#846), and its summary names it. */
+    @Test public void metaAiIsListedByName() {
+        assertTrue(ShareSheetActions.ACTIONS.contains("meta_ai"));
+        assertEquals("Meta AI", HushgramPreferenceFragment.shareSheetButtonLabel("meta_ai"));
+        String summary = HushgramPreferenceFragment.shareSheetButtonsSummary("meta_ai");
+        assertTrue(summary, summary.startsWith("Left off the share sheet: ") && summary.contains("Meta AI"));
+    }
+
     /**
      * Paused, Instagram is answered every button, but the row and its list still show what was
      * unticked, so one more tick adds to the choice instead of saving over it.
@@ -77,7 +117,7 @@ public class ShareSheetButtonsSettingsTest {
         Settings.HIDDEN_SHARE_SHEET_BUTTONS.save("whatsapp,download_media");
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         assertEquals("", Settings.HIDDEN_SHARE_SHEET_BUTTONS.get());
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SHARE_SHEET);
@@ -95,6 +135,8 @@ public class ShareSheetButtonsSettingsTest {
         int whatsapp = ShareSheetActions.ACTIONS.indexOf("whatsapp");
         int download = ShareSheetActions.ACTIONS.indexOf("download_media");
         int sms = ShareSheetActions.ACTIONS.indexOf("user_sms");
+        // The dialog's adapter ticks an item as it binds it, and a longer list leaves SMS below the fold.
+        for (int at : new int[] {whatsapp, download, sms}) list.getAdapter().getView(at, null, list);
         assertFalse(list.isItemChecked(whatsapp));
         assertFalse(list.isItemChecked(download));
         assertTrue(list.isItemChecked(sms));

@@ -48,8 +48,9 @@
     register, as a long an extension method writes there, and in the feed guard. Each framework
     call a patch sends to an extension stand-in (the ShortcutManager, NotificationManager, Window,
     Location, SurfaceView, SurfaceControl.Transaction and PackageManager calls) is left in Facebook's code by a build of its own, which has to fail that call's no-call
-    rule and no other, and the contract file may hold no no-call rule without such a build. The
-    call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
+    rule and no other. So is each extension method only the extension may call (clear mode's
+    entered(), search's hideSection(), the Repost button's hide()), called by a host method in a build of its
+    own. The contract file may hold no no-call rule without such a build. The call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
     is sent in place of the container's call instead, made on the container's register, sent
     twice, sent in another top bar method holding the logo's first trace section with the builder
     left alone, or sent there as well as in the builder, and a second builder answers the rule, a
@@ -94,6 +95,12 @@
     decoy holding both refusal strings. Each calling rule must have exact negative coverage.
     Stop swipe to create's early native-read gate is missing in one build and called twice in
     another. Each must fail only its once-call rule; full stock branches are held by 449 fixtures.
+    The Reels factory hands each of its two viewers to Swipe through saved reels' hook right before
+    the return, and returns the hook's answer, cast back to the viewer's class. Its once-call rule
+    says sites returns, and the cast of another register, the answer never read, and the second
+    return left without the call are a build each, each failing only that rule. HushGram's file
+    may say sites returns only while the fixture's does, and sites with a count only while the
+    fixture's does.
     The good build carries the joins, copies and reads ART accepts, a zero tested against
     an object among them, so a check made stricter still has to pass them. Each bad build has to
     fail with findings of its own category only, so a check that fires for the wrong reason fails
@@ -772,9 +779,21 @@ try {
         $override | Add-Member -NotePropertyName AllowedSite -NotePropertyValue (
             "Lcom/facebook/mobileconfig/fixture/OverrideCalls;->$shape")
     }
+    # Extension methods only the extension may call. The good build calls each inside the extension;
+    # each bad build adds one host method calling one of them.
+    $extensionOnlyCalls = @(
+        [pscustomobject]@{ Case = 'clear-mode-entered'; Owner = 'Lapp/hushgram/extension/instagram/reels/ReelClearMode;'; Call = 'entered'; Takes = 'Ljava/lang/Object;Ljava/lang/Object;'; Answers = 'V' }
+        [pscustomobject]@{ Case = 'search-hide-section'; Owner = 'Lapp/hushgram/extension/instagram/explore/SearchSuggestions;'; Call = 'hideSection'; Takes = ''; Answers = 'Z' }
+        [pscustomobject]@{ Case = 'repost-button-hide'; Owner = 'Lapp/hushgram/extension/instagram/share/RepostButton;'; Call = 'hide'; Takes = ''; Answers = 'Z' }
+    )
+    foreach ($extensionOnly in $extensionOnlyCalls) {
+        $shape = "$($extensionOnly.Call)($($extensionOnly.Takes))$($extensionOnly.Answers)"
+        $extensionOnly | Add-Member -NotePropertyName Callee -NotePropertyValue "$($extensionOnly.Owner)->$shape"
+        $extensionOnly | Add-Member -NotePropertyName Site -NotePropertyValue "Lfixture/ExtensionOnlyCalls;->$shape"
+    }
     $noCallRules = @(Get-Content -LiteralPath $contracts | Where-Object { $_ -match '^\s*no-call\s' } |
         ForEach-Object { ($_.Trim() -split '\s+')[1] } | Sort-Object)
-    $fixtureCallees = @($shortcutCalls + $overrideCalls | ForEach-Object { $_.Callee } | Sort-Object)
+    $fixtureCallees = @($shortcutCalls + $overrideCalls + $extensionOnlyCalls | ForEach-Object { $_.Callee } | Sort-Object)
     Assert-True (($noCallRules -join "`n") -ceq ($fixtureCallees -join "`n")) `
         ("The contract file's no-call rules and this suite's bad builds name different calls.`n" +
         "Contract file:`n$($noCallRules -join "`n")`nThis suite:`n$($fixtureCallees -join "`n")")
@@ -789,7 +808,12 @@ try {
             "no-call $($override.Callee) outside Lcom/facebook/mobileconfig/: 0 call sites")) `
             "The good build's $($override.Call) was not reported clean.`n$($good.Output -join "`n")"
     }
-    $allowedOutput = @(& $Java '-cp' $classPath 'BadDexFixture' '--native-calls' (Get-Dex 'good') 2>&1 |
+    foreach ($extensionOnly in $extensionOnlyCalls) {
+        Assert-True (($good.Output -join "`n") -match [regex]::Escape(
+            "no-call $($extensionOnly.Callee) outside Lapp/hushgram/extension/: 0 call sites")) `
+            "The good build's call of $($extensionOnly.Call) inside the extension was not reported clean.`n$($good.Output -join "`n")"
+    }
+    $allowedOutput =@(& $Java '-cp' $classPath 'BadDexFixture' '--native-calls' (Get-Dex 'good') 2>&1 |
         ForEach-Object { "$_" })
     Assert-True ($LASTEXITCODE -eq 0) "Could not inspect the good build's encoded native calls.`n$($allowedOutput -join "`n")"
     $allowedCalls = @($allowedOutput | Where-Object { $_.StartsWith('[fixture] native-call ') })
@@ -894,11 +918,17 @@ try {
     $tokenCallRule = "once-call $tokenHookRoot->call(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Long;)V holding LX/*;->*(LX/*;)V"
     $tokenFieldRule = "once-call $tokenHookRoot->field(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Short;)V holding LX/*;->A07:Ljava/util/List; LX/*;->*:Ljava/lang/String;"
     $tokenLackRule = "once-call $tokenHookRoot->lack(Ljava/lang/Object;)Ljava/lang/Object; in instance (Ljava/lang/Byte;)V lacking static LX/*;->*(LX/*;)V holding fixture_token"
-    Assert-True ($onceCallRules.Count -eq 14 -and $onceCallRules[0] -ceq $swapRule -and $onceCallRules[1] -ceq $allowRule -and
+    # Swipe through saved reels' hook answers the viewer the Reels factory returns, right before each
+    # of its returns, with its answer read back into the returned register and cast to the viewer's class.
+    $savedHook = 'Lapp/hushgram/extension/fixture/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object;'
+    $savedOpen = 'Lfixture/ReelsFactory;->open(Ljava/lang/Object;I)Lfixture/ReelsViewer;'
+    $savedRule = "once-call $savedHook in static (Ljava/lang/Object;I)Lfixture/*; sites returns holding fixture_saved_reels"
+    Assert-True ($onceCallRules.Count -eq 15 -and $onceCallRules[0] -ceq $swapRule -and $onceCallRules[1] -ceq $allowRule -and
         $onceCallRules[2] -ceq $tabRule -and $onceCallRules[3] -ceq $dmRule -and $onceCallRules[4] -ceq $inboxRule -and
         $onceCallRules[5] -ceq $swipeRule -and $onceCallRules[6] -ceq $retryRule -and $onceCallRules[7] -ceq $tokenLiteralRule -and
         $onceCallRules[8] -ceq $tokenCallRule -and $onceCallRules[9] -ceq $tokenFieldRule -and $onceCallRules[10] -ceq $tokenLackRule -and
-        $onceCallRules[11] -ceq $navBindRule -and $onceCallRules[12] -ceq $tabInterceptOnceRule -and $onceCallRules[13] -ceq $tabTouchOnceRule) `
+        $onceCallRules[11] -ceq $navBindRule -and $onceCallRules[12] -ceq $tabInterceptOnceRule -and $onceCallRules[13] -ceq $tabTouchOnceRule -and
+        $onceCallRules[14] -ceq $savedRule) `
         "The contract file has a once-call rule without exact negative coverage:`n$($onceCallRules -join "`n")"
     Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $swapRule`: once in $swapRun")) `
         "The good build's swap guard was not reported once in the swap runnable.`n$($good.Output -join "`n")"
@@ -912,6 +942,8 @@ try {
         "The good build's swipe gate was not reported once in its native-shaped setter.`n$($good.Output -join "`n")"
     Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $navBindRule`: once in $navFactory")) `
         "The good build's navigation factory was not reported once in its own return path."
+    Assert-True (($good.Output -join "`n") -match [regex]::Escape("contract $savedRule`: before each of 2 returns in $savedOpen")) `
+        "The good build's saved reels answer was not reported before each of the Reels factory's two returns.`n$($good.Output -join "`n")"
     # The link parsers, provider inline gate and direct setup presenter share hooks with other paths.
     # Every shared-call rule here has targeted bad fixtures, so an untested rule cannot pass on a
     # count nobody checks.
@@ -1030,6 +1062,13 @@ try {
     # one the fixture's rules exercise, and its no-call rules are the fixture's. Each has its own
     # bad build below. The rules themselves are held to Instagram by
     # verify-injected-registers.ps1, which verify-all-patches.ps1 runs.
+    # A rule scoped to some builds (on or except and their version codes) is still a rule of its
+    # kind. The fixture's clean build declares no version code for DexDiff to hold a scope to, so
+    # the checks below read a copy of the file with each scope taken off.
+    $scopedContracts = $realContracts
+    $realContracts = Join-Path $caseRoot 'real-contracts.txt'
+    $unscopedLines = @(Get-Content -LiteralPath $scopedContracts | ForEach-Object { $_ -replace '^(\s*)(on|except)\s+[0-9,]+\s+', '$1' })
+    [System.IO.File]::WriteAllText($realContracts, (($unscopedLines -join "`n") + "`n"))
     $ruleKind = { param($Path) @(Get-Content -LiteralPath $Path | Where-Object { $_ -match '^\s*[a-z-]+-call\s' } |
         ForEach-Object { ($_.Trim() -split '\s+')[0] } | Sort-Object -Unique) }
     $realKinds = & $ruleKind $realContracts
@@ -1227,6 +1266,9 @@ try {
         'bad-tab-swipe-stray-caller' = 'contract'
         'bad-feed-sites-once' = 'contract'
         'bad-feed-sites-thrice' = 'contract'
+        'bad-saved-reels-cast-other' = 'contract'
+        'bad-saved-reels-answer-dropped' = 'contract'
+        'bad-saved-reels-second-return' = 'contract'
         'bad-dm-visual-guard-twice' = 'contract'
         'metai-inbox-row-missing' = 'contract'
         'bad-swipe-gate-missing' = 'contract'
@@ -1279,6 +1321,7 @@ try {
     }
     foreach ($shortcut in $shortcutCalls) { $bad["bad-shortcut-$($shortcut.Case)-left"] = 'contract' }
     foreach ($override in $overrideCalls) { $bad["bad-native-override-$($override.Case)"] = 'contract' }
+    foreach ($extensionOnly in $extensionOnlyCalls) { $bad["bad-extension-only-$($extensionOnly.Case)-called"] = 'contract' }
     $failures = @()
     $badResults = @{}
     foreach ($case in $bad.GetEnumerator()) {
@@ -1333,6 +1376,22 @@ try {
             Assert-True (($badResults[$name].Output -join "`n") -match [regex]::Escape(
                 "no-call $($shortcut.Callee) outside Lapp/hushgram/extension/: 0 call sites")) `
                 "$name also reported a forbidden shortcut call.`n$($badResults[$name].Output -join "`n")"
+        }
+    }
+
+    # Each extension-only build fails on its own method's no-call rule alone, naming the host method
+    # that calls it, while the extension's own calls of all three stay clean.
+    foreach ($extensionOnly in $extensionOnlyCalls) {
+        $name = "bad-extension-only-$($extensionOnly.Case)-called"
+        $fails = @((Get-Findings $badResults[$name]).Fails)
+        $expected = "[diff] FAIL: contract: $($extensionOnly.Callee) is still called outside Lapp/hushgram/extension/, in $($extensionOnly.Site)"
+        Assert-True ($fails.Count -eq 1 -and $fails[0] -ceq $expected) `
+            "$name did not fail with its own no-call finding alone.`nExpected: $expected`nGot:`n$($fails -join "`n")"
+        foreach ($other in $extensionOnlyCalls) {
+            $count = if ($other.Case -eq $extensionOnly.Case) { '1 call site, in ' } else { '0 call sites' }
+            Assert-True (($badResults[$name].Output -join "`n") -match [regex]::Escape(
+                "no-call $($other.Callee) outside Lapp/hushgram/extension/: $count")) `
+                "$name reported $($other.Call) wrong: expected '$count'.`n$($badResults[$name].Output -join "`n")"
         }
     }
 
@@ -1557,7 +1616,8 @@ try {
     # once-call alike, still finds it there, since only the other siblings' own methods are left out.
     # The check in the list's own intercept, which reads no paging field: only the once-calls, which
     # look at every caller, find it. The store read's filter once and three times: each is held to
-    # the two its rule says.
+    # the two its rule says. The Reels factory's first return after a cast of another register, then
+    # after an answer never read, and its second return with no call: each is named by its index.
     $tabFlingFail = "[diff] FAIL: contract: $tabSwipeHook is called in $tabFling as well as in"
     $tabStrayFail = "[diff] FAIL: contract: $tabSwipeHook is called in $(& $tabListCall 'onInterceptTouchEvent') as well as in"
     $tabInterceptHeld = "$tabIntercept, the one method holding $(& $tabPagingHeld 'onInterceptTouchEvent')"
@@ -1568,16 +1628,29 @@ try {
         'bad-tab-swipe-stray-caller' = @("$tabStrayFail $tabInterceptHeld", "$tabStrayFail $tabTouchHeld")
         'bad-feed-sites-once' = @("[diff] FAIL: contract: $feedHook has 1 call site in $feedRead, and must have exactly 2")
         'bad-feed-sites-thrice' = @("[diff] FAIL: contract: $feedHook has 3 call sites in $feedRead, and must have exactly 2")
+        'bad-saved-reels-cast-other' = @("[diff] FAIL: contract: $savedHook has 2 call sites in $savedOpen, and must be called " +
+            'once right before each return: 1 of its 2 returns without the call right before, at [7]')
+        'bad-saved-reels-answer-dropped' = @("[diff] FAIL: contract: $savedHook has 2 call sites in $savedOpen, and must be called " +
+            'once right before each return: 1 of its 2 returns without the call right before, at [6]')
+        'bad-saved-reels-second-return' = @("[diff] FAIL: contract: $savedHook has 1 call site in $savedOpen, and must be called " +
+            'once right before each return: 1 of its 2 returns without the call right before, at [10]')
     }
     foreach ($case in $siteFails.GetEnumerator()) {
         $fails = @((Get-Findings $badResults[$case.Key]).Fails)
         Assert-True (($fails -join "`n") -ceq ($case.Value -join "`n")) `
             "$($case.Key) did not fail only its expected contracts.`nExpected:`n$($case.Value -join "`n")`nGot:`n$($fails -join "`n")"
     }
-    # HushGram's file may count sites only while the fixture exercises it.
-    $sitesRules = { param($Path) @(Get-Content -LiteralPath $Path | Where-Object { $_ -match '^\s*[a-z-]+-call\s.*\ssites\s' }).Count }
-    Assert-True ((& $sitesRules $realContracts) -eq 0 -or (& $sitesRules $contracts) -ne 0) `
-        "HushGram's contract file counts call sites, which the fixture doesn't exercise."
+    # HushGram's file may count sites, or hold a hook to each return, only while the fixture
+    # exercises that form. A count passing never showed a sites returns rule working.
+    $sitesForms = [ordered]@{
+        'counts call sites' = '^\s*[a-z-]+-call\s.*\ssites\s+[0-9]+\s'
+        'holds a hook to each return (sites returns)' = '^\s*[a-z-]+-call\s.*\ssites\s+returns\s'
+    }
+    foreach ($form in $sitesForms.GetEnumerator()) {
+        $inReal = @(Get-Content -LiteralPath $realContracts | Where-Object { $_ -match $form.Value }).Count
+        $inFixture = @(Get-Content -LiteralPath $contracts | Where-Object { $_ -match $form.Value }).Count
+        Assert-True ($inReal -eq 0 -or $inFixture -ne 0) "HushGram's contract file $($form.Key), which the fixture doesn't exercise."
+    }
     foreach ($case in $newContractFails.GetEnumerator()) {
         $fails = @((Get-Findings $badResults[$case.Key]).Fails)
         $expectedCount = if (($case.Key -like 'bad-story-retry-*' -or $case.Key -eq 'bad-navigation-plain-missing')) { 2 } else { 1 }

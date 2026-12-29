@@ -11,8 +11,10 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -33,6 +35,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * restart that opens settings before Home still edits that account's list. A name added before any
  * account was seen is kept with an empty id, hides nothing, and goes to the first account seen.
  *
+ * <p>Two switches under the list keep one kind of a hidden account's posts in Home (#1056): its
+ * reels and videos, or its photos and carousels, by the post's media_type ({@link #keepsKind}).
+ *
  * <p>A username is matched the way Instagram writes them, in lower case, trimmed and without a
  * leading @. While HushGram is paused the list reads empty, so every post shows, and settings still
  * shows what you chose.
@@ -44,8 +49,31 @@ public final class HiddenAccounts {
     /** The report's count of posts Hidden accounts took out of Home. */
     static final String REMOVED = "hidden account posts removed";
 
+    /** The report's count of posts from hidden accounts kept for their kind, a reel or a photo (#1056). */
+    static final String KEPT_BY_KIND = "hidden account posts kept for their kind";
+
+    /** The report's count of posts from hidden accounts kept in Favorites. */
+    static final String KEPT_IN_FAVORITES = "hidden account posts kept in Favorites";
+
     /** The longest username Instagram allows. */
     static final int MAX_LENGTH = 30;
+
+    /** The request parameter naming the feed a page of Home is asked for. */
+    static final String PAGINATION_SOURCE = "pagination_source";
+
+    /** Favorites' paging source, its feed type's server value. */
+    static final String FAVORITES = "favorites";
+
+    /** Following's paging source, its feed type's server value. */
+    static final String FOLLOWING_SOURCE = "following";
+
+    /** The paging source of the last request for a page of Home, null for For you's. Tests clear it. */
+    @Nullable
+    private static volatile String lastSource;
+
+    /** What the log last said about a request for a page of Home, so it's said again only when that changes. Tests clear it. */
+    @Nullable
+    private static volatile String loggedRequest;
 
     /** The account Home's cache source was last made for in this run. Null before one is. Tests clear it. */
     @Nullable
@@ -71,6 +99,104 @@ public final class HiddenAccounts {
             this.account = account;
             this.names = names;
         }
+    }
+
+    /**
+     * Whether a post from a hidden account stays because the page being read is Favorites' and
+     * Keep hidden accounts in Favorites is on (#601). Favorites only holds accounts you picked.
+     */
+    static boolean keptInFavorites() {
+        return Utils.settingsReady() && Settings.HIDDEN_IN_FAVORITES.get() && FAVORITES.equals(lastSource);
+    }
+
+    /**
+     * Whether a post from a hidden account stays for its kind (#1056): a reel or video, by the post's
+     * media_type, while Keep hidden accounts' reels is on, and a photo or carousel while Keep hidden
+     * accounts' photos and carousels is on. Any other kind, a type that can't be read, or neither
+     * switch on, and the post goes as it always did. Never throws.
+     */
+    static boolean keepsKind(Object item, ToIntFunction<Object> typeOf) {
+        try {
+            if (!Utils.settingsReady()) return false;
+            boolean reels = Settings.HIDDEN_KEEP_REELS.get();
+            boolean posts = Settings.HIDDEN_KEEP_POSTS.get();
+            if (!reels && !posts) return false;
+            int type = typeOf.applyAsInt(item);
+            if (type == FeedSuggestions.VIDEO) return reels;
+            return posts && (type == FeedSuggestions.PHOTO || type == FeedSuggestions.CAROUSEL);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, HIDDEN, failure);
+            return false;
+        }
+    }
+
+    /** Whether the page of Home being read is Favorites', as the last request for one said. */
+    static boolean onFavorites() {
+        return FAVORITES.equals(lastSource);
+    }
+
+    /** The paging source of the last request for a page of Home, or null for For you's first pages and before any. */
+    @Nullable
+    static String homeSource() {
+        return lastSource;
+    }
+
+    /**
+     * Injected where Instagram has built the parameters of a request for a page of Home, For you,
+     * Following and Favorites alike, just before it copies them into the request. Notes the paging
+     * source they carry, Favorites' when Home is on Favorites and none on For you. Home asks for one
+     * page at a time, so the page parsed next is that request's. Never throws.
+     */
+    public static void homeRequest(@Nullable Map<?, ?> params) {
+        try {
+            Object source = params == null ? null : params.get(PAGINATION_SOURCE);
+            lastSource = source instanceof String ? (String) source : null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request source", failure);
+        }
+    }
+
+    /**
+     * Injected in its place on builds whose request builder gets the paging source worked out as one
+     * value and adds it to the request by itself (458), right before that add: the value is the
+     * source, and none for For you. Instagram leaves a missing source out of the request, so anything
+     * that isn't text reads as none here too. Never throws.
+     */
+    public static void homeRequestSource(@Nullable Object source) {
+        try {
+            lastSource = source instanceof String ? (String) source : null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request source", failure);
+        }
+    }
+
+    /**
+     * Injected in the same builder after {@link #homeRequest}, where it reads the request's extra
+     * parameters. On 454 that's where Favorites' paging source rides when Home is on Favorites, so
+     * a source found here wins over none in the parameters. The request's source is settled then,
+     * and the log says which feed it leaves for each time that changes. Never throws.
+     */
+    public static void homeRequestExtras(@Nullable Map<?, ?> extras) {
+        try {
+            Object source = extras == null ? null : extras.get(PAGINATION_SOURCE);
+            if (source instanceof String) lastSource = (String) source;
+            noteRequest(lastSource, FollowingFeed.screenUp());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SUGGESTIONS, "home request extras", failure);
+        }
+    }
+
+    /**
+     * Logs the feed a request for a page of Home leaves for, its paging [source], each time that or
+     * whether one of Instagram's screens is up ([screen]) changes: Instagram asks for the top of
+     * Home while it starts, before its first screen, and again once Home is up (#643).
+     */
+    private static void noteRequest(@Nullable String source, boolean screen) {
+        String said = (source == null ? "with no paging source (For you)" : "for " + source)
+                + (screen ? "" : ", while no Instagram screen is up");
+        if (said.equals(loggedRequest)) return;
+        loggedRequest = said;
+        Logger.printDebug(() -> "Hidden accounts: Home's request leaves " + said);
     }
 
     /**
@@ -282,5 +408,7 @@ public final class HiddenAccounts {
     public static void resetForTests() {
         account = null;
         snapshot = null;
+        lastSource = null;
+        loggedRequest = null;
     }
 }

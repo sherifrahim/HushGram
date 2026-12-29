@@ -35,7 +35,7 @@ public final class ExternalDownload {
     static final String SENT = "sent to another app";
 
     /** The digits of a short code, 0 to 63. */
-    private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
     private static final String SITE = "https://www.instagram.com/";
 
@@ -81,7 +81,12 @@ public final class ExternalDownload {
 
     /** The link of [media], a post, or a reel when [reel], or null when its id doesn't say. */
     static String postLink(Object media, boolean reel) {
-        String code = shortcode(InstagramMedia.mediaId(media));
+        return linkOfId(InstagramMedia.mediaId(media), reel);
+    }
+
+    /** The link of the post with [mediaId], or the reel when [reel], or null when the id doesn't say. */
+    public static String linkOfId(String mediaId, boolean reel) {
+        String code = shortcode(mediaId);
         return code == null ? null : SITE + (reel ? "reel/" : "p/") + code + "/";
     }
 
@@ -130,7 +135,7 @@ public final class ExternalDownload {
         if (toldWhy) return;
         toldWhy = true;
         Utils.showToastLong(L10n.t(context,
-                "Sent to another app. To save here instead, turn off Send downloads to another app under Downloads."));
+                "Sent to another app. Change this in Downloads."));
     }
 
     /** Whether this run's toast has said which switch sends downloads away. */

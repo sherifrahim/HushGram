@@ -5,21 +5,40 @@
 package app.morphe.patches.instagram.download
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.heldField
+import app.morphe.patches.instagram.misc.extension.heldGetter
+import app.morphe.patches.instagram.misc.extension.holderGetter
 import app.morphe.patches.instagram.misc.extension.patchLog
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import app.morphe.patches.instagram.misc.extension.isLiveTreeCreate
+import app.morphe.patches.instagram.misc.extension.modelMedia
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 /** Instagram's post, reel or story, which keeps its name. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
-internal const val USER = "Lcom/instagram/user/model/User;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
+internal val BytecodePatchContext.USER: String get() = modelUser
 internal const val VIDEO_VERSION = "Lcom/instagram/api/schemas/VideoVersionIntf;"
 internal const val PANDO_VIDEO_VERSION = "Lcom/instagram/api/schemas/ImmutablePandoVideoVersion;"
 
@@ -40,7 +59,8 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * Instagram's getter on [type] for the model field [field]: the one method taking nothing and
  * answering [returns] that loads the field's key. Instagram's models read a field from the tree
  * the server sent by the Java hash of its name, so a getter holds that hash as a constant however
- * the release shortened the getter's own name. None, or two, stop the patch naming [patch].
+ * the release shortened the getter's own name. 458 dropped the getters and keeps the fields in a
+ * holder object, so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
  */
 internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
@@ -48,10 +68,54 @@ internal fun BytecodePatchContext.pandoGetter(patch: String, type: String, field
         method.parameterTypes.isEmpty() && method.returnType == returns && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
+    if (getters.isEmpty()) heldGetter(type, field, returns)?.let { return it }
     return getters.singleOrNull() ?: throw PatchException(
         "$patch: expected one getter on $type answering $returns for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
     )
+}
+
+/**
+ * Media's id getter, or null when there isn't exactly one. Up to 456 it kept the name getId(). 457's
+ * Redex renamed it, so there it's the public instance getter taking nothing whose whole body answers
+ * the String field Media's constructor fills with the id it hands LiveTreeJNI.create (type name, id,
+ * fields), as 457's 386314341 does with A0C (read by CZr). 458 dropped the fields: create takes the
+ * type name and the id.
+ */
+internal fun BytecodePatchContext.mediaIdGetter(): Method? {
+    val media = classDefByOrNull(MEDIA) ?: return null
+    fun gettable(method: Method) = method.parameterTypes.isEmpty() && method.returnType == "Ljava/lang/String;" &&
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)
+    media.methods.filter { it.name == "getId" && gettable(it) }.let { if (it.isNotEmpty()) return it.singleOrNull() }
+    val idFields = media.methods.filter { it.name == "<init>" }.mapNotNull { init ->
+        val code = init.implementation?.instructions?.toList() ?: return@mapNotNull null
+        val create = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isLiveTreeCreate() == true }
+        if (create < 0) return@mapNotNull null
+        val id = (code[create] as? FiveRegisterInstruction)?.registerD ?: return@mapNotNull null
+        code.drop(create + 1).firstOrNull { step ->
+            step.opcode == Opcode.IPUT_OBJECT && (step as TwoRegisterInstruction).registerA == id &&
+                ((step as ReferenceInstruction).reference as FieldReference).let { it.definingClass == MEDIA && it.type == "Ljava/lang/String;" }
+        }?.let { ((it as ReferenceInstruction).reference as FieldReference).name }
+    }.toSet()
+    val field = idFields.singleOrNull() ?: return null
+    return media.methods.filter { method ->
+        val code = method.implementation?.instructions?.filter { it.opcode != Opcode.NOP } ?: return@filter false
+        gettable(method) && code.size == 2 && code[0].opcode == Opcode.IGET_OBJECT && code[1].opcode == Opcode.RETURN_OBJECT &&
+            ((code[0] as ReferenceInstruction).reference as FieldReference).let { it.definingClass == MEDIA && it.name == field }
+    }.singleOrNull()
+}
+
+/** The [mediaIdGetter] as the reference an invoke-virtual takes, or a refusal naming [patch]. */
+internal fun BytecodePatchContext.mediaIdCall(patch: String): String =
+    "$MEDIA->${(mediaIdGetter() ?: throw PatchException("$patch: $MEDIA has no id getter")).name}()Ljava/lang/String;"
+
+/**
+ * Writes only the extension's InstagramMedia.mediaId bridge, for a patch that keys things by a post's id
+ * without the download bridges. [mediaBridges] writes the same body, and whichever comes second skips it.
+ */
+internal fun BytecodePatchContext.mediaIdBridge(patch: String): () -> Unit {
+    val mediaId = mediaIdGetter() ?: throw PatchException("$patch: $MEDIA has no id getter")
+    return bridgeWriter(patch, listOf(Bridge("mediaId", MEDIA, virtual(mediaId))))
 }
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.loadsLiteral(value: Int): Boolean =
@@ -79,9 +143,7 @@ internal fun BytecodePatchContext.mediaBridges(patch: String): () -> Unit {
     val owner = pandoGetter(patch, MEDIA, "user", USER)
     val takenAt = pandoGetter(patch, MEDIA, "taken_at", "Ljava/lang/Long;")
     val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
-    val mediaId = classDefBy(MEDIA).methods.singleOrNull {
-        it.name == "getId" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
-    } ?: throw PatchException("$patch: $MEDIA has no getId()")
+    val mediaId = mediaIdGetter() ?: throw PatchException("$patch: $MEDIA has no id getter")
     // A version comes as either of Instagram's two classes, so it's read through their interface,
     // by the name the tree-backed class gives each getter.
     fun version(field: String, returns: String) = throughInterface(patch, VIDEO_VERSION, PANDO_VIDEO_VERSION, field, returns)
@@ -156,7 +218,9 @@ internal fun BytecodePatchContext.coverBridges(patch: String): (() -> Unit)? = t
  * getters keep their names. The account's username names the save, and it and the account's bio
  * are what Copy username and Copy bio copy. Only Copy bio reads the bio, so a build where its
  * getter can't be told leaves that bridge answering null, after the patch log says why, and the
- * patch goes in without Copy bio.
+ * patch goes in without Copy bio. The account's name shows under its username on the Saved
+ * profiles page and is what Copy full name copies (#912), so a build where its getter can't be told
+ * goes in with the name left off and without Copy full name.
  */
 internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Unit {
     val shown = pandoGetter(patch, USER, "profile_pic_url", IMAGE_URL)
@@ -168,11 +232,18 @@ internal fun BytecodePatchContext.profilePictureBridges(patch: String): () -> Un
         patchLog.warning("${unknown.message}. $patch goes in without Copy bio.")
         null
     }
+    val fullName = try {
+        pandoGetter(patch, USER, "full_name", "Ljava/lang/String;")
+    } catch (unknown: PatchException) {
+        patchLog.warning("${unknown.message}. $patch goes in without Copy full name or names on the Saved profiles page.")
+        null
+    }
     return bridgeWriter(patch, listOfNotNull(
         Bridge("profilePicture", USER, virtual(shown)),
         Bridge("fullSizeProfilePicture", USER, virtual(full)),
         Bridge("username", USER, virtual(username)),
         biography?.let { Bridge("biography", USER, virtual(it)) },
+        fullName?.let { Bridge("fullName", USER, virtual(it)) },
         Bridge("profilePictureUrl", PROFILE_PICTURE_INFO, kept(patch, PROFILE_PICTURE_INFO, "getUrl", "Ljava/lang/String;")),
         Bridge("profilePictureWidth", PROFILE_PICTURE_INFO, kept(patch, PROFILE_PICTURE_INFO, "getWidth", "I"), primitive = true),
         Bridge("profilePictureHeight", PROFILE_PICTURE_INFO, kept(patch, PROFILE_PICTURE_INFO, "getHeight", "I"), primitive = true),
@@ -213,6 +284,12 @@ private fun BytecodePatchContext.kept(patch: String, type: String, name: String,
 internal fun BytecodePatchContext.pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
     bridgeWriter(patch, listOf(Bridge("pickerImageVersions", MEDIA, "invoke-static {p0}, $helper")))
 
+/** The same where the picker has that helper written into it: its two lists of pages, [pages], off Media's [holder]. */
+internal fun BytecodePatchContext.pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
+    bridgeWriter(patch, listOf("pickerPages", "pickerOtherPages").zip(pages).map { (stub, list) ->
+        Bridge(stub, MEDIA, virtual(holderGetter(MEDIA, stub, holder, list)))
+    })
+
 /**
  * The same for a post's caption, for Details' Copy caption: Media's `caption`, which is a comment,
  * and that comment's `text`, read through the comment's interface by the name its tree-backed class
@@ -230,7 +307,8 @@ internal fun BytecodePatchContext.captionBridges(
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    val caption = captions.singleOrNull() ?: throw PatchException(
+    // 458 keeps the caption in Media's holder (heldField), with no getter holding the key's hash.
+    val caption = captions.singleOrNull() ?: heldGetter(MEDIA, "caption").takeIf { captions.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA for caption, found " +
             if (captions.isEmpty()) "none" else captions.joinToString { it.name },
     )
@@ -251,6 +329,23 @@ internal fun BytecodePatchContext.captionBridges(
     bridgeWriter(patch, listOf(
         Bridge("caption", MEDIA, virtual(caption)),
         Bridge("captionText", comment, throughInterface(patch, comment, tree.type, "text", "Ljava/lang/String;")),
+    ))
+} catch (unknown: PatchException) {
+    patchLog.warning("${unknown.message}. $without.")
+    null
+}
+
+/**
+ * The same for who posted a Media: its `user` and that user's `username`, for the @names in Hide
+ * reels by caption words' list (#807). A build where either can't be told answers null, after the
+ * patch log says why and what [without] leaves out, and the patch goes in without them.
+ */
+internal fun BytecodePatchContext.authorBridges(patch: String, without: String): (() -> Unit)? = try {
+    val owner = pandoGetter(patch, MEDIA, "user", USER)
+    val username = pandoGetter(patch, USER, "username", "Ljava/lang/String;")
+    bridgeWriter(patch, listOf(
+        Bridge("owner", MEDIA, virtual(owner)),
+        Bridge("username", USER, virtual(username)),
     ))
 } catch (unknown: PatchException) {
     patchLog.warning("${unknown.message}. $without.")
@@ -287,6 +382,15 @@ internal fun BytecodePatchContext.storyMusicBridges(patch: String): () -> Unit {
 }
 
 /**
+ * The same for a story's `accessibility_caption`, Instagram's description of what a photo shows,
+ * which quotes the words it read in the picture. Copy text in the story menu copies those (#789).
+ */
+internal fun BytecodePatchContext.altTextBridge(patch: String): () -> Unit {
+    val altText = pandoGetter(patch, MEDIA, "accessibility_caption", "Ljava/lang/String;")
+    return bridgeWriter(patch, listOf(Bridge("accessibilityCaption", MEDIA, virtual(altText))))
+}
+
+/**
  * The same for a post's `media_type`, which Find the reel you came from reads to tell a photo reel,
  * a photo or carousel played in Reels, from a video one (#225).
  */
@@ -296,12 +400,161 @@ internal fun BytecodePatchContext.mediaTypeBridge(patch: String): () -> Unit {
 }
 
 /**
+ * The same for what Hide wide videos in Explore reads of a post in the Explore grid (#985): its
+ * `media_type`, the `original_width` and `original_height` it was posted at, its `product_type`
+ * (clips for a reel), the `longform_title` only long videos carry and its `video_duration`.
+ */
+internal fun BytecodePatchContext.exploreMediaBridges(patch: String): () -> Unit {
+    val type = pandoGetter(patch, MEDIA, "media_type", "Ljava/lang/Integer;")
+    val width = pandoGetter(patch, MEDIA, "original_width", "Ljava/lang/Integer;")
+    val height = pandoGetter(patch, MEDIA, "original_height", "Ljava/lang/Integer;")
+    val product = pandoGetter(patch, MEDIA, "product_type", "Ljava/lang/String;")
+    val title = pandoGetter(patch, MEDIA, "longform_title", "Ljava/lang/String;")
+    val duration = pandoGetter(patch, MEDIA, "video_duration", "Ljava/lang/Double;")
+    return bridgeWriter(patch, listOf(
+        Bridge("mediaType", MEDIA, virtual(type)),
+        Bridge("originalWidth", MEDIA, virtual(width)),
+        Bridge("originalHeight", MEDIA, virtual(height)),
+        Bridge("productType", MEDIA, virtual(product)),
+        Bridge("longformTitle", MEDIA, virtual(title)),
+        Bridge("videoDuration", MEDIA, virtual(duration)),
+    ))
+}
+
+/**
  * The same for a post's `is_active_trial`, which Find the reel you came from reads to skip a trial
- * reel, one kept off its poster's profile (#225).
+ * reel, one kept off its poster's profile (#225). A build whose Media reads no such flag but keeps a
+ * [TRIAL_KEY] dict in its holder, as 459 does, gets a getter written on Media that answers it from
+ * the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
  */
 internal fun BytecodePatchContext.activeTrialBridge(patch: String): () -> Unit {
-    val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
-    return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
+    if (readsActiveTrial() || heldField(MEDIA, TRIAL_KEY) == null) {
+        val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
+        return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
+    }
+    val getter = activeTrialGetter(patch)
+    val write = bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(getter))))
+    return {
+        val media = mutableClassDefBy(MEDIA).methods
+        if (media.none { it.name == getter.name && it.parameterTypes.isEmpty() }) media.add(getter.toMutable())
+        write()
+    }
+}
+
+/** The key 459's Media keeps a reel's trial under, a [TRIAL_DICT] in place of the `is_active_trial` flag. */
+internal const val TRIAL_KEY = "clips_trial"
+
+/** A reel's trial and the tree-backed class reading it, which keep their names. */
+internal const val TRIAL_DICT = "Lcom/instagram/api/schemas/ClipsTrialDict;"
+internal const val PANDO_TRIAL_DICT = "Lcom/instagram/api/schemas/ImmutablePandoClipsTrialDict;"
+
+/** What the server calls a trial that's still running, the status [activeTrialGetter] answers true for. */
+internal const val TRIAL_ACTIVE = "active"
+
+/** What [activeTrialGetter] names the getter it writes on Media. */
+internal const val ACTIVE_TRIAL_GETTER = "${HELD_GETTER_PREFIX}is_active_trial"
+
+/** Whether Media reads `is_active_trial` itself, by a getter loading its hash or a field its holder keeps. */
+private fun BytecodePatchContext.readsActiveTrial(): Boolean {
+    val key = "is_active_trial".hashCode()
+    return classDefBy(MEDIA).methods.any { method -> method.implementation?.instructions?.any { it.loadsLiteral(key) } == true } ||
+        heldField(MEDIA, "is_active_trial") != null
+}
+
+/**
+ * A getter for Media answering `is_active_trial` from the [TRIAL_KEY] dict its holder keeps: null
+ * with no dict, true when the dict's status is the constant its enum builds with [TRIAL_ACTIVE], and
+ * false for any other (graduated, or one this build doesn't know). The status getter is the one
+ * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 459 (386513489)
+ * Media 06ym keeps the dict in 09am.A0Z, DRt() answers its status and 0CTR.A03 is the active one.
+ * Fails naming [patch] when the dict, its status getter or that constant can't be told.
+ */
+private fun BytecodePatchContext.activeTrialGetter(patch: String): Method {
+    val held = heldField(MEDIA, TRIAL_KEY) ?: throw PatchException("$patch: $MEDIA keeps no $TRIAL_KEY")
+    if (held.value.type != TRIAL_DICT) throw PatchException("$patch: $MEDIA keeps $TRIAL_KEY as ${held.value.type}, not $TRIAL_DICT")
+    val key = "status".hashCode()
+    val pando = classDefByOrNull(PANDO_TRIAL_DICT) ?: throw PatchException("$patch: no $PANDO_TRIAL_DICT")
+    val statuses = pando.methods.filter { method ->
+        method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
+    }
+    val status = statuses.singleOrNull() ?: throw PatchException(
+        "$patch: expected one getter on $PANDO_TRIAL_DICT for status, found " + if (statuses.isEmpty()) "none" else statuses.joinToString { it.name },
+    )
+    if (anInterface(patch, TRIAL_DICT).methods.none { it.name == status.name && it.parameterTypes.isEmpty() && it.returnType == status.returnType }) {
+        throw PatchException("$patch: $TRIAL_DICT doesn't declare ${status.name}, the getter for status")
+    }
+    val active = activeConstant(patch, status.returnType)
+    val getter = MutableMethod(
+        ImmutableMethod(MEDIA, ACTIVE_TRIAL_GETTER, emptyList(), "Ljava/lang/Boolean;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null, null, ImmutableMethodImplementation(3, emptyList(), null, null)),
+    )
+    getter.addInstructionsWithLabels(
+        0,
+        """
+            iget-object v0, p0, ${held.holder}
+            if-eqz v0, :none
+            iget-object v0, v0, ${held.value}
+            if-eqz v0, :none
+            invoke-interface { v0 }, $TRIAL_DICT->${status.name}()${status.returnType}
+            move-result-object v0
+            sget-object v1, $active
+            if-ne v0, v1, :other
+            sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+            return-object v0
+            :other
+            sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+    patchLog.fine("is_active_trial of $MEDIA read from ${held.holder.name}.${held.value.name}'s ${status.name}() against $active")
+    return ImmutableMethod.of(getter)
+}
+
+/**
+ * The constant of the enum [type] whose static initializer builds it with [TRIAL_ACTIVE] among its
+ * constructor's arguments and stores it in one of the enum's own fields. None or several fail.
+ */
+private fun BytecodePatchContext.activeConstant(patch: String, type: String): FieldReference {
+    val code = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList()
+        ?: throw PatchException("$patch: the trial status $type has no static initializer")
+    val strings = HashMap<Int, String>()
+    val built = HashSet<Int>()
+    val found = mutableListOf<FieldReference>()
+    for (step in code) {
+        val reference = (step as? ReferenceInstruction)?.reference
+        when {
+            step.opcode == Opcode.CONST_STRING || step.opcode == Opcode.CONST_STRING_JUMBO -> {
+                val register = (step as OneRegisterInstruction).registerA
+                built -= register
+                strings[register] = (reference as StringReference).string
+            }
+            reference is MethodReference && reference.definingClass == type && reference.name == "<init>" -> {
+                val registers = step.invokedRegisters()
+                if (registers.drop(1).any { strings[it] == TRIAL_ACTIVE }) built += registers.first()
+            }
+            step.opcode == Opcode.SPUT_OBJECT && reference is FieldReference && reference.definingClass == type && reference.type == type -> {
+                if ((step as OneRegisterInstruction).registerA in built) found += reference
+            }
+            step.opcode.setsRegister() && step is OneRegisterInstruction -> {
+                strings -= step.registerA
+                built -= step.registerA
+            }
+        }
+    }
+    return found.singleOrNull() ?: throw PatchException(
+        "$patch: expected one constant of $type built with \"$TRIAL_ACTIVE\", found " + if (found.isEmpty()) "none" else found.joinToString { it.name },
+    )
+}
+
+/** The registers an invoke hands its method, in order. */
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.invokedRegisters(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
 }
 
 /** A post's music, the track it comes from, and the part of the track the post plays. All keep their names. */
@@ -309,8 +562,10 @@ internal const val MUSIC_INFO = "Lcom/instagram/api/schemas/MusicInfo;"
 internal const val PANDO_MUSIC_INFO = "Lcom/instagram/api/schemas/ImmutablePandoMusicInfo;"
 internal const val TRACK_DATA = "Lcom/instagram/api/schemas/TrackData;"
 internal const val PANDO_TRACK_DATA = "Lcom/instagram/api/schemas/ImmutablePandoTrackData;"
-internal const val MUSIC_CONSUMPTION = "Lcom/instagram/music/common/model/MusicConsumptionModel;"
-internal const val PANDO_MUSIC_CONSUMPTION = "Lcom/instagram/music/common/model/ImmutablePandoMusicConsumptionModel;"
+// 455 dropped MusicConsumptionModel: the music's getter for music_consumption_info answers this
+// interface instead (MusicInfoImpl's Cx6 on 386113969), which keeps the start and length getters.
+internal const val MUSIC_CONSUMPTION = "Lcom/instagram/api/schemas/MusicConsumptionInfoDict;"
+internal const val PANDO_MUSIC_CONSUMPTION = "Lcom/instagram/api/schemas/ImmutablePandoMusicConsumptionInfoDict;"
 
 /**
  * The same for a post's music (#71): where a photo post keeps it (`music_metadata`) or a reel does
@@ -379,7 +634,8 @@ private fun BytecodePatchContext.holder(patch: String, field: String, returns: S
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    val getter = getters.singleOrNull() ?: throw PatchException(
+    // 458 keeps the metadata in Media's holder object (heldGetter writes the getter there).
+    val getter = getters.singleOrNull() ?: heldGetter(MEDIA, field).takeIf { getters.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA answering an object for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },
     )
@@ -398,7 +654,7 @@ private fun virtual(getter: Method) = "invoke-virtual {p0}, ${getter.definingCla
  * The call to the getter for [field] through [type], an interface, by the name [pando], the
  * tree-backed class implementing it, gives the getter. The interface must declare it.
  */
-private fun BytecodePatchContext.throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
+internal fun BytecodePatchContext.throughInterface(patch: String, type: String, pando: String, field: String, returns: String): String {
     val getter = pandoGetter(patch, pando, field, returns)
     if (anInterface(patch, type).methods.none { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == returns }) {
         throw PatchException("$patch: $type doesn't declare ${getter.name}, the getter for $field")

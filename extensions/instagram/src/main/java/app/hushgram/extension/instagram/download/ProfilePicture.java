@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.comment.SelectText;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -21,7 +22,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * with its own switch, is a row after it that opens that picture full screen
  * ({@link ProfilePictureViewer}), with a Save button that goes through the same save. Copy username
  * and Copy bio, with a switch of their own, put the account's username or bio on the clipboard
- * exactly as Instagram has it (#29).
+ * exactly as Instagram has it (#29). Copy full name, on the same switch, puts the name the profile
+ * shows over the bio there too (#912).
  *
  * <p>Instagram builds that menu's sheet and shows it in one method. Right before it shows, the
  * patch hands {@link #offer} the sheet, the profile's account and the menu's context. The sizes are
@@ -49,13 +51,18 @@ public final class ProfilePicture {
         String username(Object user);
         /** The account's {@code biography}, as its owner wrote it, or null. */
         String biography(Object user);
+        /** The account's {@code full_name}, the name its profile shows over the bio, or null. */
+        default String fullName(Object user) {
+            return null;
+        }
     }
 
     interface Save {
         boolean photo(Context context, List<MediaSave.Rendition> sizes, PostDetails details);
     }
 
-    private static final Native NATIVE = new Native() {
+    /** Instagram's own reads, which a long press on a profile's picture uses too ({@link ProfilePictureHold}). */
+    static final Native NATIVE = new Native() {
         public boolean addRow(Object sheet, Context context, View.OnClickListener listener, String label) {
             return ProfilePicture.addRow(sheet, context, listener, label);
         }
@@ -69,6 +76,7 @@ public final class ProfilePicture {
         public int shownHeight(Object image) { return InstagramMedia.candidateHeight(image); }
         public String username(Object user) { return InstagramMedia.username(user); }
         public String biography(Object user) { return InstagramMedia.biography(user); }
+        public String fullName(Object user) { return InstagramMedia.fullName(user); }
     };
 
     /** Opens the full screen viewer. Answers whether it opened. */
@@ -76,7 +84,7 @@ public final class ProfilePicture {
         boolean open(Context context, List<MediaSave.Rendition> sizes, String owner, Save save);
     }
 
-    private static final Save SAVE = MediaSave::savePictureBySize;
+    static final Save SAVE = MediaSave::savePictureBySize;
     private static final Viewer VIEWER = ProfilePictureViewer::open;
 
     // What the diagnostic report counts when the menu opens. Fixed text: nothing read from the
@@ -91,8 +99,9 @@ public final class ProfilePicture {
 
     /**
      * Adds Save profile picture and View profile picture to [sheet], the menu on [user]'s profile,
-     * each when its switch is on and the account has a picture, then Copy username and Copy bio
-     * when their switch is on, each when the account has one. [context] is the menu's. Never
+     * each when its switch is on and the account has a picture, then Save profile or Remove from
+     * saved when Saved profiles is on ({@link SavedProfiles}), then Copy username, Copy full name and
+     * Copy bio when their switch is on, each when the account has one. [context] is the menu's. Never
      * throws.
      */
     public static void offer(Object sheet, Object user, Context context) {
@@ -135,6 +144,7 @@ public final class ProfilePicture {
         public int shownHeight(Object image) { return reads.shownHeight(image); }
         public String username(Object user) { return reads.username(user); }
         public String biography(Object user) { return reads.biography(user); }
+        public String fullName(Object user) { return reads.fullName(user); }
     }
 
     /** One row [offer] would add: its label and what a tap runs. */
@@ -175,8 +185,9 @@ public final class ProfilePicture {
         try {
             HookStatus.invoked(FamilyNames.PROFILE_PICTURE);
             if (sheet == null || user == null || context == null) return;
-            boolean saving = on(), viewing = viewing(), copying = copying();
-            if (!saving && !viewing && !copying) return;
+            boolean saving = on(), viewing = viewing(), copying = copying(), selecting = SelectText.on(),
+                    keeping = SavedProfiles.on();
+            if (!saving && !viewing && !copying && !selecting && !keeping) return;
             String owner = reads.username(user);
             List<MediaSave.Rendition> sizes = saving || viewing ? sizes(user, reads) : Collections.emptyList();
             if (saving && !sizes.isEmpty() && !reads.addRow(sheet, context, new Row(context, sizes, owner, save),
@@ -187,15 +198,38 @@ public final class ProfilePicture {
                     L10n.t(context, "View profile picture"))) {
                 HookStatus.counted(FamilyNames.PROFILE_PICTURE, VIEW_NOT_ADDED);
             }
-            if (!copying) return;
-            if (owner != null && !owner.isEmpty() && !reads.addRow(sheet, context, new CopyRow(context, owner, false),
+            SavedProfiles.Row keep = keeping ? SavedProfiles.row(context, user, owner) : null;
+            if (keep != null && !reads.addRow(sheet, context, keep, keep.label())) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURE, SavedProfiles.NOT_ADDED);
+            }
+            SavedProfiles.OpenRow list = keep != null ? SavedProfiles.openRow(context) : null;
+            if (list != null && !reads.addRow(sheet, context, list, L10n.t(context, "Your saved profiles"))) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURE, SavedProfiles.OPEN_NOT_ADDED);
+            }
+            SavedProfiles.FoldersRow filed = SavedProfiles.foldersRow(context, keep);
+            if (filed != null && !reads.addRow(sheet, context, filed, filed.label())) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURE, SavedProfiles.FOLDERS_NOT_ADDED);
+            }
+            if (!copying && !selecting) return;
+            if (copying && owner != null && !owner.isEmpty() && !reads.addRow(sheet, context, new CopyRow(context, owner, false),
                     L10n.t(context, "Copy username"))) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURE, COPY_NOT_ADDED);
+            }
+            String name = copying ? reads.fullName(user) : null;
+            if (name != null && !name.isEmpty() && !reads.addRow(sheet, context, CopyRow.fullName(context, name),
+                    L10n.t(context, "Copy full name"))) {
                 HookStatus.counted(FamilyNames.PROFILE_PICTURE, COPY_NOT_ADDED);
             }
             String bio = reads.biography(user);
             if (bio == null || bio.isEmpty()) {
                 HookStatus.counted(FamilyNames.PROFILE_PICTURE, NO_BIO);
-            } else if (!reads.addRow(sheet, context, new CopyRow(context, bio, true), L10n.t(context, "Copy bio"))) {
+                return;
+            }
+            if (copying && !reads.addRow(sheet, context, new CopyRow(context, bio, true), L10n.t(context, "Copy bio"))) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURE, COPY_NOT_ADDED);
+            }
+            if (selecting && !reads.addRow(sheet, context, SelectText.opener(context, L10n.t(context, "Bio"), bio),
+                    L10n.t(context, "Select text"))) {
                 HookStatus.counted(FamilyNames.PROFILE_PICTURE, COPY_NOT_ADDED);
             }
         } catch (Throwable failure) {
@@ -329,34 +363,60 @@ public final class ProfilePicture {
     }
 
     /**
-     * A Copy row: the username, or with [bio] the bio, read when the menu opened, put on the
-     * clipboard exactly as it is, never trimmed, and marked sensitive as every copy is.
+     * A Copy row: the username, or with [bio] the bio, or the full name ({@link #fullName}), read
+     * when the menu opened, put on the clipboard exactly as it is, never trimmed, and marked
+     * sensitive as every copy is.
      */
     static final class CopyRow implements View.OnClickListener {
+        /** What a row copies. */
+        enum Kind { USERNAME, FULL_NAME, BIO }
+
         final Context context;
         final String text;
         final boolean bio;
+        final Kind kind;
 
         CopyRow(Context context, String text, boolean bio) {
+            this(context, text, bio ? Kind.BIO : Kind.USERNAME);
+        }
+
+        private CopyRow(Context context, String text, Kind kind) {
             this.context = context;
             this.text = text;
-            this.bio = bio;
+            this.kind = kind;
+            this.bio = kind == Kind.BIO;
+        }
+
+        /** A row copying the full name the profile shows over the bio (#912). */
+        static CopyRow fullName(Context context, String text) {
+            return new CopyRow(context, text, Kind.FULL_NAME);
         }
 
         @Override public void onClick(View view) {
             try {
                 if (!copying()) return;
-                Utils.setClipboard(context, bio ? L10n.t(context, "Bio") : L10n.t(context, "Username"), text);
-                Utils.showToastShort(bio ? L10n.t(context, "Bio copied") : L10n.t(context, "Username copied"));
+                Utils.setClipboard(context, label(), text);
+                Utils.showToastShort(kind == Kind.BIO ? L10n.t(context, "Bio copied")
+                        : kind == Kind.FULL_NAME ? L10n.t(context, "Full name copied")
+                        : L10n.t(context, "Username copied"));
             } catch (Throwable failure) {
-                HookStatus.threw(FamilyNames.PROFILE_PICTURE, bio ? "copy bio" : "copy username", failure);
+                HookStatus.threw(FamilyNames.PROFILE_PICTURE, kind == Kind.BIO ? "copy bio"
+                        : kind == Kind.FULL_NAME ? "copy full name" : "copy username", failure);
                 try {
-                    Utils.showToastShort(bio ? L10n.t(context, "Couldn't copy the bio")
+                    Utils.showToastShort(kind == Kind.BIO ? L10n.t(context, "Couldn't copy the bio")
+                            : kind == Kind.FULL_NAME ? L10n.t(context, "Couldn't copy the full name")
                             : L10n.t(context, "Couldn't copy the username"));
                 } catch (Throwable feedback) {
                     HookStatus.threw(FamilyNames.PROFILE_PICTURE, "copy feedback", feedback);
                 }
             }
+        }
+
+        /** The clipboard's label for what this row copies. */
+        String label() {
+            return kind == Kind.BIO ? L10n.t(context, "Bio")
+                    : kind == Kind.FULL_NAME ? L10n.t(context, "Full name")
+                    : L10n.t(context, "Username");
         }
     }
 

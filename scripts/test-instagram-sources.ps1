@@ -201,18 +201,34 @@ Test-Broken { param($c) (Get-Entry $c $licensedCandidate).license.spdx = 'CC-BY-
 Test-Broken { param($c) (Get-Entry $c $unlicensed).disposition = 'adopted' } '*has no licence*' 'An unlicensed source marked adopted'
 
 # A relicensed source keeps its earlier licence pinned, and code it took from another lineage says so.
+# When no checked-in source has been relicensed (InstaEclipse was the only one, until it answered
+# 404 in the 2026-11-18 census), a licensed candidate gets a well-formed earlier licence on the copy.
 $relicensed = @($entries | Where-Object { @($_.licenseHistory | Where-Object { $_ }).Count -gt 0 })
-Assert-True ($relicensed.Count -ge 1) 'No ledger source records an earlier licence, so the cases below would prove nothing.'
-$relicensedId = [string]$relicensed[0].id
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].commit = 'main' } '*earlier licence*pinned to no commit*' `
+$relicensedId = if ($relicensed.Count -ge 1) { [string]$relicensed[0].id } else { $licensedCandidate }
+Assert-True ([bool]$relicensedId) 'No ledger source records or can take an earlier licence, so the cases below would prove nothing.'
+function Get-EarlierLicence {
+    param($Copy)
+    $entry = Get-Entry $Copy $relicensedId
+    if (@($entry.licenseHistory | Where-Object { $_ }).Count -eq 0) {
+        $pin = 'c0' * 20
+        $record = [pscustomobject]@{ spdx = 'MIT'; url = "$($entry.repository)/blob/$pin/LICENSE"; sha256 = ('ab' * 32); commit = $pin; until = '2026-08-01' }
+        $entry | Add-Member -NotePropertyName licenseHistory -NotePropertyValue @($record) -Force
+    }
+    return $entry.licenseHistory[0]
+}
+$wellFormed = Copy-Json $ledger
+Get-EarlierLicence $wellFormed | Out-Null
+$wellFormedResult = Test-SourceLedger -Ledger $wellFormed -Root $Root
+Assert-True $wellFormedResult.Valid ("A well-formed earlier licence was refused: " + ($wellFormedResult.Problems -join ' | '))
+Test-Broken { param($c) (Get-EarlierLicence $c).commit = 'main' } '*earlier licence*pinned to no commit*' `
     'An earlier licence pinned to a branch name'
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].sha256 = $null } '*earlier licence*no sha256*' 'An earlier licence with no hash'
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].url = 'http://example.com/LICENSE' } '*earlier licence*no https url*' `
+Test-Broken { param($c) (Get-EarlierLicence $c).sha256 = $null } '*earlier licence*no sha256*' 'An earlier licence with no hash'
+Test-Broken { param($c) (Get-EarlierLicence $c).url = 'http://example.com/LICENSE' } '*earlier licence*no https url*' `
     'An earlier licence with no https url'
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].spdx = '' } '*earlier licence with no SPDX*' 'An earlier licence with no SPDX identifier'
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].until = 'October' } '*earlier licence*until is not a yyyy-MM-dd date*' `
+Test-Broken { param($c) (Get-EarlierLicence $c).spdx = '' } '*earlier licence with no SPDX*' 'An earlier licence with no SPDX identifier'
+Test-Broken { param($c) (Get-EarlierLicence $c).until = 'October' } '*earlier licence*until is not a yyyy-MM-dd date*' `
     'An earlier licence with no end date'
-Test-Broken { param($c) (Get-Entry $c $relicensedId).licenseHistory[0].until = '2999-01-01' } '*earlier licence*until is 2999-01-01, after today*' `
+Test-Broken { param($c) (Get-EarlierLicence $c).until = '2999-01-01' } '*earlier licence*until is 2999-01-01, after today*' `
     'An earlier licence that ends in the future'
 $inheriting = @($entries | Where-Object { @($_.inherits | Where-Object { $_ }).Count -gt 0 })
 Assert-True ($inheriting.Count -ge 1) 'No ledger source records inherited code, so the cases below would prove nothing.'
@@ -228,10 +244,19 @@ Test-Broken { param($c) (Get-Entry $c $inheritingId).inherits[0].paths = @('../o
 
 # provenance.json can't credit what the ledger doesn't allow, and can't port from what isn't adopted.
 $behaviorOnly = [string]@($entries | Where-Object { $_.disposition -eq 'behavior-only' })[0].repository
+# The cases break the first ported rule that came through other repositories; a rule copied
+# straight from its upstream (the Thai strings) has no via list to add to.
+function Get-ViaRule {
+    param($Document)
+    $rule = @($Document.rules | Where-Object { $_.origin -eq 'ported' -and $_.PSObject.Properties['via'] })[0]
+    Assert-True ($null -ne $rule) 'provenance.json has no ported rule with a via list, so the cases below would prove nothing.'
+    return $rule
+}
 Test-Broken { param($c) } '*credits*but the ledger lists it as behavior-only*' 'A provenance rule crediting a behavior-only source' {
     $path = Join-Path $rulesRoot 'provenance.json'
     $document = [IO.File]::ReadAllText($path) | ConvertFrom-Json
-    $document.rules[0].via = @(@($document.rules[0].via) + $behaviorOnly)
+    $rule = Get-ViaRule $document
+    $rule.via = @(@($rule.via) + $behaviorOnly)
     [IO.File]::WriteAllText($path, ($document | ConvertTo-Json -Depth 10))
 }
 Test-Broken { param($c) $e = Get-Entry $c $adoptedId; $e.disposition = 'candidate'; $e.PSObject.Properties.Remove('adopted') } '*ports files from*not adopted*' `
@@ -241,19 +266,20 @@ Test-Broken { param($c) $e = Get-Entry $c $adoptedId; $e.disposition = 'candidat
 $forkedEntry = @($entries | Where-Object { $_.disposition -eq 'behavior-only' -and @($_.forks | Where-Object { $_ }).Count -gt 0 })[0]
 $behaviorOnlyFork = 'https://' + (ConvertTo-SourceKey $forkedEntry.repository).Split('/')[0] + '/' + @($forkedEntry.forks)[0]
 $recordedMirror = [string]@(@($entries | Where-Object { @($_.mirrors | Where-Object { $_ }).Count -gt 0 })[0].mirrors)[0].repository
-function Set-FirstRule {
+function Set-ViaRule {
     param([string]$Property, [string]$Value)
     $path = Join-Path $rulesRoot 'provenance.json'
     $document = [IO.File]::ReadAllText($path) | ConvertFrom-Json
-    $document.rules[0].$Property = if ($Property -eq 'via') { @(@($document.rules[0].via) + $Value) } else { $Value }
+    $rule = Get-ViaRule $document
+    $rule.$Property = if ($Property -eq 'via') { @(@($rule.via) + $Value) } else { $Value }
     [IO.File]::WriteAllText($path, ($document | ConvertTo-Json -Depth 10))
 }
 Test-Broken { param($c) } '*credits*as a fork of*behavior-only*' 'A provenance rule crediting a fork of a behavior-only source' {
-    Set-FirstRule 'via' $behaviorOnlyFork }
+    Set-ViaRule 'via' $behaviorOnlyFork }
 Test-Broken { param($c) } '*ports files from*only as a fork of*' 'A ported provenance rule from a fork of a behavior-only source' {
-    Set-FirstRule 'upstream' $behaviorOnlyFork }
+    Set-ViaRule 'upstream' $behaviorOnlyFork }
 Test-Broken { param($c) } '*ports files from*only as a mirror of*' 'A ported provenance rule from a recorded mirror' {
-    Set-FirstRule 'upstream' $recordedMirror }
+    Set-ViaRule 'upstream' $recordedMirror }
 
 # The records themselves.
 Test-Broken { param($c) $c.indexes[0].hushgram.status = '' } '*records no HushGram listing*' 'An index with no listing record'
@@ -279,6 +305,13 @@ Assert-True (@($entries | Where-Object { $_.disposition -eq 'adopted' -and @($_.
 Test-Broken { param($c) $c.entries[0].license = [pscustomobject]@{ spdx = 'GPL-3.0'; url = 'https://example.com/LICENSE'; sha256 = 'abc' } } `
     '*licence has no sha256*' 'A licence with no hash'
 Test-Broken { param($c) $c.entries[0].lineage = '' } '*names no lineage*' 'A source with no lineage'
+# otherForges is for forges the census can't read, so a GitHub address there would hide a source.
+Test-Broken { param($c) $c | Add-Member -NotePropertyName otherForges -Force -NotePropertyValue @(
+        [pscustomobject]@{ repository = 'https://github.com/someone/ig-patches'; reason = 'A copy.'; lastChecked = $today }) } `
+    '*otherForges names*not an https repository address outside GitHub and GitLab*' 'An otherForges record on GitHub'
+Test-Broken { param($c) $c | Add-Member -NotePropertyName otherForges -Force -NotePropertyValue @(
+        [pscustomobject]@{ repository = 'https://codeberg.org/someone/ig-patches'; reason = ''; lastChecked = $today }) } `
+    '*otherForges https://codeberg.org/someone/ig-patches gives no reason*' 'An otherForges record with no reason'
 
 Write-Host '[sources] every ledger rule refuses the copy that breaks it'
 
@@ -355,7 +388,7 @@ $fixtureLedger = [ordered]@{
             forks = @(); contentHashes = @(); mirrors = @(); lastChecked = '2026-09-01' }
         [ordered]@{ id = 'gamma'; repository = 'https://gitlab.com/fixture-group/gamma-patches'; lineage = 'gamma'; upstream = $null
             kind = 'revanced-patches'; packages = @('com.instagram.android'); targetVersions = [ordered]@{ 'com.instagram.android' = @() }
-            features = @('Open links outside'); branches = @([ordered]@{ name = 'main'; commit = $commitG1 }); watchPaths = @()
+            features = @('Open links outside'); branches = @([ordered]@{ name = 'main'; commit = $commitG1 }); watchPaths = @('patches/instagram', 'extensions/instagram')
             license = [ordered]@{ spdx = 'GPL-3.0'; url = "https://gitlab.com/fixture-group/gamma-patches/-/blob/$commitG1/LICENSE"; sha256 = $licenseHash }
             licenseHistory = @([ordered]@{ spdx = 'MIT'; url = "https://gitlab.com/fixture-group/gamma-patches/-/blob/$('c0' * 20)/LICENSE"
                 sha256 = ('ab' * 32); commit = ('c0' * 20); until = '2026-08-01' })
@@ -365,6 +398,10 @@ $fixtureLedger = [ordered]@{
             forks = @(); contentHashes = @(); mirrors = @(); lastChecked = '2026-09-01' }
     )
     outOfScope = @([ordered]@{ repository = 'https://github.com/noise/mentions-instagram'; reason = 'Names the package in a list.'; lastChecked = '2026-09-01' })
+    otherForges = @(
+        [ordered]@{ repository = 'https://codeberg.org/elsewhere/ig-patches'; reason = 'A fixture bundle on Codeberg.'; lastChecked = '2026-09-01' }
+        [ordered]@{ repository = 'https://git.example.test/elsewhere/patches'; reason = 'A fixture bundle on a forge of its own.'; lastChecked = '2026-09-01' }
+    )
 }
 $fixtureLedgerText = ($fixtureLedger | ConvertTo-Json -Depth 20) -replace "`r`n", "`n"
 function Reset-FixtureLedger { [IO.File]::WriteAllText($fixtureLedgerPath, $fixtureLedgerText, (New-Object Text.UTF8Encoding $false)) }
@@ -381,7 +418,11 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.instagram.android')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.instagram.android'; targets = @(@{ version = '449.0.0.52.84' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"fixture-owner/alpha-patches":{"com.instagram.android":"0123"},"SysAdminDoc/hushfeed":{"com.zhiliaoapp.musically":"4567"}}' }
+        # Awesome Morphe's repos.json and state.json: projects by "<forge>:<id>", and the apps each patches.
+        awesome = @{ Status = 200; Content = ('{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"},' +
+            '"codeberg:3":{"repo":"elsewhere/ig-patches"},"codeberg:4":{"repo":"elsewhere/tiktok-patches"}}') }
+        awesomeState = @{ Status = 200; Content = ('{"lastDaily":"2026-09-01","history":{"github:1":{"com.instagram.android":["Hide ads"]},' +
+            '"github:2":{"com.zhiliaoapp.musically":["Hide ads"]},"codeberg:3":{"com.instagram.android":["Hide ads"]},"codeberg:4":{"com.zhiliaoapp.musically":["Hide ads"]}}}') }
         # The real tracker lists a bundle twice under keys that differ only in case ('immortalzeus:dev' and
         # 'ImmortalZeus:dev'), which ConvertFrom-Json alone refuses, so the fixture is written as text.
         tracker = @{ Status = 200; Content = ('{"sysadmindoc:stable":{"repo_url":"https://github.com/SysAdminDoc/HushGram","apps":[{"package":"com.instagram.android","patches":[{"name":"Hide ads"}]}]},' +
@@ -389,6 +430,7 @@ function New-FakeAnswers {
             '"Alpha:stable":{"repo_url":"https://github.com/fixture-owner/alpha-patches","apps":[{"package":"com.instagram.android","patches":[{"name":"Hide ads"}]}]}}') }
         # Jman's registry answers GraphQL: whether HushGram is a source, and the latest bundles that patch Instagram.
         jmanSelf = @{ Status = 200; Content = '{"data":{"source":[]}}' }
+        jmanLatest = @{ Status = 200; Content = '{"data":{"bundle":[{"id":7},{"id":9}]}}' }
         jmanBundles = @{ Status = 200; Content = '{"data":{"bundle":[{"source":{"url":"https://github.com/fixture-owner/alpha-patches"},"patches":[{"name":"Hide ads"}]},{"source":{"url":"https://gitlab.com/fixture-group/gamma-patches"},"patches":[{"name":"Open links outside"}]},{"source":{"url":"https://git.example.test/elsewhere/patches"},"patches":[{"name":"Off forge"}]}]}}' }
         archive = @{ Status = 200; Content = '{"name":"patches-list.json"}' }
         searchHits = @(
@@ -417,10 +459,18 @@ function New-FakeAnswers {
         gammaLicense = @{ Status = 200; Content = (@{ file_name = 'LICENSE'; content = $licenseBase64 } | ConvertTo-Json) }
         gammaBranches = @{ Status = 200; Content = "[{`"name`":`"main`",`"commit`":{`"id`":`"$commitG1`"}}]" }
         gammaForks = @{ Status = 200; Content = '[]' }
+        # The newest commit GitLab's GraphQL answers for a branch and path; anything else has none. A
+        # gammaGraphql answer stands in for the whole reply.
+        gammaWatch = @{
+            'main|patches/instagram' = @{ sha = $commitG1; committedDate = '2026-09-01T12:00:00+02:00' }
+            'old|patches/instagram' = @{ sha = ('c3' * 20); committedDate = '2026-08-01T12:00:00+02:00' }
+        }
+        gammaGraphql = $null
         gitlabHits = @()
         gitlabProject = @{ Status = 200; Content = '{"path_with_namespace":"fixture-group/gamma-patches"}' }
         repoMeta = @{ Status = 200; Content = '{"full_name":"newcomer/ig-patches","license":{"spdx_id":"MIT"},"fork":false,"archived":false,"pushed_at":"2026-09-20T00:00:00Z","description":"Instagram patches"}' }
         oldNameMeta = @{ Status = 200; Content = '{"full_name":"fixture-owner/alpha-patches","fork":false,"archived":false}' }
+        listedRepo = @{ Status = 200; Content = '{"fork":false,"archived":false}' }
     }
     return $answers
 }
@@ -431,10 +481,10 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     # Stands in for every request the audit makes, so no case needs the network. A request it
     # doesn't recognize fails the case that made it.
     function Invoke-WebRequest {
-        param($Uri, $Headers, $UserAgent, [switch]$UseBasicParsing, $TimeoutSec, $Method, $OutFile, $MaximumRedirection, [switch]$PassThru)
+        param($Uri, $Headers, $UserAgent, [switch]$UseBasicParsing, $TimeoutSec, $Method, $Body, $ContentType, $OutFile, $MaximumRedirection, [switch]$PassThru)
         $url = [string]$Uri
         $authorization = if ($Headers -and $Headers.ContainsKey('Authorization')) { [string]$Headers['Authorization'] } else { $null }
-        $fakeForge.Requests.Add([pscustomobject]@{ Uri = $url; Authorization = $authorization })
+        $fakeForge.Requests.Add([pscustomobject]@{ Uri = $url; Authorization = $authorization; Method = $Method; Body = $Body })
         foreach ($pattern in @($fakeForge.Drops.Keys)) {
             if ($url -like $pattern -and $fakeForge.Drops[$pattern] -gt 0) {
                 $fakeForge.Drops[$pattern]--
@@ -446,12 +496,14 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/hashes\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesomeState; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/graphql\?query=(.+)$' {
                 $graphql = [Uri]::UnescapeDataString($Matches[1])
                 if ($graphql -like '{ source(*') { $answer = $a.jmanSelf }
-                elseif ($graphql -like '{ bundle(*offset: 0,*') { $answer = $a.jmanBundles }
+                elseif ($graphql -like '{ bundle(where: {is_latest*_gt: 0}*') { $answer = $a.jmanLatest }
+                elseif ($graphql -like '{ bundle(where: {id: {_in: `[7, 9`]}*') { $answer = $a.jmanBundles }
                 else { $answer = @{ Status = 200; Content = '{"data":{"bundle":[]}}' } }
                 break
             }
@@ -493,6 +545,17 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
                 }
                 break
             }
+            '^https://gitlab\.com/api/graphql$' {
+                if ($null -ne $a.gammaGraphql) { $answer = $a.gammaGraphql; break }
+                $query = [string](($Body | ConvertFrom-Json).query)
+                if ($Method -ne 'Post' -or $query -notlike '*project(fullPath: "fixture-group/gamma-patches")*') { break }
+                $commits = [ordered]@{}
+                foreach ($asked in [regex]::Matches($query, '(q\d+): lastCommit\(ref: "([^"]+)", path: "([^"]+)", refType: HEADS\) \{ sha committedDate \}')) {
+                    $commits[$asked.Groups[1].Value] = $a.gammaWatch["$($asked.Groups[2].Value)|$($asked.Groups[3].Value)"]
+                }
+                $answer = @{ Status = 200; Content = (@{ data = @{ project = @{ repository = $commits } } } | ConvertTo-Json -Depth 6) }
+                break
+            }
             '^https://gitlab\.com/api/v4/search\?scope=blobs&search=([^&]+)&per_page=100&page=1$' {
                 $items = if ([Uri]::UnescapeDataString($Matches[1]) -eq '"com.instagram.android"') { @($a.gitlabHits) } else { @() }
                 $answer = @{ Status = 200; Content = (ConvertTo-Json -InputObject @($items) -Depth 8) }
@@ -501,6 +564,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
             '^https://gitlab\.com/api/v4/projects/\d+$' { $answer = $a.gitlabProject; break }
             '^https://api\.github\.com/repos/(newcomer/ig-patches|clone/alpha-clone)$' { $answer = $a.repoMeta; break }
             '^https://api\.github\.com/repos/fixture-owner/alpha-old$' { $answer = $a.oldNameMeta; break }
+            '^https://api\.github\.com/repos/(someone/alpha-patches|noise/mentions-instagram)$' { $answer = $a.listedRepo; break }
         }
         if ($null -eq $answer) { throw "The audit made a request no stand-in answers: $url" }
         if ($answer.Status -ne 200) {
@@ -577,6 +641,13 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
     Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*gamma-patches carries code from the hushgram lineage (third-party/HushGram)*not as its own work*' }).Count -eq 1) `
         "The gamma fixture's inherited HushGram code was not reported as HushGram's: $($clean.Report.notes -join ' | ')"
     Assert-True (@($clean.Report.lineages | Where-Object { $_.lineage -eq 'hushgram' }).Count -eq 0) 'Inherited code was counted as a lineage of its own.'
+    # A Codeberg bundle the ledger records under otherForges is a note, and one for another app is nothing.
+    Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*Awesome Morphe lists https://codeberg.org/elsewhere/ig-patches*records it under otherForges*' }).Count -eq 1 -and
+        @($clean.Report.notes | Where-Object { $_ -like '*tiktok-patches*' }).Count -eq 0) `
+        "The recorded Codeberg bundle wasn't a note, or the one for another app was: $($clean.Report.notes -join ' | ')"
+    Assert-True (@($clean.Report.notes | Where-Object { $_ -like '*Jman''s bundle index lists https://git.example.test/elsewhere/patches*records it under otherForges*' }).Count -eq 1) `
+        "Jman's recorded bundle on another forge wasn't one note: $($clean.Report.notes -join ' | ')"
+    Assert-True ($clean.Said -like '*Awesome Morphe: 1 Instagram bundles; HushGram not listed*') "Awesome Morphe's GitHub bundle wasn't counted: $($clean.Said)"
     # The stamp moves the census dates, never when an earlier licence ended.
     $stampedGamma = @($stampedLedger.entries | Where-Object { $_.id -eq 'gamma' })[0]
     Assert-True (@($stampedGamma.licenseHistory).Count -eq 1 -and $stampedGamma.licenseHistory[0].until -eq '2026-08-01' -and
@@ -681,6 +752,88 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.alphaForks.Content = '[{"full_name":"someone/alpha-patches"},{"full_name":"stranger/alpha-patches"}]'
     Assert-Drift 'unseen-fork' '*alpha-patches*fork stranger/alpha-patches*' 'A fork the ledger has not seen'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A GitLab fork renamed after its own id is waiting to be deleted, and it isn't a source. The
+    # same words under another project's id are only a name.
+    $fakeForge.Answers.gammaForks.Content = '[{"id":42,"path_with_namespace":"scanner/temp-deletion_scheduled-42"}]'
+    $leaving = Invoke-Audit
+    Assert-True ($leaving.ExitCode -eq 0) "A fork waiting to be deleted was reported: $($leaving.Said)"
+    Reset-FixtureLedger
+    $fakeForge.Answers.gammaForks.Content = '[{"id":41,"path_with_namespace":"scanner/temp-deletion_scheduled-42"}]'
+    Assert-Drift 'unseen-fork' '*gamma-patches*fork scanner/temp-deletion_scheduled-42*' 'A fork that only reads like one waiting to be deleted'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # GitLab's watched paths are read through GraphQL. The hourly limit on REST can't hold a
+    # branch and path each: ReVanced's mirror needs 70 of those and an address gets about 60.
+    $watchedClean = Invoke-Audit
+    Assert-True ($watchedClean.ExitCode -eq 0) ("A GitLab source whose watched code stayed put was reported: " +
+        (@($watchedClean.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '))
+    $questions = @($fakeForge.Requests | Where-Object { $_.Uri -ceq 'https://gitlab.com/api/graphql' })
+    Assert-True ($questions.Count -eq 1 -and $questions[0].Body -like '*patches/instagram*' -and $questions[0].Body -like '*extensions/instagram*') `
+        "One GitLab branch and two watched paths weren't one question: $(@($questions | ForEach-Object { $_.Body }) -join ' | ')"
+    Assert-True (@($fakeForge.Requests | Where-Object { $_.Uri -like 'https://gitlab.com/api/v4/*/repository/commits*' }).Count -eq 0) `
+        'A GitLab watched path was still read through REST.'
+    Reset-FixtureLedger
+
+    # The newest of the watched paths is the branch's head, whichever way the zones fall: 13:00 at
+    # +05:00 is before 12:00 at +02:00, though it reads later.
+    $fakeForge.Answers.gammaWatch['main|extensions/instagram'] = @{ sha = ('d1' * 20); committedDate = '2026-09-01T13:00:00+05:00' }
+    $olderPath = Invoke-Audit
+    Assert-True ($olderPath.ExitCode -eq 0) ("A watched path older than the pin moved the branch: " +
+        (@($olderPath.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '))
+    Reset-FixtureLedger
+    $fakeForge.Answers.gammaWatch['main|extensions/instagram'] = @{ sha = ('d1' * 20); committedDate = '2026-09-01T11:00:00+00:00' }
+    Assert-Drift 'changed-head' "*gamma-patches*branch main moved from $commitG1 to $('d1' * 20)*" 'A GitLab branch whose second watched path moved'
+    $fakeForge.Answers = New-FakeAnswers
+    $fakeForge.Answers.gammaWatch = @{}
+    Assert-Drift 'changed-head' "*gamma-patches*branch main moved from $commitG1 to no watched code*" 'A GitLab branch that lost its watched code'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # Forty branches and two paths are three questions, and the last one is read: its branch holds
+    # the only work the ledger hasn't pinned. A branch name with slashes reaches GitLab whole.
+    $manyBranches = @('main') + @(1..39 | ForEach-Object { "github/fork/someone/b$_" })
+    $fakeForge.Answers.gammaBranches.Content = ConvertTo-Json -Compress -Depth 4 -InputObject @($manyBranches | ForEach-Object { @{ name = $_; commit = @{ id = ('c4' * 20) } } })
+    $fakeForge.Answers.gammaWatch['main|patches/instagram'] = @{ sha = $commitG1; committedDate = '2026-09-01T12:00:00+02:00' }
+    $fakeForge.Answers.gammaWatch['github/fork/someone/b39|extensions/instagram'] = @{ sha = ('c4' * 20); committedDate = '2026-09-02T12:00:00+02:00' }
+    $fakeForge.Answers.compare[('c4' * 20)] = 'ahead'
+    $manyRun = Invoke-Audit
+    $manyFindings = @($manyRun.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '
+    Assert-True (@($fakeForge.Requests | Where-Object { $_.Uri -ceq 'https://gitlab.com/api/graphql' }).Count -eq 3) `
+        "Forty branches and two paths weren't three questions: $(@($fakeForge.Requests | Where-Object { $_.Uri -ceq 'https://gitlab.com/api/graphql' }).Count)"
+    Assert-True (@($manyRun.Report.findings | Where-Object { $_.kind -eq 'new-branch' -and $_.detail -like '*branch github/fork/someone/b39 carries work*' }).Count -eq 1) `
+        "The last question's branch wasn't read: $manyFindings"
+    $fakeForge.Answers = New-FakeAnswers
+    Reset-FixtureLedger
+
+    # Branches that share a head share one comparison, since each counts against that limit.
+    $fakeForge.Answers.gammaBranches.Content = "[{`"name`":`"main`",`"commit`":{`"id`":`"$commitG1`"}},{`"name`":`"one`",`"commit`":{`"id`":`"$('c5' * 20)`"}},{`"name`":`"two`",`"commit`":{`"id`":`"$('c5' * 20)`"}}]"
+    foreach ($sharing in 'one', 'two') { $fakeForge.Answers.gammaWatch["$sharing|patches/instagram"] = @{ sha = ('c5' * 20); committedDate = '2026-08-01T12:00:00+02:00' } }
+    $fakeForge.Answers.compare[('c5' * 20)] = 'behind'
+    $sharedRun = Invoke-Audit
+    Assert-True ($sharedRun.ExitCode -eq 0) ("Branches behind a pinned one were reported: " +
+        (@($sharedRun.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | '))
+    Assert-True (@($fakeForge.Requests | Where-Object { $_.Uri -like 'https://gitlab.com/api/v4/*/repository/compare*' }).Count -eq 1) `
+        'Two branches with one head were compared twice.'
+    $fakeForge.Answers = New-FakeAnswers
+    Reset-FixtureLedger
+
+    # An answer that doesn't hold the commits leaves the source unread and the ledger alone. A
+    # missing project mustn't read as a branch with no watched code.
+    foreach ($broken in @(
+            @{ Answer = @{ Status = 200; Content = '{"errors":[{"message":"Query has complexity of 300, which exceeds max complexity of 200"}]}' }; Said = '*gamma-patches could not be read*GitLab refused*exceeds max complexity*'; Case = 'A GraphQL refusal' }
+            @{ Answer = @{ Status = 200; Content = '{"data":{"project":null}}' }; Said = '*gamma-patches could not be read*with no repository*'; Case = 'A GraphQL answer with no project' }
+            @{ Answer = @{ Status = 429; Content = $null }; Said = '*gamma-patches could not be read: gitlab.com was still rate limiting the audit (HTTP 429) when it read the commits under its watched paths*'; Case = 'A limit on GraphQL' }
+            @{ Answer = @{ Status = 500; Content = $null }; Said = '*gamma-patches could not be read*HTTP 500*'; Case = 'A server error on GraphQL' })) {
+        $fakeForge.Answers.gammaGraphql = $broken.Answer
+        $brokenRun = Invoke-Audit
+        $brokenFindings = @($brokenRun.Report.findings | ForEach-Object { "$($_.kind): $($_.repository) $($_.detail)" }) -join ' | '
+        Assert-True ($brokenRun.ExitCode -eq 1 -and @($brokenRun.Report.findings | Where-Object { $_.kind -eq 'source-failed' -and $_.detail -like $broken.Said }).Count -eq 1) `
+            "$($broken.Case) didn't leave the source unread (exit $($brokenRun.ExitCode)): $brokenFindings"
+        Assert-True (@($brokenRun.Report.findings | Where-Object { $_.kind -eq 'changed-head' -and $_.repository -like '*gamma-patches*' }).Count -eq 0) `
+            "$($broken.Case) read as a moved branch: $brokenFindings"
+        Assert-True ([IO.File]::ReadAllText($fixtureLedgerPath) -ceq $fixtureLedgerText) "$($broken.Case) changed the ledger."
+    }
     $fakeForge.Answers = New-FakeAnswers
 
     $fakeForge.Answers.gammaProject = @{ Status = 404; Content = $null }
@@ -834,6 +987,17 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         Assert-True ($fakeForge.Answers.directory.Content -like "*$listed*") "The directory answer was not edited, so the $listed case would prove nothing."
         $expected = if ($listed -like 'someone/*') { "*github.com/$listed*recorded fork of alpha*Morphe directory*" } else { "*$listed*out of scope*Morphe directory*" }
         Assert-Drift 'listed-as-bundle' $expected "The directory listing $listed as a bundle"
+        # A limit says nothing about the repository, so the listing stays a finding.
+        $fakeForge.Answers.listedRepo = @{ Status = 429; Content = $null }
+        Assert-Drift 'listed-as-bundle' $expected "The directory listing $listed behind a rate limit"
+        # A repository that answers 404 publishes nothing, so the listing is only a note.
+        $fakeForge.Answers.listedRepo = @{ Status = 404; Content = $null }
+        $dead = Invoke-Audit
+        Assert-True (@($dead.Report.findings | Where-Object { $_.kind -eq 'listed-as-bundle' }).Count -eq 0 -and
+            @($dead.Report.notes | Where-Object { $_ -like "*Morphe directory*$listed*answers HTTP 404*" }).Count -eq 1) `
+            ("A listing of $listed, which answers 404, was not read as a dead listing: " +
+                (@($dead.Report.findings | ForEach-Object { "$($_.kind): $($_.repository)" }) -join ' | ') + ' / ' + (@($dead.Report.notes) -join ' | '))
+        Reset-FixtureLedger
         $fakeForge.Answers = New-FakeAnswers
     }
     # The census covers one package, so a source only gains one the ledger doesn't record when it's
@@ -898,6 +1062,31 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+    # Awesome Morphe has moved its data twice already; an app list that's gone fails the index instead of emptying it.
+    $fakeForge.Answers.awesomeState.Content = '{"lastDaily":"2026-09-01"}'
+    Assert-Drift 'source-failed' '*Awesome Morphe could not be read*holds no history*' 'An index whose app list moved'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # A bundle on a forge the census can't read is news until otherForges records it, in either index.
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content.Replace('elsewhere/ig-patches', 'elsewhere/other-patches')
+    Assert-Drift 'index-unresolved' '*codeberg.org/elsewhere/other-patches*Awesome Morphe lists elsewhere/other-patches on codeberg*' 'A Codeberg bundle the ledger doesn''t record'
+    $fakeForge.Answers = New-FakeAnswers
+    $fakeForge.Answers.directory.Content = $fakeForge.Answers.directory.Content.Replace('"source":  "github"', '"source":  "codeberg"').Replace(
+        '"source": "github"', '"source": "codeberg"')
+    Assert-True ($fakeForge.Answers.directory.Content -like '*codeberg*') 'The directory answer was not edited, so the Codeberg case would prove nothing.'
+    Assert-Drift 'index-unresolved' '*codeberg.org/fixture-owner/alpha-patches*the Morphe directory lists fixture-owner/alpha-patches on codeberg*' `
+        'A directory bundle on Codeberg the ledger doesn''t record'
+    $fakeForge.Answers = New-FakeAnswers
+    # Jman's registry gives whole addresses; two bundles of one unrecorded source are one finding.
+    $fakeForge.Answers.jmanBundles.Content = '{"data":{"bundle":[' +
+        '{"source":{"url":"https://git.example.test/newcomer/ig-patches"},"patches":[{"name":"Hide reels"}]},' +
+        '{"source":{"url":"https://git.example.test/newcomer/ig-patches"},"patches":[{"name":"Hide stories"}]}]}}'
+    Assert-Drift 'index-unresolved' '*git.example.test/newcomer/ig-patches*Jman''s bundle index lists https://git.example.test/newcomer/ig-patches,*' `
+        'A Jman bundle on a forge the ledger doesn''t record'
+    $offForgeRun = Invoke-Audit
+    Assert-True (@($offForgeRun.Report.findings | Where-Object { $_.kind -eq 'index-unresolved' }).Count -eq 1) `
+        "One source with two Jman bundles on another forge wasn't one finding: $(@($offForgeRun.Report.findings | ForEach-Object { "$($_.kind): $($_.detail)" }) -join ' | ')"
     $fakeForge.Answers = New-FakeAnswers
 
     # A request that gets no answer is asked again. Two misses in a row still read the source;

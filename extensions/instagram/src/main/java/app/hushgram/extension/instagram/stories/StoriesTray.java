@@ -4,15 +4,19 @@
  */
 package app.hushgram.extension.instagram.stories;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
 import app.hushgram.extension.instagram.feed.FeedItemKinds;
 import app.hushgram.extension.instagram.feed.HiddenAccounts;
+import app.hushgram.extension.instagram.misc.HomeTopReport;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -20,6 +24,7 @@ import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.FeedFilterCounters;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Helper for the "Hide suggested stories" patch.
@@ -43,6 +48,16 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * isn't the one chosen (#340), read through {@link #trayOwner}, {@link #userVerified} and
  * {@link #userId}, which the patch fills. Your own story, by Home's signed-in account, stays.
  *
+ * <p>Instagram also keeps the last tray it showed on the phone, item by item, and a cold start shows
+ * that stored tray before the network answers, sometimes instead of asking at all. Those items never
+ * pass the parser, so the patch hands the list the store reads back to {@link #stored}, which puts
+ * each item through {@link #filter} the same way. A tray stored while HushGram was paused, or while
+ * a switch was off, loses what the switches take out before it shows (#991).
+ *
+ * <p>Accounts live right now come in the same response, as a list of broadcasts the tray shows
+ * ahead of the stories. The patch passes each broadcast the parser reads through {@link #live},
+ * which answers null while Hide lives in the Stories tray is on (#886), and the parser skips it.
+ *
  * <p>Instagram also puts cards of accounts to follow between the stories you tap through, two ways.
  * One is a reel of its own in the tray's answer, the empty story state, whose cards suggest
  * accounts, and {@link #filter} answers null for it while Hide Suggested for you between stories is
@@ -64,6 +79,12 @@ import app.hushgram.extension.shared.settings.BooleanSetting;
  * <p>The Music for you card isn't a tray item. Instagram puts it between the stories in the viewer,
  * when a server flag says the card is on, so the patch passes that flag's answer through
  * {@link #musicCard} and a yes becomes a no while Hide the Music for you card is on.
+ *
+ * <p>The story viewer keeps its own list of reels to tap through, and its next-page step closes the
+ * viewer when the next one is a suggested account's with no stories, the place a suggested ring
+ * would sit in the tray (#991). With those rings hidden that looks like the viewer dropping to Home
+ * halfway through, so the patch asks {@link #nextReel} there, which goes on to the next reel with
+ * stories while Hide suggested stories is on.
  */
 public final class StoriesTray {
     /**
@@ -111,6 +132,8 @@ public final class StoriesTray {
     static final String STOP_ROUTE = "Stop loading stories and highlights";
     static final String SUGGESTION_ROUTE = "Suggested for you between stories";
     static final String BADGE_ROUTE = "Stories by verified badge";
+    static final String LIVE_ROUTE = "Lives in the Stories tray";
+    static final String LIVE = "live broadcast";
 
     /** The diagnostic counter route for Music for you card checks answered no, one for each time Instagram asked. */
     static final String MUSIC_CARD_ROUTE = "Music for you card";
@@ -157,6 +180,25 @@ public final class StoriesTray {
     /** A constant only the reel type enum has among the tray item's enum fields. */
     private static final String REEL_TYPE_MARKER = "USER_REEL";
 
+    /** The class of a tray item, which the stored tray keeps one of in each entry. */
+    static final String STORED_ITEM = "com.instagram.model.reels.ReelResponseItem";
+
+    /** What every tray item answers to, which Instagram 458's stored tray types its entry's item by. */
+    static final String STORED_ITEM_INTF = "com.instagram.model.reels.ReelResponseItemIntf";
+
+    /** The stored tray's entry class, and its field holding the item (null when it has none). */
+    private static final class StoredEntry {
+        final Class<?> type;
+        final Field item;
+
+        StoredEntry(Class<?> type, Field item) {
+            this.type = type;
+            this.item = item;
+        }
+    }
+
+    private static volatile StoredEntry storedEntry;
+
     private static volatile boolean loggedTray;
 
     private StoriesTray() {
@@ -187,14 +229,22 @@ public final class StoriesTray {
      * mid-feed or scroll up quickly. Answers true, and the tray stays in its row at the top of the
      * feed, while Hide the Stories tray or Keep the Stories tray in the feed is on (#357: on some
      * accounts the floating tray stayed over the feed after a swipe between tabs and never scrolled
-     * away). False otherwise, or when anything goes wrong. Never throws, and never waits for the
-     * settings: before they're ready the tray floats as Instagram decides.
+     * away). It stays in its row while Keep Home's top bar is on as well: Instagram slides the floating
+     * tray away with the header, by the header's own scroll, and a kept header never scrolls, so the
+     * tray stayed stuck under the bar while the feed scrolled past it (#677). False otherwise, or when
+     * anything goes wrong. Never throws, and never waits for the settings: before they're ready the
+     * tray floats as Instagram decides.
      */
     public static boolean keepTrayOutOfOverlay() {
         try {
             HookStatus.invoked(FamilyNames.STORIES_TRAY);
             if (!Utils.settingsReady()) return false;
-            return Settings.HIDE_STORIES_TRAY.get() || Settings.KEEP_TRAY_IN_FEED.get();
+            boolean keep = Settings.HIDE_STORIES_TRAY.get() || Settings.KEEP_TRAY_IN_FEED.get()
+                    || Settings.KEEP_HOME_TOP_BAR.get();
+            // Only some accounts get the floating tray, so the [HOME TOP] report says when it was asked (#1010).
+            HomeTopReport.note("Stories tray", null, keep ? "kept the tray out of its floating overlay over Home"
+                    : "let the tray float over Home");
+            return keep;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORIES_TRAY, "floating tray", failure);
             return false;
@@ -237,6 +287,74 @@ public final class StoriesTray {
     }
 
     /**
+     * Injected where Instagram reads back the tray it stored on the phone, as the read hands back
+     * its list: each entry's item goes through {@link #filter(Object)}, and an entry whose item it
+     * answers null for is left out (#991), with one line saying how many went. Answers [stored]
+     * itself when nothing goes, a new list without those entries otherwise, and [stored] when
+     * anything goes wrong. Paused, the stored tray is Instagram's and nothing is read. Never throws.
+     */
+    public static List<?> stored(List<?> stored) {
+        if (stored == null || stored.isEmpty()) return stored;
+        if (Utils.settingsReady() && HushgramPause.isPaused()) return stored;
+        try {
+            List<Object> kept = null;
+            for (int at = 0; at < stored.size(); at++) {
+                Object entry = stored.get(at);
+                Object item = storedItem(entry);
+                boolean goes = item != null && filter(item) == null;
+                if (goes && kept == null) {
+                    kept = new ArrayList<>(stored.subList(0, at));
+                } else if (!goes && kept != null) {
+                    kept.add(entry);
+                }
+            }
+            if (kept == null) return stored;
+            int gone = stored.size() - kept.size();
+            Logger.printDebug(() -> "Stories tray: the tray stored on the phone lost " + gone + (gone == 1 ? " item" : " items"));
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORIES_TRAY, "stored tray", failure);
+            return stored;
+        }
+    }
+
+    /**
+     * The tray item a stored [entry] keeps, read from its one instance field of the item's class or
+     * of the interface items answer to, [entry] itself when it is an item, or null for anything else.
+     */
+    static Object storedItem(Object entry) throws IllegalAccessException {
+        if (entry == null) return null;
+        Class<?> type = entry.getClass();
+        if (type.getName().equals(STORED_ITEM)) return entry;
+        StoredEntry known = storedEntry;
+        if (known == null || known.type != type) {
+            known = new StoredEntry(type, itemField(type));
+            storedEntry = known;
+        }
+        return known.item == null ? null : known.item.get(entry);
+    }
+
+    /**
+     * [type]'s one instance field typed as the item's class (up to 457) or as the interface items
+     * answer to (458), made readable, or null when it has none or more than one.
+     */
+    private static Field itemField(Class<?> type) {
+        List<Field> found = new ArrayList<>();
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            String held = field.getType().getName();
+            if (held.equals(STORED_ITEM) || held.equals(STORED_ITEM_INTF)) found.add(field);
+        }
+        if (found.size() != 1) {
+            HookStatus.missingMember(FamilyNames.STORIES_TRAY, "field", type.getName(), "stored tray item");
+            return null;
+        }
+        Field item = found.get(0);
+        item.setAccessible(true);
+        return item;
+    }
+
+    /**
      * A story [item] of an account's own, while Filter the Stories tray by verified accounts is on
      * (#340): null when its owner's verified badge isn't the one {@link Settings#TRAY_BADGE} keeps,
      * and [item] itself for your own story, an owner whose badge or id Instagram didn't send, or
@@ -255,6 +373,27 @@ public final class StoriesTray {
         if (verified == (Settings.TRAY_BADGE.get() == TrayBadge.VERIFIED)) return item;
         FeedFilterCounters.removed(BADGE_ROUTE, 1, badge);
         return null;
+    }
+
+    /**
+     * Injected where the tray's parser reads each live broadcast, an account live right now that the
+     * tray shows ahead of the stories (#886). Answers null while Hide lives in the Stories tray is on,
+     * so the parser skips it the way it skips one that didn't parse, and [broadcast] itself
+     * otherwise, or when anything goes wrong. Never throws, and never waits for the settings.
+     */
+    public static Object live(Object broadcast) {
+        if (broadcast == null) return null;
+        try {
+            HookStatus.invoked(FamilyNames.STORIES_TRAY);
+            FeedFilterCounters.sawKind(LIVE_ROUTE, LIVE);
+            if (!Utils.settingsReady() || !Settings.HIDE_TRAY_LIVE.get()) return broadcast;
+            FeedFilterCounters.removed(LIVE_ROUTE, 1, LIVE);
+            Logger.printDebug(() -> "Stories tray: took out a live broadcast");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORIES_TRAY, "tray live", failure);
+            return broadcast;
+        }
     }
 
     /** The account whose story a tray [item] is, a User. The patch writes the body. Null as built. */
@@ -361,6 +500,108 @@ public final class StoriesTray {
             HookStatus.threw(FamilyNames.STORIES_TRAY, "music card", failure);
             return instagram;
         }
+    }
+
+    /** Counted for each time the viewer closed on a reel with no stories while later reels had some (#991). */
+    static final String CLOSED_EARLY = "story viewer closed with stories left";
+
+    /** Counted for each time the viewer went on past reels with no stories to a later one (#991). */
+    static final String WENT_PAST = "story viewer went past reels with no stories";
+
+    /** Counted for each time the viewer closed on a reel with no stories and no later reel had any (#991). */
+    static final String CLOSED_AT_END = "story viewer closed where no later reel had stories";
+
+    /** What {@link #nextReel} reads from the story viewer. {@link #VIEWER} is the patch's; tests stand in. */
+    interface ViewerReels {
+        /** How many reels the viewer's list holds. */
+        int count(Object viewer);
+
+        /** The viewer's reel at [at] in its list, or null. */
+        Object reelAt(Object viewer, int at);
+
+        /** Whether [reel] is a suggested account's with no stories, the reel Instagram's viewer closes on. */
+        boolean emptySuggested(Object reel);
+    }
+
+    static final ViewerReels VIEWER = new ViewerReels() {
+        @Override
+        public int count(Object viewer) {
+            return viewerReelCount(viewer);
+        }
+
+        @Override
+        public Object reelAt(Object viewer, int at) {
+            return viewerReelAt(viewer, at);
+        }
+
+        @Override
+        public boolean emptySuggested(Object reel) {
+            return emptySuggestedReel(reel);
+        }
+    };
+
+    static volatile ViewerReels viewerReels = VIEWER;
+
+    /**
+     * Injected where the story viewer's next-page step gives up on the next reel in its list (#991),
+     * with the viewer and that reel's index: the reel is missing, or it's a suggested account's with
+     * no stories, so Instagram closes the viewer ("next_reel_suggested_user_forward") with reels
+     * still after it. While Hide suggested stories is on, which takes those accounts out of the tray,
+     * answers the index of the first later reel that's neither, and the viewer goes on to it. -1
+     * lets the viewer close as Instagram has it: the switch off, no later reel with stories, HushGram
+     * paused or anything going wrong. Each answer logs a debug line naming what the next reel was and
+     * is counted. Never throws.
+     */
+    public static int nextReel(Object viewer, int next) {
+        try {
+            if (viewer == null || !Utils.settingsReady() || HushgramPause.isPaused()) return -1;
+            HookStatus.invoked(FamilyNames.STORIES_TRAY);
+            ViewerReels reels = viewerReels;
+            int count = reels.count(viewer);
+            String what = next < count && reels.reelAt(viewer, next) != null
+                    ? "a suggested account's with no stories" : "missing";
+            int later = -1;
+            for (int at = next + 1; at < count && later < 0; at++) {
+                Object reel = reels.reelAt(viewer, at);
+                if (reel != null && !reels.emptySuggested(reel)) later = at;
+            }
+            int after = Math.max(0, count - next - 1);
+            if (later < 0) {
+                HookStatus.counted(FamilyNames.STORIES_TRAY, CLOSED_AT_END);
+                Logger.printDebug(() -> "Story viewer closed: the next reel is " + what + ", and none of the "
+                        + after + " after it has stories");
+                return -1;
+            }
+            int past = later - next;
+            if (Utils.settingsReady() && Settings.HIDE_SUGGESTED_STORIES.get()) {
+                HookStatus.counted(FamilyNames.STORIES_TRAY, WENT_PAST);
+                Logger.printDebug(() -> "Story viewer went past " + past + (past == 1 ? " reel" : " reels")
+                        + " with no stories: the next reel was " + what);
+                return later;
+            }
+            HookStatus.counted(FamilyNames.STORIES_TRAY, CLOSED_EARLY);
+            Logger.printDebug(() -> "Story viewer closed with stories left: the next reel is " + what + ", "
+                    + after + (after == 1 ? " reel" : " reels") + " after it");
+            return -1;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORIES_TRAY, "story viewer next reel", failure);
+            return -1;
+        }
+    }
+
+    /** How many reels the story [viewer]'s list holds. The patch writes the body. 0 as built. */
+    static int viewerReelCount(Object viewer) {
+        return 0;
+    }
+
+    /** The story [viewer]'s reel at [at] in its list, or null. The patch writes the body. Null as built. */
+    static Object viewerReelAt(Object viewer, int at) {
+        return null;
+    }
+
+    /** Whether [reel], one of the viewer's, is a suggested account's with no stories. The patch writes the body. False as built. */
+    static boolean emptySuggestedReel(Object reel) {
+        return false;
     }
 
     private static boolean stopLoading() {

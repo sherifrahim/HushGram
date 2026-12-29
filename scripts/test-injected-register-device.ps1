@@ -256,6 +256,15 @@ class FakeAdb {
         if (command == "get-state") { System.Console.Write("FixtureAvd\r\r\nOK\r\r\n"); return 0; }
         string modePath = System.IO.Path.ChangeExtension(System.Reflection.Assembly.GetExecutingAssembly().Location, ".mode");
         string mode = System.IO.File.Exists(modePath) ? System.IO.File.ReadAllText(modePath) : "";
+        string callsPath = System.IO.Path.ChangeExtension(modePath, ".calls");
+        System.IO.File.AppendAllText(callsPath, command + "\n");
+        string refusedPath = System.IO.Path.ChangeExtension(modePath, ".refused");
+        if (mode == "daemon-always" || (mode == "daemon-once" && !System.IO.File.Exists(refusedPath))) {
+            System.IO.File.WriteAllText(refusedPath, "");
+            System.Console.Error.Write("* daemon not running; starting now at tcp:5037\r\n* daemon still not running\r\n" +
+                "error: cannot connect to daemon at tcp:5037: cannot connect to 127.0.0.1:5037\r\n");
+            return 1;
+        }
         if (mode == "failure") {
             System.Console.Write("offline\r\n");
             System.Console.Error.Write("error: device offline\r\n");
@@ -315,6 +324,31 @@ class FakeAdb {
         Assert-True ((Format-HushgramAdbFailure -Message 'Could not query fixture' -Result $nativeFailure) -ceq
             'Could not query fixture (ADB exit 93). Output: offline; error: device offline') 'Native failure formatting lost combined diagnostics.'
     } finally { [IO.File]::Delete($nativeMode) }
+    # A client that can't reach the local ADB server never sent its command, so it is tried again
+    # (0.0.24 release walk: the shared server missed a connect timeout while other sessions used it).
+    # A device's own failure is never repeated.
+    $nativeCalls = [IO.Path]::ChangeExtension($nativeMode, '.calls')
+    $nativeRefused = [IO.Path]::ChangeExtension($nativeMode, '.refused')
+    function Get-NativeCallCount { @([IO.File]::ReadAllLines($nativeCalls) | Where-Object { $_ -ceq 'get-serialno' }).Count }
+    foreach ($case in @(
+        @{ Mode='failure'; Calls=1; Exit=93 },
+        @{ Mode='daemon-once'; Calls=2; Exit=0 },
+        @{ Mode='daemon-always'; Calls=3; Exit=1 })) {
+        [IO.File]::WriteAllText($nativeMode, $case.Mode)
+        [IO.File]::WriteAllText($nativeCalls, '')
+        if ([IO.File]::Exists($nativeRefused)) { [IO.File]::Delete($nativeRefused) }
+        try {
+            $retried = Invoke-HushgramAdbCommand -Adb $nativeAdb -Arguments @('-s','SERIAL','get-serialno') -DeviceLease $deviceLease
+            Assert-True ($retried.ExitCode -eq $case.Exit -and (Get-NativeCallCount) -eq $case.Calls) `
+                "ADB mode $($case.Mode) made $(Get-NativeCallCount) calls and ended with exit $($retried.ExitCode)."
+            if ($case.Exit -eq 0) {
+                Assert-True (($retried.Stdout -join "`n") -ceq 'SERIAL') 'A retried call lost its answer.'
+            }
+        } finally {
+            [IO.File]::Delete($nativeMode)
+            if ([IO.File]::Exists($nativeRefused)) { [IO.File]::Delete($nativeRefused) }
+        }
+    }
     Confirm-HushgramDevice -Adb $nativeAdb -DeviceLease $deviceLease
 
     $emulatorLease = Enter-HushgramDeviceLease -Serial emulator-9998 -ExpectedModel FixtureDevice -ExpectedAvd FixtureAvd -Directory $leaseDirectory
@@ -647,6 +681,11 @@ class FakeAdb {
     $captured = Join-Path $signingRoot 'captured.json'
     [IO.File]::WriteAllText($java, @'
 if ($args[0] -eq '-version') { 'openjdk version "21.0.5"'; exit 0 }
+if ($args.Count -eq 6 -and $args[1] -eq '-cp' -and $args[3].EndsWith('MergeSplits.java')) {
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'merged.json'), (@{ source = $args[4]; destination = $args[5] } | ConvertTo-Json))
+    [IO.File]::WriteAllText($args[5], 'merged')
+    exit 0
+}
 if ($args.Count -ne 3 -or $args[0] -ne '-jar' -or -not $args[2].StartsWith('@')) { exit 18 }
 $file = $args[2].Substring(1)
 $values = @([IO.File]::ReadAllLines($file) | ForEach-Object { ConvertFrom-Json -InputObject $_ })
@@ -705,7 +744,9 @@ exit 0
     Write-Host "[scripts] device signing arguments: $($signingCases.Count) cases passed"
 
     # With no -Apk, the declared build's fixture comes from HUSHGRAM_FIXTURE_DIR, a split .apks
-    # included, found the way the gate and the receipt find it. 0.0.17's .apks was skipped.
+    # included, found the way the gate and the receipt find it. 0.0.17's .apks was skipped. Since
+    # dd29f2b7d the script merges a bundle first, so the merger reads the .apks and the CLI gets
+    # the merged APK.
     $fixtureFolder = Join-Path $signingRoot 'fixtures'
     New-Item -ItemType Directory -Path $fixtureFolder -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $fixtureFolder 'notes-1.0.apk'), 'fixture')
@@ -720,15 +761,23 @@ exit 0
     try {
         [Environment]::SetEnvironmentVariable('HUSHGRAM_FIXTURE_DIR', $fixtureFolder, 'Process')
         [IO.File]::Delete($captured)
+        $mergeRecord = Join-Path $signingRoot 'merged.json'
+        [IO.File]::Delete($mergeRecord)
+        $fromFixtures = Join-Path $signingRoot 'from-fixtures'
         $refusal = $null
         try {
             & (Join-Path $Root 'scripts/patch-for-device.ps1') -Root $signingRoot `
-                -DesktopJar $desktop -Java $java -Aapt2 $aapt -OutDir (Join-Path $signingRoot 'from-fixtures') `
+                -DesktopJar $desktop -Java $java -Aapt2 $aapt -OutDir $fromFixtures `
                 -Keystore (Join-Path $signingRoot 'fixture.keystore')
         } catch { $refusal = $_.Exception.Message }
         Assert-True ($refusal -ceq 'The desktop CLI exited with 17') "The fixture folder's .apks wasn't patched: $refusal"
+        Assert-True (Test-Path -LiteralPath $mergeRecord) "The fixture folder's .apks went to the CLI without being merged first."
+        $merge = Get-Content -LiteralPath $mergeRecord -Raw | ConvertFrom-Json
+        Assert-True ([string]$merge.source -ceq $splitFixture) "The merge read $($merge.source), not the declared build's .apks."
         $record = Get-Content -LiteralPath $captured -Raw | ConvertFrom-Json
-        Assert-True ([string]$record.arguments[-1] -ceq $splitFixture) "The fixture folder gave the CLI $($record.arguments[-1]), not the declared build's .apks."
+        $mergedInput = [IO.Path]::GetFullPath((Join-Path $fromFixtures 'stock-merged.apk'))
+        Assert-True ([IO.Path]::GetFullPath([string]$record.arguments[-1]) -ceq $mergedInput) `
+            "The fixture folder gave the CLI $($record.arguments[-1]), not the merge of the declared build's .apks."
     } finally {
         [Environment]::SetEnvironmentVariable('HUSHGRAM_FIXTURE_DIR', $oldFixtureDir, 'Process')
     }

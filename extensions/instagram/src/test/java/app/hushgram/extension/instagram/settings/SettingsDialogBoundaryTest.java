@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Insets;
 import android.graphics.Rect;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +21,7 @@ import android.view.WindowInsets;
 import android.widget.TextView;
 
 import java.util.EnumSet;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -35,10 +38,14 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowAudioManager;
 
+import app.hushgram.extension.instagram.media.SettingsPauseForTests;
+import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
 
@@ -122,6 +129,152 @@ public class SettingsDialogBoundaryTest {
         assertEquals("the keyboard closed", 30, root.getPaddingBottom());
     }
 
+    /**
+     * Restart now's text is bold on its green (Matt, 2026-12-03). Read here, where the real fonts
+     * load: the legacy graphics mode reports every face as regular.
+     */
+    @Test @Config(sdk = 37)
+    public void restartNowIsBold() throws Exception {
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), "boundary_settings");
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        TextView restart = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        assertNotNull(restart);
+        assertNotNull(restart.getTypeface());
+        assertTrue("bold", restart.getTypeface().isBold());
+    }
+
+    /**
+     * A feed video kept playing its sound behind the open settings page (#725). The page takes
+     * a short audio focus while it's open, which Instagram's player answers by going quiet, and
+     * gives the same focus back when it closes.
+     */
+    @Test @Config(sdk = 37)
+    public void theFeedGoesQuietWhileThePageIsOpen() {
+        AudioManager audio = RuntimeEnvironment.getApplication().getSystemService(AudioManager.class);
+        ShadowAudioManager shadowAudio = Shadow.extract(audio);
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), "boundary_settings");
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        ShadowAudioManager.AudioFocusRequest asked = shadowAudio.getLastAudioFocusRequest();
+        if (asked == null || asked.audioFocusRequest == null) throw new AssertionError("the open page asked for no audio focus");
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, asked.audioFocusRequest.getFocusGain());
+        assertEquals(AudioAttributes.USAGE_MEDIA, asked.audioFocusRequest.getAudioAttributes().getUsage());
+        assertNull("nothing given back while the page is open", shadowAudio.getLastAbandonedAudioFocusRequest());
+
+        dialog.dismissAllowingStateLoss();
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        assertSame("closing the page gives the sound back", asked.audioFocusRequest,
+                shadowAudio.getLastAbandonedAudioFocusRequest());
+        dialog = null;
+    }
+
+    /**
+     * The video under the page kept playing and loading where nobody saw it (#762). It pauses while
+     * the page is open, a start under it pauses too, and closing the page plays it again.
+     */
+    @Test @Config(sdk = 37)
+    public void theVideoUnderThePagePausesUntilItCloses() {
+        SettingsPauseForTests.Players players = SettingsPauseForTests.install();
+        try {
+            Object video = new Object();
+            players.start(video);
+            controller = Robolectric.buildActivity(Activity.class).setup().visible();
+            dialog = new SettingsDialog();
+            dialog.show(controller.get().getFragmentManager(), "boundary_settings");
+            controller.get().getFragmentManager().executePendingTransactions();
+            ShadowLooper.idleMainLooper();
+            assertFalse("paused while the page is open", players.isPlaying(video));
+
+            // Home and back: Instagram stops under the page, then plays the feed again as it returns.
+            controller.pause().stop();
+            controller.start().resume();
+            players.start(video);
+            ShadowLooper.idleMainLooper();
+            assertFalse("still paused once Instagram is back under the page", players.isPlaying(video));
+
+            dialog.dismissAllowingStateLoss();
+            controller.get().getFragmentManager().executePendingTransactions();
+            ShadowLooper.idleMainLooper();
+            assertTrue("closing the page plays it again", players.isPlaying(video));
+            assertEquals(1, players.played.size());
+            dialog = null;
+        } finally {
+            SettingsPauseForTests.forget();
+        }
+    }
+
+    /**
+     * Opened through an intent (the restart button lands back on the page), Instagram's activity
+     * pauses and resumes under it and the feed starts its video again about 1.5 s later, taking the
+     * focus back with sound on (#725, seen on 455). The page takes it back again, twice at most.
+     */
+    @Test @Config(sdk = 37)
+    public void theFeedStaysQuietWhenItTakesTheFocusBack() {
+        ShadowAudioManager shadowAudio = Shadow.extract(
+                RuntimeEnvironment.getApplication().getSystemService(AudioManager.class));
+        ShadowAudioManager.AudioFocusRequest asked = openQuietPage(shadowAudio);
+        AudioManager.OnAudioFocusChangeListener listener = listenerOf(asked);
+
+        for (int retake = 1; retake <= SettingsDialog.QUIET_RETAKES; retake++) {
+            ReflectionHelpers.setField(shadowAudio, "lastAudioFocusRequest", null);
+            listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+            ShadowLooper.idleMainLooper();
+            assertNull("not before the player has started", shadowAudio.getLastAudioFocusRequest());
+            ShadowLooper.idleMainLooper(SettingsDialog.QUIET_RETAKE_DELAY_MS, TimeUnit.MILLISECONDS);
+            ShadowAudioManager.AudioFocusRequest again = shadowAudio.getLastAudioFocusRequest();
+            if (again == null) throw new AssertionError("the page didn't take the focus back, loss " + retake);
+            assertSame(asked.audioFocusRequest, again.audioFocusRequest);
+        }
+
+        ReflectionHelpers.setField(shadowAudio, "lastAudioFocusRequest", null);
+        listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT);
+        ShadowLooper.idleMainLooper(SettingsDialog.QUIET_RETAKE_DELAY_MS, TimeUnit.MILLISECONDS);
+        assertNull("no third time", shadowAudio.getLastAudioFocusRequest());
+    }
+
+    /** A music app started from the shade once the page has been open a while keeps playing. */
+    @Test @Config(sdk = 37)
+    public void aLaterFocusLossIsLeftAlone() {
+        ShadowAudioManager shadowAudio = Shadow.extract(
+                RuntimeEnvironment.getApplication().getSystemService(AudioManager.class));
+        ShadowAudioManager.AudioFocusRequest asked = openQuietPage(shadowAudio);
+        ShadowLooper.idleMainLooper(SettingsDialog.QUIET_RETAKE_WINDOW_MS + 1, TimeUnit.MILLISECONDS);
+        ReflectionHelpers.setField(shadowAudio, "lastAudioFocusRequest", null);
+        listenerOf(asked).onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS);
+        ShadowLooper.idleMainLooper(SettingsDialog.QUIET_RETAKE_DELAY_MS, TimeUnit.MILLISECONDS);
+        assertNull("a later loss isn't fought", shadowAudio.getLastAudioFocusRequest());
+
+        assertTrue(SettingsDialog.retakesQuiet(0, 0));
+        assertTrue(SettingsDialog.retakesQuiet(SettingsDialog.QUIET_RETAKE_WINDOW_MS, SettingsDialog.QUIET_RETAKES - 1));
+        assertFalse(SettingsDialog.retakesQuiet(SettingsDialog.QUIET_RETAKE_WINDOW_MS + 1, 0));
+        assertFalse(SettingsDialog.retakesQuiet(100, SettingsDialog.QUIET_RETAKES));
+        assertFalse(SettingsDialog.retakesQuiet(-1, 0));
+    }
+
+    private ShadowAudioManager.AudioFocusRequest openQuietPage(ShadowAudioManager shadowAudio) {
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), "boundary_settings");
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        ShadowAudioManager.AudioFocusRequest asked = shadowAudio.getLastAudioFocusRequest();
+        if (asked == null || asked.audioFocusRequest == null) throw new AssertionError("the open page asked for no audio focus");
+        return asked;
+    }
+
+    private static AudioManager.OnAudioFocusChangeListener listenerOf(ShadowAudioManager.AudioFocusRequest asked) {
+        AudioManager.OnAudioFocusChangeListener listener = asked.listener != null ? asked.listener
+                : ReflectionHelpers.callInstanceMethod(asked.audioFocusRequest, "getOnAudioFocusChangeListener");
+        if (listener == null) throw new AssertionError("the page's focus request has no listener");
+        return listener;
+    }
+
     @Test @Config(sdk = 28, qualifiers = "ar-rEG-ldrtl-w320dp-h640dp-xhdpi")
     public void sdk28DialogMirrorsItsLargeTextHeader() throws Exception {
         assertEquals(28, Build.VERSION.SDK_INT);
@@ -197,8 +350,9 @@ public class SettingsDialogBoundaryTest {
         assertTrue("recovery must leave focus in the ordinary page",
                 page.getView().findViewById(android.R.id.list).hasFocus());
         ShadowLooper.idleMainLooper();
+        // The page's own header names it with Black settings page on, and the bar's title steps aside.
         assertTrue("a screen reader must return to the page heading",
-                text(dialog.getView(), "HushGram").isAccessibilityFocused());
+                dialog.getView().findViewWithTag(SettingsHeader.NAME).isAccessibilityFocused());
         assertNull(text(dialog.getView(), "Retry"));
         retry.performClick();
         assertSame(page, dialog.getChildFragmentManager().findFragmentById(SettingsDialog.CONTAINER_ID));
@@ -304,13 +458,16 @@ public class SettingsDialogBoundaryTest {
     public void rotationRetainsReadableFailureAndRejectsTheOldRetry() {
         BrokenPage.constructorFailures = 1;
         openRecovery();
-        View oldRetry = text(dialog.getView(), "Retry");
+        // The page speaks the locale's language, Arabic here, so its text is looked up in it.
+        String retryLabel = L10n.t(controller.get(), "Retry");
+        String failed = L10n.t(controller.get(), "Settings couldn't open");
+        View oldRetry = text(dialog.getView(), retryLabel);
         assertNotNull(oldRetry);
         controller.recreate();
         dialog = (SettingsDialog) controller.get().getFragmentManager().findFragmentByTag("boundary_settings");
         assertNotNull(dialog);
-        assertNotNull(text(dialog.getView(), "Settings couldn't open"));
-        View retry = text(dialog.getView(), "Retry");
+        assertNotNull(text(dialog.getView(), failed));
+        View retry = text(dialog.getView(), retryLabel);
         assertNotSame(oldRetry, retry);
         oldRetry.performClick();
         assertNull(dialog.getChildFragmentManager().findFragmentById(SettingsDialog.CONTAINER_ID));
@@ -319,7 +476,7 @@ public class SettingsDialogBoundaryTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 640, 1280);
-        TextView message = (TextView) text(root, "Settings couldn't open");
+        TextView message = (TextView) text(root, failed);
         assertEquals(0, message.getLayout().getEllipsisCount(0));
         assertEquals(message.getText().length(), message.getLayout().getLineEnd(message.getLineCount() - 1));
         assertTrue(retry.getHeight() >= 96);

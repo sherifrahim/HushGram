@@ -38,12 +38,13 @@ public class FollowingListSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.MARK_FOLLOWING_LIST.resetToDefault();
+        Settings.FOLLOW_MARK_ON_PICTURE.resetToDefault();
         Settings.FOLLOWING_NOT_BACK_FIRST.resetToDefault();
         Settings.SHOW_FRIENDSHIP_STATUS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -53,13 +54,14 @@ public class FollowingListSettingsTest {
         PatchFamily.unfollowersForTests = null;
         Settings.TRACK_UNFOLLOWERS.resetToDefault();
         Settings.MARK_FOLLOWING_LIST.resetToDefault();
+        Settings.FOLLOW_MARK_ON_PICTURE.resetToDefault();
         Settings.FOLLOWING_NOT_BACK_FIRST.resetToDefault();
         Settings.SHOW_FRIENDSHIP_STATUS.resetToDefault();
         Settings.FRIENDSHIP_STATUS_CHIP.resetToDefault();
         Settings.FOLLOW_LABEL_PLACE.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.FRIENDSHIP_STATUS) : EnumSet.noneOf(PatchFamily.class);
@@ -97,16 +99,45 @@ public class FollowingListSettingsTest {
         assertTrue(Settings.MARK_FOLLOWING_LIST.get());
         assertEquals(37, RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion);
     }
-    /** Put accounts that don't follow you back first sits right under the mark's switch, starts off and is off while paused. */
+    /**
+     * Show it on the profile picture (#572) sits right under the mark's switch, needs it, starts off,
+     * is off while paused and leaves with it from a build whose follow list moved.
+     */
+    @Test public void pictureSwitchStartsOffUnderTheMarkAndHonorsPause() throws Exception {
+        open(true);
+        SwitchPreference picture = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOW_MARK_ON_PICTURE.key);
+        SwitchPreference mark = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.MARK_FOLLOWING_LIST.key);
+        assertNotNull(picture);
+        assertEquals("Show it on the profile picture", picture.getTitle().toString());
+        assertFalse(picture.isChecked());
+        assertFalse(Settings.FOLLOW_MARK_ON_PICTURE.get());
+        assertEquals(mark.getOrder() + 1, picture.getOrder());
+        assertFalse(Settings.FOLLOW_MARK_ON_PICTURE.isAvailable());
+        Settings.MARK_FOLLOWING_LIST.save(true);
+        assertTrue(Settings.FOLLOW_MARK_ON_PICTURE.isAvailable());
+        assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.FOLLOW_MARK_ON_PICTURE));
+        Settings.FOLLOW_MARK_ON_PICTURE.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.FOLLOW_MARK_ON_PICTURE.get());
+        assertTrue(Settings.FOLLOW_MARK_ON_PICTURE.savedValue());
+        PauseForTests.resume();
+        assertTrue(Settings.FOLLOW_MARK_ON_PICTURE.get());
+        controller.close();
+        PatchFamily.followingListMarkForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FOLLOW_MARK_ON_PICTURE.key));
+    }
+
+    /** Put accounts that don't follow you back first sits under the mark's two switches, starts off and is off while paused. */
     @Test public void orderSwitchStartsOffUnderTheMarkAndHonorsPause() throws Exception {
         open(true);
         SwitchPreference first = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOWING_NOT_BACK_FIRST.key);
-        SwitchPreference mark = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.MARK_FOLLOWING_LIST.key);
+        SwitchPreference picture = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOW_MARK_ON_PICTURE.key);
         assertNotNull(first);
         assertEquals("Put accounts that don't follow you back first", first.getTitle().toString());
         assertFalse(first.isChecked());
         assertFalse(Settings.FOLLOWING_NOT_BACK_FIRST.get());
-        assertEquals(mark.getOrder() + 1, first.getOrder());
+        assertEquals(picture.getOrder() + 1, first.getOrder());
         assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.FOLLOWING_NOT_BACK_FIRST));
         Settings.FOLLOWING_NOT_BACK_FIRST.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
@@ -171,6 +202,28 @@ public class FollowingListSettingsTest {
         assertEquals("Turn on Show it as a chip to use this choice.", String.valueOf(row.getSummary()));
         assertEquals("keeps what was picked", app.hushgram.extension.instagram.profile.FollowLabelPlace.UNDER_PICTURE,
                 Settings.FOLLOW_LABEL_PLACE.savedValue());
+
+        // The chip on but the label off: the chip row rests too, so the label is the one to turn on.
+        Settings.FRIENDSHIP_STATUS_CHIP.save(true);
+        Settings.SHOW_FRIENDSHIP_STATUS.save(false);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        row.showSummary();
+        assertEquals("Turn on Show if a profile follows you to use this choice.", String.valueOf(row.getSummary()));
+        Settings.SHOW_FRIENDSHIP_STATUS.save(true);
+        row.showSummary();
+        assertTrue("both on, the pick shows again",
+                String.valueOf(row.getSummary()).startsWith("A smaller chip, centered under the profile picture."));
+
+        // Flipping the label's own row redoes the summary with nothing else asked to.
+        SwitchPreference label = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SHOW_FRIENDSHIP_STATUS.key);
+        label.setChecked(false);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertFalse(Settings.SHOW_FRIENDSHIP_STATUS.savedValue());
+        assertEquals("Turn on Show if a profile follows you to use this choice.", String.valueOf(row.getSummary()));
+        label.setChecked(true);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue(String.valueOf(row.getSummary()),
+                String.valueOf(row.getSummary()).startsWith("A smaller chip, centered under the profile picture."));
 
         controller.close();
         open(false);
@@ -240,6 +293,33 @@ public class FollowingListSettingsTest {
         page.searchSettings("");
         assertEquals(0, app.hushgram.extension.instagram.profile.Unfollowers.shown(context).checked);
         Settings.TRACK_UNFOLLOWERS.resetToDefault();
+    }
+
+    /** #847: the follow list filter and follow dates sit after Clear unfollower list, each starting off. */
+    @Test public void theFollowListFilterAndDatesStartOffAfterTheUnfollowerRows() throws Exception {
+        open(true);
+        android.preference.Preference clear = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.CLEAR_UNFOLLOWERS);
+        SwitchPreference filter = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOW_LIST_FILTER.key);
+        SwitchPreference dates = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.FOLLOW_DATES.key);
+        assertNotNull(filter);
+        assertNotNull(dates);
+        assertEquals("Hold a follow list's tabs to filter it", filter.getTitle().toString());
+        assertEquals("Follow dates in your lists", dates.getTitle().toString());
+        assertFalse(filter.isChecked());
+        assertFalse(dates.isChecked());
+        assertFalse(Settings.FOLLOW_LIST_FILTER.get());
+        assertFalse(Settings.FOLLOW_DATES.get());
+        assertEquals(clear.getOrder() + 1, filter.getOrder());
+        assertEquals(filter.getOrder() + 1, dates.getOrder());
+        assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.FOLLOW_LIST_FILTER));
+        assertTrue(PatchFamily.FRIENDSHIP_STATUS.switches.contains(Settings.FOLLOW_DATES));
+
+        controller.close();
+        PatchFamily.unfollowersForTests = false;
+        open(true);
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FOLLOW_LIST_FILTER.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.FOLLOW_DATES.key));
+        PatchFamily.unfollowersForTests = null;
     }
 
     @Test public void aBuildWithoutTheFollowersPagerLeavesUnfollowersOut() throws Exception {

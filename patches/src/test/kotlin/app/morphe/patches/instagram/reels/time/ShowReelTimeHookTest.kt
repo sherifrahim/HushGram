@@ -10,7 +10,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
 import app.morphe.util.namedRegisters
@@ -108,7 +109,7 @@ class ShowReelTimeHookTest {
         assertEquals("the column's constructor", 12, sites.columnAt)
         assertEquals("the column's parts", 5, sites.list)
         assertEquals("the first local nothing reads after the column is made", 0, sites.scratch)
-        assertEquals("the maker's marker, its read of the state and the register it fills", listOf(0, 3, 3), listOf(sites.markerAt, sites.stateAt, sites.stateRegister))
+        assertEquals("the maker's read of the state and the register it fills", listOf(1, 3), listOf(sites.stateAt, sites.stateRegister))
         assertEquals(state, sites.state)
         assertEquals(subtitle, sites.subtitle)
         assertEquals(listOf("config", "session"), listOf(sites.config.name, sites.session.name))
@@ -132,41 +133,60 @@ class ShowReelTimeHookTest {
         assertNothingElseChanged("the stand-in", before, context, sites)
     }
 
+    /**
+     * 458 makes the column with a range call whose list of parts sits past v15, where the hook's call
+     * can't name it. The hook copies the list into a second free local and hands that over.
+     */
+    @Test
+    fun aListOfPartsPastV15IsCopiedLowForTheHook() {
+        val input = classes(base = 15)
+        val context = PatchContexts.of(input)
+        val render = input.methodNamed(title, "render")
+
+        val sites = context.findReelTime()
+
+        assertEquals("the column's parts", 16, sites.list)
+        assertEquals("the first two locals nothing reads after the column is made", listOf(0, 1), listOf(sites.scratch, sites.listScratch))
+
+        context.showReelTime(sites)
+
+        assertRenderHook("the range stand-in", context.mutableClassDefBy(title).methods.single { it.name == "render" }, render.code(), sites)
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val shown = "$title->render($scope)$component"
         val cases = listOf(
-            classes(renderMarks = 0) to "expected one method holding the $TITLE_RENDER marker, found none",
-            classes(renderMarks = 2) to "expected one method holding the $TITLE_RENDER marker, found Lfixture/",
+            classes(renderLoads = 0) to "expected one method loading \"$TITLE_COMPONENT\", found none",
+            classes(renderLoads = 2) to "expected one method loading \"$TITLE_COMPONENT\", found Lfixture/",
             classes(returnsTwice = true) to "expected $shown to answer its column in one place, found 2",
             classes(columnTakesList = false) to "expected the column $shown makes to take one list of parts, found [Z]",
-            classes(base = 15) to "$shown keeps the column's parts in v16, past what the hook's call can name",
             classes(jumpToColumn = true) to "a jump enters $shown where it makes its column",
             classes(thisReused = true) to "the Reels title: $title->render writes over this",
-            classes(makerFlag = "I") to "expected $title->maker(I)$subtitle to be an instance method taking one flag",
+            classes(makerFlag = "I") to "expected $shown to make its subtitle through one instance method of $title taking one flag, found []",
+            classes(twoMakers = true) to
+                "expected $shown to make its subtitle through one instance method of $title taking one flag, found [$title->maker(Z)$subtitle, $title->maker2(Z)$subtitle]",
             classes(makerBranches = true) to "$title->maker(Z)$subtitle branches, so a copy of it can't be made a line at a time",
             classes(hasTimeLine = true) to "$title already has a $TIME_LINE_MAKER",
-            classes(renderMakes = false) to "$shown doesn't make a subtitle",
-            classes(makerMarks = 2) to "$title->maker(Z)$subtitle doesn't load its marker exactly once",
-            classes(tracked = false) to "doesn't hand its marker to the tracker and leave it at that",
+            classes(renderMakes = false) to "expected $shown to make its subtitle through one instance method of $title taking one flag, found []",
             classes(readsThroughReel = 2) to "to read one object through the title's reel, found 2",
             classes(reelFields = listOf("reel", "next")) to "expected $title to keep one reel of type $reel, found [next, reel]",
             classes(stateMethod = true) to "expected the subtitle's state $state to be a public interface with nothing to implement",
             classes(stateHanded = false) to "doesn't hand the state it read to the $subtitle it makes",
-            classes(otherReader = true) to "to read the subtitle's state, found [",
-            classes(pickFlag = state) to "to take the state $state once",
-            classes(renderPicks = false) to "doesn't pick what it draws through $subtitle->pick(",
+            classes(otherReader = true) to "to read its state, found [",
+            classes(pickFlag = state) to "taking the state $state, found []",
+            classes(renderPicks = false) to "to pick what it draws through one instance method of the subtitle $subtitle taking the state $state, found []",
             classes(pickLoops = true) to "a jump or exception handler enters $subtitle->pick(",
             classes(pickLocals = 9) to "has 9 local register(s), and the hook needs 10",
-            classes(constructors = 2) to "expected $iconText to have one constructor, found 2",
+            classes(constructors = 2) to "an object, an icon and a flag, found []",
             classes(iconTextTakes = iconTextShape.dropLast(2) + listOf("Z", "I")) to "an object, an icon and a flag, found [",
             classes(iconTextPublic = false) to "$iconText or its constructor isn't public, so the subtitle can't make one",
             classes(pickColors = scope) to "to take the colors $colors once",
-            classes(pickMakes = false) to "doesn't make $iconText itself",
+            classes(pickMakes = false) to "an object, an icon and a flag, found []",
             classes(iconTextExtends = OBJECT) to "$iconText isn't a $component, which",
             classes(intFields = listOf("icon", "width")) to "expected $iconText to keep one icon of type I, found [icon, width]",
-            classes(iconBranches = false) to "doesn't leave the icon out when it is zero",
+            classes(iconBranches = false) to "$iconText doesn't leave the icon out when it is zero",
             classes(sessionFields = listOf("session", "viewer")) to "expected $subtitle to keep one session of type $SESSION, found [session, viewer]",
             classes(converters = 0) to "Reels item converter holding \"$TO_CLIPS_ITEM\" in this Instagram build, found none",
             classes(itemFields = listOf("item", "next")) to "expected $reel to keep one Reels item of type $item, found [item, next]",
@@ -204,7 +224,7 @@ class ShowReelTimeHookTest {
      * text the pick makes; the converter answering the Reels item; and the extension.
      */
     private fun classes(
-        renderMarks: Int = 1,
+        renderLoads: Int = 1,
         returnsTwice: Boolean = false,
         columnTakesList: Boolean = true,
         base: Int = 4,
@@ -214,8 +234,7 @@ class ShowReelTimeHookTest {
         makerBranches: Boolean = false,
         hasTimeLine: Boolean = false,
         renderMakes: Boolean = true,
-        makerMarks: Int = 1,
-        tracked: Boolean = true,
+        twoMakers: Boolean = false,
         readsThroughReel: Int = 1,
         reelFields: List<String> = listOf("reel"),
         stateMethod: Boolean = false,
@@ -246,8 +265,8 @@ class ShowReelTimeHookTest {
         // The title's render: v3 is the list of parts, v2 the title, and the column is made in
         // v[base] from the list in v[base + 1] and a flag in v[base + 2].
         val renderBody = buildString {
-            if (renderMarks > 0) {
-                appendLine("const-string v0, \"${marker(TITLE_RENDER)}\"")
+            if (renderLoads > 0) {
+                appendLine("const-string v0, \"$TITLE_COMPONENT\"")
                 appendLine("invoke-static { v0 }, $mark")
             }
             appendLine("move-object/from16 v2, p0")
@@ -265,6 +284,7 @@ class ShowReelTimeHookTest {
                 appendLine("invoke-direct { v2, v1 }, $title->maker($makerFlag)$subtitle")
                 appendLine("move-result-object v0")
                 appendLine("invoke-virtual { v3, v0 }, $arrayList->add($OBJECT)Z")
+                if (twoMakers) appendLine("invoke-direct { v2, v1 }, $title->maker2($makerFlag)$subtitle")
             } else {
                 appendLine("const/4 v0, 0x0")
                 appendLine("const/4 v0, 0x0")
@@ -286,11 +306,9 @@ class ShowReelTimeHookTest {
             }
             appendLine("return-object v$base")
         }
-        // The maker: its marker goes to the tracker, the state is read off the title's reel into v3,
-        // and the subtitle is made from the title's config and session, the state and the flag.
+        // The maker: the state is read off the title's reel into v3, and the subtitle is made from
+        // the title's config and session, the state and the flag.
         val makerBody = buildString {
-            repeat(makerMarks) { appendLine("const-string v0, \"${marker(SUBTITLE_MAKER)}\"") }
-            if (tracked) appendLine("invoke-static { v0 }, $mark")
             appendLine("iget-object v0, p0, $title->reel:$reel")
             appendLine("iget-object v3, v0, $reel->state:$state")
             if (readsThroughReel > 1) appendLine("iget-object v4, v0, $reel->item:$item")
@@ -308,14 +326,14 @@ class ShowReelTimeHookTest {
         val titleMethods = listOf(
             method(title, "render", listOf(scope), component, base + 3, body = renderBody),
             method(title, "maker", listOf(makerFlag), subtitle, 6, public = false, body = makerBody),
-        ) + if (hasTimeLine) listOf(method(title, TIME_LINE_MAKER, emptyList(), "V", 0, body = "return-void")) else emptyList()
+        ) + (if (twoMakers) listOf(method(title, "maker2", listOf(makerFlag), subtitle, 6, public = false, body = makerBody)) else emptyList()) + if (hasTimeLine) listOf(method(title, TIME_LINE_MAKER, emptyList(), "V", 0, body = "return-void")) else emptyList()
         val titleClass = classDef(
             title, titleMethods, superclass = component, fieldsPublic = reelPublic,
             fields = reelFields.map { it to reel } + listOf("config" to CONFIG, "session" to SESSION),
         )
-        val otherTitle = if (renderMarks > 1) listOf(classDef("Lfixture/OtherTitle;", listOf(
+        val otherTitle = if (renderLoads > 1) listOf(classDef("Lfixture/OtherTitle;", listOf(
             method("Lfixture/OtherTitle;", "render", listOf(scope), component, 1, body = """
-                const-string v0, "${marker(TITLE_RENDER)}"
+                const-string v0, "$TITLE_COMPONENT"
                 const/4 v0, 0x0
                 return-object v0
             """),
@@ -334,8 +352,6 @@ class ShowReelTimeHookTest {
         val pick = "$subtitle->pick(${pickTakes.joinToString("")})$component"
         val made = "$iconText-><init>(${iconTextTakes.joinToString("")})V"
         val subtitleRenderBody = buildString {
-            appendLine("const-string v0, \"${marker(SUBTITLE_RENDER)}\"")
-            appendLine("invoke-static { v0 }, $mark")
             appendLine("new-instance v1, $colors")
             appendLine("invoke-direct { v1 }, $colors-><init>()V")
             appendLine("iget-object v0, p0, $subtitle->state:$state")
@@ -350,8 +366,6 @@ class ShowReelTimeHookTest {
         // subtitle's config and session, the colors it was handed, the words and an icon.
         val pickBody = buildString {
             if (pickLoops) appendLine(":again")
-            appendLine("const-string v0, \"${marker(SUBTITLE_PICK)}\"")
-            appendLine("invoke-static { v0 }, $mark")
             appendLine("const/4 v1, 0x0")
             if (pickLoops) appendLine("if-nez v1, :again")
             if (pickMakes) {
@@ -387,8 +401,6 @@ class ShowReelTimeHookTest {
         ))) else emptyList()
 
         val iconRenderBody = buildString {
-            appendLine("const-string v0, \"${marker(ICON_TEXT_RENDER)}\"")
-            appendLine("invoke-static { v0 }, $mark")
             appendLine("iget v0, p0, $iconText->icon:I")
             appendLine("const/4 v1, 0x0")
             if (iconBranches) {
@@ -421,8 +433,6 @@ class ShowReelTimeHookTest {
             (if (extension) listOf(ExtensionDex.classDef(REEL_POST_TIME)) else emptyList()) +
             (if (line) listOf(ExtensionDex.classDef(REEL_TIME_LINE)) else emptyList())
     }
-
-    private fun marker(name: String) = "android_purge_26_q3_$name"
 
     private fun List<ClassDef>.methodNamed(type: String, name: String): Method = single { it.type == type }.methods.single { it.name == name }
 
@@ -506,28 +516,37 @@ class ShowReelTimeHookTest {
         internal fun assertRenderHook(what: String, method: Method, original: List<Instruction>, sites: ReelTimeSites) {
             val code = method.code()
             val at = sites.columnAt
+            // 458 keeps the list past v15, so the hook copies it into a second local first: three instructions.
+            val copied = sites.listScratch
+            val added = if (copied == null) 2 else 3
+            assertEquals("$what: the list is copied low only when it's past v15", sites.list > 15, copied != null)
             assertEquals("$what: one call of the hook", 1, code.count { it.referenceText() == ADD_TIME_LINE })
-            assertEquals("$what: the hook at $at", listOf("move-object/from16", "invoke-static $ADD_TIME_LINE"), code.subList(at, at + 2).map { it.text() })
+            assertEquals(
+                "$what: the hook at $at",
+                List(added - 1) { "move-object/from16" } + "invoke-static $ADD_TIME_LINE", code.subList(at, at + added).map { it.text() },
+            )
             assertEquals("$what: the title into the scratch local", listOf(sites.scratch, method.self()), code[at].namedRegisters())
-            assertEquals("$what: the title and the list of parts", listOf(sites.scratch, sites.list), code[at + 1].namedRegisters())
-            assertEquals("$what: two instructions go in, nothing else", original.size + 2, code.size)
+            if (copied != null) assertEquals("$what: the list of parts into the second local", listOf(copied, sites.list), code[at + 1].namedRegisters())
+            assertEquals("$what: the title and the list of parts", listOf(sites.scratch, copied ?: sites.list), code[at + added - 1].namedRegisters())
+            assertEquals("$what: $added instructions go in, nothing else", original.size + added, code.size)
             assertEquals("$what: the code in front of the hook", shape(original.take(at)), shape(code.take(at)))
-            assertEquals("$what: the code behind the hook", shape(original.drop(at)), shape(code.drop(at + 2)))
-            val column = code[at + 2]
+            assertEquals("$what: the code behind the hook", shape(original.drop(at)), shape(code.drop(at + added)))
+            val column = code[at + added]
             assertEquals("$what: the column is made next", "<init>", (column.reference() as MethodReference).name)
             assertTrue("$what: from the list the hook was handed", sites.list in column.namedRegisters())
+            val borrowed = listOfNotNull(sites.scratch, copied)
             assertTrue(
-                "$what: the scratch v${sites.scratch} is a register the call can name that the column doesn't read",
-                sites.scratch <= 15 && sites.list <= 15 && sites.scratch !in column.namedRegisters(),
+                "$what: the scratch locals $borrowed are registers the call can name that the column doesn't read",
+                borrowed.all { it <= 15 && it !in column.namedRegisters() } && borrowed.distinct().size == borrowed.size,
             )
-            assertEquals("$what: and answered", Opcode.RETURN_OBJECT, code[at + 3].opcode)
-            assertEquals("$what: the column is what's answered", column.namedRegisters().first(), code[at + 3].namedRegisters().single())
+            assertEquals("$what: and answered", Opcode.RETURN_OBJECT, code[at + added + 1].opcode)
+            assertEquals("$what: the column is what's answered", column.namedRegisters().first(), code[at + added + 1].namedRegisters().single())
         }
 
         /**
          * The one maker the patch adds to the title: public, taking the flag and the state, in one
-         * more register than Instagram's [maker], with that maker's code less its marker and the
-         * state moved in from the new parameter where the maker read it off the reel.
+         * more register than Instagram's [maker], with that maker's code and the state moved in from
+         * the new parameter where the maker read it off the reel.
          */
         internal fun assertTimeLineMaker(what: String, added: List<Method>, maker: Method, sites: ReelTimeSites) {
             assertEquals("$what: one maker is added", 1, added.size)
@@ -537,10 +556,10 @@ class ShowReelTimeHookTest {
             assertEquals("$what: it answers the subtitle", sites.subtitle, method.returnType)
             val registers = maker.implementation!!.registerCount
             assertEquals("$what: one more register, where the state lands", registers + 1, method.implementation!!.registerCount)
-            val kept = maker.code().filterIndexed { at, _ -> at != sites.markerAt && at != sites.markerAt + 1 }
-            val read = sites.stateAt - if (sites.stateAt > sites.markerAt) 2 else 0
+            val kept = maker.code()
+            val read = sites.stateAt
             val code = method.code()
-            assertEquals("$what: the maker's code without its marker and the tracker's call", kept.size, code.size)
+            assertEquals("$what: the maker's code, as long", kept.size, code.size)
             assertEquals("$what: the copy holds no marker", emptyList<String>(), method.markers())
             assertEquals("$what: the state is moved in", Opcode.MOVE_OBJECT_FROM16, code[read].opcode)
             assertEquals("$what: from the new parameter into the register the read filled", listOf(sites.stateRegister, registers), code[read].namedRegisters())
@@ -604,9 +623,9 @@ class ShowReelTimeHookTest {
         /**
          * The media stub answers the post of the title's reel, null for anything else and for a title
          * with no reel or item. The time stub calls the post's getter, and the component stub calls
-         * the maker the patch added with the flag off.
+         * the maker the patch added with the flag off. [mediaType] is the build's Media, renamed on 458.
          */
-        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites) {
+        internal fun assertStubsFilled(what: String, context: BytecodePatchContext, sites: ReelTimeSites, mediaType: String = MEDIA) {
             val methods = context.mutableClassDefBy(REEL_POST_TIME).methods
             val reel = sites.reel.type
             val item = sites.item.type
@@ -618,7 +637,7 @@ class ShowReelTimeHookTest {
                     "instance-of ${sites.title}", "if-nez", "const/4", "return-object", "check-cast ${sites.title}",
                     "iget-object ${sites.title}->${sites.reel.name}:$reel", "if-eqz",
                     "iget-object $reel->${sites.item.name}:$item", "if-eqz",
-                    "iget-object $item->${sites.media.name}:$MEDIA", "return-object",
+                    "iget-object $item->${sites.media.name}:$mediaType", "return-object",
                 ),
                 media.code().map { it.text() },
             )
@@ -631,7 +650,7 @@ class ShowReelTimeHookTest {
             assertEquals("$what: the time stub's registers", 1, takenAt.implementation!!.registerCount)
             assertEquals(
                 "$what: the time stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->${sites.takenAt.name}()$LONG", "move-result-object", "return-object"),
                 takenAt.code().map { it.text() },
             )
             val component = methods.single { it.toString() == COMPONENT_STUB }
@@ -655,24 +674,31 @@ class ShowReelTimeHookTest {
         internal fun assertNothingElseChanged(what: String, before: Map<String, List<Pair<String, ReelTimeCode>>>, context: BytecodePatchContext, sites: ReelTimeSites) {
             val changed = setOf(sites.render.toString(), sites.pick.toString(), MEDIA_STUB, TAKEN_AT_STUB, COMPONENT_STUB)
             val added = "${sites.title}->$TIME_LINE_MAKER(Z${sites.state})${sites.subtitle}"
+            // 458 keeps taken_at in Media's holder, so the patch writes Media the getter the stub calls.
+            val written = sites.takenAt.takeIf { it.name.startsWith(HELD_GETTER_PREFIX) }?.toString()
             for ((type, methods) in before) {
                 val after = snapshot(context.mutableClassDefBy(type).methods)
+                val gained = setOfNotNull(added.takeIf { type == sites.title }, written.takeIf { type == sites.takenAt.definingClass })
                 assertEquals(
                     "$what: $type's methods",
-                    methods.map { it.first }.toSet() + if (type == sites.title) setOf(added) else emptySet(),
+                    methods.map { it.first }.toSet() + gained,
                     after.map { it.first }.toSet(),
                 )
                 assertEquals(
                     "$what: $type changed",
                     methods.filter { it.first !in changed }.toMap(),
-                    after.filter { it.first !in changed && it.first != added }.toMap(),
+                    after.filter { it.first !in changed && it.first !in gained }.toMap(),
                 )
             }
         }
 
         internal fun snapshot(methods: Iterable<Method>): List<Pair<String, ReelTimeCode>> = methods.map { it.toString() to shape(it.code()) }
 
-        internal fun shape(code: List<Instruction>): ReelTimeCode = code.map { Triple(it.opcode, it.reference()?.toString(), it.namedRegisters()) }
+        /** Each instruction's kind, reference and registers. A goto an insert pushed out of reach is widened, so every goto reads as one. */
+        internal fun shape(code: List<Instruction>): ReelTimeCode = code.map {
+            val kind = if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode
+            Triple(kind, it.reference()?.toString(), it.namedRegisters())
+        }
 
         internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 

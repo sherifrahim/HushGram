@@ -238,6 +238,19 @@ class MarkReadHookTest {
         it[3] = ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 1)
     }
 
+    /** 456 builds the menu's constants through a static factory on the enum (`LX/0A91;->A00` on 386214574). */
+    @Test fun markAsReadBuiltByTheEnumsFactoryIsFound() {
+        val context = PatchContexts.of(M.classes().map { if (it.type == M.MENU) M.factoryMenu() else it })
+        assertEquals(M.READ.toString(), context.findMarkRead(context.findThreadSeen()).markAsRead.toString())
+    }
+    @Test fun aFactoryBuildingWithAnotherNameIsRefused() =
+        refuses(M.classes().map { if (it.type == M.MENU) M.factoryMenu(named = 2) else it },
+            "MARK_AS_READ's factory doesn't build its constant with the name it's given")
+    @Test fun aFactoryAnswerStoredFromAnotherRegisterIsRefused() =
+        refuses(M.edit(M.classes().map { if (it.type == M.MENU) M.factoryMenu() else it }, M.MENU, "<clinit>") {
+            it[9] = field(Opcode.SPUT_OBJECT, 1, M.READ)
+        }, "MARK_AS_READ stores another object than it builds")
+
     @Test fun aBuilderWithoutMarkAsUnreadIsRefused() = changed(M.ROWS, "rows", "$BUILDER_REFUSAL, found 0") { it[5] = field(Opcode.SGET_OBJECT, 0, M.READ) }
     @Test fun aBuilderAddingToAnotherListIsRefused() = changed(M.ROWS, "rows", "$BUILDER_REFUSAL, found 0") {
         it[6] = call(Opcode.INVOKE_INTERFACE, listOf(1, 0), M.LIST, "add", listOf(OBJECT), "Z")
@@ -446,6 +459,16 @@ class MarkReadHookTest {
     @Test fun aHandlerThatNeverReadsTheReceiptsDetailsIsRefused() = changed(F.HANDLER, "send", "receipt handler never reads the receipt's details") {
         it[7] = ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, ImmutableFieldReference(F.MUTATION, "copy", F.SEEN_ITEM))
     }
+    /** 459's handler reads the details through the receipt's own getter; the bridge still reads the field. */
+    @Test fun aHandlerReadingTheDetailsThroughTheReceiptsGetterIsTaken() {
+        val context = PatchContexts.of(M.readingDetailsThroughGetter())
+        context.readWithoutSeenReceipt()
+        val bridges = context.mutableClassDefBy(INSTAGRAM_CHATS).methods.associateBy { it.name }
+        assertBridge(bridges, "receiptMessage", listOf(Opcode.CHECK_CAST to F.MUTATION, Opcode.IGET_OBJECT to F.DETAILS.toString(),
+            Opcode.IGET_OBJECT to F.ITEM_ID.toString(), Opcode.RETURN_OBJECT to null))
+    }
+    @Test fun aHandlerCallingAGetterThatNeverReadsTheDetailsIsRefused() =
+        refuses(M.readingDetailsThroughGetter(getterReads = false), "receipt handler never reads the receipt's details")
     @Test fun aReceiptWithoutDetailsIsRefused() =
         refuses(M.classes().map { if (it.type == F.MUTATION) M.mutation(withDetails = false) else it },
             "expected one details the receipt keeps its message in, found 0")
@@ -544,6 +567,7 @@ class MarkReadHookTest {
          * Only the yes of the builder's check of the chat's capabilities reaches the offer at [at],
          * and its no goes past the offer. The branch may come straight after the check, as on 451,
          * or after the builder's other checks, as on 452, with nothing in between naming the answer.
+         * 454 inlines the check, so the builder asks the bit set it reads off the chat's capabilities.
          */
         internal fun assertOfferGated(method: Method, at: Int) {
             val code = method.visualCode()
@@ -552,7 +576,16 @@ class MarkReadHookTest {
             val answer = (code[at - 1] as OneRegisterInstruction).registerA
             val asked = (at - 2 downTo 1).first { answer in code[it].namedRegisters() }
             assertEquals(Opcode.MOVE_RESULT, code[asked].opcode)
-            assertEquals(CAPABILITIES, (code[asked - 1].visualReference() as MethodReference).definingClass)
+            val check = code[asked - 1].visualReference() as MethodReference
+            if (check.definingClass != CAPABILITIES) {
+                assertEquals("Ljava/util/BitSet;->get(I)Z", check.toString())
+                val set = code[asked - 1].namedRegisters()[0]
+                val read = code[(asked - 2 downTo 0).first { set in code[it].namedRegisters() }]
+                assertEquals(Opcode.IGET_OBJECT, read.opcode)
+                assertTrue("the set is the capabilities' own", read.visualReference().toString().let { it.startsWith("$CAPABILITIES->") && it.endsWith(":Ljava/util/BitSet;") })
+                val capabilities = method.parameterTypes.indexOfFirst { it.toString() == CAPABILITIES }
+                assertEquals("read off the chat's capabilities", method.parameterRegisterNumber(capabilities), (read as TwoRegisterInstruction).registerB)
+            }
             assertEquals("only the capability check's yes reaches the offer", listOf(at - 1), flow.normal.indices.filter { at in flow.normal[it] })
             assertTrue("a chat without the capability goes past the offer", flow.normal[at - 1].single { it != at } > at + 1)
             assertTrue(flow.exceptional.none { at in it })
@@ -630,8 +663,10 @@ class MarkReadHookTest {
             val code = method.visualCode()
             val flow = ControlFlow.of(method)
             val self = Any()
+            // 459's handler is static and takes its own class as a parameter (07JM.A01 on 386513489).
+            val handler = method.chatMenuController()?.let { method.parameterRegisterNumber(it) } ?: (method.parameterRegisterNumber(0) - 1)
             val registers = mutableMapOf<Int, Any?>(
-                method.parameterRegisterNumber(0) - 1 to self,
+                handler to self,
                 method.parameterRegisterNumber(chosen) to CHOSEN,
                 method.parameterRegisterNumber(thread) to CHAT,
                 method.parameterRegisterNumber(key) to KEY,
@@ -981,8 +1016,12 @@ internal object MarkReadFixture {
                 ImmutableMethodImplementation(3, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null)),
         ))
 
-    /** The receipt: its details, an id of its own, and the chat key it answers. */
-    fun mutation(withKey: Boolean = true, withDetails: Boolean = true): ClassDef = ImmutableClassDef(F.MUTATION, PUBLIC, F.BASE, null, null, null,
+    /**
+     * The receipt: its details, an id of its own, and the chat key it answers. With [getter], also
+     * 459's getter of its details, which reads them unless [getterReads] is false.
+     */
+    fun mutation(withKey: Boolean = true, withDetails: Boolean = true, getter: Boolean = false, getterReads: Boolean = true): ClassDef =
+        ImmutableClassDef(F.MUTATION, PUBLIC, F.BASE, null, null, null,
         listOfNotNull(
             ImmutableField(F.MUTATION, F.DETAILS.name, F.SEEN_ITEM, AccessFlags.PUBLIC.value, null, null, null).takeIf { withDetails },
             ImmutableField(F.MUTATION, "offlineId", STRING, AccessFlags.PUBLIC.value, null, null, null),
@@ -990,7 +1029,18 @@ internal object MarkReadFixture {
         listOfNotNull(
             method(F.MUTATION, "key", emptyList(), THREAD_KEY, 2, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))).takeIf { withKey },
+            method(F.MUTATION, F.DETAILS.name, emptyList(), F.SEEN_ITEM, 2, listOf(
+                if (getterReads) ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, F.DETAILS) else ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            )).takeIf { getter },
         ))
+
+    /** The classes with [mutation] as [getter] and [getterReads] say, and the handler reading its details through the getter. */
+    fun readingDetailsThroughGetter(getterReads: Boolean = true): List<ClassDef> =
+        edit(classes().map { if (it.type == F.MUTATION) mutation(getter = true, getterReads = getterReads) else it }, F.HANDLER, "send") {
+            it[7] = call(Opcode.INVOKE_VIRTUAL, listOf(1), F.MUTATION, F.DETAILS.name, emptyList(), F.SEEN_ITEM)
+            it.add(8, ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0))
+        }
 
     /** What every seen item keeps: the chat's thread id and the message's item id. */
     fun seenBase(): ClassDef = ImmutableClassDef(F.SEEN_BASE, PUBLIC or AccessFlags.ABSTRACT.value, OBJECT, null, null, null,
@@ -1022,6 +1072,35 @@ internal object MarkReadFixture {
                 field(Opcode.SPUT_OBJECT, 0, read),
                 ImmutableInstruction10x(Opcode.RETURN_VOID),
             ), static = true)))
+    }
+
+    /**
+     * The menu as 456 builds it (`LX/0A91;->A00` on 386214574): each constant comes from a static
+     * factory on the enum, handed its name and ordinal, that builds it with the name in [named].
+     */
+    fun factoryMenu(named: Int = 1): ClassDef {
+        val read = ImmutableFieldReference(MENU, READ.name, MENU)
+        val unread = ImmutableFieldReference(MENU, UNREAD.name, MENU)
+        val constant = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value
+        val factory = ImmutableMethodReference(MENU, "make", listOf(STRING, "I"), MENU)
+        return ImmutableClassDef(MENU, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value, ENUM, null, null, null,
+            listOf(read, unread).map { ImmutableField(MENU, it.name, MENU, constant, null, null, null) },
+            listOf(
+                method(MENU, "<clinit>", emptyList(), "V", 3, listOf(
+                    text(1, MARK_AS_UNREAD), ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                    call(Opcode.INVOKE_STATIC, listOf(1, 0), factory), ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+                    field(Opcode.SPUT_OBJECT, 2, unread),
+                    text(1, MARK_AS_READ), ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+                    call(Opcode.INVOKE_STATIC, listOf(1, 0), factory), ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+                    field(Opcode.SPUT_OBJECT, 2, read),
+                    ImmutableInstruction10x(Opcode.RETURN_VOID),
+                ), static = true),
+                method(MENU, factory.name, listOf(STRING, "I"), MENU, 3, listOf(
+                    typed(Opcode.NEW_INSTANCE, 0, MENU),
+                    call(Opcode.INVOKE_DIRECT, listOf(0, named, 2, 1), MENU, "<init>", listOf(STRING, "I", STRING), "V"),
+                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ), static = true),
+            ))
     }
 
     /**

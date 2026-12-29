@@ -420,6 +420,21 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
     }
 }
 
+/** Whether [type] is [wanted], or extends or implements it, as far as this build's classes say. */
+fun BytecodePatchContext.isA(type: String, wanted: String): Boolean {
+    var seen = setOf<String>()
+    var next = listOf(type)
+    while (next.isNotEmpty()) {
+        if (wanted in next) return true
+        seen = seen + next
+        next = next.flatMap { name ->
+            val classDef = classDefByOrNull(name) ?: return@flatMap emptyList()
+            listOfNotNull(classDef.superclass) + classDef.interfaces
+        }.filter { it !in seen }
+    }
+    return false
+}
+
 /** Whether [type] is [target] or extends it within [maxDepth] superclasses. */
 fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
     superclassChain(type, maxDepth).any { it == target }
@@ -802,7 +817,7 @@ fun BytecodePatchContext.forEachLiteralValueInstruction(
 
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->
-            method.implementation?.instructions?.let { instructions ->
+            method.readOnly().implementation?.instructions?.let { instructions ->
                 matchingIndexes.clear()
 
                 instructions.forEachIndexed { index, instruction ->
@@ -1153,6 +1168,22 @@ fun MutableMethod.returnEarly(value: Void?) {
 }
 
 /**
+ * Overrides the first instruction of a method with the class literal [type], a type descriptor
+ * such as `LX/0abc;`. None of the original method code will execute.
+ *
+ * Target method must have return type Ljava/lang/Class;
+ *
+ * @see returnEarly
+ */
+fun MutableMethod.returnEarlyClass(type: String) {
+    check(returnType == "Ljava/lang/Class;") { RETURN_TYPE_MISMATCH }
+    check(type.length > 2 && (type.first() == 'L' && type.last() == ';' || type.first() == '[')) {
+        "$type is not a type descriptor"
+    }
+    overrideReturnValue(type, false, classLiteral = true)
+}
+
+/**
  * Overrides all return statements with a constant `Boolean` value.
  * All method code is executed the same as unpatched.
  *
@@ -1282,6 +1313,7 @@ private fun MutableMethod.overrideReturnValue(
     value: String,
     returnLate: Boolean,
     nullReturn: Boolean = false,
+    classLiteral: Boolean = false,
 ) {
     // A String or CharSequence return type takes the const-string path below, which is right for
     // returnEarly(String) and wrong for returnEarly(null): it wrote the text "0x0" where the
@@ -1289,7 +1321,12 @@ private fun MutableMethod.overrideReturnValue(
     // object.
     val stringValue = !nullReturn &&
         (returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;")
-    val instructions = if (stringValue) {
+    val instructions = if (classLiteral) {
+        """
+            const-class v0, $value
+            return-object v0
+        """
+    } else if (stringValue) {
         """
             const-string v0, "$value"
             return-object v0
@@ -1437,15 +1474,13 @@ internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
         }
     )
 
-    with(patchContext) {
-        if (fingerprint.methodOrNull == null) {
-            throw PatchException(
-                "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
-            )
-        }
-
-        fingerprint.method.returnEarly(true)
-    }
+    // An "ends with" class type can match more than one class, so only one match is taken.
+    val matches = with(patchContext) { fingerprint.matchAllOrNull() }.orEmpty()
+    val method = matches.singleOrNull()?.method ?: throw PatchException(
+        "Could not find exactly one required extension method: " +
+            "$patchExtensionClassType->$methodName()$returnType, found ${matches.size}"
+    )
+    method.returnEarly(true)
 }
 
 /**

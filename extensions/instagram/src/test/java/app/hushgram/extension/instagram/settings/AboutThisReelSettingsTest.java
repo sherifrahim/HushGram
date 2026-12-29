@@ -54,7 +54,7 @@ public class AboutThisReelSettingsTest {
         Settings.HIDE_META_AI_SHARE_TARGET.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -66,7 +66,7 @@ public class AboutThisReelSettingsTest {
         Settings.HIDE_META_AI_SHARE_TARGET.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -108,11 +108,12 @@ public class AboutThisReelSettingsTest {
         assertEquals(Arrays.asList(Settings.HIDE_META_AI_SEARCH.key, Settings.HIDE_META_AI_POSTS.key,
                 Settings.HIDE_ABOUT_THIS_REEL.key, Settings.HIDE_ASK_META_AI.key, Settings.HIDE_META_AI_SHARE_TARGET.key,
                 Settings.HIDE_META_AI_PROFILE_BANNER.key, Settings.HIDE_META_AI_PROFILE_BUTTON.key,
-                Settings.HIDE_META_AI_BLEND.key),
+                Settings.HIDE_META_AI_BLEND.key, Settings.HIDE_META_AI_STORY_CREDIT.key),
                 Arrays.asList(keys));
         SwitchPreference share = (SwitchPreference) page.findPreference(Settings.HIDE_META_AI_SHARE_TARGET.key);
         assertEquals("Hide Meta AI in the share sheet", String.valueOf(share.getTitle()));
-        assertEquals("Removes Meta AI from the row at the bottom of the share sheet. Some accounts see it as Muse.",
+        assertEquals("Removes Meta AI from the share sheet, both from the people you can send to and from the row at "
+                + "the bottom. Some accounts see it as Muse.",
                 String.valueOf(share.getSummary()));
         assertFalse("the share sheet switch starts off", share.isChecked());
         SwitchPreference banner = (SwitchPreference) page.findPreference(Settings.HIDE_META_AI_PROFILE_BANNER.key);
@@ -130,6 +131,11 @@ public class AboutThisReelSettingsTest {
         assertEquals("Removes the Blend invite button from reels. Everything else on a reel stays.",
                 String.valueOf(blend.getSummary()));
         assertFalse("the Blend switch starts off", blend.isChecked());
+        SwitchPreference credit = (SwitchPreference) page.findPreference(Settings.HIDE_META_AI_STORY_CREDIT.key);
+        assertEquals("Hide Meta AI restyle credits", String.valueOf(credit.getTitle()));
+        assertEquals("Removes lines like Restyled with Meta AI and its Try it link from the top of stories, and the "
+                + "same credit from reels. Music and effect credits stay.", String.valueOf(credit.getSummary()));
+        assertFalse("the story credit switch starts off", credit.isChecked());
     }
 
     /** Each switch reaches only its own setting. */

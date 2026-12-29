@@ -109,7 +109,7 @@ public final class StoryEmoji {
     }
 
     /** The part of [text] from [start] to [end] the picked font draws: all of it but the emoji selectors. */
-    static String drawn(CharSequence text, int start, int end) {
+    public static String drawn(CharSequence text, int start, int end) {
         StringBuilder kept = new StringBuilder(end - start);
         for (int at = start; at < end; at++) {
             char unit = text.charAt(at);
@@ -214,7 +214,7 @@ public final class StoryEmoji {
      * emoji takes in the variation selectors, skin tones, keycap marks, tags and joined emoji that
      * make it out of several code points, and a flag is its two letters.
      */
-    static int emojiEnd(CharSequence text, int start) {
+    public static int emojiEnd(CharSequence text, int start) {
         int length = text.length();
         int point = Character.codePointAt(text, start);
         int at = start + Character.charCount(point);

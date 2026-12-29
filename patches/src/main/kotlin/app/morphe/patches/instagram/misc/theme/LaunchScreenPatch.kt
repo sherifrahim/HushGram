@@ -14,10 +14,13 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -26,7 +29,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -45,12 +47,26 @@ internal const val LAUNCH_MARK = "hushgram_launch_mark"
 
 internal const val SPLASH_ICON = "android:windowSplashScreenAnimatedIcon"
 internal const val SPLASH_BRANDING = "android:windowSplashScreenBrandingImage"
+internal const val SPLASH_BACKGROUND = "android:windowSplashScreenBackground"
+
+/** The version of [LAUNCH_THEME] filled with one AccentHue's color, as LaunchScreen names it. */
+internal fun launchTheme(hue: String): String = "${LAUNCH_THEME}_$hue"
+
+/**
+ * The colors the launch screen can be filled with (#528), by the AccentHue each stands for: Instagram's
+ * blue, every fixed color and Material You's wallpaper tone. Android draws that screen from the theme
+ * alone, before HushGram can change any color, so a typed color has no theme of its own and the
+ * extension picks the nearest of these.
+ */
+internal val LAUNCH_FILLS: Map<String, String> = linkedMapOf("BLUE" to "#ff0095f6") +
+    ACCENT_PALETTES.filter { it.name != CUSTOM }.associate { it.name to "#ff%06x".format(it.shades.getValue(AccentRole.FILL)) } +
+    (WALLPAPER to systemColor(AccentRole.FILL))
 
 internal const val LAUNCH_SCREEN = "$EXTENSION_PACKAGE/misc/LaunchScreen;"
 internal const val INSTAGRAM_LOGO = "$LAUNCH_SCREEN->instagramLogo(I)I"
 
-/** The same hook for a check that answers with a boxed Integer, null meaning no animation (452). */
-internal const val INSTAGRAM_LOGO_MODE = "$LAUNCH_SCREEN->instagramLogo(Ljava/lang/Integer;)Ljava/lang/Integer;"
+/** The same hook for a check that answers with an object, null meaning no animation (452). */
+internal const val INSTAGRAM_LOGO_MODE = "$LAUNCH_SCREEN->instagramLogo(Ljava/lang/Object;)Ljava/lang/Object;"
 
 /** Instagram's main screen, which every launcher alias opens. */
 internal const val MAIN_ACTIVITY = "Lcom/instagram/mainactivity/InstagramMainActivity;"
@@ -65,6 +81,7 @@ private const val INTENT = "Landroid/content/Intent;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 private const val BOXED_INT = "Ljava/lang/Integer;"
+private const val ENUM = "Ljava/lang/Enum;"
 
 /**
  * HushGram's mark, drawn from vectors so it's sharp on every screen: the pink to plum tile of the
@@ -106,23 +123,30 @@ private fun Element.items(): List<Element> {
 /**
  * Adds [LAUNCH_THEME] to one decoded styles.xml: [INSTAGRAM_LAUNCH_THEME] with [LAUNCH_MARK] as the
  * launch screen's icon and no branding image, so "from Meta" goes too. Everything else, the
- * background color and its dark version among it, comes from Instagram's theme. Refuses unless that
- * theme is there and this one isn't.
+ * background color and its dark version among it, comes from Instagram's theme. Then one version of it
+ * for each of [LAUNCH_FILLS], named by [launchTheme], with that color as the background in both
+ * themes. Refuses unless Instagram's theme is there and none of these are.
  */
 internal fun addLaunchTheme(styles: Document) {
     val names = styles.styles().map { it.getAttribute("name") }
     if (INSTAGRAM_LAUNCH_THEME !in names) refuse("res/values/styles.xml has no $INSTAGRAM_LAUNCH_THEME")
-    if (LAUNCH_THEME in names) refuse("res/values/styles.xml already has a $LAUNCH_THEME")
-    val style = styles.createElement("style")
-    style.setAttribute("name", LAUNCH_THEME)
-    style.setAttribute("parent", "@style/$INSTAGRAM_LAUNCH_THEME")
-    for ((name, value) in listOf(SPLASH_ICON to "@drawable/$LAUNCH_MARK", SPLASH_BRANDING to "@null")) {
-        val item = styles.createElement("item")
-        item.setAttribute("name", name)
-        item.textContent = value
-        style.appendChild(item)
+    (listOf(LAUNCH_THEME) + LAUNCH_FILLS.keys.map(::launchTheme)).firstOrNull { it in names }?.let {
+        refuse("res/values/styles.xml already has a $it")
     }
-    styles.documentElement.appendChild(style)
+    fun add(name: String, parent: String, items: List<Pair<String, String>>) {
+        val style = styles.createElement("style")
+        style.setAttribute("name", name)
+        style.setAttribute("parent", parent)
+        for ((item, value) in items) {
+            style.appendChild(styles.createElement("item").apply {
+                setAttribute("name", item)
+                textContent = value
+            })
+        }
+        styles.documentElement.appendChild(style)
+    }
+    add(LAUNCH_THEME, "@style/$INSTAGRAM_LAUNCH_THEME", listOf(SPLASH_ICON to "@drawable/$LAUNCH_MARK", SPLASH_BRANDING to "@null"))
+    for ((hue, color) in LAUNCH_FILLS) add(launchTheme(hue), "@style/$LAUNCH_THEME", listOf(SPLASH_BACKGROUND to color))
 }
 
 /**
@@ -135,7 +159,7 @@ internal fun namesSplashIcon(styles: Document): Boolean =
     }
 
 /**
- * Adds [LAUNCH_THEME] and [LAUNCH_MARK]. Refuses unless Instagram's launch theme names the launch
+ * Adds [LAUNCH_THEME], its filled versions and [LAUNCH_MARK]. Refuses unless Instagram's launch theme names the launch
  * screen's icon in its Android 12 version, so a build that drew its launch screen some other way
  * isn't patched blind. Those versions are only read: document() writes its file back, and the
  * patcher re-encodes every file written.
@@ -169,10 +193,13 @@ private val launchThemePatch = resourcePatch {
 
 /**
  * The one method reading [POST_SPLASH_EXTRA], and the two answers in it the extension filters, by
- * the index of the move-result that takes each one in. [gateBoxed] is true when the check answers
- * with an Integer object (452), false when it answers with a boolean (451).
+ * the index of the move-result that takes each one in. [gateType] is what the check answers with: a
+ * boolean (451), an Integer object (452 to 459) or an enum constant (460).
  */
-internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: Int, val gateBoxed: Boolean)
+internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: Int, val gateType: String) {
+    /** Whether the check answers with an object, null for no animation. */
+    val gateBoxed get() = gateType != "Z"
+}
 
 /**
  * Finds where Instagram decides whether its own logo animation follows Android's launch screen, and
@@ -180,31 +207,38 @@ internal class LogoAnswers(val method: MutableMethod, val extra: Int, val gate: 
  *
  * The method is the one loading [POST_SPLASH_EXTRA] and reading it with its one
  * Intent.getBooleanExtra. 451 kept it in [MAIN_ACTIVITY]; 452 moved it into a helper class that
- * Redex names, so the method is found by that string and call rather than by its class. An answer of
+ * Redex names, so the method is found by that string and call rather than by its class. Some 454
+ * builds ask a string pool for the key instead of loading it (`InstagramMainActivity;->A0w` asks
+ * `LX/0027;->A00` on 386014757), so the string counts either way. An answer of
  * true draws Instagram's copy of its launch screen over the app. Otherwise its one (Context,
  * UserSession) check, the test that Android is 12 or newer, animations run and Instagram's flag is
  * on, decides whether Instagram pulses its logo inside Android's screen. The check is a static
- * boolean on 451 and an Integer-returning call on 452 (null for no animation). Each answer is taken
- * in by a move-result right after its call.
+ * boolean on 451, an Integer-returning call from 452 (null for no animation), and on 460 the same call
+ * answering an enum constant (`LX/05jg;->A02` on 386614099, tested for null right after). Each answer
+ * is taken in by a move-result right after its call.
  */
 internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
     // Only methods calling Intent.getBooleanExtra are read, which the patcher's index names. Reading
     // every method in the app was a measured share of patching (#173).
-    val holders = methodsCalling(INTENT, "getBooleanExtra").filter { method -> method.code().any { it.loads(POST_SPLASH_EXTRA) } }
+    val holders = methodsCalling(INTENT, "getBooleanExtra").filter { method -> loadsString(method, POST_SPLASH_EXTRA) }
     val holder = holders.singleOrNull()
         ?: refuse("expected one method loading \"$POST_SPLASH_EXTRA\" and reading an Intent boolean, found ${holders.size}")
     val code = holder.code()
 
     val reads = code.indices.filter { code[it].opcode == Opcode.INVOKE_VIRTUAL && code[it].calls(INTENT, "getBooleanExtra") }
     val read = reads.singleOrNull() ?: refuse("expected one Intent.getBooleanExtra in ${holder.where()}, found ${reads.size}")
-    // The key is the string loaded last into the register the read passes, at most three instructions before it.
+    // The key is the string written last into the register the read passes, at most three instructions
+    // before it: a const-string, or the answer of a string pool asked right before the move-result.
     val key = (code[read] as FiveRegisterInstruction).registerD
     val lastLoad = (maxOf(0, read - 3) until read).lastOrNull { at ->
         val instruction = code[at]
-        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-            (instruction as OneRegisterInstruction).registerA == key
+        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO ||
+            instruction.opcode == Opcode.MOVE_RESULT_OBJECT) && (instruction as OneRegisterInstruction).registerA == key
     }
-    if (lastLoad == null || !code[lastLoad].loads(POST_SPLASH_EXTRA)) {
+    val loaded = lastLoad?.let { at ->
+        if (code[at].opcode == Opcode.MOVE_RESULT_OBJECT) stringLoadedAt(code, at - 1) else stringLoadedAt(code, at)
+    }
+    if (loaded != POST_SPLASH_EXTRA) {
         refuse("${holder.where()} reads another extra than \"$POST_SPLASH_EXTRA\"")
     }
 
@@ -212,11 +246,13 @@ internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
         called != null && called.parameterTypes.map(Any::toString) == listOf(CONTEXT, USER_SESSION) &&
             ((code[at].opcode == Opcode.INVOKE_STATIC && called.returnType == "Z") ||
-                (code[at].opcode == Opcode.INVOKE_VIRTUAL && called.returnType == BOXED_INT))
+                (code[at].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (called.returnType == BOXED_INT || classDefByOrNull(called.returnType)?.superclass == ENUM)))
     }
     val gate = gates.singleOrNull()
         ?: refuse("expected one (Context, UserSession) check in ${holder.where()}, found ${gates.size}")
-    val boxed = (code[gate] as ReferenceInstruction).reference.let { (it as MethodReference).returnType == BOXED_INT }
+    val type = ((code[gate] as ReferenceInstruction).reference as MethodReference).returnType
+    val boxed = type != "Z"
 
     if (code.getOrNull(read + 1)?.opcode != Opcode.MOVE_RESULT) refuse("${holder.where()} takes no answer in after instruction $read")
     if (code.getOrNull(gate + 1)?.opcode != if (boxed) Opcode.MOVE_RESULT_OBJECT else Opcode.MOVE_RESULT) {
@@ -234,13 +270,14 @@ internal fun BytecodePatchContext.findLogoAnswers(): LogoAnswers {
         it.name == holder.name && it.parameterTypes.map(Any::toString) == holder.parameterTypes.map(Any::toString) &&
             it.returnType == holder.returnType
     }
-    return LogoAnswers(method, read + 1, gate + 1, boxed)
+    return LogoAnswers(method, read + 1, gate + 1, type)
 }
 
 /**
  * Both answers go through LaunchScreen.instagramLogo right after the move-result that takes each in,
  * the later one first so the earlier index still holds. The range form takes any register, and
- * move-result writes the answer back where Instagram reads it.
+ * move-result writes the answer back where Instagram reads it. An object goes back as the type the
+ * check answered with.
  */
 internal fun BytecodePatchContext.skipInstagramLogo() {
     val found = findLogoAnswers()
@@ -252,21 +289,18 @@ internal fun BytecodePatchContext.skipInstagramLogo() {
             """
                 invoke-static/range { v$register .. v$register }, ${if (boxed) INSTAGRAM_LOGO_MODE else INSTAGRAM_LOGO}
                 ${if (boxed) "move-result-object" else "move-result"} v$register
+                ${if (boxed) "check-cast v$register, ${found.gateType}" else ""}
             """,
         )
     }
 }
-
-private fun Instruction.loads(value: String): Boolean =
-    (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
-        ((this as ReferenceInstruction).reference as StringReference).string == value
 
 private fun Instruction.calls(definingClass: String, name: String): Boolean =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let {
         it.definingClass == definingClass && it.name == name
     } == true
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.where(): String = "$definingClass->$name"
 
@@ -280,7 +314,8 @@ private fun Method.where(): String = "$definingClass->$name"
  * Android 13 and newer, tells Android to use it for later starts while the switch is on
  * (Activity.getSplashScreen().setSplashScreenTheme). Android keeps the answer itself, so the switch
  * costs a start nothing. Android 12 and older only ever use the manifest's theme, so they keep
- * Instagram's screen.
+ * Instagram's screen. With its child switch on, the extension hands Android the version of the theme
+ * filled with the accent color instead (#528).
  *
  * 451's main screen can follow Android's screen with Instagram's own logo animation, which put
  * Instagram's logo and "from Meta" on a gray screen right after HushGram's (#5). The patch passes
@@ -291,10 +326,11 @@ private fun Method.where(): String = "$definingClass->$name"
 val launchScreenPatch = bytecodePatch(
     name = "HushGram launch screen",
     description = "Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, on " +
-        "Android 13 and newer. Starts off. Turn it on in HushGram settings > Layout.",
+        "Android 13 and newer, and can fill that screen with your accent color. Starts off. Turn it on in " +
+        "HushGram settings > Layout.",
     default = true,
 ) {
-    category("Interface")
+    category("Settings")
     dependsOn(settingsPatch, instagramExtensionPatch, launchThemePatch)
     compatibleWith(*AppCompatibilities.instagram())
 

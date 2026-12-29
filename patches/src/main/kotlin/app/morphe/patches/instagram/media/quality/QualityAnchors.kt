@@ -7,6 +7,8 @@
 package app.morphe.patches.instagram.media.quality
 
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -44,10 +46,31 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   sees.
  * - Prefetching and offline saves use the evaluator's other choosers, which never write the array
  *   field or read the kept id, so only playback sees the choice.
+ * - (Read from 454, 2026-11-12.) The choice (LX/0Ghl;->BKb) takes eight objects, then a float and
+ *   three longs: the playback position, how much is buffered and how much is available, in
+ *   microseconds. Its bandwidth chooser (LX/0Gim;->BFr) reads the second long, through the LX/03yi
+ *   the choice builds, as the buffer it hands getLiveLowBufferSystemicRiskFactor, and takes the first
+ *   from the content's end. A kept track goes through a chooser of its own (LX/0hMZ) that answers
+ *   that track whatever is buffered, which is why a rung the connection can't carry stalls (#599).
+ *   So a second hook goes at the top of the choice, with all of its parameters.
+ * - (Read from 458, 2026-12-12.) The evaluator (LX/06pr) has no setter any more. The Hero method
+ *   (LX/09aw;->A1m) does its work itself: it reads the evaluator's tracks (A0O), each track's label
+ *   the same way (LX/07aG;->A00, A0A), and writes the matching track's id (LX/07aH;->A0Y) or null
+ *   to the kept id (A0N). The choice (AuG) is unchanged. So there the patch reads the anchors from
+ *   the Hero method and writes the setter back onto the evaluator ([SYNTHESIZED_SETTER]), doing
+ *   exactly what 457's did, for the extension's stub to call.
+ * - (Read from 459, 2026-12-15.) The setter is back. The evaluator (LX/08ko) has its own A04(String)V,
+ *   which the Hero method (LX/04Nk;->A1T) calls and which reads the tracks, looks the label up and
+ *   keeps the id, as 457's did. So on 459 the anchors come from that setter and nothing is written.
  */
 
 internal const val QUALITY_CHOICE = "$EXTENSION_PACKAGE/media/QualityChoice;"
 internal const val FIRST_CHOICE = "$QUALITY_CHOICE->firstChoice(Ljava/lang/Object;)V"
+
+private const val ANY = "Ljava/lang/Object;"
+
+/** Every choice, with the evaluator and the choice's parameters, each object as Object. */
+internal const val EACH_CHOICE = "$QUALITY_CHOICE->eachChoice($ANY$ANY$ANY$ANY$ANY$ANY$ANY$ANY${ANY}FJJJ)V"
 
 /** The extension class holding the stubs the patch fills, apart from the hook. */
 internal const val QUALITY_READER = "$EXTENSION_PACKAGE/media/QualityReader;"
@@ -55,6 +78,9 @@ internal const val CUSTOM_TRACK_STUB = "customTrack"
 internal const val FORMATS_STUB = "trackFormats"
 internal const val LABEL_STUB = "formatLabel"
 internal const val SETTER_STUB = "setCustomQuality"
+
+/** The custom-quality setter the patch writes onto an evaluator that has none of its own (458; 459 has one again). */
+internal const val SYNTHESIZED_SETTER = "${HELD_GETTER_PREFIX}setCustomQuality"
 
 internal const val SET_CUSTOM_QUALITY = "HeroServicePlayer.setCustomQualityInternal"
 internal const val ABR_CONFIGURATION = "Lcom/facebook/exoplayer/formatevaluator/configuration/AbrContextAwareConfiguration;"
@@ -66,7 +92,7 @@ private val Instruction.call: MethodReference?
 private val Instruction.field: FieldReference?
     get() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
-internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
 
@@ -85,11 +111,23 @@ internal fun takesAbrConfiguration(evaluator: ClassDef): Boolean = evaluator.met
     method.name == "<init>" && method.parameterTypes.any { it.toString() == ABR_CONFIGURATION }
 }
 
-/** [setter]'s reads of an array field of its own class: the tracks it looks among. */
-internal fun formatsFields(setter: Method): List<FieldReference> = setter.code()
+/**
+ * The classes other than its own whose array fields [hero] reads. 458 has no custom-quality setter:
+ * the Hero method looks the label up among the evaluator's tracks itself, so the evaluator is the
+ * one class whose tracks it reads.
+ */
+internal fun tracksOwners(hero: Method): List<String> = hero.code()
     .filter { it.opcode == Opcode.IGET_OBJECT }
     .mapNotNull { it.field }
-    .filter { it.definingClass == setter.definingClass && it.type.startsWith("[L") }
+    .filter { it.definingClass != hero.definingClass && it.type.startsWith("[L") }
+    .map { it.definingClass }
+    .distinct()
+
+/** [setter]'s reads of an array field of [evaluator], its own class unless 458's Hero method does its work: the tracks it looks among. */
+internal fun formatsFields(setter: Method, evaluator: String = setter.definingClass): List<FieldReference> = setter.code()
+    .filter { it.opcode == Opcode.IGET_OBJECT }
+    .mapNotNull { it.field }
+    .filter { it.definingClass == evaluator && it.type.startsWith("[L") }
     .distinctBy { it.toString() }
 
 /**
@@ -108,12 +146,26 @@ internal fun labelReads(setter: Method, format: String): List<Pair<MethodReferen
     }
 }
 
-/** The String fields of its own class [setter] writes: where it keeps the id of the track it found. */
-internal fun customTrackFields(setter: Method): List<FieldReference> = setter.code()
+/** The String fields of [evaluator] that [setter] writes: where it keeps the id of the track it found. */
+internal fun customTrackFields(setter: Method, evaluator: String = setter.definingClass): List<FieldReference> = setter.code()
     .filter { it.opcode == Opcode.IPUT_OBJECT }
     .mapNotNull { it.field }
-    .filter { it.definingClass == setter.definingClass && it.type == STRING }
+    .filter { it.definingClass == evaluator && it.type == STRING }
     .distinctBy { it.toString() }
+
+/**
+ * The String fields of a track ([format]) that [setter] reads into the register it then writes
+ * [customTrack] from: the track's id. The patch needs it only to write 458's missing setter.
+ */
+internal fun trackIdFields(setter: Method, format: String, customTrack: FieldReference): List<FieldReference> {
+    val code = setter.code()
+    val kept = code.filter { it.opcode == Opcode.IPUT_OBJECT && it.field?.toString() == customTrack.toString() }
+        .map { (it as TwoRegisterInstruction).registerA }.toSet()
+    return code.filter { it.opcode == Opcode.IGET_OBJECT && (it as TwoRegisterInstruction).registerA in kept }
+        .mapNotNull { it.field }
+        .filter { it.definingClass == format && it.type == STRING }
+        .distinctBy { it.toString() }
+}
 
 /** Every write of [formats] in [evaluator]'s methods, as the method and the write's index. */
 internal fun formatsWrites(evaluator: ClassDef, formats: FieldReference): List<Pair<Method, Int>> =

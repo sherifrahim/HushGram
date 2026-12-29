@@ -6,11 +6,15 @@ package app.hushgram.extension.instagram.reels;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+
+import app.hushgram.extension.instagram.download.ReelSpeedButton;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * Keep the reel speed: the speed you lock with Instagram's own 2x lock (hold the edge of a reel, then
@@ -24,7 +28,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>The patch tells this class every speed set through that setter ({@link #speedSet}), each lock
  * ({@link #lockedUp}), each end of a lock and why ({@link #lockUpEnded}), and each hold let go of
  * without a lock ({@link #holdEnded}). A lock keeps the speed the reel was set to last. The
- * controller's maybeResumePlayer hands over the reel ({@link #item}) and then its player
+ * controller's maybeResumePlayer hands over the reel first thing ({@link #item}) and its player
  * ({@link #resuming}) just before it plays it, and a reel that isn't an ad gets the kept speed then.
  * Instagram's own reset of the reel's speed, after a lock or a hold and on every scroll to the next
  * reel, is handed the kept speed in place of normal ({@link #resetSpeed}). That reset sets the reel
@@ -36,6 +40,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * speed. Ads play at normal speed, as Instagram plays them. The speed lives in memory only, so it's gone when Instagram
  * restarts, and nothing is kept or set while the switch is off, HushGram is paused, the settings
  * aren't ready, or anything here fails.
+ *
+ * <p>The speed icon beside a reel (#480) sets the reel on screen through the player maybeResumePlayer
+ * handed over last ({@link #choose}), with the switch off too, and with it on keeps the pick the way
+ * a lock keeps a speed.
  */
 public final class ReelSpeed {
     static final float NORMAL = 1f;
@@ -45,6 +53,9 @@ public final class ReelSpeed {
 
     /** Counted under the patch's name for each reel started at the kept speed. */
     static final String APPLIED = "reel started at the kept speed";
+
+    /** Counted under the patch's name for each speed picked with the speed icon (#480). */
+    static final String PICKED = "speed picked with the speed icon";
 
     /** The reasons Instagram ends a lock with when you end it yourself: sliding it off, or the speed menu. */
     static final String SLID_OFF = "swipe_down";
@@ -83,8 +94,19 @@ public final class ReelSpeed {
     /** The speed kept for the next reels, or {@link #NORMAL} when none is. */
     private static float kept = NORMAL;
 
-    /** The reel maybeResumePlayer is about to play, handed over just before its player. */
+    /** The reel maybeResumePlayer is about to play, handed over when it starts. */
     private static final ThreadLocal<Object> RESUMING = new ThreadLocal<>();
+
+    /** The player maybeResumePlayer played last, weakly: the reel on screen, for the speed icon (#480). */
+    @Nullable
+    private static volatile WeakReference<Object> onScreen;
+
+    /** The reel maybeResumePlayer played last, weakly, so a hold slide (#990) can tell an ad. */
+    @Nullable
+    private static volatile WeakReference<Object> itemOnScreen;
+
+    /** The speed the reel on screen plays at, as far as this class saw it set, switch on or off. */
+    private static volatile float playing = NORMAL;
 
     private ReelSpeed() {
     }
@@ -106,6 +128,7 @@ public final class ReelSpeed {
     public static void speedSet(float speed) {
         try {
             HookStatus.invoked(FAMILY);
+            played(speed);
             if (!on()) {
                 drop();
                 return;
@@ -215,7 +238,10 @@ public final class ReelSpeed {
         }
     }
 
-    /** The hook, in maybeResumePlayer just before {@link #resuming}: the reel it's about to play. */
+    /**
+     * The hook, first thing in maybeResumePlayer: the reel it's about to play. It's read there because
+     * Instagram 457 reuses the reel's register before the play call that {@link #resuming} sits at.
+     */
     public static void item(@Nullable Object item) {
         try {
             HookStatus.invoked(FAMILY);
@@ -235,6 +261,13 @@ public final class ReelSpeed {
             HookStatus.invoked(FAMILY);
             Object item = RESUMING.get();
             RESUMING.remove();
+            if (player != null) {
+                WeakReference<Object> held = onScreen;
+                // Another player starts at normal speed until something sets it.
+                if (held == null || held.get() != player) played(NORMAL);
+                onScreen = new WeakReference<>(player);
+                itemOnScreen = item == null ? null : new WeakReference<>(item);
+            }
             if (!on()) {
                 drop();
                 return;
@@ -247,15 +280,89 @@ public final class ReelSpeed {
             HookStatus.bound(FAMILY, "reel start");
             if (item != null && access.ad(item)) {
                 access.setSpeed(player, NORMAL);
+                played(NORMAL);
                 Logger.printDebug(() -> "Reel speed: an ad started, set back to normal speed");
                 return;
             }
             access.setSpeed(player, speed);
+            played(speed);
             HookStatus.counted(FAMILY, APPLIED);
             Logger.printDebug(() -> "Reel speed: a reel started, set to the kept " + speed + "x");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel start", failure);
         }
+    }
+
+    // ------------------------------------------------------------------ the speed icon (#480)
+
+    /**
+     * The speed icon's pick: [speed] goes on the reel on screen through the player's own setter. With
+     * the switch on it's kept for the next reels the way a lock keeps one, and normal speed forgets
+     * it. False when HushGram is paused or no reel has played since Instagram started. Never throws.
+     */
+    public static boolean choose(float speed) {
+        try {
+            if (!Utils.settingsReady() || HushgramPause.isPaused()) return false;
+            WeakReference<Object> held = onScreen;
+            Object player = held == null ? null : held.get();
+            if (player == null) return false;
+            access.setSpeed(player, speed);
+            played(speed);
+            boolean keep = on();
+            if (keep) {
+                synchronized (LOCK) {
+                    lastSpeed = speed;
+                    kept = same(speed, NORMAL) ? NORMAL : speed;
+                }
+            }
+            HookStatus.counted(FAMILY, PICKED);
+            Logger.printDebug(() -> "Reel speed: picked " + speed + "x" + (keep ? ", the next reels start at it" : ""));
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "speed pick", failure);
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ the hold slide (#990)
+
+    /**
+     * A hold slide's step: [speed] goes on the reel on screen through the player's own setter for the
+     * rest of the hold, and the speed icon shows it. Nothing is kept: letting go ends the hold at
+     * Instagram's normal speed. False when HushGram is paused or no reel has played yet.
+     */
+    static boolean slide(float speed) {
+        if (!Utils.settingsReady() || HushgramPause.isPaused()) return false;
+        WeakReference<Object> held = onScreen;
+        Object player = held == null ? null : held.get();
+        if (player == null) return false;
+        access.setSpeed(player, speed);
+        played(speed);
+        return true;
+    }
+
+    /** Whether the reel on screen is an ad, for a hold slide (#990). An ad flag that can't be read counts as an ad. */
+    static boolean adOnScreen() {
+        WeakReference<Object> held = itemOnScreen;
+        Object item = held == null ? null : held.get();
+        if (item == null) return false;
+        try {
+            return access.ad(item);
+        } catch (Throwable failure) {
+            return true;
+        }
+    }
+
+    /** The speed the reel on screen plays at, as far as this class saw it set. */
+    public static float playing() {
+        return playing;
+    }
+
+    /** The reel on screen plays at [speed] now: the speed icon's text redraws when it changed (#990). */
+    private static void played(float speed) {
+        boolean changed = !same(playing, speed);
+        playing = speed;
+        if (changed) ReelSpeedButton.refresh();
     }
 
     // ------------------------------------------------------------------ the rule
@@ -287,6 +394,9 @@ public final class ReelSpeed {
     static void forget() {
         drop();
         RESUMING.remove();
+        onScreen = null;
+        itemOnScreen = null;
+        playing = NORMAL;
         access = PATCHED;
     }
 }

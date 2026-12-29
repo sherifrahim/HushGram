@@ -203,18 +203,13 @@ class HomeNextPageTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
         val others = Fixtures.otherBuilds()
         assertTrue("no fixture of a declared build", bundles.isNotEmpty())
-        assertTrue("other builds of the declared version were not read", others.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, others.size)
         var checked = 0
         for (bundle in bundles + others) {
             val where = "${bundle.parentFile.name}/${bundle.name}"
-            val holders = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                for (classDef in dex.classes) {
-                    if (classDef.methods.any { it.holds(BUILD_MODELS) || it.holds(FOLLOWING_FEED) || it.holds(VISIBLE_SPINNER) }) {
-                        holders += ImmutableClassDef.of(classDef)
-                    }
-                }
-            }
+            // Some 454 builds ask a string pool for the feed's name and the spinner's, so those come with their pools.
+            val holders = (FixtureDex.classesHolding(bundle, BUILD_MODELS) + FixtureDex.classesLoading(bundle, FOLLOWING_FEED) +
+                FixtureDex.classesLoading(bundle, VISIBLE_SPINNER)).map { ImmutableClassDef.of(it) }
             val policyClass = PatchContexts.of(holders.distinctBy { it.type }).findLoadMoreRow().first
             val policyTypes = setOf(policyClass.type) + policyClass.interfaces
             val callers = mutableListOf<ClassDef>()
@@ -239,7 +234,7 @@ class HomeNextPageTest {
                 .filter { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }.map { it.returnType }.toSet() - reached
             val handedClasses = FixtureDex.classes(bundle, handed).values.map { ImmutableClassDef.of(it) }
             val sliced = (holders + callers + reachedClasses + handedClasses).distinctBy { it.type }
-            val context = PatchContexts.of((FixtureDex.withStringPools(bundle, sliced) + ExtensionDex.classDef(HOME_NEXT_PAGE)).distinctBy { it.type })
+            val context = PatchContexts.of((FixtureDex.withStringPools(bundle, sliced) + FixtureDex.loadMoreState(bundle) + ExtensionDex.classDef(HOME_NEXT_PAGE)).distinctBy { it.type })
 
             val targets = context.findHomeNextPage()
             assertEquals("$where: the builder takes the adapter once", 1, targets.builderParameters.count { it == targets.adapter })

@@ -14,9 +14,15 @@
             "op": "any",
             "patches": [
               "Hide ads",
+              "Hide Instagram Plus prompts",
               "Sanitize sharing links",
               "Open links in external browser",
-              "Spoof location"
+              "Spoof location",
+              "App-only proxy",
+              "Skip the contacts and location popups",
+              "Skip the ad data reminder",
+              "Keep photo locations from Instagram",
+              "Search blocked accounts"
             ]
           },
           {
@@ -29,7 +35,9 @@
               "View DM photos and videos anonymously",
               "Hide that you're typing",
               "Hide your active status",
-              "Don't report screenshots"
+              "Don't report screenshots",
+              "Don't report Blend visits",
+              "Don't send feed view history"
             ]
           }
         ]
@@ -47,7 +55,9 @@
               "View DM photos and videos anonymously",
               "Hide that you're typing",
               "Hide your active status",
-              "Don't report screenshots"
+              "Don't report screenshots",
+              "Don't report Blend visits",
+              "Don't send feed view history"
             ]
           }
         },
@@ -75,6 +85,7 @@
           "Stop swipe to create",
           "Full resolution photos",
           "Hide the home feed",
+          "Don't send feed view history",
           "Stop swiping between tabs",
           "Ask before a like",
           "Ask before a refresh",
@@ -85,11 +96,25 @@
           "Keep your place in Home",
           "Start feed videos with sound",
           "Tap a feed video to pause it",
+          "Hold for 2x on feed videos",
           "Seek bar on feed videos",
           "Long press to zoom",
           "Rounded post corners",
+          "Carousel arrows",
+          "Ambient light",
           "Full screen Reels and Home",
-          "Hide Follow on feed posts"
+          "Hide Follow on feed posts",
+          "Hide captions",
+          "Expand captions",
+          "Hide the audio icon on posts",
+          "Auto scroll in Home",
+          "Hide posts when you block someone",
+          "Keep Home's top bar",
+          "Hide activity bubbles",
+          "Hide Made with Edits",
+          "Hide the line under names",
+          "Save in the post menu",
+          "Watch again in the feed"
         ]
       },
       "anchors": [
@@ -108,6 +133,24 @@
             "op": "any",
             "patches": [
               "Hide suggested posts"
+            ]
+          }
+        },
+        {
+          "title": "Carousel arrows",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Carousel arrows"
+            ]
+          }
+        },
+        {
+          "title": "Ambient light",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Ambient light"
             ]
           }
         }
@@ -155,7 +198,9 @@
         "patches": [
           "Hide the Explore grid",
           "Don't save recent searches",
-          "Show all recent searches"
+          "Show all recent searches",
+          "Explore without personalization",
+          "Map button on Search"
         ]
       },
       "anchors": [
@@ -176,6 +221,24 @@
               "Don't save recent searches"
             ]
           }
+        },
+        {
+          "title": "Explore without personalization",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Explore without personalization"
+            ]
+          }
+        },
+        {
+          "title": "Map button on Search",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Map button on Search"
+            ]
+          }
         }
       ]
     },
@@ -188,21 +251,35 @@
         "op": "any",
         "patches": [
           "Hide the notes row",
+          "Split the notes row",
+          "Primary and General tabs",
           "Hide the search bar in Messages",
           "Hide suggested accounts in DMs",
+          "Hide New message button and suggestions",
           "Hide Instants",
           "Read messages without the seen receipt",
           "Hide that you're typing",
           "View DM photos and videos anonymously",
           "Hide your active status",
           "Show when someone was last active",
+          "Shorter Active now",
           "Lock your messages",
           "Don't report screenshots",
+          "Don't report Blend visits",
           "Allow screenshots",
           "Keep in chat",
+          "Mark one-time photos and videos",
           "Swipe through a chat's reels",
+          "Swipe through a chat's photos and posts",
+          "Chat history tools",
+          "Preview chats",
           "Ask before a call",
+          "Call blocker",
+          "Record calls",
           "Message box buttons",
+          "Chat plus menu",
+          "Glass in chats",
+          "Center names in chats",
           "Full screen Reels and Home"
         ]
       },
@@ -224,6 +301,15 @@
               "Read messages without the seen receipt"
             ]
           }
+        },
+        {
+          "title": "Record calls",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Record calls"
+            ]
+          }
         }
       ]
     },
@@ -238,9 +324,12 @@
           "Hide Reels in the feed",
           "Hide suggested accounts in Reels",
           "Hide paid partnership Reels",
+          "Hide lives in Reels",
           "Hide AI-labeled reels",
           "Hide reels by caption words",
+          "Hide reels with few views",
           "Clean up Reels",
+          "Keep the Reels top bar",
           "Don't send reel watch history",
           "Download any reel",
           "Turn off double tap to like",
@@ -250,11 +339,20 @@
           "Show a reel's exact time",
           "Keep a seek bar on Reels",
           "Pinch to zoom on Reels",
+          "Double tap to skip on Reels",
+          "Hide the 2x popup on Reels",
           "Blur the bars around Reels",
           "Keep Reels auto scroll on",
           "Stop Reels scrolling",
+          "Swipe through saved reels",
+          "Swipe through liked reels",
           "Swipe left to open the profile",
-          "Find the reel you came from"
+          "Keep the tab bar on a reel's profile",
+          "Keep the tab bar on reel links",
+          "Find the reel you came from",
+          "Open reel links on that reel",
+          "Control the reel above comments",
+          "Let the screen sleep when a reel stops"
         ]
       },
       "anchors": [
@@ -288,12 +386,18 @@
         "patches": [
           "Hide suggested stories",
           "Story ring size",
+          "Smooth story opening",
+          "Keep stories playing while zooming",
+          "Stories priority",
           "Thicker story progress bar",
           "Seek bar on stories",
+          "Speed button on stories",
           "Stop Story auto-advance",
           "Loop a story",
           "Start stories with sound",
           "Stop swipe up to reply",
+          "Hide the reply box on stories",
+          "Keep story buttons below the story",
           "Show a story's exact time",
           "See who a story mentions",
           "Hide Follow on stories",
@@ -301,7 +405,9 @@
           "View live anonymously",
           "Download any story",
           "Upload stories at full quality",
-          "Story text fonts"
+          "Story text fonts",
+          "iOS look for shared posts",
+          "Keep story viewers"
         ]
       },
       "anchors": [
@@ -322,6 +428,15 @@
               "View stories anonymously"
             ]
           }
+        },
+        {
+          "title": "Keep story viewers",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Keep story viewers"
+            ]
+          }
         }
       ]
     },
@@ -334,12 +449,16 @@
         "op": "any",
         "patches": [
           "Turn off HDR brightness boosts",
+          "Keep HDR on photo uploads",
+          "Keep HDR on video uploads",
           "Tap to play",
           "Resume long videos",
           "Control taps and volume on Reels",
           "Start reels with sound",
           "Default playback quality",
-          "Data saver"
+          "Data saver",
+          "Stop videos looping",
+          "Keep playing in the background"
         ]
       },
       "anchors": [
@@ -409,7 +528,9 @@
           "Save comment photo",
           "Hide comments",
           "Hide the comment emoji row",
-          "Open comments without the keyboard"
+          "Open comments without the keyboard",
+          "Hide GIFs in comments",
+          "Search comments"
         ]
       },
       "anchors": [
@@ -444,14 +565,48 @@
           "Show if a profile follows you",
           "Hide suggested people on profiles",
           "Hide highlights",
+          "Hide Followers and Following on profiles",
+          "Select all in Your activity",
           "Hide the Threads button",
           "Hide Notes on profile pictures",
           "Hide profile tabs",
           "Saved on your profile",
-          "Profile posts as a list"
+          "Profile posts as a list",
+          "Jump a profile's posts to a date",
+          "Sort reels on profiles",
+          "Ask before a follow",
+          "Sent follow requests",
+          "Keep online history"
         ]
       },
       "anchors": [
+        {
+          "title": "About this account button",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Save profile picture"
+            ]
+          }
+        },
+        {
+          "title": "Keep profile history",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Save profile picture"
+            ]
+          }
+        },
+        {
+          "title": "Keep online history",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Keep online history"
+            ]
+          }
+        },
         {
           "title": "Show if a profile follows you",
           "when": {
@@ -481,11 +636,14 @@
         "op": "any",
         "patches": [
           "Remove the empty space at the bottom",
+          "Phone layout on big screens",
           "Emoji style",
           "Accent color",
           "HushGram launch screen",
+          "Home header text",
           "Font",
           "Pick the app icon",
+          "Use the highest refresh rate",
           "Hide rows in Instagram's settings"
         ]
       },
@@ -505,6 +663,24 @@
             "op": "any",
             "patches": [
               "Accent color"
+            ]
+          }
+        },
+        {
+          "title": "Home header text",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Home header text"
+            ]
+          }
+        },
+        {
+          "title": "Use the highest refresh rate",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Use the highest refresh rate"
             ]
           }
         }
@@ -552,7 +728,8 @@
         "op": "any",
         "patches": [
           "Group Instagram's notifications",
-          "Hide suggested people on profiles"
+          "Hide suggested people on profiles",
+          "Chat bubbles"
         ]
       },
       "anchors": [
@@ -571,6 +748,15 @@
             "op": "any",
             "patches": [
               "Group Instagram's notifications"
+            ]
+          }
+        },
+        {
+          "title": "Chat bubbles",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Chat bubbles"
             ]
           }
         },
@@ -625,6 +811,15 @@
       },
       "anchors": [
         {
+          "title": "Ask for VP9 instead of AV1",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Ask for VP9 instead of AV1"
+            ]
+          }
+        },
+        {
           "title": "Download feed videos",
           "when": {
             "op": "any",
@@ -641,6 +836,32 @@
         },
         {
           "title": "Save videos other apps can open",
+          "when": {
+            "op": "unconditional"
+          }
+        }
+      ]
+    },
+    {
+      "id": "settings-viewinghistory",
+      "title": "Viewing history",
+      "builder": "ViewingHistoryCategory",
+      "page": true,
+      "when": {
+        "op": "any",
+        "patches": [
+          "Download any video"
+        ]
+      },
+      "anchors": [
+        {
+          "title": "Keep a viewing history",
+          "when": {
+            "op": "unconditional"
+          }
+        },
+        {
+          "title": "Clear viewing history",
           "when": {
             "op": "unconditional"
           }
@@ -669,7 +890,52 @@
           }
         },
         {
-          "title": "Stop the analytics upload alarm",
+          "title": "Skip the upload wake-up",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop background feed refresh",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop background photo scans",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop feed downloads after you leave",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Let Instagram close after account checks",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop Instagram's background helpers",
           "when": {
             "op": "any",
             "patches": [

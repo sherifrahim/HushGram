@@ -130,7 +130,10 @@ class HideMetaAiHookTest {
     /**
      * #152: the results page's fragments, a class naming one of them and the row builder keep
      * Instagram's answer to the Search tab's flag. The Search tab, Home and the other flags' reads
-     * get the switch's, and the wrapper the flag is read in is left as it is.
+     * get the switch's, and the wrapper the flag is read in is left as it is. #1068: so do the
+     * results' own content, a class holding "top_serp", the results' settings the results request
+     * builds, and what those call, or the page laid out Meta AI's answer while its sections were
+     * built without it, and a topic search showed only accounts.
      */
     @Test
     fun theResultsPageKeepsInstagramsAnswerAndTheRestGetsTheSwitchs() {
@@ -138,7 +141,7 @@ class HideMetaAiHookTest {
 
         context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
 
-        for (type in listOf(GRID, TABS, ROWS, OPENER, WRAPPER)) {
+        for (type in listOf(GRID, TABS, ROWS, OPENER, WRAPPER, SERP_VIEW, SERP_CONFIG, SERP_SECTIONS)) {
             val code = context.mutableClassDefBy(type).methods.single { it.name == "A00" || it.name == "A01" }.instructions()
             assertTrue("$type answers through the extension", code.none { (it as? ReferenceInstruction)?.reference?.toString() == SEARCH_FLAG })
         }
@@ -331,6 +334,19 @@ class HideMetaAiHookTest {
         assertStubDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
     }
 
+    /** 460 has the helper's own steps in the setup (0U7F.A07 on 386614099): the same view and id asked for again, cast and inflated. */
+    @Test
+    fun aBarStubInflatedInPlaceAnswersThroughTheExtensionToo() {
+        val context = PatchContexts.of(listOf(inflatedBarSetup(RESULTS, inPlace = true)))
+
+        context.dropFollowUpBarStub(context.findFollowUpBarStub())
+
+        assertStubDropped(RESULTS, context.mutableClassDefBy(RESULTS).methods.single { it.name == "A06" })
+        for (other in listOf(inflatedBarSetup(RESULTS, inPlace = true, inflatedId = 6), inflatedBarSetup(RESULTS, inPlace = true, holderInto = 7))) {
+            assertThrows(PatchException::class.java) { PatchContexts.of(listOf(other)).findFollowUpBarStub() }
+        }
+    }
+
     /** A stub the page finds but never hands to the helper isn't the bar's. */
     @Test
     fun aBarStubThatIsNeverInflatedFailsThePatch() {
@@ -440,12 +456,24 @@ class HideMetaAiHookTest {
         assertEquals("$what: the register", register, (code[hook + 1] as OneRegisterInstruction).registerA)
         assertEquals("$what: the test", Opcode.IF_EQZ, code[hook + 2].opcode)
         assertEquals("$what: the tested register", register, (code[hook + 2] as OneRegisterInstruction).registerA)
-        val inflate = (hook + 3 until code.size).first { code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE }
+        val inflate = (hook + 3 until code.size).first {
+            code[it].opcode == Opcode.INVOKE_STATIC || code[it].opcode == Opcode.INVOKE_STATIC_RANGE || code[it].isInlined()
+        }
+        // 460 has the helper's own steps in its place: the stub looked up again, cast and inflated.
+        if (code[inflate].isInlined()) {
+            val stub = (code[inflate + 1] as OneRegisterInstruction).registerA
+            assertEquals("$what: cast to a stub", "Landroid/view/ViewStub;", (code[inflate + 2] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: inflated", "Landroid/view/ViewStub;->inflate()Landroid/view/View;", (code[inflate + 3] as ReferenceInstruction).reference.toString())
+            assertEquals("$what: the stub it looked up", listOf(stub), code[inflate + 3].registers())
+        }
         // 450's helper inflates the stub and answers the bar; 453's 64-bit one answers the stub, inflated after it.
         val answer = ((code[inflate] as ReferenceInstruction).reference as MethodReference).returnType
         assertTrue("$what: the helper's answer $answer", answer == "Landroid/view/View;" || answer == "Landroid/view/ViewStub;")
         assertEquals("$what: the helper's view and id", searched, code[inflate].registers())
     }
+
+    private fun Instruction.isInlined() =
+        (this as? ReferenceInstruction)?.reference?.toString() == "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
 
     private fun Instruction.registers(): List<Int> = when (this) {
         is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
@@ -461,6 +489,16 @@ class HideMetaAiHookTest {
         context.dropHomeButton(context.findHomeButtonNames()!!)
 
         assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" })
+    }
+
+    /** 459 takes each name from a static (Iterator)String; what it answers goes through the extension. */
+    @Test
+    fun homesButtonNamesReadThroughAnOutlinedNextAnswerThroughTheExtension() {
+        val context = PatchContexts.of(listOf(homeBar(HOME_BAR, outlined = true)))
+
+        context.dropHomeButton(context.findHomeButtonNames()!!)
+
+        assertNamesPassedThrough(HOME_BAR, context.mutableClassDefBy(HOME_BAR).methods.single { it.name == "AdW" }, outlined = true)
     }
 
     @Test
@@ -511,7 +549,8 @@ class HideMetaAiHookTest {
                 val method = context.mutableClassDefBy(names.type).methods.single {
                     it.name == names.name && it.parameterTypes.map(CharSequence::toString) == names.parameters
                 }
-                assertNamesPassedThrough("${bundle.name} ${names.type}->${names.name}", method)
+                val outlined = method.instructions()[names.moveResult].opcode == Opcode.MOVE_RESULT_OBJECT
+                assertNamesPassedThrough("${bundle.name} ${names.type}->${names.name}", method, outlined)
                 checked++
             }
         }
@@ -538,7 +577,10 @@ class HideMetaAiHookTest {
 
     /**
      * In each declared build every flag is read, every read is a boolean whose answer is kept, and
-     * after the patch each answer goes through the extension. On 449 that's seven reads.
+     * after the patch each answer goes through the extension. On 449 that's seven reads; 459's arm64
+     * build loads the four flags six times: the Search tab's once (0FrY.A00), the second twice
+     * (06UD.invoke and DirectSearchInboxFragment.onCreateView), the third once (009O.A07) and the
+     * Meta AI chats flag twice (05cH's constructor and Home's bar setup, 0Gen.A00).
      */
     @Test
     fun eachDeclaredBuildAnswersEveryReadOfEveryFlag() {
@@ -558,7 +600,7 @@ class HideMetaAiHookTest {
                 context.answerSearchFlagReads(reads)
 
                 assertEquals("${bundle.name}: flags read", SEARCH_FLAGS.toSet(), reads.map { it.flag }.toSet())
-                assertEquals("${bundle.name}: reads", 7, reads.size)
+                assertEquals("${bundle.name}: reads", 6, reads.size)
                 for (read in reads) {
                     val method = context.mutableClassDefBy(read.type).methods.single {
                         it.name == read.name && it.parameterTypes.map(CharSequence::toString) == read.parameters
@@ -574,7 +616,8 @@ class HideMetaAiHookTest {
     /**
      * #152 in each declared build and the other 450 builds: every call of the wrapper the Search
      * tab's flag is read in keeps Instagram's answer in both results page fragments and the row
-     * builder, and the Explore tab and Home answer through the extension.
+     * builder, and the Explore tab and Home answer through the extension. #1068: so does the class
+     * whose answer the results request's settings are built from, where a build has that request.
      */
     @Test
     fun eachBuildKeepsTheResultsPagesAnswer() {
@@ -604,7 +647,8 @@ class HideMetaAiHookTest {
         val classes = holders.associateByTo(LinkedHashMap()) { it.type }
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
-                if (classDef.type !in classes && classDef.methods.any { it.calls(wrappers) }) classes[classDef.type] = ImmutableClassDef.of(classDef)
+                if (classDef.type in classes) continue
+                if (classDef.methods.any { it.calls(wrappers) || it.holdsAll(listOf(RESULTS_CONTENT)) }) classes[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, classes.values))
@@ -612,6 +656,7 @@ class HideMetaAiHookTest {
         context.answerSearchFlagReads(context.searchFlagSites(context.findSearchFlagReads()))
 
         val kept = mutableListOf<String>()
+        val keptTypes = mutableSetOf<String>()
         val answered = mutableListOf<String>()
         for (classDef in classes.values) {
             for (method in context.mutableClassDefBy(classDef.type).methods) {
@@ -623,6 +668,7 @@ class HideMetaAiHookTest {
                         answered += where
                     } else {
                         kept += where
+                        keptTypes += classDef.type
                         if (code.indices.any { context.stringLoadedAt(code, it) == SUMMARY_ROWS }) kept += "rows"
                     }
                 }
@@ -630,10 +676,22 @@ class HideMetaAiHookTest {
         }
         for (page in RESULTS_PAGES + "rows") assertTrue("$name: $page keeps Instagram's answer, kept $kept", kept.any { it == page || it.startsWith("$page->") })
         assertTrue("$name: the results page answered through the extension: $answered", answered.none { where -> RESULTS_PAGES.any { where.startsWith("$it->") } })
-        // 453 reads Home's answer in its top bar setup rather than in MainFeedFragment.
-        val homeBars = classes.values.filter { c -> c.methods.any { it.holdsAll(HOME_BAR_SETUP) } }.map { it.originalName() ?: it.type }
-        for (tab in listOf(listOf("ExploreFragment"), listOf("MainFeedFragment") + homeBars)) {
-            assertTrue("$name: ${tab.first()} doesn't answer through the extension: $answered", answered.any { where -> tab.any { where.startsWith("$it->") } })
+        classes[SERP_FETCH]?.let { fetch ->
+            val called = fetch.methods.flatMap { method ->
+                method.implementation?.instructions?.toList().orEmpty().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass }
+            }.toSet()
+            assertTrue("$name: the results request's settings keep Instagram's answer, kept $kept", called.any { it in keptTypes })
+        }
+        // 453 reads Home's answer in its top bar setup rather than in MainFeedFragment, for the Meta AI
+        // donut it shows there. 456 dropped that donut (and its ig_meta_ai_donut_imp event), and Home
+        // reads the flag nowhere, so only a build whose bar still logs the donut has a Home answer.
+        val bars = classes.values.filter { c -> c.methods.any { it.holdsAll(HOME_BAR_SETUP) } }
+        val home = listOf("MainFeedFragment") + bars.map { it.originalName() ?: it.type }
+        val donut = bars.any { c -> c.methods.any { it.holdsAll(listOf("ig_meta_ai_donut_imp")) } }
+        assertTrue("$name: ExploreFragment doesn't answer through the extension: $answered", answered.any { it.startsWith("ExploreFragment->") })
+        assertTrue("$name: Home keeps Instagram's answer: $kept", kept.none { where -> home.any { where.startsWith("$it->") } })
+        if (donut) {
+            assertTrue("$name: MainFeedFragment doesn't answer through the extension: $answered", answered.any { where -> home.any { where.startsWith("$it->") } })
         }
     }
 
@@ -727,13 +785,23 @@ class HideMetaAiHookTest {
         assertEquals("$what: the searched view", register, (code[lookup] as FiveRegisterInstruction).registerC)
     }
 
-    /** The name's cast is followed by the extension call on its register, the answer back in it, and the null test; one call in all. */
-    private fun assertNamesPassedThrough(what: String, method: Method) {
+    /**
+     * The name's cast (or 459's outlined read's result) is followed by the extension call on its
+     * register, the answer back in it, and the null test; one call in all.
+     */
+    private fun assertNamesPassedThrough(what: String, method: Method, outlined: Boolean = false) {
         val code = method.instructions()
         val hooks = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == HOME_BUTTON }
         assertEquals("$what: hooks", 1, hooks.size)
         val hook = hooks.single()
-        assertEquals("$what: the cast", Opcode.CHECK_CAST, code[hook - 1].opcode)
+        if (outlined) {
+            assertEquals("$what: the outlined read's result", Opcode.MOVE_RESULT_OBJECT, code[hook - 1].opcode)
+            val read = (code[hook - 2] as ReferenceInstruction).reference as MethodReference
+            assertEquals("$what: the outlined read", listOf("Ljava/util/Iterator;") to "Ljava/lang/String;",
+                read.parameterTypes.map(CharSequence::toString) to read.returnType)
+        } else {
+            assertEquals("$what: the cast", Opcode.CHECK_CAST, code[hook - 1].opcode)
+        }
         val register = (code[hook - 1] as OneRegisterInstruction).registerA
         assertEquals("$what: the call", Opcode.INVOKE_STATIC_RANGE, code[hook].opcode)
         assertEquals("$what: the answer", Opcode.MOVE_RESULT_OBJECT, code[hook + 1].opcode)
@@ -758,6 +826,10 @@ class HideMetaAiHookTest {
         const val OPENER = "Lfixture/SerpOpener;"
         const val EXPLORE = "Lfixture/Explore;"
         const val FEED = "Lfixture/MainFeed;"
+        const val SERP_VIEW = "Lfixture/SerpViewModel;"
+        const val SERP_CONFIG = "Lfixture/SerpConfig;"
+        const val SERP_SECTIONS = "Lfixture/SerpSections;"
+        const val SERP_FETCH = "Lcom/instagram/search/surface/repository/SerpRepository\$fetchFeedPageInternal\$fetchPage\$1;"
 
         /**
          * Shaped like 450's #152 setup: the Search tab's flag read in a wrapper, called by the two
@@ -769,10 +841,36 @@ class HideMetaAiHookTest {
             caller(GRID, name = "BaseSerpGridFragment"), caller(TABS, name = "CompositeSerpTabbedFragment"),
             caller(ROWS, strings = listOf("SUGGESTED", SUMMARY_ROWS)), caller(OPENER, opens = TABS),
             caller(EXPLORE, name = "ExploreFragment"), caller(FEED, name = "MainFeedFragment"),
+            caller(SERP_VIEW, strings = listOf("top_serp")), calling(SERP_FETCH, SERP_CONFIG, listOf("top_serp")),
+            caller(SERP_CONFIG, calls = SERP_SECTIONS), caller(SERP_SECTIONS),
         )
 
-        /** A class whose A01 hands back what [WRAPPER] answers, with its kept [name], [strings] loaded first, and an A02 answering [opens]. */
-        fun caller(type: String, name: String? = null, strings: List<String> = emptyList(), opens: String? = null): ClassDef {
+        /** A class loading [strings] whose A01 hands back what [target]'s A01 answers, reading no flag itself. */
+        fun calling(type: String, target: String, strings: List<String>): ClassDef {
+            val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+            val code = strings.map { ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference(it)) } + listOf(
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(target, "A01", listOf(SESSION), "Z")),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                ImmutableInstruction11x(Opcode.RETURN, 0),
+            )
+            val method = ImmutableMethod(
+                type, "A01", listOf(ImmutableMethodParameter(SESSION, null, null)), "Z", static, null, null,
+                ImmutableMethodImplementation(3, code, null, null),
+            )
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), listOf(method))
+        }
+
+        /**
+         * A class whose A01 hands back what [WRAPPER] answers, with its kept [name], [strings] loaded first, an A02
+         * answering [opens], and an A03 handing back what [calls]'s A01 answers.
+         */
+        fun caller(
+            type: String,
+            name: String? = null,
+            strings: List<String> = emptyList(),
+            opens: String? = null,
+            calls: String? = null,
+        ): ClassDef {
             val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
             val code = strings.map { ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference(it)) } + listOf(
                 ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, ImmutableMethodReference(WRAPPER, "A00", listOf(SESSION), "Z")),
@@ -785,6 +883,9 @@ class HideMetaAiHookTest {
                     ImmutableMethodImplementation(3, code, null, null),
                 ),
                 opens?.let { ImmutableMethod(type, "A02", emptyList(), it, static or AccessFlags.NATIVE.value, null, null, null) },
+                calls?.let { calling(type, it, emptyList()).methods.single().let { call ->
+                    ImmutableMethod(type, "A03", call.parameters, "Z", static, null, null, call.implementation)
+                } },
             )
             val fields = listOfNotNull(
                 name?.let {
@@ -972,19 +1073,25 @@ class HideMetaAiHookTest {
             inflatedId: Int = 7,
             holderInto: Int = 1,
             jumpIn: Boolean = false,
+            inPlace: Boolean = false,
         ): ClassDef {
             val view = "Landroid/view/View;"
             val findView = ImmutableMethodReference(view, "findViewById", listOf("I"), view)
             // The lookup in code units: findViewById 3, move-result 1, the test 2, the holder 3 and its move-result 1,
-            // the helper 3 and its move-result 1, the iput 2. The test jumps past the iput.
-            val units = if (inflated) 16 else 12
+            // the helper 3 and its move-result 1, the iput 2. The test jumps past the iput. In place, the cast 2, the
+            // inflate 3 and its move-result 1 come on top.
+            val units = if (inPlace) 22 else if (inflated) 16 else 12
             val lookup = listOfNotNull(
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 3, 7, 0, 0, 0, findView),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
                 ImmutableInstruction21t(Opcode.IF_EQZ, 0, units - 4),
                 ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 10, 0, 0, 0, 0, ImmutableMethodReference(type, "A05", emptyList(), "Ljava/lang/Object;")),
                 ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, holderInto),
-                if (inflated) {
+                if (inPlace) {
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_VIRTUAL, 2, 3, inflatedId, 0, 0, 0, ImmutableMethodReference(view, "requireViewById", listOf("I"), view),
+                    )
+                } else if (inflated) {
                     ImmutableInstruction35c(
                         Opcode.INVOKE_STATIC, 2, 3, inflatedId, 0, 0, 0,
                         ImmutableMethodReference("Lfixture/Views;", "A0C", listOf(view, "I"), view),
@@ -993,6 +1100,15 @@ class HideMetaAiHookTest {
                     null
                 },
                 if (inflated) ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0) else null,
+                if (inPlace) ImmutableInstruction21c(Opcode.CHECK_CAST, 0, ImmutableTypeReference("Landroid/view/ViewStub;")) else null,
+                if (inPlace) {
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_VIRTUAL, 1, 0, 0, 0, 0, 0, ImmutableMethodReference("Landroid/view/ViewStub;", "inflate", emptyList(), view),
+                    )
+                } else {
+                    null
+                },
+                if (inPlace) ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0) else null,
                 ImmutableInstruction22c(Opcode.IPUT_OBJECT, 0, 1, ImmutableFieldReference("Lfixture/BarHolder;", "A03", view)),
             )
             // Two const-strings, the iget and the const take 9 code units before the first lookup.
@@ -1074,16 +1190,30 @@ class HideMetaAiHookTest {
          * Shaped like 449's Home top bar setup: its strings, a name taken from the server's list
          * (next(), cast, a null test, then length()), the "meta_ai" case comparing that name, and a
          * later loop over names cast without a null test. [tested] is the register the null test
-         * reads and [compared] the one compared with "meta_ai"; the name is in v9.
+         * reads and [compared] the one compared with "meta_ai"; the name is in v9. [outlined] takes the
+         * name the way 459 does, from a static (Iterator)String holding the next() and the cast.
          */
-        fun homeBar(type: String, tested: Int = 9, compared: Int = 9): ClassDef {
+        fun homeBar(type: String, tested: Int = 9, compared: Int = 9, outlined: Boolean = false): ClassDef {
             val next = ImmutableMethodReference("Ljava/util/Iterator;", "next", emptyList(), "Ljava/lang/Object;")
             val string = ImmutableTypeReference("Ljava/lang/String;")
-            val code = listOf(
+            val name: List<Instruction> = if (outlined) {
+                listOf(
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0,
+                        ImmutableMethodReference("Lfixture/Iterators;", "A0g", listOf("Ljava/util/Iterator;"), "Ljava/lang/String;"),
+                    ),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
+                )
+            } else {
+                listOf(
+                    ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
+                    ImmutableInstruction21c(Opcode.CHECK_CAST, 9, string),
+                )
+            }
+            val code = listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("MainFeedActionBarDelegate:configureActionBar")),
-                ImmutableInstruction35c(Opcode.INVOKE_INTERFACE, 1, 1, 0, 0, 0, 0, next),
-                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 9),
-                ImmutableInstruction21c(Opcode.CHECK_CAST, 9, string),
+            ) + name + listOf<Instruction>(
                 ImmutableInstruction21t(Opcode.IF_EQZ, tested, 22),
                 ImmutableInstruction35c(
                     Opcode.INVOKE_VIRTUAL, 1, 9, 0, 0, 0, 0, ImmutableMethodReference("Ljava/lang/String;", "length", emptyList(), "I"),

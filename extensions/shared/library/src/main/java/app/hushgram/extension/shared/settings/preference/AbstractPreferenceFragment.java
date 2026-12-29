@@ -215,6 +215,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     private boolean listenerRegistered;
     private boolean destroyed;
     private boolean retryScheduled;
+    private boolean availabilityOwed;
 
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (sharedPreferences, key) ->
             Utils.runOnMainThreadNowOrLater(() -> onPreferenceChanged(sharedPreferences, key));
@@ -270,8 +271,10 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
 
             // Apply 'Setting <- Preference', unless importing already updated the Setting.
             updatePreference(pref, setting, true, settingImportInProgress);
-            // Update any other preference availability that may now be different.
-            updateUIAvailability();
+            // Update any other preference availability that may now be different. A batch's keys
+            // arrive together, so they share one pass once the last of them is in.
+            if (Setting.landingInBatch(key)) updateUIAvailabilityLater();
+            else updateUIAvailability();
             // Report success only after every operation that can still enter recovery succeeded.
             if (showRestartAfterUpdate) {
                 if (noteRestartPending(setting, valueBefore) && isAdded()) {
@@ -418,8 +421,18 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
                     }
                 },
                 () -> {
-                    // Cancel button action. Restore whatever the setting was before the change.
-                    updatePreference(pref, setting, true, true);
+                    // Cancel button action. Restore whatever the setting was before the change, on
+                    // the row and in the store: the flip already wrote the turned-down value there,
+                    // and a row shown a value writes nothing, so the next start would run it.
+                    // Setting.preferences rather than the page's manager, as in
+                    // unregisterPreferenceListener: it's the same file whether or not the page is.
+                    try {
+                        if (!restorePreferenceFromSetting(pref, setting, Setting.preferences.preferences)) {
+                            Utils.showToastLong(String.valueOf(preferenceChangeRecoveryFailedMessage(context)));
+                        }
+                    } finally {
+                        updatingPreference = false;
+                    }
                 },
                 null, // No Neutral button.
                 null, // No Neutral button action.
@@ -445,6 +458,16 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
      */
     protected void updateUIAvailability() {
         updatePreferenceScreen(getPreferenceScreen(), false, false);
+    }
+
+    /** One {@link #updateUIAvailability()} after the message running now, however many ask for it. */
+    private void updateUIAvailabilityLater() {
+        if (availabilityOwed) return;
+        availabilityOwed = true;
+        Utils.runOnMainThread(() -> {
+            availabilityOwed = false;
+            if (!destroyed && getPreferenceScreen() != null) updateUIAvailability();
+        });
     }
 
     /**
@@ -645,7 +668,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     }
 
     protected CharSequence preferenceChangeRecoveredMessage(@Nullable Context context) {
-        return L10n.t(context, "The setting couldn't finish updating. Its saved value is shown.");
+        return L10n.t(context, "Couldn't finish that change. Showing what's saved.");
     }
 
     protected CharSequence preferenceChangeRecoveryFailedMessage(@Nullable Context context) {

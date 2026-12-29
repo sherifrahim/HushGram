@@ -47,7 +47,7 @@ public class HiddenAccountsSettingsTest {
         clear();
         Settings.FEED_ACCOUNT.save("1");
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -55,7 +55,7 @@ public class HiddenAccountsSettingsTest {
         PatchFamily.inBuildForTests = null;
         PatchFamily.feedTypesForTests = null;
         clear();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void clear() {
         Settings.HIDDEN_ACCOUNTS.resetToDefault();
@@ -110,6 +110,51 @@ public class HiddenAccountsSettingsTest {
         assertNull("Home's reads moved", row());
     }
 
+    /**
+     * Keep hidden accounts in Favorites sits under the list, starts off, and isn't offered on a
+     * build that can't tell which feed Home asks for, where the report says so (#601).
+     */
+    @Test public void theFavoritesSwitchNeedsHomesRequests() throws Exception {
+        try {
+            open(true);
+            Preference kept = page.getPreferenceScreen().findPreference(Settings.HIDDEN_IN_FAVORITES.key);
+            assertNotNull(kept);
+            assertEquals("Keep hidden accounts in Favorites", kept.getTitle().toString());
+            assertFalse(Settings.HIDDEN_IN_FAVORITES.get());
+            assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_IN_FAVORITES));
+            controller.close();
+
+            PatchFamily.favoritesSourceForTests = false;
+            open(true);
+            assertNotNull("the list stays", row());
+            assertNull("Home's requests moved", page.getPreferenceScreen().findPreference(Settings.HIDDEN_IN_FAVORITES.key));
+            assertTrue(PatchFamily.reportLines(EnumSet.of(PatchFamily.FEED_SUGGESTIONS), false)
+                    .contains("  Keep hidden accounts in Favorites: not in this build (Home's requests didn't match)"));
+        } finally {
+            PatchFamily.favoritesSourceForTests = null;
+        }
+    }
+
+    /** Keep hidden accounts' reels, and their photos and carousels, sit with the list and start off (#1056). */
+    @Test public void theKindSwitchesSitWithTheListAndStartOff() throws Exception {
+        open(true);
+        Preference reels = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key);
+        Preference posts = page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_POSTS.key);
+        assertNotNull(reels);
+        assertNotNull(posts);
+        assertEquals("Keep hidden accounts' reels", reels.getTitle().toString());
+        assertEquals("Keep hidden accounts' photos and carousels", posts.getTitle().toString());
+        assertFalse(Settings.HIDDEN_KEEP_REELS.get());
+        assertFalse(Settings.HIDDEN_KEEP_POSTS.get());
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_REELS));
+        assertTrue(PatchFamily.FEED_SUGGESTIONS.switches.contains(Settings.HIDDEN_KEEP_POSTS));
+        controller.close();
+
+        PatchFamily.feedTypesForTests = false;
+        open(true);
+        assertNull("Home's reads moved", page.getPreferenceScreen().findPreference(Settings.HIDDEN_KEEP_REELS.key));
+    }
+
     @Test public void anEmptyListSaysHowToAddOne() throws Exception {
         open(true);
         assertTrue(row().getOnPreferenceClickListener().onPreferenceClick(row()));
@@ -155,7 +200,7 @@ public class HiddenAccountsSettingsTest {
     @Test public void aNameThatCantBeAUsernameIsTurnedDown() throws Exception {
         open(true);
         type("two words");
-        assertEquals("A username is up to 30 letters, numbers, dots and underscores", ShadowToast.getTextOfLatestToast());
+        assertEquals("Up to 30 letters, numbers, dots and underscores", ShadowToast.getTextOfLatestToast());
         assertTrue(HiddenAccounts.saved().isEmpty());
         assertEquals("", Settings.HIDDEN_ACCOUNTS.savedValue());
         assertTrue("back on the list", shadowOf(latest()).getMessage().toString().startsWith("No accounts are hidden yet."));

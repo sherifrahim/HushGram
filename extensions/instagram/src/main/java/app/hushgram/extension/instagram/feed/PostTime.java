@@ -57,12 +57,13 @@ public final class PostTime {
 
     /**
      * Filled in by the patch: Instagram's own label for [seconds], from the static formatting a
-     * comment's header asks for with the resources. Only the unit and formatter Instagram passed
-     * may be handed on.
+     * comment's header asks for with the resources. Only the unit, formatter and style Instagram
+     * passed may be handed on, in the order it passed them: up to 459 the formatter comes first,
+     * in 460 the style does.
      */
     @Nullable
-    public static String instagramTime(Resources resources, Object unit, Object formatter, Integer style,
-                                       double seconds, boolean flag) {
+    public static String instagramTime(Resources resources, Object unit, Object formatterOrStyle,
+                                       Object styleOrFormatter, double seconds) {
         return null;
     }
 
@@ -89,15 +90,14 @@ public final class PostTime {
 
     /**
      * In place of Instagram's static call for a comment header's time, given with the resources
-     * rather than a context, on the same arguments. Instagram's flag comes as an int, non-zero for
-     * yes, since a register its code types as int fails verification handed to a boolean. The date
-     * is written with the app's context, which is there once the settings are.
+     * rather than a context, on the same arguments (459 dropped the flag that came last up to 458).
+     * The date is written with the app's context, which is there once the settings are.
      */
-    public static String time(Resources resources, Object unit, Object formatter, Integer style,
-                              double seconds, int flag) {
+    public static String time(Resources resources, Object unit, Object formatterOrStyle,
+                              Object styleOrFormatter, double seconds) {
         String exact = Double.isNaN(seconds) ? null
                 : exact(Utils.settingsReady() ? Utils.getContext() : null, (long) seconds);
-        return exact != null ? exact : instagramTime(resources, unit, formatter, style, seconds, flag != 0);
+        return exact != null ? exact : instagramTime(resources, unit, formatterOrStyle, styleOrFormatter, seconds);
     }
 
     /**

@@ -100,6 +100,23 @@ class StorySeenRingsHookTest {
     @Test
     fun anotherWriterOfTheStateFails() = assertRefused(standIns(otherStateWriter = true), "calling $STATE->A00, found 2")
 
+    /** A writer of another reel's time by its id, as 456's story viewer controller is, isn't the reel's write. */
+    @Test
+    fun aWriterOfAnotherShapeIsLeftAlone() {
+        val context = PatchContexts.of(standIns(strayStateWriter = true))
+        assertEquals(WRITE, context.findStoryRings().write)
+    }
+
+    /**
+     * 457's reel write calls the store's write of a reel's time, which calls a forward-only write of
+     * the state's own, which makes the static write: the reel's is still the one found.
+     */
+    @Test
+    fun aWriteThroughTheStatesOwnWriteIsTheReels() {
+        val context = PatchContexts.of(standIns(forwarded = true))
+        assertEquals(WRITE, context.findStoryRings().write)
+    }
+
     @Test
     fun aWriteTheExtensionCantCallFails() = assertRefused(standIns(writePublic = false), "isn't public for the extension to call")
 
@@ -249,10 +266,21 @@ class StorySeenRingsHookTest {
         val stateWrite = stateClass.methods.single {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(state, STRING, "J")
         }.key()
+        // 456's reel write calls the store's own write of a reel's time, which calls the state's.
+        // 457's store write calls a write of the state's own first (02th.A04), which calls it.
         val stateWriters = callersOf(bundle, stateWrite)
-        val reelWrite = stateWriters.single { it.definingClass != state && stores.none { store -> store.type == it.definingClass } }.key()
+        val forwards = stateWriters.filter { it.definingClass == state && it.parameterTypes.map(Any::toString) == listOf(STRING, "J") }
+        val forwardWriters = forwards.flatMap { callersOf(bundle, it.key()) }
+        val storeWrites = (stateWriters + forwardWriters).filter { method ->
+            stores.any { it.type == method.definingClass } && method.parameterTypes.map(Any::toString) == listOf(STRING, "J")
+        }
+        val writers = stateWriters + forwardWriters + storeWrites.flatMap { callersOf(bundle, it.key()) }
+        val reelWrite = writers.single {
+            it.definingClass != state && stores.none { store -> store.type == it.definingClass } &&
+                it.parameterTypes.map(Any::toString) == listOf(USER_SESSION, "J")
+        }.key()
         val reelWriters = callersOf(bundle, reelWrite)
-        val types = (stores.map { it.type } + state + stateWriters.map { it.definingClass } + reelWriters.map { it.definingClass } + STORY_VIEWER).toSet()
+        val types = (stores.map { it.type } + state + writers.map { it.definingClass } + reelWriters.map { it.definingClass } + STORY_VIEWER).toSet()
         return (FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values) + ExtensionDex.classDef(STORY_SEEN_RINGS))
             .map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
@@ -273,6 +301,7 @@ class StorySeenRingsHookTest {
         store: Boolean = true,
         stateWrites: Int = 1,
         otherStateWriter: Boolean = false,
+        strayStateWriter: Boolean = false,
         writePublic: Boolean = true,
         viewers: Int = 1,
         storyIn: Int? = null,
@@ -281,7 +310,22 @@ class StorySeenRingsHookTest {
         branchToWrite: Boolean = false,
         viewerTakesStory: Boolean = true,
         extension: Boolean = true,
+        forwarded: Boolean = false,
     ): List<ClassDef> {
+        // 457's shape: the reel's write goes through the store's, and that through the state's own.
+        val forwards = if (forwarded) {
+            listOf(
+                method(
+                    STORE, "A05", listOf(STRING, "J"), "V", 5, """
+                        iget-object v0, p0, $STORE->state:$STATE
+                        invoke-virtual { v0, p1, p2, p3 }, $STATE->A04(${STRING}J)Z
+                        return-void
+                    """, static = false,
+                ),
+            )
+        } else {
+            emptyList()
+        }
         val storeClass = classOf(
             STORE, listOf(field(STORE, "state", STATE)),
             listOf(
@@ -301,7 +345,7 @@ class StorySeenRingsHookTest {
                         return-void
                     """, static = false,
                 ),
-            ),
+            ) + forwards,
         )
         val stateBody = """
             iget-object v0, p0, $STATE->seen:Ljava/util/HashMap;
@@ -312,18 +356,42 @@ class StorySeenRingsHookTest {
         """
         val stateClass = classOf(
             STATE, listOf(field(STATE, "seen", "Ljava/util/HashMap;")),
-            (0 until stateWrites).map { method(STATE, "A0$it", listOf(STATE, STRING, "J"), "V", 6, stateBody) },
+            (0 until stateWrites).map { method(STATE, "A0$it", listOf(STATE, STRING, "J"), "V", 6, stateBody) } +
+                if (forwarded) {
+                    listOf(
+                        method(
+                            STATE, "A04", listOf(STRING, "J"), "Z", 5, """
+                                invoke-static { p0, p1, p2, p3 }, $STATE_WRITE
+                                const/4 v0, 0x1
+                                return v0
+                            """, static = false,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
         )
         val reelClass = classOf(
-            REEL, listOf(field(REEL, "state", STATE), field(REEL, "id", STRING)),
+            REEL, listOf(field(REEL, "state", STATE), field(REEL, "store", STORE), field(REEL, "id", STRING)),
             listOf(
                 method(
-                    REEL, "A0e", listOf(USER_SESSION, "J"), "V", 6, """
-                        iget-object v0, p0, $REEL->state:$STATE
-                        iget-object v1, p0, $REEL->id:$STRING
-                        invoke-static { v0, v1, p2, p3 }, $STATE_WRITE
-                        return-void
-                    """, static = false, public = writePublic,
+                    REEL, "A0e", listOf(USER_SESSION, "J"), "V", 6,
+                    if (forwarded) {
+                        """
+                            iget-object v0, p0, $REEL->store:$STORE
+                            iget-object v1, p0, $REEL->id:$STRING
+                            invoke-virtual { v0, v1, p2, p3 }, $STORE->A05(${STRING}J)V
+                            return-void
+                        """
+                    } else {
+                        """
+                            iget-object v0, p0, $REEL->state:$STATE
+                            iget-object v1, p0, $REEL->id:$STRING
+                            invoke-static { v0, v1, p2, p3 }, $STATE_WRITE
+                            return-void
+                        """
+                    },
+                    static = false, public = writePublic,
                 ),
                 method(
                     REEL, "A0f", listOf(USER_SESSION, "I"), "V", 5, """
@@ -347,22 +415,34 @@ class StorySeenRingsHookTest {
                 ),
             ),
         )
-        val elsewhere = if (otherStateWriter) {
-            classOf(
-                ELSEWHERE, emptyList(),
-                listOf(
-                    method(
-                        ELSEWHERE, "write", listOf(STATE, STRING), "V", 4, """
-                            const-wide/16 v0, 0x1
-                            invoke-static { p0, p1, v0, v1 }, $STATE_WRITE
-                            return-void
-                        """,
-                    ),
-                ),
-            )
-        } else {
-            null
-        }
+        val elsewhereWrites = listOfNotNull(
+            // Shaped like the reel's write, an account and a time, so only the count tells them apart.
+            if (otherStateWriter) {
+                method(
+                    ELSEWHERE, "write", listOf(USER_SESSION, "J"), "V", 6, """
+                        const/4 v0, 0x0
+                        const-string v1, "elsewhere"
+                        invoke-static { v0, v1, p2, p3 }, $STATE_WRITE
+                        return-void
+                    """, static = false,
+                )
+            } else {
+                null
+            },
+            // Shaped like 456's story viewer controller, writing another reel's time by its id.
+            if (strayStateWriter) {
+                method(
+                    ELSEWHERE, "stray", listOf(STATE, STRING), "V", 4, """
+                        const-wide/16 v0, 0x1
+                        invoke-static { p0, p1, v0, v1 }, $STATE_WRITE
+                        return-void
+                    """,
+                )
+            } else {
+                null
+            },
+        )
+        val elsewhere = if (elsewhereWrites.isEmpty()) null else classOf(ELSEWHERE, emptyList(), elsewhereWrites)
         val story = if (storyIn == null) "p1" else "v$storyIn"
         val viewerBody = when {
             rangeWrite -> """

@@ -45,14 +45,14 @@ public class HomeHeaderSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(PatchFamily... families) throws Exception {
@@ -145,6 +145,105 @@ public class HomeHeaderSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MESSAGES_BUTTON_ON_HOME.key));
     }
 
+    /** Settings button on Home's header (#404) sits under Tab bar, starts off and asks for a restart. */
+    @Test public void theSettingsButtonSwitchStartsOff() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        SwitchPreference toggle = (SwitchPreference) row(Settings.SETTINGS_BUTTON_ON_HOME.key);
+        assertNotNull(toggle);
+        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), toggle).getTitle()));
+        assertEquals("Settings button on Home's header", String.valueOf(toggle.getTitle()));
+        assertTrue(String.valueOf(toggle.getSummary()).endsWith("Restart Instagram to see the change."));
+        assertFalse(toggle.isChecked());
+        assertEquals(Boolean.FALSE, Settings.SETTINGS_BUTTON_ON_HOME.defaultValue);
+        assertTrue(Settings.SETTINGS_BUTTON_ON_HOME.rebootApp);
+        assertTrue(PatchFamily.REELS_TAB.switches.contains(Settings.SETTINGS_BUTTON_ON_HOME));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SETTINGS_BUTTON_ON_HOME.key));
+    }
+
+    /** Menu button on Home's header (#437) sits under Tab bar, starts off and asks for a restart. */
+    @Test public void theMenuButtonSwitchStartsOff() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        SwitchPreference toggle = (SwitchPreference) row(Settings.MENU_BUTTON_ON_HOME.key);
+        assertNotNull(toggle);
+        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), toggle).getTitle()));
+        assertEquals("Menu button on Home's header", String.valueOf(toggle.getTitle()));
+        assertTrue(String.valueOf(toggle.getSummary()).endsWith("Restart Instagram to see the change."));
+        assertFalse(toggle.isChecked());
+        assertEquals(Boolean.FALSE, Settings.MENU_BUTTON_ON_HOME.defaultValue);
+        assertTrue(Settings.MENU_BUTTON_ON_HOME.rebootApp);
+        assertTrue(PatchFamily.REELS_TAB.switches.contains(Settings.MENU_BUTTON_ON_HOME));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MENU_BUTTON_ON_HOME.key));
+    }
+
+    /** Log out in Home's menu (#850) sits right after the menu button's switch, starts off and needs no restart. */
+    @Test public void theLogOutSwitchFollowsTheMenuSwitchAndStartsOff() throws Exception {
+        HomeMenuButton.Logout instagrams = HomeMenuButton.logout;
+        HomeMenuButton.logout = new HomeMenuButton.Logout() {
+            @Override public boolean wired() {
+                return true;
+            }
+
+            @Override public boolean start(Object activity) {
+                return true;
+            }
+        };
+        try {
+            open(PatchFamily.REELS_TAB);
+            SwitchPreference toggle = (SwitchPreference) row(Settings.LOGOUT_IN_HOME_MENU.key);
+            assertNotNull(toggle);
+            assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), toggle).getTitle()));
+            PreferenceGroup group = parentOf(page.getPreferenceScreen(), toggle);
+            assertNotNull(group);
+            int menu = -1;
+            for (int i = 0; i < group.getPreferenceCount(); i++) {
+                if (Settings.MENU_BUTTON_ON_HOME.key.equals(group.getPreference(i).getKey())) menu = i;
+            }
+            assertTrue("the menu button's switch sits beside it", menu >= 0);
+            assertEquals("right after the menu button's switch", Settings.LOGOUT_IN_HOME_MENU.key, group.getPreference(menu + 1).getKey());
+            assertEquals("Log out in Home's menu", String.valueOf(toggle.getTitle()));
+            assertTrue(String.valueOf(toggle.getSummary()).contains("Instagram's own settings"));
+            assertFalse(toggle.isChecked());
+            assertEquals(Boolean.FALSE, Settings.LOGOUT_IN_HOME_MENU.defaultValue);
+            assertTrue(PatchFamily.REELS_TAB.switches.contains(Settings.LOGOUT_IN_HOME_MENU));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.LOGOUT_IN_HOME_MENU.key));
+        } finally {
+            HomeMenuButton.logout = instagrams;
+        }
+    }
+
+    /** The group holding [row] itself, or null. */
+    private static PreferenceGroup parentOf(PreferenceGroup group, Preference row) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference child = group.getPreference(i);
+            if (child == row) return group;
+            if (child instanceof PreferenceGroup) {
+                PreferenceGroup found = parentOf((PreferenceGroup) child, row);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** A build whose patch couldn't reach Instagram's own Log out shows no switch for it. */
+    @Test public void withoutInstagramsLogOutTheSwitchStaysOut() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        assertNotNull(row(Settings.MENU_BUTTON_ON_HOME.key));
+        assertNull(row(Settings.LOGOUT_IN_HOME_MENU.key));
+    }
+
+    /** History button on Home's header (#228) sits under Tab bar, starts off and asks for a restart. */
+    @Test public void theHistoryButtonSwitchStartsOff() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        SwitchPreference toggle = (SwitchPreference) row(Settings.HISTORY_BUTTON_ON_HOME.key);
+        assertNotNull(toggle);
+        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), toggle).getTitle()));
+        assertEquals("History button on Home's header", String.valueOf(toggle.getTitle()));
+        assertTrue(String.valueOf(toggle.getSummary()).endsWith("Restart Instagram to see the change."));
+        assertFalse(toggle.isChecked());
+        assertTrue(PatchFamily.REELS_TAB.switches.contains(Settings.HISTORY_BUTTON_ON_HOME));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HISTORY_BUTTON_ON_HOME.key));
+    }
+
     /** Hide Messages on Home's header (#210) follows Messages button on Home's header, starts off and asks for a restart. */
     @Test public void theHideMessagesSwitchFollowsTheMessagesButtonOneAndStartsOff() throws Exception {
         open();
@@ -195,7 +294,7 @@ public class HomeHeaderSettingsTest {
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.CENTER_HOME_LOGO.key));
     }
 
-    /** Center the name on profiles (#140) follows the centered logo under Tab bar, starts off and needs no restart. */
+    /** Center the name on profiles (#140) follows the centered logo and its buttons' side under Tab bar, starts off and needs no restart. */
     @Test public void theCenteredProfileNameSwitchFollowsTheLogoOneAndStartsOff() throws Exception {
         open();
         assertNull(row(Settings.CENTER_PROFILE_NAME.key));
@@ -215,7 +314,9 @@ public class HomeHeaderSettingsTest {
             if (Settings.CENTER_HOME_LOGO.key.equals(key)) logo = i;
             if (Settings.CENTER_PROFILE_NAME.key.equals(key)) name = i;
         }
-        assertEquals("right after Center the logo on Home's header", logo + 1, name);
+        assertEquals("the buttons' side sits under the logo switch (#912)", Settings.HOME_HEADER_BUTTONS_SIDE.key,
+                section.getPreference(logo + 1).getKey());
+        assertEquals("right after Center the logo on Home's header and its buttons' side", logo + 2, name);
         assertEquals("Center the name on profiles", String.valueOf(toggle.getTitle()));
         assertTrue(String.valueOf(toggle.getSummary()), String.valueOf(toggle.getSummary()).contains("The buttons stay where they are."));
         assertFalse(toggle.isChecked());

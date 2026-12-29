@@ -27,6 +27,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -53,7 +55,7 @@ class HiddenChatHookTest {
         val declared = ExtensionDex.classDef(HIDDEN_CHATS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (filter in listOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER)) {
+        for (filter in listOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER, HIDDEN_BADGE)) {
             assertTrue("$filter is not in the extension: $declared", filter.substringAfter("->") in declared)
         }
         assertTrue("no thread summary bridge: $declared", "threadId(Ljava/lang/Object;)Ljava/lang/String;" in declared)
@@ -86,7 +88,7 @@ class HiddenChatHookTest {
         val bundles = mutableListOf<Pair<String, File>>()
         fixtures { bundles += it.name to it }
         for (bundle in Fixtures.otherBuilds()) bundles += bundle.parentFile.name to bundle
-        assertTrue("no other build", bundles.size > 1)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for ((name, bundle) in bundles) {
             val rows = rowAnchors(bundle)
             assertEquals("$name: ${rows.factories.map { it.signature() }}", 1, rows.factories.size)
@@ -99,11 +101,11 @@ class HiddenChatHookTest {
             val starter = rows.starters.single()
             for ((method, at) in rows.writes) {
                 val code = method.visualCode()
-                val start = code.getOrNull(at + 1)
+                val start = code.getOrNull(startAt(code, at))
                 assertTrue("$name: ${method.signature()}@$at doesn't start the row factory next",
                     start?.opcode == Opcode.INVOKE_STATIC && (start.visualReference() as? MethodReference)?.signature() == starter.signature())
                 assertEquals("$name: on the holder it wrote to", (code[at] as TwoRegisterInstruction).registerB, (start as FiveRegisterInstruction).registerC)
-                assertEquals(1, start.registerCount)
+                assertEquals(starter.parameterTypes.size, start.registerCount)
             }
             // The flag the starter checks: screens' onPause turn it off, so a redraw while you're in
             // HushGram settings waits for the inbox's resume, which starts the factory again.
@@ -124,7 +126,7 @@ class HiddenChatHookTest {
         for (site in listOf(found.badge, found.folders)) {
             assertEquals(Opcode.INVOKE_STATIC_RANGE, site.method.visualCode()[site.at].opcode)
         }
-        assertEquals(Opcode.INVOKE_STATIC, found.redraw.visualCode()[2].opcode)
+        assertEquals(Opcode.INVOKE_STATIC, found.redraw.visualCode().dropLast(1).last().opcode)
     }
 
     @Test
@@ -146,7 +148,8 @@ class HiddenChatHookTest {
     /**
      * The filter's answer replaces the list in the register the write stores, so the writer must not
      * read that register again after the write. A writer that does is refused before anything
-     * changes, whichever of the writes it is.
+     * changes, whichever of the writes it is. Asking its size is only a look (458's subscriber does
+     * that before it redraws), so the read here asks something else.
      */
     @Test
     fun aWriterThatReadsTheListAgainAfterTheWriteFailsThePatch() = fixtures { bundle ->
@@ -156,15 +159,16 @@ class HiddenChatHookTest {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
             val value = (writer.visualCode()[at] as TwoRegisterInstruction).registerA
-            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->size()I")
+            writer.addInstructions(at + 1, "invoke-interface/range { v$value .. v$value }, Ljava/util/List;->isEmpty()Z")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("reads the inbox's list of chats again after it writes it"))
         }
     }
 
     /**
-     * A write the starter doesn't follow straight away may not be a list the inbox draws, so it's
-     * refused, whichever of the writes it is.
+     * A write the starter doesn't follow may not be a list the inbox draws, so it's refused,
+     * whichever of the writes it is. From 458 the starter may come further down, after a look at the
+     * list, so here the writer returns right after the write.
      */
     @Test
     fun aWriteNotFollowedByTheStarterFailsThePatch() = fixtures { bundle ->
@@ -173,7 +177,7 @@ class HiddenChatHookTest {
         for ((native, at) in writes) {
             val context = PatchContexts.of(summaryClasses(bundle).values)
             val writer = context.mutableClassDefBy(native.definingClass).methods.single { it.signature() == native.signature() }
-            writer.addInstructions(at + 1, "nop")
+            writer.addInstructions(at + 1, "return-void")
             val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
             assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("doesn't start the inbox row factory on its holder right after"))
         }
@@ -256,7 +260,11 @@ class HiddenChatHookTest {
     @Test
     fun eachBuildHasOneRecentSearchesReaderAndOnePlainOne() = fixtures { bundle ->
         val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == SHARE_TARGET } }) { it.readsRecentSearches() }
-        assertEquals("${bundle.name}: ${readers.map { it.definingClass + "->" + it.name }}", 1, readers.size)
+        // 459 also copies them in a coroutine (LX/08Tu;->invokeSuspend on 386513489), which takes no count.
+        val counted = readers.filter {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("I") && it.returnType == "Ljava/util/List;"
+        }
+        assertEquals("${bundle.name}: ${readers.map { it.definingClass + "->" + it.name }}", 1, counted.size)
     }
 
     @Test
@@ -311,8 +319,12 @@ class HiddenChatHookTest {
     fun aBuildWithoutTheChatKeyFailsThePatch() = refuses("$THREAD_KEY is missing") { it.type != THREAD_KEY }
 
     @Test
-    fun aBuildWithoutTheUnreadBadgeSnapshotFailsThePatch() = refuses("expected exactly one inbox unread badge") { classDef ->
-        classDef.methods.none { it.badgeReadAt() != null }
+    fun aBuildWithoutTheUnreadBadgeSnapshotFailsThePatch() = fixtures { bundle ->
+        val classes = summaryClasses(bundle).values
+        val wrappers = classes.flatMap { it.methods }.filter { it.wrappedSummaryRead() != null }.mapTo(HashSet()) { it.signature() }
+        val context = PatchContexts.of(classes.filter { classDef -> classDef.methods.none { it.badgeReadAt(wrappers) != null } })
+        val refusal = assertThrows(PatchException::class.java) { context.findHiddenChatTargets() }
+        assertTrue("refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains("expected exactly one inbox unread badge"))
     }
 
     @Test
@@ -410,7 +422,8 @@ class HiddenChatHookTest {
         val rows = found.rows.method.visualCode()
         val results = rows[0] as ReferenceInstruction
         assertEquals("$name: the row builder hands its results over first", HIDDEN_SEARCH_RESULTS, results.reference.toString())
-        assertEquals("$name: the third parameter", found.rows.method.parameterRegisterNumber(2), (results as RegisterRangeInstruction).startRegister)
+        val firstList = found.rows.method.parameterTypes.map(Any::toString).indexOf("Ljava/util/List;")
+        assertEquals("$name: the first list parameter", found.rows.method.parameterRegisterNumber(firstList), (results as RegisterRangeInstruction).startRegister)
         assertEquals("$name: the answer goes back where the list was", Opcode.MOVE_RESULT_OBJECT, rows[1].opcode)
         assertEquals((results as RegisterRangeInstruction).startRegister, (rows[1] as OneRegisterInstruction).registerA)
         assertEquals("$name: the row builder's own code follows", rowsBefore, rows.drop(2).map(::text))
@@ -501,16 +514,28 @@ class HiddenChatHookTest {
         }
         assertEquals("$name: every write is of the same list", 1, puts.map { text(it) }.toSet().size)
         val put = puts.first()
-        // Right after each write Instagram starts the row factory on the holder. The redraw bridge
-        // takes the same two steps.
+        // Right after each write Instagram starts the row factory on the holder (454 loads the reason
+        // its starter logs first). The redraw bridge takes the same two steps.
         val starts = writes.map { write ->
-            val start = write.site.method.visualCode()[write.site.at + 1]
+            val code = write.site.method.visualCode()
+            val start = code[startAt(code, write.site.at)]
             assertEquals("$name: the writer starts the row factory next", "${Opcode.INVOKE_STATIC.name} ${starter.signature()}", text(start))
             assertEquals("$name: on the holder", write.holder, (start as FiveRegisterInstruction).registerC)
-            assertEquals(1, start.registerCount)
+            assertEquals(starter.parameterTypes.size, start.registerCount)
+            if (start.registerCount > 1) {
+                val reason = reasonAt(code, write.site.at)
+                assertEquals("$name: with the reason loaded right before", (code[reason] as OneRegisterInstruction).registerA, start.registerD)
+                if (reason > write.site.at + 1) {
+                    assertEquals("$name: and the callback built before it", (code[reason - 2] as OneRegisterInstruction).registerA, start.registerE)
+                }
+            }
             start
         }
         val start = starts.first()
+        val reasonLoad = writes.first().let { write ->
+            val code = write.site.method.visualCode()
+            code[reasonAt(code, write.site.at)].takeIf { starter.parameterTypes.size > 1 }
+        }
         // The starter does nothing while a flag of its holder is off, and the holder's resume turns
         // the flag on and starts the factory again.
         val starterCode = starter.visualCode()
@@ -518,16 +543,19 @@ class HiddenChatHookTest {
         val flag = starterCode[flagAt].visualReference() as FieldReference
         assertEquals("$name: the starter's flag is its holder's", starter.definingClass, flag.definingClass)
         assertEquals("$name: and it branches on the flag", Opcode.IF_EQZ, starterCode[flagAt + 1].opcode)
-        assertTrue("$name: before it calls anything", starterCode.take(flagAt).none { it.opcode.name.startsWith("INVOKE") })
+        assertTrue("$name: before it calls anything", starterCode.take(flagAt).none { it.visualReference() is MethodReference })
         val resumes = classes.getValue(starter.definingClass).methods.filter { method ->
             val code = method.visualCode()
             code.any { it.opcode == Opcode.IPUT_BOOLEAN && (it.visualReference() as? FieldReference)?.signature() == flag.signature() } &&
                 code.any { (it.visualReference() as? MethodReference)?.signature() == starter.signature() }
         }
         assertEquals("$name: one method of the holder turns the flag on and starts the factory", 1, resumes.size)
-        assertTrue("$name: the starter is a public static call taking its holder",
+        assertTrue("$name: the starter is a public static call taking its holder (and on 454 a reason and a callback)",
             AccessFlags.STATIC.isSet(starter.accessFlags) && AccessFlags.PUBLIC.isSet(starter.accessFlags) &&
-                starter.parameterTypes.map(Any::toString) == listOf(starter.definingClass))
+                starter.parameterTypes.map(Any::toString).let {
+                    it == listOf(starter.definingClass) ||
+                        it == listOf(starter.definingClass, "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;")
+                })
         // The folders: a folder's chats, just read into the hooked register by the snapshot's own
         // folder count, which the snapshot calls.
         val counterCode = counter.visualCode()
@@ -545,7 +573,7 @@ class HiddenChatHookTest {
             context.mutableClassDefBy(reader.definingClass).methods.single { it.signature() == reader.signature() }
         }
         assertEquals("$name: the store's readers are untouched", readersBefore, readersAfter.map { it.visualCode().map(::text) })
-        val filters = setOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER)
+        val filters = setOf(HIDDEN_INBOX, HIDDEN_FOLDER, HIDDEN_FILTER, HIDDEN_BADGE)
         assertTrue("$name: no store reader calls a filter", readersAfter.none { reader ->
             reader.visualCode().any { instruction -> instruction.visualReference()?.toString()?.let { it in filters } == true }
         })
@@ -579,17 +607,37 @@ class HiddenChatHookTest {
         assertEquals("$name: writes the holder's list as the subscriber does", text(put), text(redraw[1]))
         assertEquals("$name: the list handed over", listParameter, (redraw[1] as TwoRegisterInstruction).registerA)
         assertEquals("$name: into the holder", holderParameter, redraw[1].let { (it as TwoRegisterInstruction).registerB })
-        assertEquals("$name: then starts the row factory as the subscriber does", text(start), text(redraw[2]))
-        assertEquals("$name: on the holder", holderParameter, (redraw[2] as FiveRegisterInstruction).registerC)
-        assertEquals(1, (redraw[2] as FiveRegisterInstruction).registerCount)
-        assertEquals("$name: and returns", Opcode.RETURN_VOID, redraw[3].opcode)
+        val call = if (reasonLoad == null) 2 else 4
+        if (reasonLoad != null) {
+            assertEquals("$name: loads the subscriber's reason", reasonLoad.visualString(), redraw[2].visualString())
+            assertTrue("$name: as a string", reasonLoad.opcode in STRING_LOADS && redraw[2].opcode in STRING_LOADS)
+            assertEquals("$name: and no callback", Opcode.CONST_4, redraw[3].opcode)
+            assertEquals(0, (redraw[3] as NarrowLiteralInstruction).narrowLiteral)
+            val handed = redraw[call] as FiveRegisterInstruction
+            assertEquals("$name: hands the reason", (redraw[2] as OneRegisterInstruction).registerA, handed.registerD)
+            assertEquals("$name: and the callback", (redraw[3] as OneRegisterInstruction).registerA, handed.registerE)
+        }
+        assertEquals("$name: then starts the row factory as the subscriber does", text(start), text(redraw[call]))
+        assertEquals("$name: on the holder", holderParameter, (redraw[call] as FiveRegisterInstruction).registerC)
+        assertEquals(starter.parameterTypes.size, (redraw[call] as FiveRegisterInstruction).registerCount)
+        assertEquals("$name: and returns", Opcode.RETURN_VOID, redraw[call + 1].opcode)
 
         val code = badge.visualCode()
         val at = found.badge.at
-        checkFiltered(name, "unread badge's summaries", code, badgeBefore, found.badge, HIDDEN_FILTER)
-        assertEquals("$name: the store's read comes right before", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
-        assertEquals("$name: the list is wrapped next",
-            "Ljava/util/Collections;->unmodifiableList(Ljava/util/List;)Ljava/util/List;", code[at + 2].visualReference().toString())
+        checkFiltered(name, "unread badge's summaries", code, badgeBefore, found.badge, found.badgeFilter)
+        assertEquals("$name: the read comes right before", Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+        val badgeRead = code[at - 2].visualReference() as MethodReference
+        if (found.badgeFilter == HIDDEN_FILTER) {
+            assertTrue("$name: ${badgeRead.signature()} is a store reader", badgeRead.signature() in readerIds)
+            assertEquals("$name: the list is wrapped next",
+                "Ljava/util/Collections;->unmodifiableList(Ljava/util/List;)Ljava/util/List;", code[at + 2].visualReference().toString())
+        } else {
+            // 456 reads them through a helper of the store that calls the reader and wraps its answer.
+            assertEquals("$name: the wrapped list's filter", HIDDEN_BADGE, found.badgeFilter)
+            val helper = classes.values.flatMap { it.methods }.single { it.signature() == badgeRead.signature() }
+            val wrapped = helper.wrappedSummaryRead()
+            assertTrue("$name: ${badgeRead.signature()} wraps a store reader's answer", wrapped != null && wrapped.signature() in readerIds)
+        }
 
         checkFiltered(name, "folder's chats", counter.visualCode(), counterBefore, found.folders, HIDDEN_FOLDER)
 
@@ -626,6 +674,92 @@ class HiddenChatHookTest {
         assertEquals("$name: the filter is called once there", 1, code.count { it.visualReference()?.toString() == filter })
     }
 
+    /**
+     * Where the starter is called after the write at [at]: next, or past the reason 454's starter
+     * logs, and before that the callback (a constant, a new instance and its constructor) it logs too.
+     */
+    private fun startAt(code: List<Instruction>, at: Int): Int = reasonAt(code, at).let { if (code.getOrNull(it)?.opcode in STRING_LOADS) it + 1 else it }
+
+    /**
+     * Where 454's reason would be loaded after the write at [at], past the callback built for the
+     * starter and, on 456, past the check that returns early when the list didn't change.
+     */
+    private fun reasonAt(code: List<Instruction>, at: Int): Int {
+        var next = at + 1
+        val guard = listOf(Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID)
+        if (guard.indices.all { code.getOrNull(next + it)?.opcode == guard[it] } &&
+            (code[next + 1].visualReference() as MethodReference).returnType == "Z"
+        ) {
+            // Both tests jump to where the starter's arguments are built, laid out anywhere.
+            val resumed = branchTarget(code, next)
+            assertEquals("the guard's second test goes the same way", resumed, branchTarget(code, next + 3))
+            next = resumed
+        } else if (code.getOrNull(next)?.opcode == Opcode.IF_EQZ) {
+            // 458 tests whether the list changed and, when it did, jumps to where the starter's
+            // arguments are built; the other way checks more and gets there or returns (09Ep.accept on 386421780).
+            val resumed = branchTarget(code, next)
+            val reason = pastCallback(code, resumed)
+            val start = if (code.getOrNull(reason)?.opcode in STRING_LOADS) reason + 1 else reason
+            if (code.getOrNull(start)?.opcode == Opcode.INVOKE_STATIC) return reason
+        }
+        val past = pastCallback(code, next)
+        val pastStart = if (code.getOrNull(past)?.opcode in STRING_LOADS) past + 1 else past
+        if (code.getOrNull(pastStart)?.opcode == Opcode.INVOKE_STATIC) return past
+        // 459 first keeps a summary of the new list on the holder, then checks the drawn list the way
+        // 458 does, and starts the factory further down (LX/08MZ;->accept on 386513489).
+        val later = laterStart(code, at) ?: return past
+        return if (code[later - 1].opcode in STRING_LOADS) later - 1 else later
+    }
+
+    /**
+     * The one call reached from the write at [at] of a static method taking the holder written to, a
+     * reason and a callback, or null when there isn't exactly one.
+     */
+    private fun laterStart(code: List<Instruction>, at: Int): Int? {
+        val holder = (code[at] as TwoRegisterInstruction).registerB
+        val ends = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE, Opcode.THROW)
+        val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+        val seen = HashSet<Int>()
+        val pending = ArrayDeque(listOf(at + 1))
+        val starts = sortedSetOf<Int>()
+        while (pending.isNotEmpty()) {
+            val index = pending.removeFirst()
+            val step = code.getOrNull(index) ?: continue
+            if (!seen.add(index)) continue
+            val call = step.visualReference() as? MethodReference
+            if (step.opcode == Opcode.INVOKE_STATIC && call != null && (step as FiveRegisterInstruction).registerC == holder &&
+                call.parameterTypes.map(Any::toString) == listOf(call.definingClass, "Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;")
+            ) {
+                starts += index
+                continue
+            }
+            when {
+                step.opcode in ends -> Unit
+                step.opcode in gotos -> pending += branchTarget(code, index)
+                step.opcode in BRANCHES -> {
+                    pending += index + 1
+                    pending += branchTarget(code, index)
+                }
+                else -> pending += index + 1
+            }
+        }
+        return starts.singleOrNull()
+    }
+
+    /** Past the callback 454 builds for the starter at [from], if it builds one there. */
+    private fun pastCallback(code: List<Instruction>, from: Int): Int {
+        var next = from
+        if (code.getOrNull(next)?.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && code.getOrNull(next + 1)?.opcode == Opcode.NEW_INSTANCE) next++
+        if (code.getOrNull(next)?.opcode == Opcode.NEW_INSTANCE && code.getOrNull(next + 1)?.opcode == Opcode.INVOKE_DIRECT) next += 2
+        return next
+    }
+
+    /** The index the branch at [at] jumps to. */
+    private fun branchTarget(code: List<Instruction>, at: Int): Int {
+        val offsets = code.runningFold(0) { sum, instruction -> sum + instruction.codeUnits }
+        return offsets.indexOf(offsets[at] + (code[at] as OffsetInstruction).codeOffset)
+    }
+
     private fun text(instruction: Instruction): String = when (val reference = instruction.visualReference()) {
         null -> instruction.opcode.name
         is MethodReference, is FieldReference -> "${instruction.opcode.name} $reference"
@@ -633,6 +767,12 @@ class HiddenChatHookTest {
     }
 
     companion object {
+        /** A string load either way: 386513438 loads the starter's reason with const-string/jumbo. */
+        private val STRING_LOADS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
+        private val BRANCHES = setOf(
+            Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+            Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+        )
         private val cached = FixtureCache<Map<String, ClassDef>>()
         private val searchCached = FixtureCache<Map<String, ClassDef>>()
 
@@ -653,7 +793,7 @@ class HiddenChatHookTest {
          */
         private fun searchClasses(bundle: File): Map<String, ClassDef> = searchCached.get(bundle) {
             val classes = mutableMapOf<String, ClassDef>()
-            FixtureDex.classesHolding(bundle, "ibc_chats_context_lines").forEach { classes[it.type] = it }
+            FixtureDex.classesLoading(bundle, "ibc_chats_context_lines").forEach { classes[it.type] = it }
             val readers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == SEE_ALL_SCREEN } }) { it.seeAllListAt() != null }
             val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == MESSAGE_HIT_THREAD } }) { it.buildsMessageHits() }
             val named = (readers + builders).map { it.definingClass }.toMutableSet()
@@ -732,8 +872,11 @@ class HiddenChatHookTest {
                     method.visualCode().mapNotNullTo(named) { (it.visualReference() as? FieldReference)?.type }
                 }
             }
-            val views = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/LinkedHashSet;" } }) { it.badgeReadAt() != null }
-            named += views.map { it.definingClass }
+            // 456's snapshot reads the summaries through a helper of the store that wraps them.
+            val wrappers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/Collections;" } }) { it.wrappedSummaryRead() != null }
+            val wrapperIds = wrappers.mapTo(HashSet()) { it.signature() }
+            val views = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == "Ljava/util/LinkedHashSet;" } }) { it.badgeReadAt(wrapperIds) != null }
+            named += (wrappers + views).map { it.definingClass }
             val rows = rowAnchors(bundle)
             named += (rows.factories + rows.starters + rows.writes.map { it.first }).map { it.definingClass }
             classes += FixtureDex.classes(bundle, named.filter { it.startsWith("L") && it !in classes }.toSet())

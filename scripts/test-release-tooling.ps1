@@ -223,10 +223,11 @@ $olderDelta = [pscustomobject]@{ permissionsAdded = @(); permissionsRemoved = @(
 Assert-True ((@(ConvertTo-ManifestDeltaEntries -Delta $olderDelta) -join '; ') -ceq 'permission-removed android.permission.CAMERA') `
     'A delta without a version code field did not flatten.'
 
-# The checked-in allowlist approves three changes and nothing else: Remove the advertising ID takes
+# The checked-in allowlist approves these changes and nothing else: Remove the advertising ID takes
 # the three advertising ID permissions out of the build, which the receipt reads as three
-# permissions no longer asked for, Change version code raises the version code to the highest, and
-# Pick the app icon adds one launcher alias per HushGram icon, exported like Instagram's own.
+# permissions no longer asked for, Change version code raises the version code to the highest,
+# Pick the app icon adds one launcher alias per HushGram icon, exported like Instagram's own, and
+# GmsCore support swaps Google's push receive permission for microG-RE's.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
     Where-Object { $_ })
 $removalEntries = @(
@@ -235,13 +236,18 @@ $removalEntries = @(
     'permission-removed com.google.android.gms.permission.AD_ID')
 $removedPermissions = @($removalEntries | ForEach-Object { $_ -replace '^permission-removed ', '' })
 $raisedVersionCode = '2147483647'
-$iconAliasEntries = @('hushgram', 'dark', 'light', 'plum' | ForEach-Object {
+$iconAliasEntries = @('hushgram', 'dark', 'light', 'plum', 'sketch', 'gradient', 'retro', 'pink', 'glass' | ForEach-Object {
     "exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_$_" })
-$approvedEntries = @($removalEntries) + "version-code $raisedVersionCode" + $iconAliasEntries + 'min-sdk 28'
+$googlePush = 'com.google.android.c2dm.permission.RECEIVE'
+$microGPush = 'app.revanced.android.c2dm.permission.RECEIVE'
+$pushSwapEntries = @("permission-removed $googlePush", "permission-added $microGPush")
+$approvedEntries = @($removalEntries) + "version-code $raisedVersionCode" + $iconAliasEntries + 'min-sdk 28' +
+    $pushSwapEntries
 Assert-True ((@($checkedInAllowlist | Sort-Object -CaseSensitive) -join "`n") -ceq
         (@($approvedEntries | Sort-Object -CaseSensitive) -join "`n")) `
     ('The checked-in manifest delta allowlist approves something besides the advertising ID removals, the ' +
-     "raised version code, runtime floor and icon aliases, or less than all of them: $($checkedInAllowlist -join ', ')")
+     "raised version code, runtime floor, icon aliases and push permission swap, or less than all of them: " +
+     "$($checkedInAllowlist -join ', ')")
 
 $allowlistRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("receipt-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $allowlistRoot | Out-Null
@@ -683,14 +689,15 @@ try {
         "The stale allowlist entry was refused for the wrong reason: $($stale.Reason)"
 
     # The checked-in allowlist, against receipts that carry the three removals, the raised version
-    # code and the icon aliases on both builds. Those pass. They plus any other change are refused,
-    # naming only the other, and a removal that stopped part way is refused for the part no patch
-    # makes any more.
+    # code, the icon aliases and the push permission swap on both builds. Those pass. They plus any
+    # other change are refused, naming only the other, and a removal that stopped part way is refused
+    # for the part no patch makes any more.
     $iconAliases = @($iconAliasEntries -replace '^exported-added ', '')
     $withRemovals = {
         param($r)
         foreach ($target in $r.targets) {
-            $target.manifestDelta.permissionsRemoved = @($removedPermissions)
+            $target.manifestDelta.permissionsRemoved = @($removedPermissions) + $googlePush
+            $target.manifestDelta.permissionsAdded = @($microGPush)
             $target.manifestDelta.versionCodeChanged = @($raisedVersionCode)
             $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
         }
@@ -720,7 +727,8 @@ try {
     $unraised = Test-TestReceipt -Receipt (New-TestReceipt -Mutate {
             param($r)
             foreach ($target in $r.targets) {
-                $target.manifestDelta.permissionsRemoved = @($removedPermissions)
+                $target.manifestDelta.permissionsRemoved = @($removedPermissions) + $googlePush
+                $target.manifestDelta.permissionsAdded = @($microGPush)
                 $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
             }
         }) -Approved $checkedInAllowlist
@@ -731,7 +739,7 @@ try {
         "A receipt without the removals passed the allowlist that approves them: $($unremoved.Reason)"
     foreach ($other in @(
             @{ Name = 'another permission asked for'; Entry = 'permission-added android.permission.READ_SMS'
-                Change = { param($t) $t.manifestDelta.permissionsAdded = @('android.permission.READ_SMS') } },
+                Change = { param($t) $t.manifestDelta.permissionsAdded = @($t.manifestDelta.permissionsAdded) + 'android.permission.READ_SMS' } },
             @{ Name = 'another permission dropped'; Entry = 'permission-removed android.permission.CAMERA'
                 Change = { param($t) $t.manifestDelta.permissionsRemoved = @($t.manifestDelta.permissionsRemoved) + 'android.permission.CAMERA' } },
             @{ Name = 'a component exported'; Entry = 'exported-added receiver:com.example.host.Probe'
@@ -749,7 +757,8 @@ try {
     $partWay = New-TestReceipt -Mutate {
         param($r)
         foreach ($target in $r.targets) {
-            $target.manifestDelta.permissionsRemoved = @($removedPermissions | Select-Object -First 2)
+            $target.manifestDelta.permissionsRemoved = @($removedPermissions | Select-Object -First 2) + $googlePush
+            $target.manifestDelta.permissionsAdded = @($microGPush)
             $target.manifestDelta.versionCodeChanged = @($raisedVersionCode)
             $target.manifestDelta.exportedComponentsAdded = @($iconAliases)
         }
@@ -921,8 +930,8 @@ try {
     $coverageTarget.source.versionName = $reviewedName
     $coverageTarget.source.versionCode = $reviewedCode
     $coverageTarget.patches = @([pscustomobject]@{ name = 'Sanitize sharing links'; applied = $true; reason = $null })
-    $coverageTarget.coverage = @([pscustomobject]@{ family = 'sanitizeSharingLinks'; matched = 6; expected = 6
-        targets = @('permalink parser', 'story link parser', 'clipboard copies', 'share sheets', 'direct shares',
+    $coverageTarget.coverage = @([pscustomobject]@{ family = 'sanitizeSharingLinks'; matched = 5; expected = 5
+        targets = @('permalink parser', 'clipboard copies', 'share sheets', 'direct shares',
             'in-app browser menu'); missing = @() })
     $receiptArguments = @{ ExpectedVersion = '9.9.9'; ExpectedPatchNames = @('Sanitize sharing links')
         ExpectedPatcherVersion = '1.12.0'; ExpectedManagerFloor = '1.29.0'; ExpectedPackageName = 'com.instagram.android'
@@ -930,7 +939,7 @@ try {
         BundlePath = $bundle }
     $certified = Test-ReleaseReceipt -Receipt $coverageReceipt @receiptArguments
     Assert-True $certified.Valid "The reviewed coverage receipt failed: $($certified.Reason)"
-    $coverageTarget.coverage[0].matched = 5; $coverageTarget.coverage[0].missing = @('share sheets')
+    $coverageTarget.coverage[0].matched = 4; $coverageTarget.coverage[0].missing = @('share sheets')
     $lost = Test-ReleaseReceipt -Receipt $coverageReceipt @receiptArguments
     Assert-True (-not $lost.Valid -and $lost.Reason -like '*Required*share sheets*') 'A receipt hid missing required coverage.'
     $coverageTarget.coverage[0].matched = 7
@@ -1405,7 +1414,7 @@ $osvRecorded = @{
     'pkg:maven/com.google.guava/guava@31.1-jre' = "{`"vulns`":[$guavaModerate,$guavaLow]}"
     $cleanPurl = '{}'
     # OSV had none of Gradle's 2026-10-07 advisories on 2026-10-12; the publisher supplement does.
-    'pkg:maven/org.gradle/gradle-core@9.8.2' = '{}'
+    'pkg:maven/org.gradle/gradle-core@9.9.4' = '{}'
     'pkg:maven/org.gradle/gradle-core@9.8.1' = '{}'
     'pkg:maven/org.gradle/gradle-core@9.8.0' = '{}'
 }
@@ -1820,6 +1829,12 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $inputRoot 'gradle/wrapper') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'gradle/wrapper/gradle-wrapper.properties') `
         -Destination (Join-Path $inputRoot 'gradle/wrapper/gradle-wrapper.properties')
+    # The audit reads the exception lists of the tree it audits. This tree accepts nothing.
+    $boundToolExceptions = Join-Path $inputRoot 'scripts/dependency-advisory-exceptions.txt'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $boundToolExceptions) -Force | Out-Null
+    foreach ($list in @((Join-Path $inputRoot 'scripts/advisory-exceptions.txt'), $boundToolExceptions)) {
+        Set-Content -LiteralPath $list -Encoding UTF8 -Value '# Fixture: no advisory is accepted.'
+    }
     Invoke-FixtureGit -Root $inputRoot -Arguments @('init', '--quiet') | Out-Null
     Invoke-FixtureGit -Root $inputRoot -Arguments @('add', '-A') | Out-Null
     $boundBundle = Join-Path $inputRoot 'patches-9.9.9.mpp'
@@ -1901,6 +1916,28 @@ try {
     $reportJson = Get-Content -LiteralPath $boundReportPath -Raw
     Assert-True ((Read-CurrentDependencyAdvisoryReport -Path $boundReportPath -Subject $subject).valid) `
         'The actual audit did not produce a bound current report.'
+    # The audited tree's own list decides: a build-scope exception nothing reports any more is refused
+    # there, whatever the repository's list holds. Rebound so the refusal is the exception's, not the inputs'.
+    $boundListBytes = [IO.File]::ReadAllBytes($boundToolExceptions)
+    $boundGraphBytes = [IO.File]::ReadAllBytes($boundGraphPath)
+    $boundSbomBytes = [IO.File]::ReadAllBytes($boundSbomPath)
+    $boundReportBytes = [IO.File]::ReadAllBytes($boundReportPath)
+    try {
+        Add-Content -LiteralPath $boundToolExceptions -Encoding UTF8 -Value (
+            "build GHSA-fixture-gone com.example:gone $([datetime]::Today.AddDays(30).ToString('yyyy-MM-dd')) $why")
+        $staleGraph = $graphJson | ConvertFrom-Json
+        $staleGraph.inputs = Get-DependencyAuditInputs -Root $inputRoot
+        $staleGraph | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $boundGraphPath -Encoding UTF8
+        New-TestSbom -Path $boundSbomPath -Bundle $boundBundle -InputRoot $inputRoot -LicenseLedger $boundLicenseLedger
+        Assert-Throws { & (Join-Path $PSScriptRoot 'audit-dependencies.ps1') -Root $inputRoot -GraphPath $boundGraphPath `
+                -SbomPath $boundSbomPath -OutputPath $boundReportPath 6>$null } '*no longer reports*GHSA-fixture-gone for com.example:gone*' `
+            "The audit didn't hold the audited tree to its own exception list."
+    } finally {
+        [IO.File]::WriteAllBytes($boundToolExceptions, $boundListBytes)
+        [IO.File]::WriteAllBytes($boundGraphPath, $boundGraphBytes)
+        [IO.File]::WriteAllBytes($boundSbomPath, $boundSbomBytes)
+        [IO.File]::WriteAllBytes($boundReportPath, $boundReportBytes)
+    }
     $licensedSbomBytes = [IO.File]::ReadAllBytes($boundSbomPath)
     $certifiedReportHash = Get-Sha256Hex -Path $boundReportPath
     foreach ($case in @(
@@ -2076,12 +2113,12 @@ try {
     # the same wrapper pointing at 9.8.0 exposes all three in the tooling-distribution scope.
     $ownDistribution = Get-GradleDistributionGraph -Root (Split-Path -Parent $PSScriptRoot)
     Assert-True ($ownDistribution.scope -ceq 'tooling-distribution' -and
-        $ownDistribution.libraries[0].purl -ceq 'pkg:maven/org.gradle/gradle-core@9.8.2') `
-        "The wrapper's own distribution was not audited as gradle-core 9.8.2: $($ownDistribution | ConvertTo-Json -Depth 5 -Compress)"
+        $ownDistribution.libraries[0].purl -ceq 'pkg:maven/org.gradle/gradle-core@9.9.4') `
+        "The wrapper's own distribution was not audited as gradle-core 9.9.4: $($ownDistribution | ConvertTo-Json -Depth 5 -Compress)"
     $osvAnswers = $osvRecorded
     $ownFindings = @(Get-SbomAdvisories -Sbom ([pscustomobject]@{ Libraries = $ownDistribution.libraries }))
     Assert-True ($ownFindings.Count -eq 0 -and (Test-AdvisoryFindings -Findings $ownFindings -Scope 'tooling-distribution').Valid) `
-        'Gradle 9.8.2 was reported as affected.'
+        'Gradle 9.9.4 was reported as affected.'
     $oldWrapperRoot = Join-Path $advisoryRoot 'old-wrapper'
     New-Item -ItemType Directory -Path (Join-Path $oldWrapperRoot 'gradle/wrapper') -Force | Out-Null
     $wrapperProperties = Join-Path $oldWrapperRoot 'gradle/wrapper/gradle-wrapper.properties'
@@ -2308,10 +2345,11 @@ Write-Host '[release-tooling] changelog history contracts passed'
 
 # --- Test-ChangelogManagerEntry --------------------------------------------------------------
 #
-# Morphe Manager skips a heading with no date and flags an app only for bullets scoped to it. In
+# Morphe Manager skips a heading with no date and keeps a bullet's lines one at a time. In
 # Hushfacebook every heading from 0.23.0 to 0.40.0 was bare and Manager's list stopped at 0.22.0,
 # while the history check above passed them all. Each refusal below is the readable entry with one
-# thing taken away.
+# thing taken away. Since 2026-11-04 a bullet carries no "**Instagram:**" label: Manager 2.2.0 and
+# later show a single-app source's whole changelog, and HushGram's floor is 2.3.0.
 
 $readable = @"
 ## Unreleased
@@ -2324,19 +2362,19 @@ A sentence about the release.
 
 ### Settings
 
-* **Instagram:** one change.
-* **Instagram:** another change.
+* one change.
+* another change.
 
 ### On the video
 
-* **Instagram:** a third.
+* a third.
 
 ## 0.41.0
 
 * an older entry, frozen as it shipped
 "@
 $entry = Test-ChangelogManagerEntry -Current $readable -ExpectedVersion '0.42.0'
-Assert-True $entry.Valid "A dated entry with scoped bullets was refused: $($entry.Reason)"
+Assert-True $entry.Valid "A dated entry with one-line bullets was refused: $($entry.Reason)"
 Assert-True ($entry.Date -eq '2026-09-20' -and $entry.Bullets -eq 3) `
     "The readable entry was misread: date $($entry.Date), $($entry.Bullets) bullets"
 $crlf = Test-ChangelogManagerEntry -Current ($readable -replace "`r?`n", "`r`n") -ExpectedVersion '0.42.0'
@@ -2347,10 +2385,12 @@ $undated = Test-ChangelogManagerEntry -Current ($readable -replace '## 0\.42\.0 
 Assert-True (-not $undated.Valid) 'An undated heading, which Manager skips, was accepted.'
 Assert-True ($undated.Reason -like '*no date*') "The undated heading was refused for the wrong reason: $($undated.Reason)"
 
-$unscoped = Test-ChangelogManagerEntry -Current ($readable -replace '\* \*\*Instagram:\*\* another', '* another') `
-    -ExpectedVersion '0.42.0'
-Assert-True (-not $unscoped.Valid) 'A bullet Manager does not scope to Instagram was accepted.'
-Assert-True ($unscoped.Reason -like 'Line 12 *') "The unscoped bullet was refused for the wrong reason: $($unscoped.Reason)"
+# A bullet may still open with a topic, or with the "**Instagram:**" label written before
+# 2026-11-04. Both are Instagram changes.
+$labeled = Test-ChangelogManagerEntry -Current ($readable -replace '\* another', '* **Instagram:** another' `
+        -replace '\* a third', '* **Glass tab bar:** a third') -ExpectedVersion '0.42.0'
+Assert-True ($labeled.Valid -and $labeled.Bullets -eq 3) `
+    "A topic or leftover Instagram label was refused or not counted: $($labeled.Reason), $($labeled.Bullets) bullets"
 
 $wrapped = Test-ChangelogManagerEntry -Current ($readable -replace 'one change\.', "one`n  change.") `
     -ExpectedVersion '0.42.0'
@@ -2358,24 +2398,19 @@ Assert-True (-not $wrapped.Valid) 'A wrapped bullet, whose second line Manager d
 Assert-True ($wrapped.Reason -like '*continues the bullet*') "The wrapped bullet was refused for the wrong reason: $($wrapped.Reason)"
 
 $noBullets = Test-ChangelogManagerEntry -Current "## 0.42.0 (2026-09-20)`n`nOnly prose.`n" -ExpectedVersion '0.42.0'
-Assert-True (-not $noBullets.Valid) 'An entry with no scoped bullet, which gets no update badge, was accepted.'
+Assert-True (-not $noBullets.Valid -and $noBullets.Reason -like '*no Instagram change*') `
+    "An entry with no bullet, which shows no update, was not refused for that: $($noBullets.Reason)"
 
-# Hushfacebook's scope is the one a copied bullet would carry.
-$otherScope = Test-ChangelogManagerEntry -Current ($readable -replace '\*\*Instagram:\*\* a third', '**Facebook:** a third') `
-    -ExpectedVersion '0.42.0'
-Assert-True (-not $otherScope.Valid) 'A bullet scoped to another app was accepted.'
-
-# A development-only change is written "* **Tooling:** ...". Manager shows a line only to the app
-# it's scoped to, so it shows these to nobody, which is what they're for: allowed, and not counted
-# as Instagram changes.
-$withTooling = Test-ChangelogManagerEntry -Current ($readable -replace '(\* \*\*Instagram:\*\* a third\.)',
+# A development-only change is written "* **Tooling:** ...": allowed, and not counted as an
+# Instagram change.
+$withTooling = Test-ChangelogManagerEntry -Current ($readable -replace '(\* a third\.)',
     "`$1`n* **Tooling:** a development-only change.") -ExpectedVersion '0.42.0'
 Assert-True ($withTooling.Valid -and $withTooling.Bullets -eq 3) `
     "A Tooling bullet in the released entry was refused or counted: $($withTooling.Reason), $($withTooling.Bullets) bullets"
 $toolingOnly = Test-ChangelogManagerEntry -Current "## 0.42.0 (2026-09-20)`n`n* **Tooling:** only this.`n" -ExpectedVersion '0.42.0'
-Assert-True (-not $toolingOnly.Valid -and $toolingOnly.Reason -like '*no "* **Instagram:** " bullet*') `
-    "An entry with Tooling bullets alone, which gets no update badge, was not refused for that: $($toolingOnly.Reason)"
-$wrappedTooling = Test-ChangelogManagerEntry -Current ($readable -replace '(\* \*\*Instagram:\*\* a third\.)',
+Assert-True (-not $toolingOnly.Valid -and $toolingOnly.Reason -like '*no Instagram change*') `
+    "An entry with Tooling bullets alone, which shows no update, was not refused for that: $($toolingOnly.Reason)"
+$wrappedTooling = Test-ChangelogManagerEntry -Current ($readable -replace '(\* a third\.)',
     "`$1`n* **Tooling:** a development-only`n  change.") -ExpectedVersion '0.42.0'
 Assert-True ($wrappedTooling.Reason -like '*continues the bullet*') `
     "A wrapped Tooling bullet was not held to one line like the others: $($wrappedTooling.Reason)"
@@ -2437,7 +2472,7 @@ function ConvertTo-PreReleaseText([string]$Relative, [string]$Text) {
     if ($Relative -eq 'CHANGELOG.md') {
         $version = [regex]::Escape($preReleaseVersion)
         if ($Text -match "(?ms)^##\s+Unreleased\b(?:(?!^##\s).)*?^###\s+HushGram\s+v$version\s*$") { return $Text }
-        # The version's dated section, bullets unscoped again, as the section Unreleased held. Any
+        # The version's dated section under Unreleased again, any leftover Instagram label off. Any
         # heading Test-ChangelogManagerEntry takes: "## 0.1.0 (date)", a v, a link, a word before.
         $dated = [regex]::Match($Text, ("(?ms)^##\s+(?:\S+\s+)?(?:\[v?$version\]\([^)]*\)|v?$version)\s+" +
                 '\(\d{4}-\d{2}-\d{2}\)[^\r\n]*(?<body>.*?)(?=^##\s|\z)'))
@@ -2599,15 +2634,15 @@ try {
             Edit = { param($text) $text -replace '(?m)^(\s*manager-floor\s*=\s*)"[^"]+"', '${1}"1.99.0"' } },
         @{ File = 'CHANGELOG.md'; Case = 'no section for the version being built'; Pattern = "*does not describe $versionHere, the version this checkout builds*"
             Edit = { param($text) $text -replace ('(?m)^###\s+HushGram\s+v' + [regex]::Escape($versionHere) + '\s*$'), '### HushGram v9.9.9' } },
-        # The checkout may already scope its Unreleased bullets, so the case unscopes the first one
-        # itself rather than relying on the section's wording.
-        @{ File = 'CHANGELOG.md'; Case = 'a dated heading Manager can''t scope'; Pattern = "*Morphe Manager cannot show this release: Line * is a $versionHere bullet*"
+        # The checkout's bullets are each on one line, so the case wraps the first one itself rather
+        # than relying on the section's wording.
+        @{ File = 'CHANGELOG.md'; Case = 'a dated heading over a wrapped bullet'; Pattern = "*Morphe Manager cannot show this release: Line * continues the bullet*"
             Edit = { param($text)
                 $dated = $text -replace ('(?ms)^## Unreleased\s+###\s+HushGram\s+v' + [regex]::Escape($versionHere) + '\s*$'),
                     "## $versionHere (2026-09-30)"
-                # The section may already be dated, and its bullets may all be scoped to a patch.
+                # The section may already be dated.
                 $at = $dated.IndexOf("## $versionHere (")
-                ([regex]'(?m)^\* \*\*(?:Instagram|Tooling)(?: - [^*\r\n]+)?:\*\* ').Replace($dated, '* ', 1, [Math]::Max(0, $at)) } },
+                ([regex]'(?m)^(\* \S+) ').Replace($dated, "`$1`n  ", 1, [Math]::Max(0, $at)) } },
         @{ File = $bugFormRelative; Case = 'a bug form naming another HushGram version'; Pattern = '*bug report form version placeholder*'
             Edit = { param($text) $text -replace '(placeholder:\s*HushGram )\S+', '${1}0.0.1' } },
         @{ File = $bugFormRelative; Case = 'a bug form naming another Instagram build'; Pattern = '*bug report form version placeholder*'
@@ -2619,14 +2654,14 @@ try {
     foreach ($case in $noIndexCases) {
         Assert-FactRefused -Name $case.File -Edit $case.Edit -Pattern $case.Pattern -Case "$($case.Case), before the first release" -Lenient
     }
-    # And the CHANGELOG as a release gives it: a dated heading with Instagram-scoped bullets is read
-    # the way Manager reads it, Tooling bullets allowed and not counted.
+    # And the CHANGELOG as a release gives it: a dated heading with unlabeled bullets is read the
+    # way Manager reads it, Tooling bullets allowed and not counted.
     Set-FactsFile 'CHANGELOG.md' {
-        param($text) "# Changelog`n`n## $versionHere (2026-09-30)`n`n* **Instagram:** One change.`n* **Tooling:** A release check.`n`n## 0.0.1 (2026-09-20)`n`n* **Instagram:** The first set.`n"
+        param($text) "# Changelog`n`n## $versionHere (2026-09-30)`n`n* One change.`n* **Tooling:** A release check.`n`n## 0.0.1 (2026-09-20)`n`n* The first set.`n"
     }
     try {
         $said = Invoke-Facts
-        Assert-True ($said -like "*Morphe Manager can read the $versionHere entry: dated 2026-09-30, 1 bullets scoped Instagram*") `
+        Assert-True ($said -like "*Morphe Manager can read the $versionHere entry: dated 2026-09-30, 1 bullets for Instagram*") `
             "A dated CHANGELOG entry was not read the way Manager reads it: $said"
     } finally {
         Reset-FactsFile 'CHANGELOG.md'
@@ -2739,7 +2774,7 @@ param([string]$Root, [switch]$SkipDescriptionTestCount, [switch]$SkipTestResults
     $indexDocument = [ordered]@{
         created_at = '2026-09-30T12:00:00'
         description = ("## [$versionHere](https://github.com/$slugHere/compare/v0.0.1...v$versionHere) (2026-09-30)`n`n" +
-            "### Features`n`n* **Instagram:** Every change, one line each.`n`n" +
+            "### Features`n`n* Every change, one line each.`n`n" +
             "### Validation`n`nValidation: $runtimeQuoted runtime tests passed locally. All $patchQuoted patch tests passed too.")
         download_url = "https://github.com/$slugHere/releases/download/v$versionHere/patches-$versionHere.mpp"
         signature_download_url = ''
@@ -2754,8 +2789,8 @@ param([string]$Root, [switch]$SkipDescriptionTestCount, [switch]$SkipTestResults
         "The latest release is [v$versionHere]($releaseUrl), with $countHere patches. Add it to Morphe Manager with [this link]($addSource), and it offers all $countHere patches.")
     Set-Content -LiteralPath (Join-Path $factsRoot 'README.md') -Encoding UTF8 -NoNewline -Value $releasedReadme
     Set-Content -LiteralPath (Join-Path $factsRoot 'CHANGELOG.md') -Encoding UTF8 -NoNewline -Value (
-        "# Changelog`n`n## $versionHere (2026-09-30)`n`n* **Instagram:** Every change, one line each.`n`n" +
-        "## 0.0.1 (2026-09-20)`n`n* **Instagram:** An earlier release.`n")
+        "# Changelog`n`n## $versionHere (2026-09-30)`n`n* Every change, one line each.`n`n" +
+        "## 0.0.1 (2026-09-20)`n`n* An earlier release.`n")
     Save-FactsBaseline
 
     $said = Invoke-Facts
@@ -2859,12 +2894,16 @@ param([string]$Root, [switch]$SkipDescriptionTestCount, [switch]$SkipTestResults
         $releasedCatalog = Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json
         $releasedCatalog.patches = @($releasedCatalog.patches | Select-Object -Skip 1)
         [System.IO.File]::WriteAllText($releasedFile, ($releasedCatalog | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
-        & git -C $factsRoot init -q
-        $blob = [string](& git -C $factsRoot hash-object -w $releasedFile)
-        & git -C $factsRoot update-index --add --cacheinfo "100644,$($blob.Trim()),patches-list.json"
-        $tree = [string](& git -C $factsRoot write-tree)
-        $commit = [string](& git -C $factsRoot -c user.name=HushGram -c user.email=release@example.invalid commit-tree $tree.Trim() -m 'the release')
-        & git -C $factsRoot tag "v$versionHere" $commit.Trim()
+        # Invoke-FixtureGit, never a bare `git -C`: from the hook in a linked worktree GIT_DIR is an
+        # absolute path, and on 2026-11-18 these calls tagged the real repository and staged this
+        # catalog in its index. The main checkout's hook exports a relative .git, which hid it.
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('init', '-q') | Out-Null
+        Assert-True (Test-Path -LiteralPath $factsGit) "git init made no repository in $factsRoot, so it reached another one."
+        $blob = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('hash-object', '-w', $releasedFile))
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('update-index', '--add', '--cacheinfo', "100644,$($blob.Trim()),patches-list.json") | Out-Null
+        $tree = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('write-tree'))
+        $commit = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('-c', 'user.name=HushGram', '-c', 'user.email=release@example.invalid', 'commit-tree', $tree.Trim(), '-m', 'the release'))
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('tag', "v$versionHere", $commit.Trim()) | Out-Null
         Assert-True ($LASTEXITCODE -eq 0) "Could not tag the stand-in release's catalog in $factsRoot."
         $said = Invoke-LenientFacts
         Assert-True ($said -like "*v$versionHere's catalog at its tag lists $releasedCount patches for Instagram $buildHere*") `
@@ -2886,12 +2925,13 @@ param([string]$Root, [switch]$SkipDescriptionTestCount, [switch]$SkipTestResults
         $heldCatalog = Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json
         $heldCatalog.patches = @($heldCatalog.patches | Select-Object -Skip 1)
         [System.IO.File]::WriteAllText($heldFile, ($heldCatalog | ConvertTo-Json -Depth 20), (New-Object System.Text.UTF8Encoding($false)))
-        & git -C $factsRoot init -q
-        $blob = [string](& git -C $factsRoot hash-object -w $heldFile)
-        & git -C $factsRoot update-index --add --cacheinfo "100644,$($blob.Trim()),patches-list.json"
-        $tree = [string](& git -C $factsRoot write-tree)
-        $commit = [string](& git -C $factsRoot -c user.name=HushGram -c user.email=release@example.invalid commit-tree $tree.Trim() -m 'the release')
-        & git -C $factsRoot tag "v$versionHere" $commit.Trim()
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('init', '-q') | Out-Null
+        Assert-True (Test-Path -LiteralPath $factsGit) "git init made no repository in $factsRoot, so it reached another one."
+        $blob = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('hash-object', '-w', $heldFile))
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('update-index', '--add', '--cacheinfo', "100644,$($blob.Trim()),patches-list.json") | Out-Null
+        $tree = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('write-tree'))
+        $commit = [string](Invoke-FixtureGit -Root $factsRoot -Arguments @('-c', 'user.name=HushGram', '-c', 'user.email=release@example.invalid', 'commit-tree', $tree.Trim(), '-m', 'the release'))
+        Invoke-FixtureGit -Root $factsRoot -Arguments @('tag', "v$versionHere", $commit.Trim()) | Out-Null
         Assert-True ($LASTEXITCODE -eq 0) "Could not tag the stand-in release's catalog in $factsRoot."
         $said = Invoke-Facts
         Assert-True ($said -like "*v$versionHere's catalog at its tag lists $releasedCount patches; the source held at that version lists $countHere*") `
@@ -3039,6 +3079,12 @@ try {
         $bugFormRelative, '.gitignore', 'sources/instagram-sources.json', 'NOTICE', 'provenance.json',
         'sources/carried-library-licenses.json', 'scripts/canonical-build-inputs.txt')
     foreach ($relative in $releaseFiles) { Copy-PreReleaseFile $relative $releaseRepo }
+    # The audit reads the exception lists of the tree it audits. This tree accepts nothing.
+    $releaseExceptionLists = @('scripts/advisory-exceptions.txt', 'scripts/dependency-advisory-exceptions.txt')
+    foreach ($list in $releaseExceptionLists) {
+        Set-Content -LiteralPath (Join-Path $releaseRepo $list) -Encoding UTF8 -Value '# Fixture: no advisory is accepted.'
+    }
+    $releaseFiles += $releaseExceptionLists
     $releaseLicenseLedger = Join-Path $releaseRepo 'sources/carried-library-licenses.json'
     $licenseFixtures = Get-Content -LiteralPath $releaseLicenseLedger -Raw | ConvertFrom-Json
     # Stand-in artifact records let the advisory failure tests reach OSV. These hashes belong to
@@ -3300,13 +3346,15 @@ try {
 
     $androidName = 'http://schemas.android.com/apk/res/android:name(0x01010003)='
     $androidExported = '          A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true'
-    # Instagram asks for the three advertising ID permissions, and the patched build doesn't, carries
-    # the raised version code and exports the four icon aliases: the changes the checked-in
-    # allowlist approves, and the only ones the patches make here.
+    # Instagram asks for the three advertising ID permissions and Google's push receive permission,
+    # and the patched build doesn't, asks for microG-RE's push permission instead, carries the raised
+    # version code and exports the icon aliases: the changes the checked-in allowlist approves, and
+    # the only ones the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Patched,
             [string]$Package = $releaseTarget.PackageName) {
         $permissions = @('android.permission.INTERNET')
-        if (-not $Patched) { $permissions += $removedPermissions }
+        if (-not $Patched) { $permissions += $removedPermissions; $permissions += $googlePush }
+        if ($Patched) { $permissions += $microGPush }
         if ($Patched) { $Code = $raisedVersionCode }
         $lines = @(
             'N: android=http://schemas.android.com/apk/res/android (line=1)',
@@ -3536,7 +3584,7 @@ try {
     Assert-True ($built.sbom.file -eq "patches-$releaseVersionHere.cdx.json" -and
         $built.sbom.sha256 -ceq (Get-Sha256Hex -Path $releaseSbom) -and [int]$built.sbom.components -eq 3) `
         "The receipt does not record the SBOM beside the bundle: $($built.sbom | ConvertTo-Json -Compress)"
-    Assert-True ($cleanPurl -cin $osvAsked -and 'pkg:maven/org.gradle/gradle-core@9.8.2' -cin $osvAsked -and $builderSaid -like '*Checking 2 unique resolved packages against OSV*') `
+    Assert-True ($cleanPurl -cin $osvAsked -and 'pkg:maven/org.gradle/gradle-core@9.9.4' -cin $osvAsked -and $builderSaid -like '*Checking 2 unique resolved packages against OSV*') `
         "The receipt builder did not put the SBOM's libraries to OSV: $builderSaid"
     $builderReport = Read-CurrentDependencyAdvisoryReport -Path (Join-Path $releaseRepo 'build/reports/dependencies/advisories.json') `
         -Subject (Get-CurrentDependencyAuditSubject -Root $releaseRepo -Graphs (Read-DependencyGraphs -Path $releaseGraph) `
@@ -3891,7 +3939,7 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $releaseRepo 'patches-bundle.json'), ([ordered]@{
             created_at = '2026-09-30T12:00:00'
             description = ("## [$releaseVersionHere](https://github.com/$slugHere/compare/v0.0.1...v$releaseVersionHere) (2026-09-30)`n`n" +
-                "### Features`n`n* **Instagram:** Every change, one line each.`n`n" +
+                "### Features`n`n* Every change, one line each.`n`n" +
                 "### Validation`n`nValidation: 5 runtime tests passed locally. All 7 patch tests passed too.")
             download_url = "https://github.com/$slugHere/releases/download/v$releaseVersionHere/patches-$releaseVersionHere.mpp"
             signature_download_url = ''
@@ -3909,7 +3957,7 @@ try {
     $releaseChangelogPath = Join-Path $releaseRepo 'CHANGELOG.md'
     $releasedBefore = [regex]::Match((Get-Content -LiteralPath $releaseChangelogPath -Raw), '(?ms)^##\s+(?!Unreleased\b).*\z')
     Set-Content -LiteralPath $releaseChangelogPath -Encoding UTF8 -NoNewline -Value (
-        "# Changelog`n`n## $releaseVersionHere (2026-09-30)`n`n* **Instagram:** Every change, one line each.`n" +
+        "# Changelog`n`n## $releaseVersionHere (2026-09-30)`n`n* Every change, one line each.`n" +
         $(if ($releasedBefore.Success) { "`n" + $releasedBefore.Value } else { '' }))
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('add', '-A') | Out-Null
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('commit', '-m', 'index', '--quiet') | Out-Null

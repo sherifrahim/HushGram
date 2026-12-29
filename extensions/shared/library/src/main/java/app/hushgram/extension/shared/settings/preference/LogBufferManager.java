@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
@@ -47,6 +48,7 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticEvent;
 import app.hushgram.extension.shared.diagnostics.DiagnosticRedactor;
+import app.hushgram.extension.shared.diagnostics.ExitTraces;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 
@@ -82,6 +84,10 @@ public final class LogBufferManager {
     private static final int BUFFER_MAX_SIZE = 10_000;
     private static final int CLIPBOARD_MAX_CHARS = 60_000;
     private static final int CRASH_MAX_BYTES = 64_000;
+    /** Characters of exit traces in one report: one full trace and most of a second. */
+    static final int EXIT_TRACE_MAX_CHARS = 12_000;
+    /** The line that ends the traces when they reach {@link #EXIT_TRACE_MAX_CHARS}. */
+    private static final String TRACE_CUT = "\n  trace: cut here, the section is at its size cap";
     private static final String CRASH_FILE = "morphe_java_crash_report_v1.txt";
     private static final String NPTH_CRASH_FILE = "morphe_npth_crash_report_v1.txt";
 
@@ -99,24 +105,31 @@ public final class LogBufferManager {
         final app.hushgram.extension.shared.diagnostics.FeedFilterCounters.Snapshot feedFilter;
         final String javaCrash;
         final String nativeCrash;
+        /** What each registered section cleared, by section, for those that cleared anything. */
+        final List<ReportSection> sections;
+        final List<Object> sectionsCleared;
 
         ClearSnapshot(
                 List<DiagnosticEvent> events,
                 app.hushgram.extension.shared.diagnostics.HookStatus.Snapshot hooks,
                 app.hushgram.extension.shared.diagnostics.FeedFilterCounters.Snapshot feedFilter,
                 String javaCrash,
-                String nativeCrash
+                String nativeCrash,
+                List<ReportSection> sections,
+                List<Object> sectionsCleared
         ) {
             this.events = events;
             this.hooks = hooks;
             this.feedFilter = feedFilter;
             this.javaCrash = javaCrash;
             this.nativeCrash = nativeCrash;
+            this.sections = sections;
+            this.sectionsCleared = sectionsCleared;
         }
 
         boolean isEmpty() {
             return events.isEmpty() && hooks.isEmpty() && feedFilter.isEmpty()
-                    && javaCrash.isEmpty() && nativeCrash.isEmpty();
+                    && javaCrash.isEmpty() && nativeCrash.isEmpty() && sections.isEmpty();
         }
     }
 
@@ -199,8 +212,8 @@ public final class LogBufferManager {
     private static void clipboardFailed(String token, Exception ex) {
         // The exception's own text stays in the log. It can carry a path or a signed URL,
         // and a reader on a phone cannot act on it from a toast.
-        ExportStatus.DIAGNOSTICS.finish(token, L10n.t("The diagnostic report couldn't be saved. Try again."));
-        Utils.showToastLong(say(exportFailedMessage, L10n.t("The diagnostic report couldn't be saved. Try again.")));
+        ExportStatus.DIAGNOSTICS.finish(token, L10n.t("Couldn't save the diagnostic report. Try again."));
+        Utils.showToastLong(say(exportFailedMessage, L10n.t("Couldn't save the diagnostic report. Try again.")));
         Logger.printException(() -> "Failed to export diagnostics", ex);
     }
 
@@ -212,8 +225,8 @@ public final class LogBufferManager {
         }
         Context context = Utils.getContext();
         if (context == null) {
-            ExportStatus.DIAGNOSTICS.finish(token, L10n.t("The diagnostic report couldn't be saved yet. Try again in a moment."));
-            Utils.showToastLong(say(noContextMessage, L10n.t("The diagnostic report couldn't be saved yet. Try again in a moment.")));
+            ExportStatus.DIAGNOSTICS.finish(token, L10n.t("The report isn't saved yet. Try again in a moment."));
+            Utils.showToastLong(say(noContextMessage, L10n.t("The report isn't saved yet. Try again in a moment.")));
             return;
         }
         Context application = context.getApplicationContext();
@@ -225,10 +238,10 @@ public final class LogBufferManager {
                     ExportStatus.DIAGNOSTICS.finish(token, L10n.t("Diagnostic report saved."));
                     Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")), L10n.isolate(saved)));
                 } catch (Exception ex) {
-                    Utils.showToastLong(say(exportFailedMessage, L10n.t("The diagnostic report couldn't be saved. Try again.")));
+                    Utils.showToastLong(say(exportFailedMessage, L10n.t("Couldn't save the diagnostic report. Try again.")));
                     Logger.printException(() -> "Failed to save diagnostics", ex);
                 } finally {
-                    ExportStatus.DIAGNOSTICS.finish(token, L10n.t("The diagnostic report couldn't be saved. Try again."));
+                    ExportStatus.DIAGNOSTICS.finish(token, L10n.t("Couldn't save the diagnostic report. Try again."));
                 }
                 return null;
             });
@@ -339,6 +352,18 @@ public final class LogBufferManager {
 
         /** One line per fact, or an empty list to say nothing. */
         List<String> lines();
+
+        /**
+         * Empties what the section keeps, for Clear diagnostic data, and hands back what Undo needs
+         * to put it back, or null when it kept nothing. Most sections only describe and keep nothing.
+         */
+        default Object clear() {
+            return null;
+        }
+
+        /** Puts back what {@link #clear} handed out, keeping what came in since. */
+        default void restore(Object cleared) {
+        }
     }
 
     private static final List<ReportSection> REPORT_SECTIONS = new CopyOnWriteArrayList<>();
@@ -528,9 +553,9 @@ public final class LogBufferManager {
         if (!feedFilter.isEmpty()) {
             report.append("\n[FEED FILTER]\n").append(feedFilter).append('\n');
         }
-        String lastExit = lastExitLine(includeAll, selected);
-        if (!lastExit.isEmpty()) {
-            report.append("\n[LAST EXIT]\n").append(lastExit).append('\n');
+        String lastExits = lastExitLines(includeAll, selected);
+        if (!lastExits.isEmpty()) {
+            report.append("\n[LAST EXITS]\n").append(lastExits).append('\n');
         }
         return new Export(report.toString(), events);
     }
@@ -603,15 +628,21 @@ public final class LogBufferManager {
      * a description like "MemoryLimiter:AnonSwap", and an ANR or a low-memory kill leaves nothing
      * behind either. One line turns an unexplained restart into something a maintainer can act on.
      *
-     * <p>It follows the same filter as the hook table, because it is the same kind of evidence.
+     * <p>The last five, newest first, one line each: a single exit can't show a pattern, such as
+     * a memory kill every time a reel opens. An ANR, or a native crash from Android 12 on, also
+     * gets the stack Android kept with it ({@link ExitTraces}), within
+     * {@link #EXIT_TRACE_MAX_CHARS} for the whole section.
+     *
+     * <p>Read only from API 30, where the history exists at all. It follows the same filter as
+     * the hook table, because it is the same kind of evidence.
      */
-    private static String lastExitLine(boolean includeAll, Set<String> selected) {
+    private static String lastExitLines(boolean includeAll, Set<String> selected) {
+        // Android 9 and 10 keep no exit reasons.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
         if (!includeAll && !selected.contains(
                 app.hushgram.extension.shared.diagnostics.DiagnosticCategory.PATCH_ERRORS.value)) {
             return "";
         }
-        // Android 9 and 10 keep no exit reasons.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return "";
         try {
             Context context = Utils.getContext();
             if (context == null) return "";
@@ -622,27 +653,64 @@ public final class LogBufferManager {
             // routinely a background helper the system reaped, which says nothing about why the
             // app went away, so the main process is picked out by name.
             String packageName = context.getPackageName();
+            // 0 asks for every record: helpers can fill a short list before five of the main
+            // process's own exits are in it.
             List<ApplicationExitInfo> history =
-                    manager.getHistoricalProcessExitReasons(packageName, 0, 16);
+                    manager.getHistoricalProcessExitReasons(packageName, 0, 0);
             if (history == null || history.isEmpty()) return "";
-            ApplicationExitInfo exit = null;
+            List<ApplicationExitInfo> exits = new ArrayList<>();
             for (ApplicationExitInfo candidate : history) {
-                if (packageName.equals(candidate.getProcessName())) {
-                    exit = candidate;
-                    break;
+                if (packageName.equals(candidate.getProcessName())) exits.add(candidate);
+            }
+            Collections.sort(exits, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+            StringBuilder lines = new StringBuilder();
+            int traceChars = 0;
+            boolean traceCapped = false;
+            for (ApplicationExitInfo exit : exits.subList(0, Math.min(5, exits.size()))) {
+                if (lines.length() > 0) lines.append('\n');
+                StringBuilder header = new StringBuilder("at: ").append(utcOf(exit.getTimestamp()))
+                        .append(", reason: ").append(exitReasonName(exit.getReason()))
+                        .append(", status: ").append(exit.getStatus())
+                        .append(", importance: ").append(exit.getImportance());
+                String description = exit.getDescription();
+                if (description != null && !description.isEmpty()) {
+                    header.append(", description: ").append(description.replace('\n', ' '));
+                }
+                // Each line is redacted as it goes in, so the trace budget counts what's shown:
+                // redaction can lengthen a line (a profile link becomes "[url omitted]").
+                lines.append(DiagnosticRedactor.redact(header.toString()));
+                // A freeze or a native crash leaves no Java exception, so the stack Android kept
+                // with the record is the only one there is. Indented under its exit, within one
+                // budget for the whole section.
+                boolean anr = exit.getReason() == ApplicationExitInfo.REASON_ANR;
+                boolean nativeCrash = exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        && Build.VERSION.SDK_INT >= 31;
+                if (traceCapped || !(anr || nativeCrash)) continue;
+                List<String> trace;
+                try (InputStream stream = exit.getTraceInputStream()) {
+                    if (stream == null) {
+                        trace = Collections.singletonList("trace: none kept");
+                    } else {
+                        trace = anr ? ExitTraces.anr(stream, exit.getPid()) : ExitTraces.nativeCrash(stream);
+                    }
+                } catch (Throwable unreadable) {
+                    trace = Collections.singletonList(
+                            "trace: unreadable (" + unreadable.getClass().getSimpleName() + ")");
+                }
+                for (String traceLine : trace) {
+                    String shown = "\n  " + DiagnosticRedactor.redact(traceLine);
+                    // Room is kept for the cut line, so the section never passes the cap.
+                    if (traceChars + shown.length() + TRACE_CUT.length() > EXIT_TRACE_MAX_CHARS) {
+                        lines.append(TRACE_CUT);
+                        traceChars += TRACE_CUT.length();
+                        traceCapped = true;
+                        break;
+                    }
+                    lines.append(shown);
+                    traceChars += shown.length();
                 }
             }
-            if (exit == null) return "";
-            StringBuilder line = new StringBuilder();
-            line.append("reason: ").append(exitReasonName(exit.getReason()))
-                    .append("\nstatus: ").append(exit.getStatus())
-                    .append("\nimportance: ").append(exit.getImportance())
-                    .append("\nat: ").append(utcOf(exit.getTimestamp()));
-            String description = exit.getDescription();
-            if (description != null && !description.isEmpty()) {
-                line.append("\ndescription: ").append(description);
-            }
-            return DiagnosticRedactor.redact(line.toString());
+            return lines.toString();
         } catch (Throwable unavailable) {
             // A build that cannot answer this is not a build that should fail to export.
             return "";
@@ -667,6 +735,9 @@ public final class LogBufferManager {
             case 14: return "FREEZER";
             case 15: return "PACKAGE_STATE_CHANGE";
             case 16: return "PACKAGE_UPDATED";
+            // Android 17: the memory limiter's kill, and an exit the system flagged as abnormal.
+            case 17: return "MEMORY_LIMITER";
+            case 18: return "ANOMALY";
             case 0: return "UNKNOWN";
             default: return "REASON " + reason;
         }
@@ -789,12 +860,26 @@ public final class LogBufferManager {
         boolean restorable;
         synchronized (CLEAR_UNDO_LOCK) {
             Context context = Utils.getContext();
+            List<ReportSection> sections = new ArrayList<>();
+            List<Object> sectionsCleared = new ArrayList<>();
+            for (ReportSection section : REPORT_SECTIONS) {
+                try {
+                    Object cleared = section.clear();
+                    if (cleared == null) continue;
+                    sections.add(section);
+                    sectionsCleared.add(cleared);
+                } catch (Throwable failure) {
+                    Logger.printException(() -> "Failed to clear a diagnostic report section", failure);
+                }
+            }
             ClearSnapshot removed = new ClearSnapshot(
                     new ArrayList<>(logBuffer),
                     app.hushgram.extension.shared.diagnostics.HookStatus.snapshotAndClear(),
                     app.hushgram.extension.shared.diagnostics.FeedFilterCounters.snapshotAndClear(),
                     readCrashReport(context),
-                    readNpthCrashReport(context)
+                    readNpthCrashReport(context),
+                    sections,
+                    sectionsCleared
             );
             clearLogBufferData();
             clearCrashReports(context);
@@ -828,6 +913,9 @@ public final class LogBufferManager {
                     restoreLogBufferData(saved.events);
                     app.hushgram.extension.shared.diagnostics.HookStatus.restore(saved.hooks);
                     app.hushgram.extension.shared.diagnostics.FeedFilterCounters.restore(saved.feedFilter);
+                    for (int i = 0; i < saved.sections.size(); i++) {
+                        saved.sections.get(i).restore(saved.sectionsCleared.get(i));
+                    }
                     lastClear = null;
                     result = UndoResult.RESTORED;
                 } catch (Exception error) {

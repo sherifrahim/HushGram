@@ -5,8 +5,8 @@
 package app.hushgram.extension.instagram.misc;
 
 /**
- * How round the glass tab bar's pill is (#144). {@link #STANDARD}, the default, is the pill the bar has always
- * had. {@link #ROUNDER} rounds its corners more and {@link #ROUND} makes its ends half circles. The selected
+ * How round the glass tab bar's pill is (#144). {@link #ROUND} is the default in this
+ * fork. {@link #STANDARD} is the pill the bar first had. {@link #ROUNDER} rounds its corners more and {@link #ROUND} makes its ends half circles. The selected
  * tab's highlight follows, and {@link GlassTabBar#cornerPx} keeps either from passing half the height. The
  * liquid look is fully round whatever is picked here.
  */

@@ -25,6 +25,8 @@
     licence, a branch head that moved or a new branch with unpinned work, a fork the ledger hasn't
     seen, a recorded fork or out-of-scope repository an index lists as a bundle of its own, a
     repository that's gone, renamed or archived, and a listing that changed are the other findings.
+    So is a bundle an index lists on a forge the census can't read (Codeberg), until the ledger's
+    otherForges records that someone looked at it.
     Any finding, or a source that couldn't be read, writes the report and exits 1 with the ledger
     untouched. A clean run stamps today's date on the census and on every record it checked, and
     exits 0. Commit that change: -ValidateOnly calls a census more than 14 days old stale.
@@ -219,23 +221,25 @@ function Get-RequestFault {
 
 function Invoke-SourceRequest {
     <#
-        One GET, answering Status and Content. A 4xx or 5xx answer comes back as its status with no
-        content, since a repository that's gone is a finding and not a crash; only a request that
-        never got an answer throws, and only after its third try. A rate limit is waited out, three
-        times at most, for as long as the forge's Retry-After asks when that's within
-        -MaxRateLimitWaitSeconds. One still in force after that, or asking for longer, comes back
-        with Limited set and, when the forge said, ResetsAt.
+        One GET, or with -Body one JSON POST, answering Status and Content. A 4xx or 5xx answer comes
+        back as its status with no content, since a repository that's gone is a finding and not a
+        crash; only a request that never got an answer throws, and only after its third try. A rate
+        limit is waited out, three times at most, for as long as the forge's Retry-After asks when
+        that's within -MaxRateLimitWaitSeconds. One still in force after that, or asking for longer,
+        comes back with Limited set and, when the forge said, ResetsAt.
     #>
-    param([Parameter(Mandatory = $true)][string]$Uri, [string]$Auth = 'plain')
+    param([Parameter(Mandatory = $true)][string]$Uri, [string]$Auth = 'plain', [string]$Body)
 
     $headers = @{}
     if ($Auth -eq 'github') { $headers['Authorization'] = "Bearer $GitHubToken" }
     if ($Auth -eq 'gitlab' -and $GitLabToken) { $headers['PRIVATE-TOKEN'] = $GitLabToken }
+    $post = @{}
+    if ($Body) { $post = @{ Method = 'Post'; Body = $Body; ContentType = 'application/json; charset=utf-8' } }
     for ($attempt = 1; ; $attempt++) {
         $script:requestCount++
         try {
             $response = Invoke-WebRequest -Uri $Uri -Headers $headers -UserAgent 'HushGram-source-audit' `
-                -UseBasicParsing -TimeoutSec 120
+                -UseBasicParsing -TimeoutSec 120 @post
             $content = $null
             $raw = $response.PSObject.Properties['RawContentStream']
             if ($null -ne $raw -and $null -ne $raw.Value) {
@@ -467,13 +471,40 @@ Invoke-Source 'official Morphe bundle' {
     "$(@((Get-JsonItems $list.patches)).Count) patches, Instagram packages: " + $(if ($found.Count) { $found -join ', ' } else { 'none' })
 }
 
+# The forges the indexes name, by the word they use for each. The census reads GitHub and GitLab
+# only; a bundle an index lists anywhere else is a finding until the ledger's otherForges records
+# that someone looked at it, and a note after.
+$forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com'; codeberg = 'codeberg.org' }
+$otherForges = @{}
+foreach ($item in @(Get-SourceProperty $ledgerDocument 'otherForges' | Where-Object { $_ })) {
+    $otherForges[(ConvertTo-OtherForgeKey $item.repository)] = $item
+}
+function Add-OtherForgeListing {
+    # The directory and Awesome Morphe name a bundle by a forge word and owner/name; Jman's registry
+    # gives its whole address as -Url.
+    param([string]$Index, [string]$Forge, [string]$Repository, [string]$Url)
+    $listedAt = $Url
+    if (-not $listedAt) {
+        $forgeHost = $forgeHosts["$Forge".ToLowerInvariant()]
+        $listedAt = if ($forgeHost) { "https://$forgeHost/$Repository" } else { $null }
+    }
+    $otherKey = if ($listedAt) { ConvertTo-OtherForgeKey $listedAt } else { $null }
+    if ($otherKey -and $otherForges.ContainsKey($otherKey)) {
+        $notes.Add("$Index lists $listedAt, on a forge the census doesn't read; the ledger records it under otherForges")
+        return
+    }
+    $shown = if ($Url) { $Url } else { "$Repository on $Forge" }
+    Add-Finding -Kind 'index-unresolved' -Repository $listedAt -Evidence $null `
+        -Detail "$Index lists $shown, which is not GitHub or GitLab; look at it and record it under otherForges"
+}
+
 Invoke-Source 'Morphe directory' {
     $directory = Get-SourceJson -Uri 'https://morphe-patches.software/data/bundles.json' -What 'the Morphe directory'
     $compatibilities = @(Get-JsonItems $directory.compatibilities)
     $count = 0
     $listed['morphe-directory'] = $false
     foreach ($bundle in (Get-JsonItems $directory.bundles)) {
-        $forge = switch ("$($bundle.source)") { 'github' { 'github.com' } 'gitlab' { 'gitlab.com' } default { $null } }
+        $forge = $forgeHosts["$($bundle.source)".ToLowerInvariant()]
         $key = if ($forge) { ConvertTo-SourceKey "https://$forge/$($bundle.repo)" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['morphe-directory'] = $true }
         $apps = @($bundle.targetApps | Where-Object { $packages -contains $_ })
@@ -484,7 +515,7 @@ Invoke-Source 'Morphe directory' {
                 @($compatibilities[[int]$index] | Where-Object { $packages -contains $_.packageName }).Count -gt 0
         } | ForEach-Object { [string]$_.name })
         if (-not $key) {
-            Add-Finding -Kind 'index-unresolved' -Repository $null -Detail "the Morphe directory lists $($bundle.repo) on $($bundle.source), which is not GitHub or GitLab" -Evidence $null
+            Add-OtherForgeListing -Index 'the Morphe directory' -Forge "$($bundle.source)" -Repository "$($bundle.repo)"
             continue
         }
         Add-Candidate -Key $key -Source 'Morphe directory' -Packages $apps -Features $features
@@ -494,14 +525,30 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # Awesome Morphe dropped data/hashes.json on 2026-11-19 and state.json's appHashes in December.
+    # repos.json names each project as "<forge>:<id>" with its owner/name, and state.json's history
+    # holds each app a project patches, with its patches, under the same key.
+    $data = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/'
+    $projects = Get-SourceJson -Uri ($data + 'repos.json') -What 'Awesome Morphe''s project list'
+    $state = Get-SourceJson -Uri ($data + 'state.json') -What 'Awesome Morphe''s app list'
+    $appLists = Get-SourceProperty $state 'history'
+    if ($null -eq $appLists) { throw 'Awesome Morphe''s state.json holds no history, so nothing says which apps a project patches.' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
+    foreach ($project in $projects.PSObject.Properties) {
+        $forgeName = ($project.Name -split ':', 2)[0]
+        $repository = [string](Get-SourceProperty $project.Value 'repo')
+        $forge = $forgeHosts[$forgeName.ToLowerInvariant()]
+        $key = if ($forge -in @('github.com', 'gitlab.com')) { ConvertTo-SourceKey "https://$forge/$repository" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
-        $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
+        $appList = Get-SourceProperty $appLists $project.Name
+        if ($null -eq $appList) { continue }
+        $apps = @($appList.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
         if ($apps.Count -eq 0) { continue }
+        if (-not $key) {
+            Add-OtherForgeListing -Index 'Awesome Morphe' -Forge $forgeName -Repository $repository
+            continue
+        }
         Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
         $count++
     }
@@ -530,41 +577,70 @@ Invoke-Source 'Jman''s bundle index' {
     # Jman's bundle-sources.json and PATCH-LIST-CATALOG.md left the repository (now Patch-Bundle-Registry)
     # for a catalog API. Its REST routes refuse a query for a package as big as Instagram's, so this reads
     # its GraphQL endpoint (GET, read only): the newest stable and prerelease bundle of every source that
-    # patches the package, and whether HushGram is a source there at all.
+    # patches the package, and whether HushGram is a source there at all. A wildcard lookup, or one query
+    # that filters every bundle by package, runs its database past its CPU limit and leaves it answering
+    # 503 for a while (2026-12-23), so this looks HushGram up by its exact address, lists the latest
+    # bundles' ids, then asks about a few ids at a time.
     $api = 'https://patch-bundles.api.jmancentral.com/graphql?query='
-    $selfPattern = ([string]$ledgerDocument.self.repository).TrimEnd('/') -replace '([\\_%])', '\$1'
-    $selfAnswer = Get-SourceJson -Uri ($api + [Uri]::EscapeDataString('{ source(where: {url: {_ilike: "' + ($selfPattern -replace '\\', '\\') + '"}}) { url } }')) `
-        -What 'Jman''s patch bundle registry'
-    if ($null -ne (Get-SourceProperty $selfAnswer 'errors')) {
-        throw "Jman's patch bundle registry refused the query: $(@($selfAnswer.errors | ForEach-Object { $_.message }) -join '; ')"
+    $askJman = {
+        param([string]$Query)
+        # Its database answers 503 "retry shortly" while it's busy, so that answer gets three more tries.
+        $uri = $api + [Uri]::EscapeDataString($Query)
+        $reply = Invoke-SourceRequest -Uri $uri
+        for ($try = 1; $reply.Status -eq 503 -and $try -lt 4; $try++) {
+            Write-Step "Jman's patch bundle registry is busy, asking again in $RetryWaitSeconds s"
+            Start-Sleep -Seconds $RetryWaitSeconds
+            $reply = Invoke-SourceRequest -Uri $uri
+        }
+        if ($reply.Status -ne 200) { throw "$(Get-RequestFault $reply 'Jman''s patch bundle registry')." }
+        $answer = ConvertFrom-SourceJson -Text $reply.Content -What 'Jman''s patch bundle registry'
+        if ($null -ne (Get-SourceProperty $answer 'errors')) {
+            throw "Jman's patch bundle registry refused the query: $(@($answer.errors | ForEach-Object { $_.message }) -join '; ')"
+        }
+        return $answer.data
     }
-    $listed['jman-bundles'] = @(Get-JsonItems $selfAnswer.data.source).Count -gt 0
+    $selfAddress = ([string]$ledgerDocument.self.repository).TrimEnd('/')
+    $selfData = & $askJman ('{ source(where: {url: {_eq: "' + $selfAddress + '"}}) { url } }')
+    $listed['jman-bundles'] = @(Get-JsonItems $selfData.source).Count -gt 0
+    $latest = New-Object System.Collections.Generic.List[long]
+    for ($after = 0; ; $after = $latest[$latest.Count - 1]) {
+        $listing = & $askJman ('{ bundle(where: {is_latest: {_eq: true}, id: {_gt: ' + $after +
+            '}}, limit: 100, order_by: {id: asc}) { id } }')
+        $ids = @(Get-JsonItems $listing.bundle)
+        foreach ($row in $ids) { $latest.Add([long]$row.id) }
+        if ($ids.Count -lt 100) { break }
+    }
+    if ($latest.Count -eq 0) { throw "Jman's patch bundle registry listed no bundles at all." }
     $byRepository = @{}
+    $offForge = [ordered]@{}
     foreach ($package in $packages) {
-        for ($offset = 0; ; $offset += 100) {
-            $filter = 'patch_packages: {package: {name: {_eq: "' + $package + '"}}}'
-            $query = '{ bundle(where: {is_latest: {_eq: true}, patches: {' + $filter + '}}, limit: 100, offset: ' + $offset +
-                ', order_by: {id: asc}) { source { url } patches(where: {' + $filter + '}, limit: 100) { name } } }'
-            $page = Get-SourceJson -Uri ($api + [Uri]::EscapeDataString($query)) -What 'Jman''s patch bundle registry'
-            if ($null -ne (Get-SourceProperty $page 'errors')) {
-                throw "Jman's patch bundle registry refused the query: $(@($page.errors | ForEach-Object { $_.message }) -join '; ')"
-            }
-            $bundles = @(Get-JsonItems $page.data.bundle)
+        $filter = 'patch_packages: {package: {name: {_eq: "' + $package + '"}}}'
+        for ($offset = 0; $offset -lt $latest.Count; $offset += 20) {
+            $few = $latest.GetRange($offset, [Math]::Min(20, $latest.Count - $offset)) -join ', '
+            $page = & $askJman ('{ bundle(where: {id: {_in: [' + $few + ']}, patches: {' + $filter +
+                '}}, limit: 100, order_by: {id: asc}) { source { url } patches(where: {' + $filter + '}, limit: 100) { name } } }')
+            $bundles = @(Get-JsonItems $page.bundle)
             foreach ($bundle in $bundles) {
                 $key = ConvertTo-SourceKey ([string]$bundle.source.url)
-                if (-not $key) { continue }
+                if (-not $key) {
+                    # A bundle on a forge the census doesn't read, held to otherForges like the
+                    # directory's; a source with several bundles is one listing.
+                    $otherKey = ConvertTo-OtherForgeKey ([string]$bundle.source.url)
+                    if ($otherKey -and -not $offForge.Contains($otherKey)) { $offForge[$otherKey] = [string]$bundle.source.url }
+                    continue
+                }
                 if (-not $byRepository.ContainsKey($key)) { $byRepository[$key] = New-Object System.Collections.Generic.List[string] }
                 foreach ($patch in (Get-JsonItems $bundle.patches)) {
                     if ($patch.name -and -not $byRepository[$key].Contains([string]$patch.name)) { $byRepository[$key].Add([string]$patch.name) }
                 }
             }
-            if ($bundles.Count -lt 100) { break }
         }
     }
     foreach ($key in $byRepository.Keys) {
         if ($key -eq $selfKey) { continue }
         Add-Candidate -Key $key -Source 'Jman''s bundle index' -Packages $packages -Features @($byRepository[$key])
     }
+    foreach ($url in $offForge.Values) { Add-OtherForgeListing -Index 'Jman''s bundle index' -Url $url }
     "$($byRepository.Count) Instagram bundles; HushGram " + $(if ($listed['jman-bundles']) { 'listed' } else { 'not listed' })
 }
 
@@ -658,6 +734,22 @@ $collapsed = New-Object System.Collections.Generic.List[object]
 # blob ids into contentHashes or a mirror's blobs when settling a finding.
 $knownHits = New-Object System.Collections.Generic.List[object]
 
+# An index can outlive what it lists. A repository that answers 404 publishes nothing, and an entry
+# for it would only report it gone, so the listing is a note and the ledger's record stands. A limit
+# or a server error says nothing about the repository, so those stay findings.
+function Test-DeadListing {
+    param([string]$Key, [string]$Listers)
+    $where = Split-SourceKey $Key
+    $answer = if ($where.Host -eq 'github.com') {
+        Invoke-SourceRequest -Uri "https://api.github.com/repos/$($where.Path)" -Auth github
+    } else {
+        Invoke-SourceRequest -Uri ('https://gitlab.com/api/v4/projects/' + [Uri]::EscapeDataString($where.Path)) -Auth gitlab
+    }
+    if ($answer.Status -ne 404) { return $false }
+    $notes.Add("$Listers still lists https://$Key, which answers HTTP 404, so the ledger's record of it stands")
+    return $true
+}
+
 # What an index or code search says about a repository the ledger already holds, under whatever
 # name it was found by.
 function Test-KnownRepository {
@@ -687,12 +779,12 @@ function Test-KnownRepository {
             $recordedPackages = @($Record.Entry.packages | ForEach-Object { "$_" })
             $newPackages = @($Candidate.Packages | Where-Object { $recordedPackages -notcontains $_ })
             $curated = @($Candidate.Sources | Where-Object { $_ -ne 'Morphe Archive' -and $_ -notlike '*code search' })
-            if ($curated.Count -gt 0 -or $newPackages.Count -gt 0) {
+            if (($curated.Count -gt 0 -or $newPackages.Count -gt 0) -and -not (Test-DeadListing -Key $Key -Listers $listers)) {
                 Add-Finding -Kind 'listed-as-bundle' -Repository "https://$Key" `
                     -Detail ("a recorded fork of $($Record.Lineage) that $listers lists as a bundle of its own for " +
                         (@($Candidate.Packages) -join ', ') + '; give it an entry of its own') -Evidence $evidence
             }
-        } else {
+        } elseif (-not (Test-DeadListing -Key $Key -Listers $listers)) {
             Add-Finding -Kind 'listed-as-bundle' -Repository ([string]$Record.Record.repository) `
                 -Detail ("out of scope in the ledger, but $listers lists it as a bundle for " + (@($Candidate.Packages) -join ', ') +
                     '; record it as an entry') -Evidence $evidence
@@ -779,30 +871,66 @@ function Get-GitHubWatchedHead {
     return $newest.Sha
 }
 
-function Get-GitLabWatchedHead {
-    param([string]$Project, [string]$Branch, [string[]]$WatchPaths, [string]$Head)
-    if (@($WatchPaths).Count -eq 0) { return $Head }
-    $newest = $null
-    foreach ($watch in $WatchPaths) {
-        $answer = Invoke-SourceRequest -Uri ("https://gitlab.com/api/v4/projects/$Project/repository/commits?ref_name=" +
-            [Uri]::EscapeDataString($Branch) + '&path=' + [Uri]::EscapeDataString($watch) + '&per_page=1') -Auth gitlab
-        if ($answer.Status -ne 200) { throw (Get-RequestFault $answer "the commits of $Branch under $watch") }
-        foreach ($commit in (Get-JsonItems (ConvertFrom-SourceJson -Text $answer.Content -What "$Project commits"))) {
-            $date = [datetime]::Parse("$($commit.committed_date)", [Globalization.CultureInfo]::InvariantCulture,
-                [Globalization.DateTimeStyles]::AdjustToUniversal)
-            if ($null -eq $newest -or $date -gt $newest.Date) { $newest = [pscustomobject]@{ Sha = [string]$commit.id; Date = $date } }
+function Get-GitLabWatchedHeads {
+    <#
+        Each branch's newest commit under the watched paths, or null where none has any, by branch
+        name. REST takes a request per branch and path, and GitLab allows an address with no token
+        about 60 an hour, so the 35 branches and two paths of ReVanced's mirror could never be read
+        (2026-10-31). GraphQL takes them together and has a count of its own. One question holds 30
+        paths, which GitLab scores at 125 of the 200 it allows.
+    #>
+    param([string]$Project, [string[]]$Branches, [string[]]$WatchPaths)
+    $heads = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+    $dates = New-Object 'System.Collections.Generic.Dictionary[string,object]'
+    foreach ($branch in $Branches) { $heads[$branch] = $null }
+    $wanted = @(foreach ($branch in $Branches) { foreach ($watch in $WatchPaths) { [pscustomobject]@{ Branch = $branch; Watch = $watch } } })
+    for ($skip = 0; $skip -lt $wanted.Count; $skip += 30) {
+        $question = @($wanted | Select-Object -Skip $skip -First 30)
+        $aliases = for ($index = 0; $index -lt $question.Count; $index++) {
+            "q${index}: lastCommit(ref: $(ConvertTo-Json -Compress -InputObject $question[$index].Branch), " +
+                "path: $(ConvertTo-Json -Compress -InputObject $question[$index].Watch), refType: HEADS) { sha committedDate }"
+        }
+        $query = "query { project(fullPath: $(ConvertTo-Json -Compress -InputObject $Project)) { repository { $($aliases -join ' ') } } }"
+        $answer = Invoke-SourceRequest -Uri 'https://gitlab.com/api/graphql' -Auth gitlab -Body (ConvertTo-Json -Compress -InputObject @{ query = $query })
+        if ($answer.Status -ne 200) { throw (Get-RequestFault $answer 'the commits under its watched paths') }
+        $document = ConvertFrom-SourceJson -Text $answer.Content -What "$Project commits"
+        $refused = @(Get-SourceProperty $document 'errors' | Where-Object { $_ } | ForEach-Object { [string]$_.message })
+        if ($refused.Count -gt 0) { throw "GitLab refused the question about its watched paths: $($refused -join '; ')" }
+        $commits = Get-SourceProperty (Get-SourceProperty (Get-SourceProperty $document 'data') 'project') 'repository'
+        if ($null -eq $commits) { throw 'GitLab answered the question about its watched paths with no repository' }
+        for ($index = 0; $index -lt $question.Count; $index++) {
+            $commit = Get-SourceProperty $commits "q$index"
+            if ($null -eq $commit) { continue }
+            # ConvertFrom-Json makes a DateTime of this in PowerShell 7 and leaves a string in 5.1.
+            $date = if ($commit.committedDate -is [DateTime]) { [DateTimeOffset]$commit.committedDate } else {
+                [DateTimeOffset]::Parse([string]$commit.committedDate, [Globalization.CultureInfo]::InvariantCulture) }
+            $branch = $question[$index].Branch
+            if (-not $dates.ContainsKey($branch) -or $date -gt $dates[$branch]) {
+                $dates[$branch] = $date
+                $heads[$branch] = [string]$commit.sha
+            }
         }
     }
-    if ($null -eq $newest) { return $null }
-    return $newest.Sha
+    return $heads
 }
 
+$containedAnswers = @{}
+
 function Test-CommitContained {
-    # Whether $Commit is $Within or one of its ancestors. A commit either forge can't compare (a
-    # pin rewritten away by a force push, say) counts as not contained, so it gets looked at. A
-    # limit leaves the source unread instead, since it says nothing about the branch.
+    # Whether $Commit is $Within or one of its ancestors, asked once a run: a busy repository's
+    # branches share heads, and on GitLab each question counts against the hourly limit. A commit
+    # either forge can't compare (a pin rewritten away by a force push, say) counts as not
+    # contained, so it gets looked at. A limit leaves the source unread instead, since it says
+    # nothing about the branch.
     param($Where, [string]$Commit, [string]$Within)
     if ($Commit -notmatch '^[0-9a-f]{40}$' -or $Within -notmatch '^[0-9a-f]{40}$') { return $false }
+    $asked = "$($Where.Host)/$($Where.Path) $Within $Commit"
+    if (-not $containedAnswers.ContainsKey($asked)) { $containedAnswers[$asked] = Read-CommitContained -Where $Where -Commit $Commit -Within $Within }
+    return $containedAnswers[$asked]
+}
+
+function Read-CommitContained {
+    param($Where, [string]$Commit, [string]$Within)
     if ($Where.Host -eq 'github.com') {
         $answer = Invoke-SourceRequest -Uri "https://api.github.com/repos/$($Where.Path)/compare/$Within...$Commit" -Auth github
         if ($answer.Limited) { throw (Get-RequestFault $answer "the comparison of $Commit with $Within") }
@@ -867,13 +995,18 @@ function Read-GitLabSource {
     $forkList = Get-PagedItems -Uri "https://gitlab.com/api/v4/projects/$project/forks" -Auth gitlab
     if ($forkList.Status -ne 200) { throw (Get-RequestFault $forkList "the forks of $Path") }
     $watch = @(Get-SourceProperty $Entry 'watchPaths' | Where-Object { $_ })
+    $watched = Get-GitLabWatchedHeads -Project ([string]$repo.path_with_namespace) -WatchPaths $watch `
+        -Branches @($branchList.Items | ForEach-Object { [string]$_.name })
     $branches = [ordered]@{}
     foreach ($branch in $branchList.Items) {
         $branches[[string]$branch.name] = [pscustomobject]@{ Head = [string]$branch.commit.id
-            Watched = (Get-GitLabWatchedHead -Project $project -Branch ([string]$branch.name) -WatchPaths $watch -Head ([string]$branch.commit.id)) }
+            Watched = $(if ($watch.Count -eq 0) { [string]$branch.commit.id } else { $watched[[string]$branch.name] }) }
     }
+    # GitLab renames a project waiting to be deleted after its own id. A scanner forks ReVanced's
+    # mirror and deletes the fork again every six hours, faster than any census could record them.
+    $keptForks = @($forkList.Items | Where-Object { [string]$_.path_with_namespace -cnotlike "*-deletion_scheduled-$($_.id)" })
     return [pscustomobject]@{ Status = 200; FullName = "gitlab.com/$($repo.path_with_namespace)".ToLowerInvariant(); Archived = [bool]$repo.archived
-        License = $license; Branches = $branches; Forks = @($forkList.Items | ForEach-Object { [string]$_.path_with_namespace }) }
+        License = $license; Branches = $branches; Forks = @($keptForks | ForEach-Object { [string]$_.path_with_namespace }) }
 }
 
 $forkCount = 0

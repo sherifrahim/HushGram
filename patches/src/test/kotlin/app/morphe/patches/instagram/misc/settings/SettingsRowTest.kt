@@ -21,10 +21,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -116,15 +114,9 @@ class SettingsRowTest {
     }
 
     private fun getsTheRowOnItsSettingsScreen(bundle: File, label: String) {
-        val candidates = mutableListOf<ClassDef>()
-        FixtureDex.forEach(bundle) { dex ->
-            if (dex.stringSection.none { it == NEW_SETTINGS_SESSION }) return@forEach
-            for (classDef in dex.classes) {
-                if (classDef.methods.any { method -> method.instructions().any { it.string() == NEW_SETTINGS_SESSION } }) {
-                    candidates += ImmutableClassDef.of(classDef)
-                }
-            }
-        }
+        // Some 454 builds only ask a pool for the session key (386014757 holds it in LX/0000 alone), so
+        // the classes asking for it come along with the ones holding it.
+        val candidates = FixtureDex.classesLoading(bundle, NEW_SETTINGS_SESSION)
         // 449's factory is a static on the screen itself; 450's makes the screen from another class
         // too, so the classes a factory makes come along, and the pools its keys may come from.
         val withPools = FixtureDex.withStringPools(bundle, candidates)
@@ -141,9 +133,19 @@ class SettingsRowTest {
 
         context.addSettingsRow()
 
-        val screen = classes.filter { it.type in made }.single { classDef -> classDef.methods.any { it.name == "onCreateView" } }
-        val originalName = screen.staticFields.single { it.name == "__redex_internal_original_name" }.initialValue
-        assertEquals("$label: the screen found", "SettingsScreenFragment", (originalName as StringEncodedValue).value)
+        // 457's armeabi-v7a 386314340 has a factory caller making a second screen with an onCreateView, so
+        // the settings screen is told apart by the name Redex keeps, and the other one stays as it was.
+        val screens = classes.filter { it.type in made }.filter { classDef -> classDef.methods.any { it.name == "onCreateView" } }
+        fun originalName(classDef: ClassDef) =
+            (classDef.staticFields.singleOrNull { it.name == "__redex_internal_original_name" }?.initialValue as? StringEncodedValue)?.value
+        val screen = screens.single { originalName(it) == "SettingsScreenFragment" }
+        for (other in screens - screen) {
+            assertEquals(
+                "$label: ${other.type}'s onCreateView",
+                other.methods.single { it.name == "onCreateView" }.instructions().size,
+                context.mutableClassDefBy(other.type).methods.single { it.name == "onCreateView" }.instructions().size,
+            )
+        }
 
         val before = screen.methods.single { it.name == "onCreateView" }.instructions()
         val returns = before.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
@@ -179,6 +181,4 @@ class SettingsRowTest {
     }
 
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-
-    private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 }

@@ -39,6 +39,7 @@ import java.util.List;
 
 import kotlin.jvm.functions.Function1;
 
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -46,6 +47,7 @@ import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.DiagnosticCategory;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * A Download icon in the action row of a feed post, just left of Save, for "Download button on feed
@@ -92,6 +94,7 @@ public final class FeedDownloadButton {
     private static final String COUNT_LITHO_PLACED = "feed button placed (litho row)";
     private static final String COUNT_LITHO_REFUSED = "feed button not placed (litho row)";
     private static final String COUNT_TYPE_OFF = "feed button left off a post whose type is switched off";
+    private static final String COUNT_ICON_KEPT = "row icon kept at its own size";
     /** Instagram's download glyphs, by resource name since the numbers change; the first one found is used. */
     private static final String[] ICON_NAMES = {"instagram_download_outline_24", "instagram_download_pano_outline_24"};
     /** The theme attribute Instagram colors its action-row icons with; looked up by name since the numbers change. */
@@ -102,6 +105,8 @@ public final class FeedDownloadButton {
     private static volatile boolean logged;
     private static volatile boolean lithoLogged;
     private static volatile int lithoId;
+    /** What notes a post that came up on screen. Tests stand in. */
+    static java.util.function.Consumer<Object> seen = ViewingHistory::post;
     /**
      * Instagram's download glyph, found once since its id can't change while the app runs: 0 until
      * it's looked up, -1 when this build has none. A row composes on every scroll, and the lookup by
@@ -145,6 +150,19 @@ public final class FeedDownloadButton {
             VideoDownload.choosePages(post, activity);
         }
 
+        /** Whether a tap's Download of [post], or its page on screen, is a photo with music (#71). */
+        default boolean music(Object post, Object itemState) {
+            return VideoDownload.music(post, itemState);
+        }
+
+        /** Download as video: saves the photo with music as a video. Answers whether it started. */
+        default boolean saveAsVideo(Object post, Object itemState, Activity activity) {
+            return VideoDownload.saveAsVideo(post, itemState, activity);
+        }
+
+        /** Asks Download as video or Download as photo at [anchor], as the Reels viewer does. */
+        void chooseMusic(View anchor, Runnable video, Runnable photo);
+
         void nothing(Context context);
     }
 
@@ -158,7 +176,7 @@ public final class FeedDownloadButton {
         }
 
         @Override public boolean save(Object post, Object itemState, Activity activity) {
-            return VideoDownload.save(post, itemState, activity);
+            return VideoDownload.saveNow(post, itemState, activity);
         }
 
         @Override public void saveAll(Object post, Activity activity) {
@@ -179,7 +197,18 @@ public final class FeedDownloadButton {
                 (id == 0 ? page : id == 1 || some == null ? all : some).run();
                 return true;
             });
-            menu.show();
+            GlassMenu.pop(menu, anchor);
+        }
+
+        @Override public void chooseMusic(View anchor, Runnable video, Runnable photo) {
+            PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
+            menu.getMenu().add(0, 0, 0, StoryDownload.label(StoryDownload.Choice.VIDEO));
+            menu.getMenu().add(0, 1, 1, StoryDownload.label(StoryDownload.Choice.PHOTO));
+            menu.setOnMenuItemClickListener(item -> {
+                (item.getItemId() == 0 ? video : photo).run();
+                return true;
+            });
+            GlassMenu.pop(menu, anchor);
         }
 
         @Override public void nothing(Context context) {
@@ -228,7 +257,7 @@ public final class FeedDownloadButton {
             Resources resources = context.getResources();
             int found = 0;
             for (String name : ICON_NAMES) {
-                found = resources.getIdentifier(name, "drawable", context.getPackageName());
+                found = resources.getIdentifier(name, "drawable", Utils.resourcePackage(context));
                 if (found != 0) break;
             }
             glyph = found != 0 ? found : -1;
@@ -305,6 +334,39 @@ public final class FeedDownloadButton {
     }
 
     /**
+     * The bounds an icon of a component row hands its glyph, from [bounds], the box its component
+     * got (#840). Litho draws a row icon at the icon's own size, centered by a matrix it works out
+     * when it measures the icon. An icon mounted without that matrix gets the whole box instead, and
+     * Instagram's glyphs stretch to fill it: Share came out tall and Save wide in a row holding the
+     * Download icon, and Save without it on 0.0.23, since Instagram's icons stretch less often with
+     * no Download icon too. So whatever the download switches say, while HushGram isn't paused, a box
+     * bigger than the icon keeps the glyph at the icon's size in the middle of it. A box the icon
+     * fills or overflows, and an icon with no size of its own, are left as they are. The patch calls
+     * this first thing in the bounds change of the class Instagram's row icons extend, with [rowIcon]
+     * 1 when [icon] is one of them and 0 for any other drawable of that class, so it runs when an icon
+     * is mounted, not on every frame. Never throws.
+     */
+    public static Rect iconBounds(Drawable icon, Rect bounds, int rowIcon) {
+        try {
+            if (rowIcon == 0 || icon == null || bounds == null || !Utils.settingsReady()
+                    || HushgramPause.isPaused()) return bounds;
+            int width = icon.getIntrinsicWidth();
+            int height = icon.getIntrinsicHeight();
+            if (width <= 0 || height <= 0) return bounds;
+            if (bounds.width() <= width && bounds.height() <= height) return bounds;
+            int keptWidth = Math.min(width, bounds.width());
+            int keptHeight = Math.min(height, bounds.height());
+            int left = bounds.left + (bounds.width() - keptWidth) / 2;
+            int top = bounds.top + (bounds.height() - keptHeight) / 2;
+            HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, COUNT_ICON_KEPT);
+            return new Rect(left, top, left + keptWidth, top + keptHeight);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "feed row icon bounds", failure);
+            return bounds;
+        }
+    }
+
+    /**
      * Called right after Instagram makes the component spec for Save, before it joins [row], the
      * list of the right-hand buttons: [save] is that spec and [state] the row's state. Puts the
      * Download icon's spec in [row] ahead of it. Never throws.
@@ -312,6 +374,8 @@ public final class FeedDownloadButton {
     public static void litho(@Nullable List<Object> row, @Nullable Object save, @Nullable Object state) {
         try {
             if (row == null || save == null || state == null) return;
+            // Home and the post viewer draw their rows here, so bind() never sees those posts (#228).
+            seen.accept(litho.post(state));
             if (!enabled()) return;
             HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
             if (!actions.saves(litho.post(state))) {
@@ -484,6 +548,7 @@ public final class FeedDownloadButton {
      * [activity] the row belongs to. Never throws.
      */
     public static void bind(@Nullable View save, @Nullable Object post, @Nullable Object itemState, @Nullable Activity activity) {
+        seen.accept(post);
         try {
             if (save == null) return;
             ViewParent parent = save.getParent();
@@ -661,11 +726,14 @@ public final class FeedDownloadButton {
     /**
      * What a tap does with [post]: save it, or on a carousel ask which, or save every page when Save
      * every page without asking is on. A post the switches no longer let a tap save, since the icon
-     * went on, gets a short note instead. Off or paused, nothing. Never throws.
+     * went on, gets a short note instead. Off or paused, nothing. With Vibrate when you tap Download
+     * on, a tap the icon takes ticks first (#792). Never throws.
      */
     static void tap(View anchor, Object post, Object itemState, @Nullable Activity activity) {
         try {
-            if (!enabled() || !actions.saves(post)) {
+            boolean on = enabled();
+            if (on) DownloadTick.tick(anchor, FamilyNames.VIDEO_DOWNLOAD);
+            if (!on || !actions.saves(post)) {
                 if (switchedOn()) actions.nothing(contextOf(anchor, activity));
                 return;
             }
@@ -685,8 +753,24 @@ public final class FeedDownloadButton {
         }
     }
 
+    /**
+     * Download of one post or page: a photo with music asks video or photo first (#71), unless Save every page
+     * without asking is on, which saves it as a photo, as its row says and the Reels icon does (#1049).
+     */
     private static void saveOne(View anchor, Object post, Object itemState, @Nullable Activity activity) {
+        if (post != null && !Settings.FEED_DOWNLOAD_ALL_PAGES.get() && actions.music(post, itemState)) {
+            actions.chooseMusic(anchor, () -> saveVideo(anchor, post, itemState, activity), () -> savePhoto(anchor, post, itemState, activity));
+            return;
+        }
+        savePhoto(anchor, post, itemState, activity);
+    }
+
+    private static void savePhoto(View anchor, Object post, Object itemState, @Nullable Activity activity) {
         if (post == null || !actions.save(post, itemState, activity)) actions.nothing(contextOf(anchor, activity));
+    }
+
+    private static void saveVideo(View anchor, Object post, Object itemState, @Nullable Activity activity) {
+        if (!actions.saveAsVideo(post, itemState, activity)) actions.nothing(contextOf(anchor, activity));
     }
 
     private static void saveEvery(View anchor, Object post, @Nullable Activity activity) {
@@ -717,7 +801,7 @@ public final class FeedDownloadButton {
     /** Instagram's primary icon color for [context]'s theme, then the theme's own text color, then black or white by mode. */
     public static int iconColor(Context context) {
         Resources resources = context.getResources();
-        int attr = resources.getIdentifier(ICON_COLOR_ATTR, "attr", context.getPackageName());
+        int attr = resources.getIdentifier(ICON_COLOR_ATTR, "attr", Utils.resourcePackage(context));
         Integer found = attr == 0 ? null : themeColor(context, attr);
         if (found == null) found = themeColor(context, android.R.attr.textColorPrimary);
         if (found != null) return found;

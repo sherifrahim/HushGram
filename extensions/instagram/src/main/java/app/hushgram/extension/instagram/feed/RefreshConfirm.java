@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.feed;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.view.View;
 import android.view.animation.Animation;
@@ -11,7 +12,9 @@ import android.view.animation.Animation;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -42,6 +45,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * setRefreshing, which {@link #spinnerOff} calls, and leave what's on screen. A second pull while
  * the question is up doesn't put up a second one.
  *
+ * <p>A tap on the Home, Reels or Explore button while that tab shows scrolls it back to the top and
+ * reloads it (#655). The button's handler for that tap tells the tab's screen through one call, and
+ * the patch asks {@link #retap} right before it. On those three tabs it asks the same question
+ * first, and the handler stops there, so neither the call nor what the handler does after it (on
+ * Reels, a second reload, #1037) runs behind the question. Refresh runs the handler again, which
+ * this time goes on as Instagram's, and Cancel leaves the tab where it was.
+ *
  * <p>The hooks fail open: with the switch off, HushGram paused, the settings not read yet, no screen
  * to ask on or anything thrown, the refresh goes ahead as it always did.
  */
@@ -56,11 +66,18 @@ public final class RefreshConfirm {
     /** Set while a pull the person said yes to ends again, so the hook lets it through. Main thread only. */
     private static boolean replaying;
 
+    /** Set while a tap on the tab showing that the person said yes to runs again, so the hook lets it through. Main thread only. */
+    private static boolean tappingAgain;
+
     /**
      * The question each refresh layout has up, until it's gone. The question holds its activity,
      * which holds the layout, so it's held weakly here too, or the layout would never be let go.
      */
     private static final Map<View, WeakReference<Dialog>> OPEN = new WeakHashMap<>();
+
+    /** The question a tap on the tab showing has up, until it's gone, held weakly for the same reason. Main thread only. */
+    @Nullable
+    private static WeakReference<Dialog> retapQuestion;
 
     private RefreshConfirm() {
     }
@@ -104,6 +121,87 @@ public final class RefreshConfirm {
             HookStatus.threw(FamilyNames.ASK_BEFORE_REFRESH, ASK, failure);
             return listener;
         }
+    }
+
+    /**
+     * Injected in the tab button's handler for a tap on the tab showing, right before its call
+     * telling the tab's screen, which on Home, Reels and Explore scrolls back to the top and reloads.
+     * [button] is the tab button's click listener and [fragment] the screen the handler was handed.
+     * On those three tabs it puts the question up and answers 0, and the handler returns there.
+     * Otherwise, and while Refresh runs the handler again, it answers 1 and the handler goes on.
+     * Never throws.
+     */
+    public static int retap(Object button, Object fragment) {
+        return tappingAgain || !askedFirst(button, fragment) ? 1 : 0;
+    }
+
+    /**
+     * Puts the question up for a tap on [button]'s tab while it shows, unless its tab doesn't reload
+     * or one is up already. Answers whether the handler waits for it.
+     */
+    private static boolean askedFirst(Object button, Object fragment) {
+        try {
+            HookStatus.invoked(FamilyNames.ASK_BEFORE_REFRESH);
+            if (!Utils.settingsReady() || !Settings.ASK_BEFORE_REFRESH.get() || !reloads(tab(button))) return false;
+            Activity showing = Utils.getActivity();
+            if (ConfirmDialog.up(retapOpen(), showing)) return true;
+            Dialog question = ConfirmDialog.ask(showing, L10n.t("Refresh this list?"), L10n.t("Refresh"),
+                    () -> tapAgain(button, fragment), null, RefreshConfirm::forgetRetap);
+            if (question == null) return false;
+            retapQuestion = new WeakReference<>(question);
+            HookStatus.counted(FamilyNames.ASK_BEFORE_REFRESH, ASKED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ASK_BEFORE_REFRESH, ASK, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether [tab], the tab bar's own constant for a button's tab, is one whose button scrolls back
+     * to the top and reloads when tapped while it shows: Home, as itself or with its feed switcher,
+     * Reels or Explore. The patch checks the tab bar's enum names them so.
+     */
+    static boolean reloads(@Nullable Object tab) {
+        if (!(tab instanceof Enum)) return false;
+        switch (((Enum<?>) tab).name()) {
+            case "FEED":
+            case "FEED_SWITCHER":
+            case "CLIPS":
+            case "SEARCH":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Refresh on a tab tapped while it shows: runs the button's handler again, and this time the hook lets it through. */
+    private static void tapAgain(Object button, Object fragment) {
+        tappingAgain = true;
+        try {
+            again(button, fragment);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ASK_BEFORE_REFRESH, ASK, failure);
+        } finally {
+            tappingAgain = false;
+        }
+    }
+
+    /** The question a tap on the tab showing has up, or null. */
+    @Nullable
+    private static Dialog retapOpen() {
+        return retapQuestion == null ? null : retapQuestion.get();
+    }
+
+    /** Lets go of [gone] once it's gone, unless a newer question has taken its place. */
+    private static void forgetRetap(Dialog gone) {
+        Dialog open = retapOpen();
+        if (open == null || open == gone) retapQuestion = null;
+    }
+
+    /** Whether a question for a tap on the tab showing is still held, for the tests. */
+    static boolean holdsRetap() {
+        return retapQuestion != null;
     }
 
     /** Refresh on the nested-scrolling layout: calls the listener the pull would have called. */
@@ -177,5 +275,38 @@ public final class RefreshConfirm {
             }
         }
         throw new NoSuchMethodException(listener.getClass().getName() + " has no refresh method");
+    }
+
+    /**
+     * Filled in by the patch with a read of the field the tab bar's [button] keeps its tab in, which
+     * the patch proves is the tab bar's enum. Unpatched, it reads the button's one enum field.
+     */
+    @Nullable
+    static Object tab(Object button) throws ReflectiveOperationException {
+        for (Field field : button.getClass().getDeclaredFields()) {
+            if (field.getType().isEnum()) {
+                field.setAccessible(true);
+                return field.get(button);
+            }
+        }
+        throw new NoSuchFieldException(button.getClass().getName() + " has no tab");
+    }
+
+    /**
+     * Filled in by the patch with a call of the public bridge it adds to the tab button's class,
+     * which runs [button]'s handler for a tap on the tab showing with [fragment]. Unpatched, it
+     * calls the button's one instance void method taking the fragment.
+     */
+    static void again(Object button, Object fragment) throws ReflectiveOperationException {
+        for (Method method : button.getClass().getDeclaredMethods()) {
+            Class<?>[] takes = method.getParameterTypes();
+            if (!Modifier.isStatic(method.getModifiers()) && method.getReturnType() == void.class && takes.length == 1 &&
+                    takes[0].isInstance(fragment)) {
+                method.setAccessible(true);
+                method.invoke(button, fragment);
+                return;
+            }
+        }
+        throw new NoSuchMethodException(button.getClass().getName() + " has no handler to run again");
     }
 }

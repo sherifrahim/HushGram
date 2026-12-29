@@ -4,8 +4,11 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+
+import android.view.View;
 
 import org.junit.After;
 import org.junit.Before;
@@ -13,9 +16,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 
 /** Which parts of the Reels viewer each of the three switches leaves out. */
 @RunWith(RobolectricTestRunner.class)
@@ -42,6 +47,33 @@ public class ReelDeclutterTest {
         assertTrue(ReelDeclutter.hideChips());
         assertTrue(ReelDeclutter.hideSocialFooter());
         assertTrue(ReelDeclutter.hideSocialContext(LineType.FOLLOWED_BY));
+    }
+
+    /** The search, shopping and poll switches (#332) each answer for their own render. */
+    @Test
+    public void theSearchShoppingAndPollSwitchesAreSeparate() {
+        assertFalse(ReelDeclutter.hideSearchPill());
+        assertFalse(ReelDeclutter.hideProductPills());
+        assertFalse(ReelDeclutter.hidePollPills());
+        Settings.HIDE_REEL_PRODUCT_PILLS.save(true);
+        try {
+            assertTrue(ReelDeclutter.hideProductPills());
+            assertFalse(ReelDeclutter.hideSearchPill());
+            assertFalse(ReelDeclutter.hidePollPills());
+            assertTrue(ReelDeclutter.hideChips());
+        } finally {
+            Settings.HIDE_REEL_PRODUCT_PILLS.resetToDefault();
+        }
+        Settings.HIDE_REEL_SEARCH_PILL.save(true);
+        Settings.HIDE_REEL_POLL_PILLS.save(true);
+        try {
+            assertTrue(ReelDeclutter.hideSearchPill());
+            assertTrue(ReelDeclutter.hidePollPills());
+            assertFalse(ReelDeclutter.hideProductPills());
+        } finally {
+            Settings.HIDE_REEL_SEARCH_PILL.resetToDefault();
+            Settings.HIDE_REEL_POLL_PILLS.resetToDefault();
+        }
     }
 
     /** Each switch answers for its own parts only. */
@@ -80,6 +112,29 @@ public class ReelDeclutterTest {
         assertFalse(ReelDeclutter.hideSocialContext(LineType.FOLLOWER_COUNT));
         assertFalse(ReelDeclutter.hideSocialContext(LineType.SELLER_RNR));
         assertFalse(ReelDeclutter.hideSocialContext(LineType.EFFECT_USED_BY_PEOPLE));
+    }
+
+    /**
+     * Diagnostics counts each Liked by, Followed by or commented line left out (#1013), and nothing
+     * for a line that stays or while the switch is off.
+     */
+    @Test
+    public void eachFriendsLineLeftOutIsCounted() {
+        HookStatus.clear();
+        try {
+            ReelDeclutter.hideSocialContext(LineType.FOLLOWED_BY);
+            ReelDeclutter.hideSocialContext(LineType.LIKED_BY);
+            ReelDeclutter.hideSocialContext(LineType.FOLLOWER_COUNT);
+            assertTrue(HookStatus.report().toString(),
+                    HookStatus.report().toString().contains(ReelDeclutter.COUNT_FRIENDS_LINE_HIDDEN + " 2"));
+            Settings.HIDE_REEL_SOCIAL_FOOTER.save(false);
+            ReelDeclutter.hideSocialContext(LineType.LIKED_BY);
+            assertTrue(HookStatus.report().toString(),
+                    HookStatus.report().toString().contains(ReelDeclutter.COUNT_FRIENDS_LINE_HIDDEN + " 2"));
+        } finally {
+            Settings.HIDE_REEL_SOCIAL_FOOTER.save(true);
+            HookStatus.clear();
+        }
     }
 
     @Test
@@ -134,6 +189,56 @@ public class ReelDeclutterTest {
             Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(false);
         }
         assertFalse(ReelDeclutter.hideCommentBar(Source.CLIPS_TAB));
+    }
+
+    /**
+     * #523: a reel opened from the feed dropped down into the room of the bar the switch hid. With
+     * Keep the comment bar's space on, a bar a switch hid goes back to invisible as Instagram's hide
+     * returns. A shown bar, a missing one and a bar no switch hid stay as they are.
+     */
+    @Test
+    public void keepingTheSpaceLeavesAHiddenBarInvisible() {
+        assertFalse("its own switch needs a bar switch on", Settings.KEEP_REEL_COMMENT_BAR_SPACE.isAvailable());
+        Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);
+        try {
+            assertTrue(Settings.KEEP_REEL_COMMENT_BAR_SPACE.isAvailable());
+            View bar = bar(View.GONE);
+            ReelDeclutter.keepCommentBarSpace(bar, Source.PROFILE_CLIPS);
+            assertEquals("off to start, the room goes", View.GONE, bar.getVisibility());
+
+            Settings.KEEP_REEL_COMMENT_BAR_SPACE.save(true);
+            ReelDeclutter.keepCommentBarSpace(bar, Source.PROFILE_CLIPS);
+            assertEquals(View.INVISIBLE, bar.getVisibility());
+            View shown = bar(View.VISIBLE);
+            ReelDeclutter.keepCommentBarSpace(shown, Source.PROFILE_CLIPS);
+            assertEquals("a shown bar stays shown", View.VISIBLE, shown.getVisibility());
+            ReelDeclutter.keepCommentBarSpace(null, Source.PROFILE_CLIPS);
+
+            Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(false);
+            Settings.HIDE_REEL_COMMENT_BAR.save(true);
+            assertTrue(Settings.KEEP_REEL_COMMENT_BAR_SPACE.isAvailable());
+            View profile = bar(View.GONE);
+            ReelDeclutter.keepCommentBarSpace(profile, Source.PROFILE_CLIPS);
+            assertEquals("Instagram's own hide of a bar no switch covers", View.GONE, profile.getVisibility());
+            View repost = bar(View.GONE);
+            ReelDeclutter.keepCommentBarSpace(repost, Source.REPOSTS_GRID);
+            assertEquals(View.INVISIBLE, repost.getVisibility());
+
+            Settings.KEEP_REEL_COMMENT_BAR_SPACE.save(false);
+            View off = bar(View.GONE);
+            ReelDeclutter.keepCommentBarSpace(off, Source.REPOSTS_GRID);
+            assertEquals(View.GONE, off.getVisibility());
+        } finally {
+            Settings.KEEP_REEL_COMMENT_BAR_SPACE.resetToDefault();
+            Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.resetToDefault();
+            Settings.HIDE_REEL_COMMENT_BAR.resetToDefault();
+        }
+    }
+
+    private static View bar(int visibility) {
+        View bar = new View(RuntimeEnvironment.getApplication());
+        bar.setVisibility(visibility);
+        return bar;
     }
 
     /** Something that isn't a type, or a type's name as a string, is never taken for one. */

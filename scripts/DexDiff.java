@@ -191,7 +191,9 @@ public class DexDiff {
      *       That method calls the first method once, no other host method calls it, and the
      *       instruction just before the call calls the second method, on the same first register.
      *       For a hook sent in place of one call of a known pair, so it can't drift onto another
-     *       view, another call or another method holding the same strings.
+     *       view, another call or another method holding the same strings. The second method may
+     *       carry a * as a calling clause's does, such as {@code LX/*;->*(I)V}, for a call Redex
+     *       names differently from one build to the next.
      *   <li>"sole-call &lt;method reference&gt; replacing &lt;method reference&gt; [in [static|instance]
      *       &lt;shape&gt;] holding &lt;string&gt; [&lt;string&gt; ...]": exactly one method outside the
      *       bundle's own code loads every one of the strings and has the shape. It calls the first
@@ -199,7 +201,9 @@ public class DexDiff {
      *       call reads the registers, in their order, that the clean build's one call to the
      *       second method there read. For a hook that takes one call's place: left out or left
      *       beside the call it stands in for, the call it replaces still happens, and on other
-     *       registers the hook gets the wrong values.
+     *       registers the hook gets the wrong values. With "sites each" it calls the first method
+     *       once in place of each of the clean build's calls to the second there, one or more,
+     *       each call reading what the one it stands in for read, in their order.
      *   <li>"once-call &lt;method reference&gt; [in [static|instance] &lt;shape&gt;] holding &lt;string&gt;
      *       [&lt;string&gt; ...]": exactly one method outside the bundle's own code loads every one of
      *       the strings and has the shape, as for start-call. That method calls the method reference
@@ -253,15 +257,23 @@ public class DexDiff {
      *       matching that reference, written and matched as calling is. For a method whose twin makes
      *       every call it does and one more, as Accent color's second theme color read has the first
      *       one's resolver call and none of its Redex-named checks, and sits in a different class from
-     *       one build to the next.
+     *       one build to the next. A field reference there, Lclass;->name:type with * as in a shape,
+     *       keeps out a method reading or writing a matching field instead ("static" counts only sget
+     *       and sput), as 457's story layout has its sized check's twin, which also reads two flags.
      *   <li>A once-call or shared-call rule with "sites &lt;n&gt;" after its calling clause, or where
      *       that would go, and before "holding" or "class-holding": its method calls the method
      *       reference exactly n times, 2 or more, rather than once. For a filter the patch puts on
      *       each of several reads in one method, as Hide the home feed does on both helper reads in
-     *       the read of Home's store.
+     *       the read of Home's store. "sites returns" holds it to once right before each
+     *       return-object instead, for a hook on a method's result whose count of returns differs
+     *       between builds, or before each return-void of a void method, as the story progress
+     *       bar's onDraw ends. A sole-call rule takes "sites each" in the same place, for a hook that
+     *       stands in for a call a method makes once in some builds and on each of two branches in
+     *       others, as the speed lock toast's show is in 455's 386113970.
      *   <li>Any of those five with "pooled" right before "holding" or "class-holding": a method
      *       also loads a string when it asks a static (int)String pool of shared strings for it, the
-     *       number put in the call's one register by the instruction just before the invoke-static.
+     *       number put in the call's one register by the instruction just before the invoke-static,
+     *       or just before a goto landing on it, where branches share one ask (from 457).
      *       The pool's first switch case loading a string for a number decides which string it is,
      *       as the patches' classesLoadingString reads them. For a rule whose patch finds its method
      *       that way, since Redex pools a string in some builds of one version and not in others
@@ -273,6 +285,12 @@ public class DexDiff {
      *       its one method of the rule's shape, isn't one of them. Two rules told apart only by
      *       their calling clause, as the two touch methods of the list ViewPager2 makes are, each
      *       hold their own method to the hook and leave the other's alone.
+     *   <li>Any rule with "on &lt;versionCode&gt;[,&lt;versionCode&gt; ...]" in front of its kind holds only
+     *       when the clean APK's manifest declares one of those version codes, and with "except" in
+     *       its place only when it declares none of them. For a hook one build of a version puts in
+     *       other places than the rest do, as 457's armeabi-v7a (386314340) inlines the clear mode
+     *       handler's turn-off into its four callers, which take the hook in its place. A scoped line
+     *       on an APK whose version code can't be read fails the run.
      * </ul>
      */
     /** A string as a rule line writes it: a backslash as two, then a space as \s. */
@@ -324,7 +342,12 @@ public class DexDiff {
         final String call;
         /** The same rules: whether that call is an invoke-static, or null when the rule doesn't say. */
         final Boolean callStatic;
-        /** once-call and shared-call: how many times its method calls the callee, 1 unless the rule says "sites". */
+        /**
+         * once-call and shared-call: how many times its method calls the callee, 1 unless the rule says
+         * "sites", or {@link #SITES_RETURNS} for once right before each of its return-object (or a void
+         * method's return-void) instructions.
+         * sole-call: 1, or {@link #SITES_EACH} for once in place of each call the clean build makes there.
+         */
         final int sites;
         /** The same rules: whether asking a string pool for one of its strings counts as loading it ("pooled"). */
         final boolean pooled;
@@ -360,7 +383,8 @@ public class DexDiff {
             this.sites = sites;
             this.pooled = pooled;
             this.callMatch = call == null ? null : java.util.regex.Pattern.compile(callPattern(call));
-            this.lackMatch = lack == null ? null : java.util.regex.Pattern.compile(callPattern(lack));
+            this.lackMatch = lack == null ? null
+                    : java.util.regex.Pattern.compile(isFieldReference(lack) ? fieldPattern(lack) : callPattern(lack));
         }
 
         /** Whether this rule picks its method by strings and a shape: start-call, next-call, sole-call, once-call and shared-call. */
@@ -389,7 +413,9 @@ public class DexDiff {
                 if (lackStatic != null) b.append(lackStatic ? "static " : "instance ");
                 b.append(lack);
             }
-            if (sites != 1) b.append(" sites ").append(sites);
+            if (sites == SITES_RETURNS) b.append(" sites returns");
+            else if (sites == SITES_EACH) b.append(" sites each");
+            else if (sites != 1) b.append(" sites ").append(sites);
             if (pooled) b.append(" pooled");
             List<String> written = new ArrayList<>();
             for (String s : strings) written.add(escape(s));
@@ -405,7 +431,22 @@ public class DexDiff {
                 descriptor.append(')').append(m.getReturnType());
                 if (!descriptor.toString().matches(shapePattern(shape))) return false;
             }
-            return (call == null || makesCall(m, callMatch, callStatic)) && (lack == null || !makesCall(m, lackMatch, lackStatic));
+            if (call != null && !makesCall(m, callMatch, callStatic)) return false;
+            if (lack == null) return true;
+            return isFieldReference(lack) ? !usesField(m, lackMatch, lackStatic) : !makesCall(m, lackMatch, lackStatic);
+        }
+
+        /** Whether [m] reads or writes a field, a static one when [wantStatic] says so, whose reference matches [match]. */
+        private static boolean usesField(Method m, java.util.regex.Pattern match, Boolean wantStatic) {
+            if (m.getImplementation() == null) return false;
+            for (Instruction i : m.getImplementation().getInstructions()) {
+                if (!(i instanceof ReferenceInstruction)) continue;
+                Reference r = ((ReferenceInstruction) i).getReference();
+                if (!(r instanceof FieldReference)) continue;
+                if (wantStatic != null && STATIC_FIELD_OPCODES.contains(i.getOpcode()) != wantStatic) continue;
+                if (match.matcher(r.toString()).matches()) return true;
+            }
+            return false;
         }
 
         /** Whether [m] makes an invoke of the kind [wantStatic] asks for whose method reference matches [match]. */
@@ -465,6 +506,36 @@ public class DexDiff {
                 + shapePattern(reference.substring(open));
     }
 
+    /** The instructions that read or write a static field. */
+    private static final java.util.Set<Opcode> STATIC_FIELD_OPCODES = java.util.EnumSet.of(
+            Opcode.SGET, Opcode.SGET_WIDE, Opcode.SGET_OBJECT, Opcode.SGET_BOOLEAN, Opcode.SGET_BYTE, Opcode.SGET_CHAR,
+            Opcode.SGET_SHORT, Opcode.SPUT, Opcode.SPUT_WIDE, Opcode.SPUT_OBJECT, Opcode.SPUT_BOOLEAN, Opcode.SPUT_BYTE,
+            Opcode.SPUT_CHAR, Opcode.SPUT_SHORT);
+
+    /**
+     * A lacking clause's field reference, Lclass;->name:type, as a regular expression. Its class and
+     * its type read as a shape does, and a * in its name stands for any run within the name.
+     */
+    static String fieldPattern(String reference) {
+        int arrow = reference.indexOf("->");
+        int colon = reference.indexOf(':', arrow + 2);
+        String[] pieces = reference.substring(arrow + 2, colon).split("\\*", -1);
+        StringBuilder name = new StringBuilder();
+        for (int k = 0; k < pieces.length; k++) {
+            if (k > 0) name.append("[^:]*");
+            name.append(java.util.regex.Pattern.quote(pieces[k]));
+        }
+        return shapePattern(reference.substring(0, arrow)) + java.util.regex.Pattern.quote("->") + name
+                + java.util.regex.Pattern.quote(":") + shapePattern(reference.substring(colon + 1));
+    }
+
+    /** Whether [written] reads as a field reference a lacking clause can name: a class, ->, a name, then :type. */
+    private static boolean isFieldReference(String written) {
+        int arrow = written.indexOf("->");
+        int colon = arrow < 1 ? -1 : written.indexOf(':', arrow + 2);
+        return colon > arrow + 2 && colon < written.length() - 1 && written.indexOf('(', arrow) < 0;
+    }
+
     /** Whether [written] reads as a method reference a calling clause can name: a class, ->, a name, then (parameters)return. */
     private static boolean isCallReference(String written) {
         int arrow = written.indexOf("->");
@@ -488,8 +559,8 @@ public class DexDiff {
      * "after &lt;method reference&gt;" or the sole-call's "replacing &lt;method reference&gt;", then "[in
      * [static|instance] &lt;shape&gt;] [calling [static|instance] &lt;method reference&gt;] [sites
      * &lt;n&gt;] [pooled] holding &lt;string&gt; [&lt;string&gt; ...]", with "class-holding" in place of "holding"
-     * for strings its method's class holds. Only once-call and shared-call take sites, and n is 2 or
-     * more. Null when it isn't one.
+     * for strings its method's class holds. Only once-call and shared-call take sites with n, 2 or
+     * more, or returns; only sole-call takes "sites each". Null when it isn't one.
      */
     private static Contract readPicked(String[] parts) {
         String kind = parts[0];
@@ -534,15 +605,25 @@ public class DexDiff {
                 lackStatic = parts[at].equals("static");
                 at++;
             }
-            if (at >= parts.length || !isCallReference(parts[at])) return null;
+            if (at >= parts.length || !(isCallReference(parts[at]) || isFieldReference(parts[at]))) return null;
             lack = parts[at++];
         }
         int sites = 1;
         if (at < parts.length && parts[at].equals("sites")) {
             at++;
-            if (!kind.equals("once-call") && !kind.equals("shared-call")) return null;
-            if (at >= parts.length || !parts[at].matches("[2-9]|[1-9][0-9]")) return null;
-            sites = Integer.parseInt(parts[at++]);
+            if (kind.equals("sole-call")) {
+                if (at >= parts.length || !parts[at].equals("each")) return null;
+                sites = SITES_EACH;
+                at++;
+            } else if (!kind.equals("once-call") && !kind.equals("shared-call")) {
+                return null;
+            } else if (at < parts.length && parts[at].equals("returns")) {
+                sites = SITES_RETURNS;
+                at++;
+            } else {
+                if (at >= parts.length || !parts[at].matches("[2-9]|[1-9][0-9]")) return null;
+                sites = Integer.parseInt(parts[at++]);
+            }
         }
         boolean pooled = at < parts.length && parts[at].equals("pooled");
         if (pooled) at++;
@@ -556,27 +637,116 @@ public class DexDiff {
                 call, callStatic, lack, lackStatic, sites, pooled);
     }
 
-    private static List<Contract> readContracts(File file) throws Exception {
+    /**
+     * The rules in [file] that hold for [clean]: every line, but a line scoped with "on" or "except"
+     * only when [clean]'s version code is, or isn't, among the ones it names. Every line is read
+     * either way, so a malformed scoped line fails on every build.
+     */
+    private static List<Contract> readContracts(File file, File clean) throws Exception {
         List<Contract> contracts = new ArrayList<>();
         if (file == null) return contracts;
         if (!file.isFile()) throw new IllegalArgumentException("Contract file not found: " + file);
         int lineNumber = 0;
+        Integer build = null;
+        boolean buildRead = false;
         for (String raw : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
             lineNumber++;
             String line = raw.trim();
             if (line.isEmpty() || line.startsWith("#")) continue;
             String[] parts = line.split("\\s+");
+            Boolean applies = null;
+            if (parts[0].equals("on") || parts[0].equals("except")) {
+                Set<Integer> codes = new TreeSet<>();
+                if (parts.length < 3) throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": expected a rule after " + parts[0]);
+                for (String code : parts[1].split(",")) {
+                    if (!code.matches("[1-9][0-9]*")) {
+                        throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": " + parts[0]
+                                + " takes version codes joined by commas, not " + parts[1]);
+                    }
+                    codes.add(Integer.parseInt(code));
+                }
+                if (!buildRead) {
+                    build = versionCode(clean);
+                    buildRead = true;
+                }
+                if (build == null) {
+                    throw new IllegalArgumentException("Contract line " + lineNumber + " is scoped to version codes, and "
+                            + clean + " has no version code to read");
+                }
+                applies = codes.contains(build) == parts[0].equals("on");
+                parts = Arrays.copyOfRange(parts, 2, parts.length);
+            }
+            int before = contracts.size();
+            readContract(parts, lineNumber, contracts);
+            if (Boolean.FALSE.equals(applies)) contracts.subList(before, contracts.size()).clear();
+        }
+        return contracts;
+    }
+
+    /**
+     * The version code [apk]'s binary AndroidManifest.xml declares: the attribute of its first
+     * element, the manifest, whose resource id is android:versionCode's, read as an int. Null when
+     * [apk] isn't a zip, has no manifest, or the manifest has no such attribute.
+     */
+    static Integer versionCode(File apk) {
+        byte[] xml;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(apk)) {
+            java.util.zip.ZipEntry entry = zip.getEntry("AndroidManifest.xml");
+            if (entry == null) return null;
+            try (java.io.InputStream in = zip.getInputStream(entry)) {
+                xml = in.readAllBytes();
+            }
+        } catch (java.io.IOException notAZip) {
+            return null;
+        }
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(xml).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        if (xml.length < 8 || b.getShort(0) != 0x0003) return null;
+        int[] ids = new int[0];
+        int at = b.getShort(2) & 0xffff;
+        while (at + 8 <= xml.length) {
+            int type = b.getShort(at) & 0xffff;
+            int header = b.getShort(at + 2) & 0xffff;
+            int size = b.getInt(at + 4);
+            if (size < 8 || at + size > xml.length) return null;
+            if (type == 0x0180) {
+                ids = new int[(size - header) / 4];
+                for (int i = 0; i < ids.length; i++) ids[i] = b.getInt(at + header + 4 * i);
+            } else if (type == 0x0102) {
+                int ext = at + header;
+                int start = b.getShort(ext + 8) & 0xffff;
+                int attributeSize = b.getShort(ext + 10) & 0xffff;
+                int count = b.getShort(ext + 12) & 0xffff;
+                for (int i = 0; i < count; i++) {
+                    int attribute = ext + start + i * attributeSize;
+                    if (attribute + 20 > at + size) return null;
+                    int name = b.getInt(attribute + 4);
+                    if (name >= 0 && name < ids.length && ids[name] == 0x0101021b) {
+                        int dataType = b.get(attribute + 15) & 0xff;
+                        return dataType == 0x10 || dataType == 0x11 ? b.getInt(attribute + 16) : null;
+                    }
+                }
+                return null;
+            }
+            at += size;
+        }
+        return null;
+    }
+
+    /** Reads one rule line, split on spaces, into [contracts], or throws naming [lineNumber]. */
+    private static void readContract(String[] parts, int lineNumber, List<Contract> contracts) {
+        {
             String form = PICKED_FORMS.get(parts[0]);
             if (form != null) {
                 Contract picked = readPicked(parts);
                 if (picked == null) {
                     throw new IllegalArgumentException("Invalid contract line " + lineNumber + ": expected " + form
-                            + " [in [static|instance] <(parameters)return>] [calling [static|instance] <method reference>] [lacking [static|instance] <method reference>]"
-                            + (form.startsWith("once-call") || form.startsWith("shared-call") ? " [sites <2 or more>]" : "")
+                            + " [in [static|instance] <(parameters)return>] [calling [static|instance] <method reference>] [lacking [static|instance] <method or field reference>]"
+                            + (form.startsWith("once-call") || form.startsWith("shared-call") ? " [sites <2 or more>|returns]"
+                                    : form.startsWith("sole-call") ? " [sites each]" : "")
                             + " [pooled] holding or class-holding <string> [<string> ...]");
                 }
                 contracts.add(picked);
-                continue;
+                return;
             }
             boolean singleCall = parts.length == 4 && parts[0].equals("single-call") && parts[2].equals("in");
             boolean firstCall = parts.length == 4 && parts[0].equals("first-call") && parts[2].equals("on")
@@ -598,13 +768,13 @@ public class DexDiff {
                         + " or start-call <method reference>, next-call <method reference> after <method reference>,"
                         + " sole-call <method reference> replacing <method reference>,"
                         + " once-call <method reference> or shared-call <method reference>, each then"
-                        + " [in [static|instance] <(parameters)return>] [calling [static|instance] <method reference>] [lacking [static|instance] <method reference>]"
-                        + " [sites <2 or more>, once-call and shared-call only] [pooled] holding or class-holding <string> [<string> ...]");
+                        + " [in [static|instance] <(parameters)return>] [calling [static|instance] <method reference>] [lacking [static|instance] <method or field reference>]"
+                        + " [sites <2 or more>|returns, once-call and shared-call only] [sites each, sole-call only]"
+                        + " [pooled] holding or class-holding <string> [<string> ...]");
             }
             String kind = firstCallTyped ? TYPED_FIRST_CALL : firstCallOutside ? OUTSIDE_FIRST_CALL : parts[0];
             contracts.add(new Contract(kind, parts[1], parts[3]));
         }
-        return contracts;
     }
 
     /** Every instruction of a body with its code-unit address, and where the body ends. */
@@ -1835,11 +2005,8 @@ public class DexDiff {
             Map<Contract, List<Holder>> holders) {
         if (m.getImplementation() == null) return null;
         Set<String> held = null;
-        Instruction before = null;
+        if (asked != null) asked.addAll(poolAsks(m, pools));
         for (Instruction i : m.getImplementation().getInstructions()) {
-            String pooled = asked == null ? null : pooledString(before, i, pools);
-            before = i;
-            if (pooled != null) asked.add(pooled);
             if (kinds.literals) {
                 String literal = literalToken(i);
                 if (literal != null && wanted.contains(literal)) {
@@ -1896,6 +2063,39 @@ public class DexDiff {
         if (invoke.getRegisterCount() != 1 || invoke.getRegisterC() != ((OneRegisterInstruction) before).getRegisterA()) return null;
         Map<Integer, String> answers = pools.get(((ReferenceInstruction) call).getReference().toString());
         return answers == null ? null : answers.get(((NarrowLiteralInstruction) before).getNarrowLiteral());
+    }
+
+    /**
+     * The strings [m] asks one of [pools] for: each pool call's number put in by the instruction
+     * just before it, or by the one just before a goto landing on it, as the patches' poolAsks reads
+     * them, where branches share one ask (0B9P.A0Y on 459's 386513438 loads the unlike tap's number
+     * and jumps to the call it asks for the like tap's with).
+     */
+    private static Set<String> poolAsks(Method m, Map<String, Map<Integer, String>> pools) {
+        Set<String> asked = new HashSet<>();
+        List<Instruction> code = new ArrayList<>();
+        for (Instruction i : m.getImplementation().getInstructions()) code.add(i);
+        Map<Integer, Integer> at = new HashMap<>();
+        int[] address = new int[code.size()];
+        int units = 0;
+        for (int i = 0; i < code.size(); i++) {
+            address[i] = units;
+            at.put(units, i);
+            units += code.get(i).getCodeUnits();
+        }
+        for (int i = 1; i < code.size(); i++) {
+            Instruction step = code.get(i);
+            Opcode op = step.getOpcode();
+            Instruction call = step;
+            if (op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32) {
+                Integer target = at.get(address[i] + ((OffsetInstruction) step).getCodeOffset());
+                if (target == null) continue;
+                call = code.get(target);
+            }
+            String pooled = pooledString(code.get(i - 1), call, pools);
+            if (pooled != null) asked.add(pooled);
+        }
+        return asked;
     }
 
     /**
@@ -1973,7 +2173,8 @@ public class DexDiff {
      * once-call that no other host method calls it, leaving out the claimed ones, and that the method calls it once there, or as
      * many times as sites says; next-call that it's the method's one call there, right after the call it pairs
      * with and on the same register; sole-call that it's the method's one call, that the call it
-     * stands in for is gone, and that it reads what that call read in [clean]. A class-holding rule
+     * stands in for is gone, and that it reads what that call read in [clean], or with sites each
+     * that it's called once for each such call there, each reading what its own read. A class-holding rule
      * is asked the same once its method is picked.
      */
     private static void checkPicked(Contract contract, List<Holder> holders, List<String> callers, Set<String> claimed,
@@ -2045,13 +2246,23 @@ public class DexDiff {
             } else {
                 System.out.println("[diff] " + rule + ": first in " + only.method);
             }
-        } else if (sites.size() != contract.sites) {
+        } else if (contract.sites == SITES_RETURNS) {
+            String missed = beforeEachReturn(body, sites);
+            if (missed != null) {
+                System.out.println("[diff] " + rule + ": " + sites.size() + " call sites in " + only.method + ", " + missed);
+                findings.add("contract: " + contract.callee + " has " + sites.size() + (sites.size() == 1 ? " call site" : " call sites")
+                        + " in " + only.method + ", and must be called once right before each return: " + missed);
+            } else {
+                System.out.println("[diff] " + rule + ": before each of " + sites.size() + " returns in " + only.method);
+            }
+        } else if (contract.sites != SITES_EACH && sites.size() != contract.sites) {
             System.out.println("[diff] " + rule + ": " + sites.size() + " call sites in " + only.method);
             findings.add("contract: " + contract.callee + " has " + sites.size() + (sites.size() == 1 ? " call site" : " call sites")
                     + " in " + only.method + ", and must have exactly " + (contract.sites == 1 ? "one" : String.valueOf(contract.sites)));
         } else if (contract.kind.equals("retry-call")) {
             if (safeRetrySelection(only.m, sites.get(0), storyStores)) {
-                System.out.println("[diff] " + rule + ": selects before claim with a null snapshot-loop backedge in " + only.method);
+                System.out.println("[diff] " + rule + ": selects before claim with a null "
+                        + (only.m.getParameterTypes().isEmpty() ? "snapshot-loop backedge" : "return to the loop") + " in " + only.method);
             } else {
                 findings.add("contract: " + contract.callee + " in " + only.method
                         + " must select its local batch before claim and take the typed null snapshot-loop backedge without mutation");
@@ -2065,7 +2276,7 @@ public class DexDiff {
                     && before instanceof ReferenceInstruction ? ((ReferenceInstruction) before).getReference().toString() : null;
             int register = firstRegister(body.get(at));
             int previousRegister = before == null ? -1 : firstRegister(before);
-            if (!contract.after.equals(previous)) {
+            if (previous == null || !previous.matches(callPattern(contract.after))) {
                 System.out.println("[diff] " + rule + ": after " + (previous == null ? "no call" : previous) + " in " + only.method);
                 findings.add("contract: " + contract.callee + " is called in " + only.method
                         + ", but not right after " + contract.after);
@@ -2081,6 +2292,27 @@ public class DexDiff {
             System.out.println("[diff] " + rule + ": " + only.method + " still calls " + contract.replaced);
             findings.add("contract: " + only.method + " still calls " + contract.replaced + ", which "
                     + contract.callee + " stands in for");
+        } else if (contract.sites == SITES_EACH) {
+            // Each call the hook makes, in order, against the clean build's calls it took the place
+            // of there, in theirs: as many, each on the same registers in the same order.
+            List<List<Integer>> hooks = new ArrayList<>();
+            for (int at : sites) hooks.add(callRegisters(body.get(at)));
+            List<List<Integer>> was = cleanCallRegisters(clean, only.method, contract.replaced);
+            List<String> hookText = new ArrayList<>();
+            for (List<Integer> registers : hooks) hookText.add(registerList(registers));
+            List<String> wasText = new ArrayList<>();
+            for (List<Integer> registers : was) wasText.add(registerList(registers));
+            if (was.equals(hooks)) {
+                System.out.println("[diff] " + rule + ": in place of each of " + was.size() + " on "
+                        + String.join("; ", hookText) + " in " + only.method);
+            } else {
+                String there = was.isEmpty() ? "not at all" : was.size() + " times, on " + String.join("; ", wasText);
+                System.out.println("[diff] " + rule + ": " + hooks.size() + " times on " + String.join("; ", hookText)
+                        + " in " + only.method + ", where the clean build calls it " + there);
+                findings.add("contract: " + contract.callee + " is called in " + only.method + " " + hooks.size()
+                        + " times, on " + String.join("; ", hookText) + ", but the clean build calls "
+                        + contract.replaced + " there " + there);
+            }
         } else {
             // What the hook reads, against what the call it took the place of read in the clean
             // build: the one such call there, on the same registers in the same order.
@@ -2127,6 +2359,9 @@ public class DexDiff {
 
     /** Exactly the emitted six-instruction cancellation, before native ownership or request creation. */
     private static boolean safeRetrySelection(Method method, int at, Map<String, ClassDef> storyStores) {
+        if (method.getParameterTypes().equals(List.of("Ljava/lang/String;", "Ljava/lang/Object;"))) {
+            return safeStepSelection(method, at, storyStores);
+        }
         List<Instruction> body = instructions(method);
         if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || !method.getParameterTypes().isEmpty()
                 || !method.getReturnType().equals("V") || at < 5 || at + 8 >= body.size()) return false;
@@ -2140,12 +2375,7 @@ public class DexDiff {
         int scratch = retryRegister(body.get(at - 2));
         TwoRegisterInstruction type = (TwoRegisterInstruction) body.get(at - 2);
         String store = ((ReferenceInstruction) type).getReference().toString();
-        List<String> eligibleStores = new ArrayList<>();
-        for (ClassDef candidate : storyStores.values()) {
-            if (method.getDefiningClass().equals(candidate.getSuperclass()) && AccessFlags.FINAL.isSet(candidate.getAccessFlags())
-                    && candidate.getInterfaces().isEmpty()) eligibleStores.add(candidate.getType());
-        }
-        if (!eligibleStores.equals(List.of(store))) return false;
+        if (!soleStoryStore(method, store, storyStores)) return false;
         if (type.getRegisterB() != self || scratch == self || scratch == batch || batch == self || store.equals(method.getDefiningClass()) || store.startsWith(OWN)
                 || !Arrays.equals(invokeRegisters(body.get(at)), new int[] { self, batch })
                 || retryRegister(body.get(at - 1)) != scratch || retryRegister(body.get(at + 2)) != batch
@@ -2177,6 +2407,64 @@ public class DexDiff {
         return true;
     }
 
+    /**
+     * 456's outlined step (00F8.A0Q(String, Object)V on 386214574), which its synchronized loop calls
+     * for each pending item it looks up: the same cancellation before the claim, where a held story
+     * returns to the loop. Before it the step checks its key and copies the key and itself for the
+     * request's callback. The selected local reaches the builder, and no branch bypasses selection.
+     */
+    private static boolean safeStepSelection(Method method, int at, Map<String, ClassDef> storyStores) {
+        List<Instruction> body = instructions(method);
+        if (AccessFlags.STATIC.isSet(method.getAccessFlags()) || !method.getReturnType().equals("V") || at != 5
+                || at + 9 >= body.size() || !method.getImplementation().getTryBlocks().isEmpty()) return false;
+        Opcode[] expected = { Opcode.MOVE_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_OBJECT,
+                Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.IF_NEZ, Opcode.GOTO, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                Opcode.MOVE_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT };
+        for (int i = 0; i < expected.length; i++) if (body.get(at - 5 + i).getOpcode() != expected[i]) return false;
+        int self = method.getImplementation().getRegisterCount() - 3;
+        int key = self + 1;
+        int batch = self + 2;
+        List<Integer> owned = List.of(self, key, batch);
+        TwoRegisterInstruction type = (TwoRegisterInstruction) body.get(at - 2);
+        int scratch = type.getRegisterA();
+        String store = ((ReferenceInstruction) type).getReference().toString();
+        if (type.getRegisterB() != self || owned.contains(scratch) || store.equals(method.getDefiningClass()) || store.startsWith(OWN)
+                || !soleStoryStore(method, store, storyStores)
+                || owned.contains(retryRegister(body.get(at - 5))) || owned.contains(retryRegister(body.get(at - 3)))
+                || owned.contains(retryRegister(body.get(at + 7))) || owned.contains(retryRegister(body.get(at + 5)))
+                || !Arrays.equals(invokeRegisters(body.get(at - 4)), new int[] { key })
+                || !Arrays.equals(invokeRegisters(body.get(at)), new int[] { self, batch })
+                || retryRegister(body.get(at - 1)) != scratch || retryRegister(body.get(at + 1)) != batch
+                || retryRegister(body.get(at + 2)) != batch || retryRegister(body.get(at + 6)) != retryRegister(body.get(at + 5))) return false;
+        MethodReference claim = calledMethod(body.get(at + 4));
+        MethodReference builder = calledMethod(body.get(at + 8));
+        if (!nativeRetryCall(claim, method, "Z", "Ljava/lang/String;")
+                || !Arrays.equals(invokeRegisters(body.get(at + 4)), new int[] { self, key })
+                || builder == null || !builder.getDefiningClass().equals(method.getDefiningClass())
+                || !builder.getParameterTypes().equals(List.of("Ljava/lang/Object;")) || !builder.getReturnType().startsWith("L")
+                || !Arrays.equals(invokeRegisters(body.get(at + 8)), new int[] { self, batch })) return false;
+        Layout layout = new Layout(method.getImplementation());
+        int end = branchIndex(layout, at + 3);
+        if (end <= at + 9 || body.get(end).getOpcode() != Opcode.RETURN_VOID || branchIndex(layout, at + 6) != end
+                || branchIndex(layout, at - 1) != at + 4 || branchIndex(layout, at + 2) != at + 4) return false;
+        for (int i = 0; i < body.size(); i++) {
+            int target = branchIndex(layout, i);
+            if (target >= at - 5 && target <= at + 8 && i != at - 1 && i != at + 2) return false;
+        }
+        return true;
+    }
+
+    /** [store] is the one final story store without interfaces extending [method]'s class. */
+    private static boolean soleStoryStore(Method method, String store, Map<String, ClassDef> storyStores) {
+        List<String> eligibleStores = new ArrayList<>();
+        for (ClassDef candidate : storyStores.values()) {
+            if (method.getDefiningClass().equals(candidate.getSuperclass()) && AccessFlags.FINAL.isSet(candidate.getAccessFlags())
+                    && candidate.getInterfaces().isEmpty()) eligibleStores.add(candidate.getType());
+        }
+        return eligibleStores.equals(List.of(store));
+    }
+
     private static int retryRegister(Instruction instruction) {
         return instruction instanceof OneRegisterInstruction ? ((OneRegisterInstruction) instruction).getRegisterA() : -1;
     }
@@ -2206,6 +2494,62 @@ public class DexDiff {
         List<Instruction> body = new ArrayList<>();
         if (m.getImplementation() != null) for (Instruction i : m.getImplementation().getInstructions()) body.add(i);
         return body;
+    }
+
+    /**
+     * A once-call or shared-call rule's "sites returns": the hook goes in once right before each
+     * return-object of its method, however many Redex leaves there. Save in the post menu's settle
+     * call sits before the one return of 454 arm64's feed menu builder, and before each of 9 to 22
+     * where the other ABIs merged that builder into a switch. Other hooks a later patch puts at the
+     * same returns may come between, as long as each is a static call into the extension answering
+     * nothing: Leave out menu items' feedRows follows settle there. In a void method it's each
+     * return-void instead, as SeekShapes.storyBarDrawn sits before each of the story bar onDraw's.
+     */
+    static final int SITES_RETURNS = -1;
+
+    /** A sole-call rule's "sites each": the hook once in place of each call the clean build makes there. */
+    static final int SITES_EACH = -2;
+
+    /**
+     * Why the calls at [sites] aren't each right before a return-object (or return-void) of [body],
+     * one per return, or null when they are. A run of the extension's void static calls between one
+     * and its return still counts as right before. So does a hook that answers the value returned:
+     * its move-result-object into the returned register, and a check-cast of that register back to
+     * the method's return type, may sit between it and the return-object (Swipe through saved reels'
+     * SavedReels.opened in the Reels viewer factory).
+     */
+    static String beforeEachReturn(List<Instruction> body, List<Integer> sites) {
+        int returns = 0;
+        List<Integer> bare = new ArrayList<>();
+        for (int k = 0; k < body.size(); k++) {
+            Opcode op = body.get(k).getOpcode();
+            if (op != Opcode.RETURN_OBJECT && op != Opcode.RETURN_VOID) continue;
+            returns++;
+            int before = k - 1;
+            if (op == Opcode.RETURN_OBJECT) {
+                int returned = ((OneRegisterInstruction) body.get(k)).getRegisterA();
+                int answer = before;
+                if (answer >= 0 && body.get(answer).getOpcode() == Opcode.CHECK_CAST
+                        && ((OneRegisterInstruction) body.get(answer)).getRegisterA() == returned) answer--;
+                if (answer >= 1 && body.get(answer).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                        && ((OneRegisterInstruction) body.get(answer)).getRegisterA() == returned
+                        && sites.contains(answer - 1)) before = answer - 1;
+            }
+            while (before >= 0 && !sites.contains(before) && isExtensionVoidCall(body.get(before))) before--;
+            if (!sites.contains(before)) bare.add(k);
+        }
+        if (returns == 0) return "it has no return-object or return-void";
+        if (!bare.isEmpty()) return bare.size() + " of its " + returns + " returns without the call right before, at " + bare;
+        if (sites.size() != returns) return sites.size() - returns + " more than its " + returns + " returns";
+        return null;
+    }
+
+    /** Whether [i] is an invoke-static of a HushGram extension method answering nothing. */
+    private static boolean isExtensionVoidCall(Instruction i) {
+        if (i.getOpcode() != Opcode.INVOKE_STATIC && i.getOpcode() != Opcode.INVOKE_STATIC_RANGE) return false;
+        if (!(i instanceof ReferenceInstruction) || !(((ReferenceInstruction) i).getReference() instanceof MethodReference)) return false;
+        MethodReference callee = (MethodReference) ((ReferenceInstruction) i).getReference();
+        return callee.getDefiningClass().startsWith("Lapp/hushgram/extension/") && callee.getReturnType().equals("V");
     }
 
     /** The index in [body] of each invoke of [callee]. */
@@ -2293,7 +2637,9 @@ public class DexDiff {
         String call = rule.call == null ? null
                 : (rule.callStatic == null ? "a call to " : rule.callStatic ? "a static call to " : "an instance call to ") + rule.call;
         String lacks = rule.lack == null ? null
-                : (rule.lackStatic == null ? "no call to " : rule.lackStatic ? "no static call to " : "no instance call to ") + rule.lack;
+                : isFieldReference(rule.lack)
+                        ? (rule.lackStatic == null ? "no use of " : rule.lackStatic ? "no static use of " : "no instance use of ") + rule.lack
+                        : (rule.lackStatic == null ? "no call to " : rule.lackStatic ? "no static call to " : "no instance call to ") + rule.lack;
         String how = call == null ? shape : shape == null ? "with " + call : shape + " and " + call;
         if (lacks != null) how = how == null ? "with " + lacks : how + " and " + lacks;
         String holding = rule.pooled ? "holding or asking a string pool for " : "holding ";
@@ -2614,7 +2960,7 @@ public class DexDiff {
         File allowlistFile = new File(args[3]);
         RemovalAllowlist allowlist = readRemovalAllowlist(allowlistFile);
         File contractFile = args.length > 4 ? new File(args[4]) : null;
-        List<Contract> contracts = readContracts(contractFile);
+        List<Contract> contracts = readContracts(contractFile, clean);
         // The base.apk whose signer was checked, when the clean side is the bundle's merge.
         File signedBase = args.length > 5 ? new File(args[5]) : null;
         List<String> baseMismatch = signedBase == null ? List.of() : rootDexMismatch(signedBase, clean);

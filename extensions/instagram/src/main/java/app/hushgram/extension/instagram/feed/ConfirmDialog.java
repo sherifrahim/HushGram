@@ -16,9 +16,13 @@ import java.util.function.Consumer;
 
 import app.hushgram.extension.instagram.settings.ScreenColors;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.Utils;
 
-/** The question Ask before a like and Ask before a refresh put up, over the screen they act on. */
-final class ConfirmDialog {
+/**
+ * The question Ask before a like, Ask before a refresh and Ask before a follow put up, over the
+ * screen they act on.
+ */
+public final class ConfirmDialog {
     private ConfirmDialog() {
     }
 
@@ -27,10 +31,10 @@ final class ConfirmDialog {
      * yes is tapped, and [onNo], when there is one, when the question goes away any other way:
      * Cancel, Back or a tap outside. [onGone] is handed the question once it's gone, whichever way it
      * went, so a caller holding on to it can let go. Answers null, showing nothing, when there's no
-     * activity behind [context] or it's going away.
+     * activity to show it over ({@link #activityOf}) or it's going away.
      */
     @Nullable
-    static AlertDialog ask(@Nullable Context context, String question, String yes, Runnable onYes, @Nullable Runnable onNo,
+    public static AlertDialog ask(@Nullable Context context, String question, String yes, Runnable onYes, @Nullable Runnable onNo,
             Consumer<AlertDialog> onGone) {
         Activity activity = activityOf(context);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
@@ -61,7 +65,7 @@ final class ConfirmDialog {
      * says it's showing, and so does one left behind a screen opened over its own, a notification's
      * for one. Neither must hold a tap, since nothing is on screen to answer.
      */
-    static boolean up(@Nullable Dialog question, @Nullable Context from) {
+    public static boolean up(@Nullable Dialog question, @Nullable Context from) {
         if (question == null || !question.isShowing()) return false;
         Activity activity = activityOf(question.getContext());
         return activity != null && activity == activityOf(from) && !activity.isFinishing() && !activity.isDestroyed();
@@ -71,7 +75,7 @@ final class ConfirmDialog {
      * Takes [question] down when it still says it's showing, so a tap on another screen gets a
      * question of its own. One whose activity went has no window left to take down.
      */
-    static void drop(@Nullable Dialog question) {
+    public static void drop(@Nullable Dialog question) {
         if (question == null || !question.isShowing()) return;
         try {
             question.dismiss();
@@ -80,15 +84,19 @@ final class ConfirmDialog {
         }
     }
 
-    /** The activity behind [context], or null when there's none. */
+    /**
+     * The activity behind [context], or the one showing when [context] leads to none, as some of
+     * Instagram's views do, or null. Without one the tap goes through unasked.
+     */
     @Nullable
     static Activity activityOf(@Nullable Context context) {
+        if (context == null) return null;
         Context at = context;
         for (int depth = 0; depth < 10 && at != null; depth++) {
             if (at instanceof Activity) return (Activity) at;
-            if (!(at instanceof ContextWrapper)) return null;
+            if (!(at instanceof ContextWrapper)) break;
             at = ((ContextWrapper) at).getBaseContext();
         }
-        return null;
+        return Utils.getActivity();
     }
 }

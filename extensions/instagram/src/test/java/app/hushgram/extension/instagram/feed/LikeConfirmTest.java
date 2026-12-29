@@ -28,6 +28,7 @@ import org.robolectric.shadows.ShadowDialog;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
@@ -93,6 +94,57 @@ public class LikeConfirmTest {
         assertFalse(ShadowDialog.getLatestDialog().isShowing());
         assertEquals(List.of(FamilyNames.ASK_BEFORE_LIKE + ": invoked 2, 0 found, 0 missing. Counted: " + LikeConfirm.ASKED + " 1"),
                 HookStatus.report());
+    }
+
+    /** A reel's Like button asks over the screen the button is on; one that isn't a view lets the tap through (#603). */
+    @Test public void aReelsLikeAsksOverItsButtonsScreen() {
+        Settings.ASK_BEFORE_LIKE.save(true);
+        assertFalse("no view, no screen", LikeConfirm.holdReel(new Object(), new Object(), null, null, null,
+                "a", "b", "c", "d", null, 1, 0));
+        assertNull("nothing asked", ShadowDialog.getLatestDialog());
+
+        android.view.View button = new android.view.View(activity);
+        assertTrue("held while the question is up", LikeConfirm.holdReel(new Object(), button, null, null, null,
+                "a", "b", "c", "d", null, 1, 0));
+        AlertDialog question = shown();
+        assertSame(activity, ConfirmDialog.activityOf(question.getContext()));
+        assertTrue("a second tap is held", LikeConfirm.holdReel(new Object(), button, null, null, null,
+                "a", "b", "c", "d", null, 0, 1));
+        assertEquals(1, ShadowDialog.getShownDialogs().size());
+        tap(question, AlertDialog.BUTTON_POSITIVE);
+        assertFalse("Continue lets the run through", question.isShowing());
+        assertNull(LikeConfirm.open());
+    }
+
+    /**
+     * A comment's heart (TRUE, or null from the older caller) asks over the screen in front, a
+     * double tap (FALSE) goes through unasked, and Continue lets the second run through (#614).
+     */
+    @Test public void aCommentsHeartAsksAndItsDoubleTapDoesnt() {
+        Settings.ASK_BEFORE_LIKE.save(true);
+        Activity original = Utils.getActivity();
+        try {
+            Utils.setActivity(activity);
+            assertFalse("a double tap", LikeConfirm.holdComment(new Object(), new Object(), Boolean.FALSE, "a", "b"));
+            assertNull("nothing asked", ShadowDialog.getLatestDialog());
+
+            assertTrue("held while the question is up", LikeConfirm.holdComment(new Object(), new Object(), Boolean.TRUE, "a", "b"));
+            AlertDialog question = shown();
+            assertEquals("Like or unlike this comment?", Shadows.shadowOf(question).getTitle().toString());
+            assertSame(activity, ConfirmDialog.activityOf(question.getContext()));
+            assertTrue("a second tap is held", LikeConfirm.holdComment(new Object(), new Object(), null, "a", "b"));
+            assertEquals(1, ShadowDialog.getShownDialogs().size());
+            tap(question, AlertDialog.BUTTON_POSITIVE);
+            assertFalse("Continue lets the run through", question.isShowing());
+            assertNull(LikeConfirm.open());
+
+            Utils.setActivity(null);
+            assertFalse("no screen in front", LikeConfirm.holdComment(new Object(), new Object(), Boolean.TRUE, "a", "b"));
+        } finally {
+            Utils.setActivity(original);
+        }
+        assertTrue("a post still asks about the post", like(activity));
+        assertEquals("Like or unlike this post?", Shadows.shadowOf(shown()).getTitle().toString());
     }
 
     /**
@@ -172,10 +224,34 @@ public class LikeConfirmTest {
 
     @Test public void theQuestionNeedsAnActivityBehindTheScreensContext() {
         Settings.ASK_BEFORE_LIKE.save(true);
-        assertFalse("nothing to show it over", like(new ContextWrapper(RuntimeEnvironment.getApplication())));
-        assertNull(ShadowDialog.getLatestDialog());
+        Activity showing = Utils.getActivity();
+        try {
+            Utils.setActivity(null);
+            assertFalse("nothing to show it over", like(new ContextWrapper(RuntimeEnvironment.getApplication())));
+            assertNull(ShadowDialog.getLatestDialog());
+        } finally {
+            Utils.setActivity(showing);
+        }
         assertTrue("a wrapped activity is found", like(new ContextWrapper(activity)));
         assertNotNull(shown());
+    }
+
+    /** A like button made on a context with no activity under it is asked about over the activity showing, and a second tap is held. */
+    @Test public void aContextWithNoActivityIsAskedOverTheActivityShowing() {
+        Settings.ASK_BEFORE_LIKE.save(true);
+        Activity original = Utils.getActivity();
+        try {
+            Utils.setActivity(activity);
+            Context plain = new ContextWrapper(RuntimeEnvironment.getApplication());
+            assertTrue("the like went through unasked", like(plain));
+            AlertDialog question = shown();
+            assertTrue(like(plain));
+            assertSame(question, ShadowDialog.getLatestDialog());
+            tap(question, AlertDialog.BUTTON_NEGATIVE);
+            assertEquals(0, likes);
+        } finally {
+            Utils.setActivity(original);
+        }
     }
 
     @Test public void cancelLeavesThePostAsItWas() {
@@ -200,7 +276,13 @@ public class LikeConfirmTest {
         SettingsContextRule.withoutContext(() -> assertFalse(like(activity)));
         SettingsContextRule.beforeThePauseIsDecided(() -> assertFalse(like(activity)));
         assertFalse("no screen", like(null));
-        assertFalse("no activity behind it", like(RuntimeEnvironment.getApplication()));
+        Activity showing = Utils.getActivity();
+        try {
+            Utils.setActivity(null);
+            assertFalse("no activity behind it", like(RuntimeEnvironment.getApplication()));
+        } finally {
+            Utils.setActivity(showing);
+        }
         activity.finish();
         assertFalse("an activity going away", like(activity));
         assertFalse("unpatched, the stub has none", LikeConfirm.hold(new Object(), null, null, null, null, 0));

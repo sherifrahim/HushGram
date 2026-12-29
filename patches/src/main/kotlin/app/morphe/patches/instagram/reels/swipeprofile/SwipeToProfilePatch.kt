@@ -18,16 +18,18 @@ import app.morphe.patches.instagram.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.instagram.media.taptoplay.TOUCH as TAP_CLOCK
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.reachingWrites
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -60,8 +62,14 @@ internal const val PROFILE_RESUMED_HOOK = "$SWIPE_TO_PROFILE->profileResumed(Lja
 internal const val PROFILE_PAUSED_HOOK = "$SWIPE_TO_PROFILE->profilePaused(Ljava/lang/Object;)V"
 internal const val SWIPE_TARGETS = "$EXTENSION_PACKAGE/reels/SwipeToProfileTargets;"
 
-/** The marker, less its release, of the Reels viewer's check of whether a swipe may go from a reel to its side panel. */
-internal const val SWIPE_ALLOWED = "ClipsViewerSwipeNavigationDelegate_isSwipeFromReelsToActionAllowed"
+/**
+ * A name the Reels viewer's check of whether a swipe may go from a reel to its side panel loads
+ * (`LX/0A4B;->A00()Z` on 386214574): a reel showing a megaphone keeps its own swipe. Instagram 456
+ * dropped the check's ClipsViewerSwipeNavigationDelegate_isSwipeFromReelsToActionAllowed purge
+ * marker; the check is the one instance method loading this name that takes nothing and answers a
+ * boolean.
+ */
+internal const val REELS_MEGAPHONE = "reels_megaphone"
 
 /** The view that slides a tab's side panels in under a sideways swipe. Instagram keeps its name. */
 internal const val SWIPE_CONTAINER = "Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;"
@@ -103,7 +111,7 @@ val swipeToProfilePatch = bytecodePatch(
     description = "Makes a left swipe on a reel open the profile of the person who posted it, like Instagram used " +
         "to. Tap Friends at the top to reach your friends' reels. Starts off. Turn it on in HushGram settings > Reels.",
 ) {
-    category("Reels")
+    category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
@@ -135,22 +143,20 @@ internal class SwipeGate(
 
 /**
  * Finds the gate that decides, for an ordinary reel, whether a swipe may go on to the side panel.
- * The Reels viewer's check is the one instance method marked [SWIPE_ALLOWED], taking nothing and
- * answering a boolean. Its last gate asks one call taking just the user session and answering a
+ * The Reels viewer's check is the one instance method loading [REELS_MEGAPHONE] that takes nothing
+ * and answers a boolean. Its last gate asks one call taking just the user session and answering a
  * boolean, then branches on the answer with an if-nez to the "allowed" return. The check has to hold
  * exactly one such call, its move-result has to come straight after it and the branch straight after
  * that, on the same register, with nothing jumping between them.
  */
 internal fun BytecodePatchContext.findSwipeGate(): SwipeGate {
-    val holders = typesMarked(SWIPE_ALLOWED)
-    val checks = holders.flatMap { type ->
-        classDefBy(type).methods.filter { SWIPE_ALLOWED in it.markers() }
+    val checks = classesLoadingString(REELS_MEGAPHONE).sortedBy { it.type }.flatMap { it.methods }.filter {
+        it.isSwipeCheckShape() && loadsString(it, REELS_MEGAPHONE)
     }
-    val check = checks.singleOrNull() ?: refuse("expected one check marked $SWIPE_ALLOWED, found ${checks.size}")
+    val check = checks.singleOrNull() ?: refuse(
+        "expected one instance ()Z check loading \"$REELS_MEGAPHONE\", found ${checks.size}",
+    )
     val where = "${check.definingClass}->${check.name}"
-    if (AccessFlags.STATIC.isSet(check.accessFlags) || check.returnType != "Z" || check.parameterTypes.isNotEmpty()) {
-        refuse("$where isn't an instance method without parameters answering a boolean")
-    }
     val code = check.implementation!!.instructions.toList()
     val asks = code.indices.filter { code[it].isSessionGate() }
     val ask = asks.singleOrNull() ?: refuse("expected $where to make one call taking only the user session and answering a boolean, found ${asks.size}")
@@ -165,6 +171,10 @@ internal fun BytecodePatchContext.findSwipeGate(): SwipeGate {
     if (ask + 2 in check.jumpTargets()) refuse("something in $where jumps between the gate's answer and the branch on it")
     return SwipeGate(check.definingClass, check.name, ask + 1, result.registerA)
 }
+
+/** Whether this is an instance method with code, taking nothing and answering a boolean, as the swipe check is. */
+private fun Method.isSwipeCheckShape(): Boolean =
+    !AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" && parameterTypes.isEmpty() && implementation != null
 
 /** Whether this is an invoke-virtual of a method taking only the user session and answering a boolean. */
 private fun Instruction.isSessionGate(): Boolean {
@@ -181,7 +191,7 @@ private fun Instruction.isSessionGate(): Boolean {
  */
 internal fun BytecodePatchContext.hookSwipeGate(gate: SwipeGate) {
     val method: MutableMethod = mutableClassDefBy(gate.type).methods.single {
-        it.name == gate.name && SWIPE_ALLOWED in it.markers()
+        it.name == gate.name && it.isSwipeCheckShape() && loadsString(it, REELS_MEGAPHONE)
     }
     val register = "v${gate.register}"
     method.addInstructions(
@@ -201,7 +211,9 @@ internal fun BytecodePatchContext.hookSwipeGate(gate: SwipeGate) {
  * which keeps its on flag and its position. The tab host's tab-change method (00M2.A0O) is the
  * gate's one other caller; the host answers its tab with [currentTab] (A09), compares it with
  * [reelsTab] (08kM.A08), and reaches the container through its [controller] field (A03, a 004N) and
- * that one's [container] field (A0E).
+ * that one's [container] field (A0E). From 455 the tab change (04sL.A0S on 386113969) leaves the
+ * gate to the controller's panel update (04sV.A0I), which asks and fetches the container instead.
+ * On 460 the panel update sits in the tab change again (00UG.A0c on 386614099).
  */
 internal class ProfilePanel(
     val touch: Method,
@@ -222,18 +234,27 @@ internal class ProfilePanel(
  * without the new tab bar, and only when its server says so. Everything here is checked against
  * something else that reads it, and has to be public, since the extension's stubs read it.
  *
- * - The panel switch is the container's one (boolean, float) method saying [CENTER_PANEL].
+ * - The panel switch is the container's one method taking a boolean and a float and saying
+ *   [CENTER_PANEL]. The boolean comes first up to 457 and second from 458 (A04(FZ)V on 386421780).
  * - The gate is the one call in the container's onInterceptTouchEvent taking only the session and
  *   answering a boolean whose move-result the panel switch takes, straight after, as its boolean.
+ *   460 dropped the gate's own flag, so what's left is the static the gate used to ask first
+ *   (02zc.A03 on 386614099, which 459's 08zo.A07 called as 02yv.A03), shared by hundreds of methods.
  * - A panel's on flag is the boolean field the touch check reads last before the gate.
  * - The panel setter is the container's one static method taking its holder, the container, three
  *   panels (left, middle, right) and two doubles. The panel is the container field it fills from the
  *   right one; the switch reads the same field. The panel keeps its position in its one float
  *   field, which the switch reads too.
- * - The tab-change method is the one other method calling the gate. It is an instance method
- *   answering nothing whose first two parameters are a tab. Before the gate it asks the host's tab
- *   (a call of the host taking nothing and answering a tab) and loads the tab it's compared with,
- *   which the touch check loads as well. After the gate it fetches the container with a static call
+ * - The tab-change method is the one other method calling the gate, or where the gate is that shared
+ *   static, the one other method calling both it and the panel switch. It is an instance method
+ *   answering nothing whose first two parameters are a tab. From 455 the gate's other caller is
+ *   the controller's panel update, taking and answering nothing, and the tab change is the one
+ *   method of that shape calling it; the rest is read in the panel update.
+ *   Before the gate it asks the host's tab
+ *   (a call of the host taking nothing and answering a tab, or from 454 a call of the host asking
+ *   whether its tab is the one handed, beside which sits the getter) and loads the tab it's compared with,
+ *   which the touch check loads as well. The question's tab is the one its register was filled with:
+ *   460 fills it at the tab change's start and loads eight other tabs in between. After the gate it fetches the container with a static call
  *   taking the controller, which the host keeps in one field and which keeps the container in one.
  *   The controller is the panel setter's first parameter.
  */
@@ -242,12 +263,14 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     requirePublic(container)
 
     val toggles = container.methods.filter {
-        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "F") && it.loads(CENTER_PANEL)
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString).sorted() == listOf("F", "Z") && it.loads(CENTER_PANEL)
     }
     val toggleMethod = toggles.singleOrNull()
-        ?: refuse("expected one (boolean, float) method of $SWIPE_CONTAINER saying \"$CENTER_PANEL\", found ${toggles.size}")
+        ?: refuse("expected one method of $SWIPE_CONTAINER taking a boolean and a float and saying \"$CENTER_PANEL\", found ${toggles.size}")
     requirePublicInstance(toggleMethod)
     val toggle = ImmutableMethodReference(toggleMethod.definingClass, toggleMethod.name, toggleMethod.parameterTypes, "V")
+    // The switch's boolean comes first up to 457 and second from 458, so its register in a call is read from the order.
+    val booleanFirst = toggle.booleanFirst()
 
     val touch = container.methods.singleOrNull {
         it.name == "onInterceptTouchEvent" && it.returnType == "Z" &&
@@ -257,16 +280,16 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     val gates = code.indices.filter { at ->
         val result = code.getOrNull(at + 1) as? OneRegisterInstruction
         val handed = code.getOrNull(at + 2)
-        code[at].isSessionGate() && result?.opcode == Opcode.MOVE_RESULT && handed?.opcode == Opcode.INVOKE_VIRTUAL &&
-            handed.called()?.matches(toggle) == true && (handed as FiveRegisterInstruction).registerD == result.registerA
+        code[at].isPanelGate() && result?.opcode == Opcode.MOVE_RESULT && handed?.opcode == Opcode.INVOKE_VIRTUAL &&
+            handed.called()?.matches(toggle) == true &&
+            (handed as FiveRegisterInstruction).let { if (booleanFirst) it.registerD else it.registerE } == result.registerA
     }
     val gate = gates.singleOrNull()
         ?: refuse("expected $SWIPE_CONTAINER's onInterceptTouchEvent to hand the panel switch one session gate's answer, found ${gates.size}")
     val gateCall = code[gate].called()!!
 
-    val onRead = (0 until gate).lastOrNull { code[it].opcode == Opcode.IGET_BOOLEAN }
+    val panelOn = panelFlag(container, code, gate)
         ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent reads no panel's on flag before its gate")
-    val panelOn = code[onRead].field()!!
     val panelType = panelOn.definingClass
     val setters = container.methods.filter { method ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
@@ -300,26 +323,41 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     requirePublic(panelOn)
     requirePublic(position)
 
+    // A static gate is the one hundreds of methods share, so only those working the panel switch count.
+    val shared = code[gate].opcode == Opcode.INVOKE_STATIC
     val callers = classesCalling(gateCall.definingClass, gateCall.name).flatMap { holder ->
-        holder.methods.filter { method -> method.implementation?.instructions?.any { it.called()?.matches(gateCall) == true } == true }
+        holder.methods.filter { method ->
+            method.calls(gateCall) && (!shared || method.calls(toggle))
+        }
     }.filterNot { it.definingClass == SWIPE_CONTAINER && it.name == touch.name }
-    val tabChange = callers.singleOrNull() ?: refuse("expected the panel gate $gateCall to have one caller besides the touch check, found ${callers.size}")
+    val asker = callers.singleOrNull() ?: refuse(
+        "expected the panel gate $gateCall to have one caller ${if (shared) "working the panel switch " else ""}besides the touch check, found ${callers.size}",
+    )
+    val tabChange = if (asker.isTabChange() || !asker.isPanelUpdate()) asker else tabChangeCalling(asker)
     val host = "${tabChange.definingClass}->${tabChange.name}"
     val parameters = tabChange.parameterTypes.map(CharSequence::toString)
-    if (tabChange.returnType != "V" || parameters.size < 2 || parameters[0] != parameters[1] || !parameters[0].startsWith("L")) {
+    if (!tabChange.isTabChange()) {
         refuse("$host, the gate's other caller, doesn't take two tabs first and answer nothing")
     }
     requirePublicInstance(tabChange)
     val tab = parameters[0]
-    val body = tabChange.implementation!!.instructions.toList()
-    val ask = body.indexOfFirst { it.called()?.matches(gateCall) == true }
-    val currentTab = (0 until ask).reversed().firstNotNullOfOrNull { at ->
-        body[at].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.called()
-            ?.takeIf { it.definingClass == tabChange.definingClass && it.parameterTypes.isEmpty() && it.returnType == tab }
+    val body = asker.implementation!!.instructions.toList()
+    val asks = body.indices.filter { body[it].called()?.matches(gateCall) == true }
+    val ask = asks.singleOrNull() ?: refuse("expected $host to ask the panel gate once, found ${asks.size}")
+    fun hostCall(at: Int) = body[at].takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }?.called()?.takeIf { it.definingClass == tabChange.definingClass }
+    fun MethodReference.asksWhetherTab() = parameterTypes.map(CharSequence::toString) == listOf(tab) && returnType == "Z"
+    val tabAsked = (0 until ask).reversed().firstOrNull { at ->
+        hostCall(at)?.let { it.asksWhetherTab() || it.parameterTypes.isEmpty() && it.returnType == tab } == true
     } ?: refuse("$host doesn't ask the host's tab before the gate")
-    val reelsTab = (0 until ask).reversed().firstNotNullOfOrNull { at ->
-        body[at].takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.definingClass == tab && it.type == tab }
-    } ?: refuse("$host loads no tab to compare with before the gate")
+    val tabCall = hostCall(tabAsked)!!
+    val currentTab = if (tabCall.asksWhetherTab()) tabGetterBeside(classDefBy(tabChange.definingClass), tabCall, tab) else tabCall
+    fun tabAt(at: Int) = body[at].takeIf { it.opcode == Opcode.SGET_OBJECT }?.field()?.takeIf { it.definingClass == tab && it.type == tab }
+    val reelsTab = if (tabCall.asksWhetherTab()) {
+        reachingWrites(asker, body, (body[tabAsked] as FiveRegisterInstruction).registerD, tabAsked).singleOrNull()?.let(::tabAt)
+            ?: refuse("$host doesn't ask about one tab it loads before the gate")
+    } else {
+        (0 until ask).reversed().firstNotNullOfOrNull(::tabAt) ?: refuse("$host loads no tab to compare with before the gate")
+    }
     if (code.none { it.opcode == Opcode.SGET_OBJECT && it.field()?.matches(reelsTab) == true }) {
         refuse("$SWIPE_CONTAINER's touch check doesn't compare with the tab $reelsTab that $host does")
     }
@@ -330,6 +368,9 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     val controllerType = fetch.parameterTypes.single().toString()
     if (setter.parameterTypes.first().toString() != controllerType) {
         refuse("the panel setter ${setter.name} takes a ${setter.parameterTypes.first()}, not the container's holder $controllerType")
+    }
+    if (asker != tabChange && asker.definingClass != controllerType) {
+        refuse("${asker.definingClass}->${asker.name}, the gate's other caller, isn't the container's holder $controllerType")
     }
     val controllers = instanceFields(classDefBy(tabChange.definingClass)).filter { it.type == controllerType }
     val controller = controllers.singleOrNull()
@@ -353,6 +394,80 @@ internal fun BytecodePatchContext.findProfilePanel(): ProfilePanel {
     return ProfilePanel(
         touch, toggle, panel, panelOn, position, setter, tabChange, currentTab, reelsTab, controllerRef, containerRef,
     )
+}
+
+/**
+ * Whether this asks something taking only the user session and answering a boolean: a method of the
+ * gate's own class up to 459 (07xk.A08 on 452), a shared static from 460 (02zc.A03 on 386614099).
+ */
+private fun Instruction.isPanelGate(): Boolean = isSessionGate() ||
+    opcode == Opcode.INVOKE_STATIC && called()?.let { it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(SESSION) } == true
+
+private fun Method.calls(called: MethodReference): Boolean = implementation?.instructions?.any { it.called()?.matches(called) == true } == true
+
+/** Whether this answers nothing and its first two parameters are one class. */
+private fun Method.isTabChange(): Boolean {
+    val parameters = parameterTypes.map(CharSequence::toString)
+    return returnType == "V" && parameters.size >= 2 && parameters[0] == parameters[1] && parameters[0].startsWith("L")
+}
+
+/** Whether this is an instance method taking and answering nothing, as 455's panel update (04sV.A0I) is. */
+private fun Method.isPanelUpdate(): Boolean =
+    !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" && parameterTypes.isEmpty() && implementation != null
+
+/**
+ * The one tab-change method calling [update], the controller's panel update that asks the gate from
+ * 455 (04sL.A0S calling 04sV.A0I on 386113969).
+ */
+private fun BytecodePatchContext.tabChangeCalling(update: Method): Method {
+    val where = "${update.definingClass}->${update.name}"
+    val changes = classesCalling(update.definingClass, update.name).flatMap { holder ->
+        holder.methods.filter { method ->
+            method.isTabChange() && method.implementation?.instructions?.any { it.called()?.matches(update) == true } == true
+        }
+    }
+    return changes.singleOrNull()
+        ?: refuse("expected $where, the gate's other caller, to be called by one method taking two tabs first and answering nothing, found ${changes.size}")
+}
+
+/**
+ * The host's tab getter, for a build whose tab-change method asks "is the tab this one?" (454's
+ * 01zc.A0U) instead of the tab itself: the host's one instance method taking nothing and answering a
+ * tab that reads the same tab stack field first as that question does (01zc.A08).
+ */
+private fun tabGetterBeside(host: ClassDef, isTab: MethodReference, tab: String): MethodReference {
+    val where = "${host.type}->${isTab.name}"
+    fun Method.firstObjectRead() = readOnly().implementation?.instructions?.firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.field()
+    val question = host.methods.singleOrNull { it.matches(isTab) } ?: refuse("$where isn't in ${host.type}")
+    val stack = question.firstObjectRead() ?: refuse("$where reads no field of the host")
+    val getters = host.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == tab &&
+            method.firstObjectRead()?.matches(stack) == true
+    }
+    val getter = getters.singleOrNull()
+        ?: refuse("expected one tab getter of ${host.type} reading $stack first, as $where does, found ${getters.size}")
+    return ImmutableMethodReference(getter.definingClass, getter.name, getter.parameterTypes, getter.returnType)
+}
+
+/**
+ * The panel's on flag: the boolean field the touch check reads last before its gate at [gate]. Where
+ * Redex moved that read into a static of the container answering a boolean or an int, called before
+ * the gate with nothing read after it (459's armeabi-v7a and x86, `A02(LX/00tJ;)I` on 386513438), it's
+ * the one boolean field that static reads.
+ */
+private fun panelFlag(container: ClassDef, code: List<Instruction>, gate: Int): FieldReference? {
+    for (at in gate - 1 downTo 0) {
+        val instruction = code[at]
+        if (instruction.opcode == Opcode.IGET_BOOLEAN) return instruction.field()
+        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) continue
+        val called = instruction.called()?.takeIf { it.definingClass == SWIPE_CONTAINER && it.returnType in setOf("Z", "I") } ?: continue
+        val helper = container.methods.singleOrNull { it.matches(called) } ?: continue
+        val reads = helper.implementation?.instructions?.filter { it.opcode == Opcode.IGET_BOOLEAN }?.mapNotNull { it.field() }.orEmpty()
+            .distinctBy { it.toString() }
+        return reads.singleOrNull()
+            ?: refuse("$SWIPE_CONTAINER's onInterceptTouchEvent asks ${called.name} for a panel's on flag before its gate, which reads ${reads.size} boolean fields, expected one")
+    }
+    return null
 }
 
 /**
@@ -384,11 +499,14 @@ internal fun BytecodePatchContext.hookProfilePanel(found: ProfilePanel) {
             check-cast p0, $SWIPE_CONTAINER
             check-cast p1, ${found.position.definingClass}
             iget p1, p1, ${found.position}
-            invoke-virtual { p0, p2, p1 }, ${found.toggle}
+            invoke-virtual { p0, ${if (found.toggle.booleanFirst()) "p2, p1" else "p1, p2"} }, ${found.toggle}
             return-void
         """,
     )
 }
+
+/** Whether the panel switch takes its boolean ahead of its float (457's A05(ZF)V) or after it (458's A04(FZ)V). */
+internal fun MethodReference.booleanFirst(): Boolean = parameterTypes.first().toString() == "Z"
 
 /**
  * Where the tab host builds the container's panels. On 452: the host's setUpSwipeNavigationController

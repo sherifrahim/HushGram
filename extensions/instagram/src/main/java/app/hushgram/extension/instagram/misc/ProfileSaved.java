@@ -7,6 +7,7 @@ package app.hushgram.extension.instagram.misc;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -15,6 +16,7 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,7 +36,10 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.WeakHashMap;
@@ -55,12 +60,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * (three on some profiles, four with Reposts) and one more for the bookmark, which is drawn in the last slot on
  * the layout's overlay, with the layout's touch listener answering for that slot.
  *
- * <p>Tapping it does what you'd do by hand: opens the menu at the top right and taps Saved in it.
- * Instagram's own code opens Saved, so nothing in its bytecode is touched. The menu is a Jetpack Compose
+ * <p>Tapping it opens the Saved screen Instagram's own {@code instagram://saved} link leads to, which works in
+ * any language. A build without that screen does what you'd do by hand instead: opens the menu at the
+ * top right and taps Saved in it. Nothing in Instagram's bytecode is touched. The menu is a Jetpack Compose
  * screen, which describes its rows as accessibility nodes whether or not a screen reader is on, so the row
  * is found by the label it carries, Saved, and a build that moves it still works. Every view is found by the
  * name Instagram gives it, and the profile counts as yours when it has the Create New button at the top
- * left, which other people's profiles don't.
+ * left or the chevron after your username that switches accounts, which other people's profiles don't.
  *
  * <p>While the menu opens and the row is tapped the screen is held invisible, so the menu doesn't flash by.
  * It's shown again whether or not the row was found, and if it wasn't, the menu is left open for you to tap
@@ -69,6 +75,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class ProfileSaved {
     static final String TAB_LAYOUT = "profile_tab_layout";
     static final String CREATE_BUTTON = "profile_header_create_button";
+    static final String SWITCH_ACCOUNTS = "action_bar_title_chevron";
     static final String ACTION_BUTTONS = "right_action_bar_buttons";
 
     /** How often the layout is looked at for a profile, at most. */
@@ -86,6 +93,10 @@ public final class ProfileSaved {
     private static final boolean DIAGNOSE = false;
     private static volatile boolean registered;
     private static final WeakHashMap<Activity, Boolean> watched = new WeakHashMap<>();
+    /**
+     * The row kept for each profile's row of tabs. The key is weak, and the row holds the tabs and the
+     * activity weakly too: a value that held its key would keep every profile screen ever looked at.
+     */
     private static final WeakHashMap<ViewGroup, Row> rows = new WeakHashMap<>();
 
     private ProfileSaved() {
@@ -156,19 +167,8 @@ public final class ProfileSaved {
             View decor = activity.getWindow().getDecorView();
             View found = remembered(decor, TAB_LAYOUT, 0);
             if (!(found instanceof ViewGroup) || !found.isShown() || found.getWidth() <= 0) return;
-            View create = remembered(decor, CREATE_BUTTON, 1);
-            if (create == null || !create.isShown()) return;
-            ViewGroup tabs = (ViewGroup) found;
-            Row row;
-            synchronized (rows) {
-                row = rows.get(tabs);
-                if (row == null) {
-                    row = new Row(activity, tabs);
-                    rows.put(tabs, row);
-                    HookStatus.invoked(FamilyNames.SAVED_ON_PROFILE);
-                }
-            }
-            row.keep();
+            if (!yours(decor)) return;
+            remember(activity, (ViewGroup) found).keep();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "tab", failure);
             why("threw " + failure);
@@ -176,44 +176,86 @@ public final class ProfileSaved {
     }
 
     /**
+     * Whether [decor]'s screen shows your own profile: its Create New button, or with Hide the Create
+     * button on (#431), the chevron after your username that switches accounts. Other people's
+     * profiles show neither.
+     */
+    static boolean yours(View decor) {
+        View create = remembered(decor, CREATE_BUTTON, 1);
+        if (create != null && create.isShown()) return true;
+        View chevron = remembered(decor, SWITCH_ACCOUNTS, 2);
+        return chevron != null && chevron.isShown();
+    }
+
+    /** The row kept for [tabs], made on the first look at it. */
+    private static Row remember(Activity activity, ViewGroup tabs) {
+        synchronized (rows) {
+            Row row = rows.get(tabs);
+            if (row == null) {
+                row = new Row(activity, tabs);
+                rows.put(tabs, row);
+                HookStatus.invoked(FamilyNames.SAVED_ON_PROFILE);
+            }
+            return row;
+        }
+    }
+
+    /** Keeps a row for [tabs] as a look at a profile would, for a test of what the kept rows hold on to. */
+    static void rememberForTests(Activity activity, ViewGroup tabs) {
+        remember(activity, tabs);
+    }
+
+    /** How many rows of tabs are kept, once the ones whose tabs are gone have been let go. */
+    static int rememberedForTests() {
+        synchronized (rows) {
+            return rows.size();
+        }
+    }
+
+    /**
      * The view called [name] in [decor]'s window, remembered between looks: finding a view by its id walks the
-     * whole screen, which is a few milliseconds on a busy one. A remembered view that has left the window is
-     * looked up again.
+     * whole screen, which is a few milliseconds on a busy one. A remembered view that has left the window or
+     * stopped showing is looked up again, and only shown views are found: the top bar other screens share
+     * keeps a gone chevron of its own, which once remembered hid yours for good (#431).
      */
     @Nullable
     private static View remembered(View decor, String name, int slot) {
-        java.lang.ref.WeakReference<View> held = seen[slot];
+        WeakReference<View> held = seen[slot];
         View view = held == null ? null : held.get();
-        if (view != null && view.isAttachedToWindow() && view.getRootView() == decor) return view;
-        view = GlassTabBar.find(decor, name);
-        seen[slot] = view == null ? null : new java.lang.ref.WeakReference<>(view);
+        if (view != null && view.isShown() && view.getRootView() == decor) return view;
+        view = GlassTabBar.findShown(decor, name);
+        seen[slot] = view == null ? null : new WeakReference<>(view);
         return view;
     }
 
     @SuppressWarnings("unchecked")
-    private static final java.lang.ref.WeakReference<View>[] seen = new java.lang.ref.WeakReference[2];
+    private static final WeakReference<View>[] seen = new WeakReference[3];
 
     static void why(String what) {
         if (DIAGNOSE) Log.w("HushSaved", what);
     }
 
-    /** One profile's tab row: the room made for the bookmark, the bookmark, and the touch on it. */
+    /**
+     * One profile's tab row: the room made for the bookmark, the bookmark, and the touch on it. The tabs
+     * and the activity are held weakly, since {@link #rows} keys on the tabs and a row that held them would
+     * keep its own key alive, and the profile's activity with it, for as long as Instagram ran.
+     */
     private static final class Row implements View.OnTouchListener {
-        private final Activity activity;
-        private final ViewGroup tabs;
+        private final WeakReference<Activity> activity;
+        private final WeakReference<ViewGroup> tabs;
         private final Icon icon;
         private boolean down;
 
         Row(Activity activity, ViewGroup tabs) {
-            this.activity = activity;
-            this.tabs = tabs;
+            this.activity = new WeakReference<>(activity);
+            this.tabs = new WeakReference<>(tabs);
             this.icon = new Icon(activity);
             tabs.getOverlay().add(icon);
             tabs.setOnTouchListener(this);
         }
 
-        /** The width of one slot: the row shared out evenly among Instagram's tabs and the bookmark. */
-        private int slot() {
+        /** The width of one slot: [tabs] shared out evenly among Instagram's tabs and the bookmark. */
+        private static int slot(ViewGroup tabs) {
             int own = tabs.getChildCount() > 0 && tabs.getChildAt(0) instanceof ViewGroup
                     ? ((ViewGroup) tabs.getChildAt(0)).getChildCount() : 3;
             return tabs.getWidth() / (Math.max(own, 1) + 1);
@@ -221,7 +263,9 @@ public final class ProfileSaved {
 
         /** Puts each of Instagram's tabs back to one slot of the row after Instagram lays it out again. */
         void keep() {
-            int slot = slot();
+            ViewGroup tabs = this.tabs.get();
+            if (tabs == null) return;
+            int slot = slot(tabs);
             View strip = tabs.getChildCount() > 0 ? tabs.getChildAt(0) : null;
             if (strip instanceof LinearLayout) {
                 LinearLayout group = (LinearLayout) strip;
@@ -243,21 +287,24 @@ public final class ProfileSaved {
             icon.setBounds(tabs.getWidth() - slot, 0, tabs.getWidth(), tabs.getHeight());
         }
 
-        private boolean inBookmark(MotionEvent event) {
-            return event.getX() >= tabs.getWidth() - slot() && event.getX() <= tabs.getWidth();
+        private static boolean inBookmark(ViewGroup tabs, MotionEvent event) {
+            return event.getX() >= tabs.getWidth() - slot(tabs) && event.getX() <= tabs.getWidth();
         }
 
         @Override public boolean onTouch(View view, MotionEvent event) {
             try {
+                ViewGroup tabs = this.tabs.get();
+                Activity shown = activity.get();
+                if (tabs == null || shown == null) return false;
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        down = inBookmark(event);
+                        down = inBookmark(tabs, event);
                         return down;
                     case MotionEvent.ACTION_UP:
-                        if (down && inBookmark(event)) {
+                        if (down && inBookmark(tabs, event)) {
                             down = false;
                             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                            open(activity);
+                            open(shown);
                             return true;
                         }
                         down = false;
@@ -276,8 +323,121 @@ public final class ProfileSaved {
         }
     }
 
-    /** Opens the menu, then taps Saved in it as soon as the menu has filled in. */
+    /** Instagram's own link to the Saved screen. Its router only follows it when Instagram sent it. */
+    static final String SAVED_LINK = "instagram://saved";
+    /** The screen the link leads to, from 457 on. */
+    static final String SAVED_HANDLER = "com.instagram.save.urlhandlers.saved.SavedUrlHandlerActivity";
+    /** The same screen through 456.1, before Instagram moved it. */
+    static final String OLD_SAVED_HANDLER = "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity";
+    /** The bundle a link's screen reads, and the key in it naming the signed-in account. */
+    static final String LINK_BUNDLE = "com.instagram.url.extra.BUNDLE";
+    static final String SESSION_TOKEN = "IgSessionManager.SESSION_TOKEN_KEY";
+    static final String USER_SESSION = "com.instagram.common.session.UserSession";
+
+    /**
+     * Opens Instagram's Saved screen, the one its {@code instagram://saved} link leads to. The link itself
+     * can't be sent: Instagram's router follows it only when Instagram sent it, and drops one from anywhere
+     * else without a word, HushGram included (453 and 454). So the screen is started by name, with the
+     * account's session in the bundle the router would have given it. The language doesn't matter and no
+     * menu opens. The screen goes by its 457 name first, then by the one it had through 456.1. False
+     * when this build has neither screen or [activity] holds no session. Never throws.
+     */
+    static boolean openSavedScreen(Activity activity) {
+        try {
+            String token = sessionToken(activity);
+            if (token == null) return false;
+            for (String handler : new String[] {SAVED_HANDLER, OLD_SAVED_HANDLER}) {
+                Intent saved = savedIntent(activity.getPackageName(), handler, token);
+                // Intent.resolveActivity answers an explicit component without asking; the package manager checks it's there.
+                if (activity.getPackageManager().resolveActivity(saved, 0) == null) continue;
+                activity.startActivity(saved);
+                return true;
+            }
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "link", failure);
+            return false;
+        }
+    }
+
+    /**
+     * What Instagram's router makes of its Saved link for the screen named [handler], for the account
+     * whose session is [token], marked as the bookmark's so the screen opens the tabbed Saved on All
+     * ({@link SavedHome}).
+     */
+    static Intent savedIntent(String pkg, String handler, String token) {
+        Bundle bundle = new Bundle();
+        bundle.putString(SESSION_TOKEN, token);
+        SavedHome.markFromBookmark(bundle);
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(SAVED_LINK))
+                .setClassName(pkg, handler)
+                .putExtra(LINK_BUNDLE, bundle);
+    }
+
+    /**
+     * The token of the account [activity] is signed in to, or null. Instagram's main screen holds its
+     * UserSession in a field whose name changes from build to build. The type keeps its name, and so does
+     * the session's getToken().
+     */
+    @Nullable
+    static String sessionToken(Activity activity) {
+        Object session = userSession(activity);
+        try {
+            return session == null ? null : token(session);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The UserSession of the account [activity] is signed in to, the one holding a token, or null. The shortcut chat
+     * hands it to Instagram's own call that opens a chat ({@link app.hushgram.extension.instagram.direct.ShortcutChat}).
+     */
+    @Nullable
+    public static Object userSession(Activity activity) {
+        for (Class<?> type = activity.getClass(); type != null && type != Activity.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                try {
+                    if (Modifier.isStatic(field.getModifiers()) || !USER_SESSION.equals(field.getType().getName())) continue;
+                    field.setAccessible(true);
+                    Object session = field.get(activity);
+                    if (session != null && token(session) != null) return session;
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
+                }
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String token(Object session) throws ReflectiveOperationException {
+        Object token = session.getClass().getMethod("getToken").invoke(session);
+        return token instanceof String && !((String) token).isEmpty() ? (String) token : null;
+    }
+
+    /**
+     * Opens Instagram's Saved screen over [activity] for a tab's long press (discussion #988), as the
+     * bookmark on your profile does. False, with nothing opened, when this build has no Saved screen or
+     * [activity] holds no session, so the tab keeps its own action. Never throws.
+     */
+    public static boolean openFromTab(Activity activity) {
+        return activity != null && openSavedScreen(activity);
+    }
+
+    /**
+     * Opens Saved. Instagram's Saved screen comes first. A build without it, or a screen holding no session,
+     * falls back to the menu and its row labelled Saved, which is only found while the label is English or
+     * HushGram's translation.
+     */
     static void open(Activity activity) {
+        if (openSavedScreen(activity)) return;
+        openThroughMenu(activity);
+    }
+
+    /** Opens the menu, then taps Saved in it as soon as the menu has filled in. */
+    static void openThroughMenu(Activity activity) {
         View decor = activity.getWindow().getDecorView();
         try {
             View menu = menuButton(decor);
@@ -380,10 +540,10 @@ public final class ProfileSaved {
 
     /**
      * AccessibilityNodeInfo's hidden getChildId, which gives a node's children by id. Looked up once; null when
-     * Android refuses it, and then no menu row can be found.
+     * Android refuses it, and then no menu row can be found. Hide the Muse card reads Bloks cards with it too.
      */
     @Nullable
-    static Method childId() {
+    public static Method childId() {
         if (!childIdLooked) {
             try {
                 Method method = AccessibilityNodeInfo.class.getDeclaredMethod("getChildId", int.class);
@@ -404,8 +564,11 @@ public final class ProfileSaved {
         return trimmed.equalsIgnoreCase("Saved") || trimmed.equalsIgnoreCase(L10n.t("Saved"));
     }
 
-    /** The bookmark: an outline drawn here, so the app gets no resource, grey like Instagram's idle tabs. */
-    private static final class Icon extends Drawable {
+    /**
+     * The bookmark: an outline drawn here, so the app gets no resource, grey like Instagram's idle tabs, or
+     * the accent color with Icons in the accent color on.
+     */
+    static final class Icon extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final float density;
@@ -416,7 +579,13 @@ public final class ProfileSaved {
             paint.setStrokeJoin(Paint.Join.ROUND);
             paint.setStrokeCap(Paint.Cap.ROUND);
             int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            paint.setColor(night == Configuration.UI_MODE_NIGHT_YES ? 0xb3ffffff : 0x99000000);
+            // With Icons in the accent color on, the picked color at the same alpha, like the other tabs (#187).
+            paint.setColor(AccentTheme.barIcons(night == Configuration.UI_MODE_NIGHT_YES ? 0xb3ffffff : 0x99000000));
+        }
+
+        /** The color the outline is drawn in. */
+        int color() {
+            return paint.getColor();
         }
 
         @Override public void draw(@NonNull Canvas canvas) {

@@ -32,15 +32,26 @@ permission-removed android.permission.ACCESS_ADSERVICES_ATTRIBUTION
 # answer the real one. scripts/verify-injected-registers.ps1 also reads this line: a patched build
 # with this code still counts as the same build as Meta's.
 version-code 2147483647
-# The extension uses Android 9 APIs. The armeabi-v7a builds (385914503, 385914510, 385914556) and the
-# x86 builds (385914518, 385914558) start at API 26 and are raised to 28.
+# The extension uses Android 9 APIs. 458's arm64-v8a build (386421780) starts at API 28; a build
+# that starts at API 26 is raised to 28.
 # Assert-HushgramRuntimeFloor checks every output, including builds already at API 28 or higher.
 min-sdk 28
 #
-# Pick the app icon adds four launcher icons, each an alias that opens Instagram the way its own
+# Pick the app icon adds nine launcher icons, each an alias that opens Instagram the way its own
 # launcher alias does and is exported as that one is. They start off, and the extension turns on the
 # one picked in settings.
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_hushgram
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_dark
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_light
 exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_plum
+exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_sketch
+exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_gradient
+exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_retro
+exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_pink
+exported-added activity-alias:com.instagram.android.activity.MainTabActivity.hushgram_glass
+#
+# GmsCore support swaps Firebase messaging's receive permission for microG-RE's, so a phone running
+# microG-RE in place of Google Play services delivers Instagram's push. It isn't in the default
+# selection, and without it the manifest keeps Google's permission.
+permission-removed com.google.android.c2dm.permission.RECEIVE
+permission-added app.revanced.android.c2dm.permission.RECEIVE

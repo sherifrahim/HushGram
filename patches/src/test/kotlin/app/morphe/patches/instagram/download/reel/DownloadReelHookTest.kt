@@ -15,7 +15,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.MUSIC_CONSUMPTION
 import app.morphe.patches.instagram.download.MUSIC_INFO
 import app.morphe.patches.instagram.download.ORIGINAL_SOUND
@@ -26,11 +26,9 @@ import app.morphe.patches.instagram.download.PANDO_TRACK_DATA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
 import app.morphe.patches.instagram.download.PANDO_VIDEO_VERSION
 import app.morphe.patches.instagram.download.TRACK_DATA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.VIDEO_VERSION
 import app.morphe.patches.instagram.download.soundBridges
-import app.morphe.patches.instagram.misc.extension.PURGE_MARKER
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -168,6 +166,35 @@ class DownloadReelHookTest {
     }
 
     /**
+     * 459's check takes a wrapper the builder makes in place from a part of the Media's tree
+     * (`LX/0CPD;->A0B(LX/0cmC;UserSession)` on 386513489): the filter for the player row is handed the
+     * Media the tree was asked of. When that register is written again before the check, nothing is
+     * handed over and the builder gets the plain filters.
+     */
+    @Test
+    fun aWrapperMadeInPlaceFromTheMediasTreeHandsOverTheMedia() {
+        val tree = "Lfixture/MediaTree;"
+        val treeCheck = "$util->A08($session$tree)Z"
+        for (spoiled in listOf(false, true)) {
+            val context = PatchContexts.of(classes(checkTakes = tree, checkCall = """
+                const/4 v6, 0x0
+                const v7, 0x1
+                invoke-virtual { v6, v7, v0 }, $MEDIA->AH5(ILjava/lang/String;)Lcom/facebook/graphql/modelutil/GraphQLData;
+                move-result-object v8
+                new-instance v9, $tree
+                invoke-direct { v9, v8 }, $tree-><init>(Lcom/facebook/graphql/modelutil/GraphQLData;)V
+                ${if (spoiled) "const/4 v6, 0x1" else "nop"}
+                invoke-virtual { v2, v2, v9 }, $treeCheck
+            """.trimIndent()))
+
+            context.offerDownloadOnEveryReel()
+
+            val redesign = context.method(controller, "A08").code()
+            if (spoiled) assertFiltered(redesign, treeCheck, OFFER) else assertFiltered(redesign, treeCheck, OFFER_ROW, media = 6)
+        }
+    }
+
+    /**
      * The reduced menu's list goes through addTo() with Download where it returns. The return is
      * replaced, so the jump that used to land on it runs the call too.
      */
@@ -191,9 +218,9 @@ class DownloadReelHookTest {
 
     @Test
     fun aMissingReducedMenuFailsBeforeAnythingChanges() {
-        val context = PatchContexts.of(classes(reducedMarker = "ClipsOrganicMediaItemViewMoreOptionsController_somethingElse"))
+        val context = PatchContexts.of(classes(reducedSheet = "ReducedOptionsBottomSheet"))
         val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
-        assertTrue(failure.message!!, failure.message!!.contains(REDUCED_MARKER))
+        assertTrue(failure.message!!, failure.message!!.contains(REDUCED_SHEET))
         assertUntouched(context)
     }
 
@@ -409,9 +436,9 @@ class DownloadReelHookTest {
 
     @Test
     fun aMissingHandlerFailsThePatch() {
-        val context = PatchContexts.of(classes(handlerMarker = "ClipsOrganicMoreOptionsHelper_somethingElse"))
+        val context = PatchContexts.of(classes(handlerQuery = "ClipsEditingToolsMutation"))
         val failure = assertThrows(PatchException::class.java) { context.offerDownloadOnEveryReel() }
-        assertTrue(failure.message!!, failure.message!!.contains(HANDLER_MARKER))
+        assertTrue(failure.message!!, failure.message!!.contains(EDITING_TOOLS_QUERY))
     }
 
     /**
@@ -440,47 +467,65 @@ class DownloadReelHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val types = setOf(
             MEDIA, USER, VIDEO_VERSION, PANDO_VIDEO_VERSION, IMAGE_INFO, PANDO_IMAGE_INFO, IMAGE_URL, OPTION,
             MUSIC_INFO, PANDO_MUSIC_INFO, TRACK_DATA, PANDO_TRACK_DATA, MUSIC_CONSUMPTION, PANDO_MUSIC_CONSUMPTION,
             ORIGINAL_SOUND, PANDO_ORIGINAL_SOUND,
         )
-        val markers = setOf(HANDLER_MARKER, ELIGIBLE_MARKER, REDUCED_MARKER, ROW_MARKER)
         // The types a post keeps its music in: interfaces whose getter answers the music.
         fun holdsMusic(classDef: ClassDef) = AccessFlags.INTERFACE.isSet(classDef.accessFlags) &&
             classDef.methods.any { it.parameterTypes.isEmpty() && it.returnType == MUSIC_INFO }
-        val classes = mutableListOf<ClassDef>(ExtensionDex.classDef(INSTAGRAM_MEDIA))
+        val found = LinkedHashMap<String, ClassDef>()
+        found[INSTAGRAM_MEDIA] = ExtensionDex.classDef(INSTAGRAM_MEDIA)
+        for (classDef in anchoredClasses(bundle, EDITING_TOOLS_QUERY, ELIGIBILITY_PATH, REDUCED_SHEET)) found.putIfAbsent(classDef.type, classDef)
         FixtureDex.forEach(bundle) { dex ->
-            val marked = dex.stringSection.any { it.startsWith("android_purge_") && PURGE_MARKER.find(it)?.groupValues?.get(1) in markers }
             val loads = dex.fieldSection.any { it.toString() == DOWNLOAD }
-            if (!marked && !loads && dex.classes.none { it.type in types || holdsMusic(it) }) return@forEach
+            if (!loads && dex.classes.none { it.type in types || holdsMusic(it) }) return@forEach
             for (classDef in dex.classes) {
+                if (classDef.type in found) continue
                 val wanted = classDef.type in types || holdsMusic(classDef) || classDef.methods.any { method ->
-                    method.markers().any { it in markers } || method.code().any { it.referenceText() == DOWNLOAD }
+                    method.code().any { it.referenceText() == DOWNLOAD }
                 }
-                if (wanted) classes += ImmutableClassDef.of(classDef)
+                if (wanted) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
+        val classes = FixtureDex.withStringPools(bundle, found.values)
         val context = PatchContexts.of(classes)
 
         context.offerDownloadOnEveryReel()
 
         val all = classes.flatMap { it.methods }
-        val handler = all.single { HANDLER_MARKER in it.markers() }
+        val handler = loaderIn(classes, EDITING_TOOLS_QUERY)
         val menu = context.method(handler.definingClass, handler.name).code()
+        // 457 keeps the reel in the helper's clips item and reads it through the helper's static
+        // getter (LX/0Ckv;->A00 on 386314341), so the hook calls that before save().
+        val readsReel = menu.map { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference
+            (instruction.opcode == Opcode.IGET_OBJECT && reference.toString().endsWith(":$MEDIA")) ||
+                (instruction.opcode == Opcode.INVOKE_STATIC && reference is MethodReference &&
+                    reference.definingClass == handler.definingClass && reference.returnType == MEDIA)
+        }
         assertEquals("$label: the handler's calls", listOf(OURS, SAVE),
-            menu.filter { it.opcode == Opcode.INVOKE_STATIC }.take(2).map { it.referenceText() })
-        val adder = all.single { ROW_MARKER in it.markers() }
+            menu.filterIndexed { index, it -> it.opcode == Opcode.INVOKE_STATIC && !readsReel[index] }.take(2).map { it.referenceText() })
+        val save = menu.indexOfFirst { it.referenceText() == SAVE }
+        assertTrue("$label: the reel isn't read before save()", (0 until save).any { readsReel[it] })
+        // The adder of one row: the handler's class's method taking a Context and the option first, an icon and a label last.
+        val adder = all.single { method ->
+            val takes = method.parameterTypes.map(Any::toString)
+            method.definingClass == handler.definingClass && takes.size == 6 && takes[0] == "Landroid/content/Context;" &&
+                takes[1] == OPTION && takes[4] == "Ljava/lang/Integer;" && takes[5] == "Ljava/lang/String;"
+        }
         val rows = context.method(adder.definingClass, adder.name, adder.parameterTypes.map(Any::toString)).code()
         assertEquals("$label: the row adder's first call", ROWS,
             rows.first { it.opcode == Opcode.INVOKE_STATIC_RANGE }.referenceText())
-        val eligible = all.single { ELIGIBLE_MARKER in it.markers() }
+        val eligible = downloadCheckIn(classes)
         val check = "${eligible.definingClass}->${eligible.name}(${eligible.parameterTypes.joinToString("")})${eligible.returnType}"
         val builders = all.filter { method ->
             val code = method.code()
             code.any { it.referenceText() == DOWNLOAD } && code.any { it.referenceText() == check } &&
-                (method.definingClass == handler.definingClass ||
-                    code.any { it.referenceText()?.startsWith("${handler.definingClass}->") == true })
+                method.buildsReelMenu(handler.definingClass, eligible)
         }
         assertTrue("$label: no reel menu builder", builders.isNotEmpty())
         var flags = 0
@@ -513,8 +558,23 @@ class DownloadReelHookTest {
                     is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
                     else -> (call as Instruction35c).let { listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount) }
                 }
+                val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
+                // The last write of each argument before the check: a new-instance on 459.
+                val wrapperMade = if (MEDIA in types) -1 else arguments.drop(receiver).mapNotNull { argument ->
+                    (at - 3 downTo 0).firstOrNull { index ->
+                        code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == argument
+                    }
+                }.firstOrNull { code[it].opcode == Opcode.NEW_INSTANCE } ?: -1
                 val handed = if (MEDIA in types) {
-                    arguments[(if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1) + types.indexOf(MEDIA)]
+                    arguments[receiver + types.indexOf(MEDIA)]
+                } else if (wrapperMade >= 0) {
+                    // 459 makes the wrapper in place, its constructor handed what a Media method answered.
+                    val tree = (wrapperMade + 1 until at).map { code[it] }.first { it.opcode == Opcode.INVOKE_DIRECT }
+                        .let { (it as Instruction35c).registerD }
+                    val treeSet = (wrapperMade downTo 1).first { code[it].opcode == Opcode.MOVE_RESULT_OBJECT && (code[it] as OneRegisterInstruction).registerA == tree }
+                    val ask = code[treeSet - 1] as Instruction35c
+                    assertEquals("$where: the tree comes from the Media", MEDIA, (ask.reference as MethodReference).definingClass)
+                    ask.registerC
                 } else {
                     // 451's check takes the post's wrapper, which a static (Media) call makes before it: the filter gets that Media.
                     val made = (at - 3 downTo 1).first { index ->
@@ -529,7 +589,13 @@ class DownloadReelHookTest {
         }
         assertTrue("$label: no builder read the flag", flags > 0)
         assertTrue("$label: no builder hands Download to the adder of one row", toRows > 0)
-        val reduced = all.single { REDUCED_MARKER in it.markers() }
+        // The reduced menu's list: the method of its sheet's class answering a list that the sheet asks.
+        val sheet = loaderIn(classes, REDUCED_SHEET)
+        val listed = callsInto(sheet, sheet.definingClass)
+        val reduced = all.single { method ->
+            method.definingClass == sheet.definingClass && method.returnType == "Ljava/util/ArrayList;" &&
+                "${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}" in listed
+        }
         val list = context.method(reduced.definingClass, reduced.name, reduced.parameterTypes.map(Any::toString)).code()
         val returns = list.indices.filter { list[it].opcode == Opcode.RETURN_OBJECT }
         assertTrue("$label: the reduced menu doesn't return", returns.isNotEmpty())
@@ -617,13 +683,15 @@ class DownloadReelHookTest {
         flagSkipsWhen: String = "if-nez",
         leaveOutField: String? = null,
         secondMedia: Boolean = false,
-        handlerMarker: String = HANDLER_MARKER,
-        reducedMarker: String = REDUCED_MARKER,
+        handlerQuery: String = EDITING_TOOLS_QUERY,
+        reducedSheet: String = REDUCED_SHEET,
         leaveOutCandidates: Boolean = false,
         rowParameters: List<String> = rowTypes,
         handOff: String = toShorthand,
+        checkTakes: String = MEDIA,
         checkCall: String = "invoke-virtual { v2, v2, v2 }, $check",
     ): List<ClassDef> {
+        val checkText = "$util->A08($session$checkTakes)Z"
         val helperFields = listOfNotNull(
             field(helper, "media", MEDIA),
             field(helper, "activity", activity),
@@ -633,14 +701,14 @@ class DownloadReelHookTest {
             helper,
             listOf(
                 method(helper, "A0T", listOf(OPTION), "V", 5, static = false, body = """
-                    const-string v0, "android_purge_26_q3_$handlerMarker"
+                    const-string v0, "$handlerQuery"
                     return-void
                 """),
                 method(helper, "A06", listOf("Lfixture/Tree;", helper, "Ljava/util/List;", "I"), "V", 8, static = true, body = """
                     const-string v0, "android_purge_26_q3_ClipsDownloadUtil_shouldShowProducerDownloadControls"
                     iget-object v1, p1, $helper->media:$MEDIA
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v1 }, $check
+                    invoke-virtual { v2, v2, v1 }, $checkText
                     move-result v1
                     if-eqz v1, :skip
                     sget-object v1, $DOWNLOAD
@@ -665,7 +733,7 @@ class DownloadReelHookTest {
                 method(helper, "A0S", emptyList(), "V", 1, static = false, body = "return-void"),
                 // The adder of one row: 5 locals, then this and six parameters.
                 method(helper, "A0Q", rowParameters, "V", 6 + rowParameters.size, static = false, body = """
-                    const-string v0, "android_purge_26_q3_$ROW_MARKER"
+                    const-string v0, "row"
                     return-void
                 """),
             ),
@@ -695,7 +763,7 @@ class DownloadReelHookTest {
                     iget-object v1, p0, $controller->helper:$helper
                     invoke-virtual { v1 }, $helper->A0S()V
                     const/4 v2, 0x0
-                    invoke-virtual { v2, v2, v2 }, $check
+                    invoke-virtual { v2, v2, v2 }, $checkText
                     move-result v3
                     if-eqz v3, :skip
                     invoke-static { v2 }, Lfixture/MobileConfig;->A1B(Ljava/lang/Object;)Z
@@ -707,9 +775,16 @@ class DownloadReelHookTest {
                     return-void
                 """),
                 method(controller, "A0C", listOf(OPTION), "V", 2, static = false, body = "return-void"),
+                // The reduced menu's sheet, which names itself and then lists its options.
+                method(controller, "A04", emptyList(), "V", 3, static = false, body = """
+                    const-string v0, "$reducedSheet"
+                    const/4 v1, 0x0
+                    invoke-virtual { p0, v1, v1 }, $controller->A03(Lfixture/ClipsItem;$MEDIA)Ljava/util/ArrayList;
+                    return-void
+                """),
                 // The reduced menu's list, which never had Download. Its return is also a jump's target.
                 method(controller, "A03", listOf("Lfixture/ClipsItem;", MEDIA), "Ljava/util/ArrayList;", 6, static = false, body = """
-                    const-string v0, "android_purge_26_q3_$reducedMarker"
+                    const-string v0, "options"
                     new-instance v1, Ljava/util/ArrayList;
                     invoke-direct { v1 }, Ljava/util/ArrayList;-><init>()V
                     sget-object v0, $OPTION->PLAYBACK_CONTROLS:$OPTION
@@ -725,11 +800,25 @@ class DownloadReelHookTest {
             listOf(field(controller, "helper", helper)),
         )
         val feed = classDef(feedSheet, listOf(feedSheetMethod()))
-        val eligible = classDef(util, listOf(method(util, "A08", listOf(session, MEDIA), "Z", 4, static = false, body = """
-            const-string v0, "android_purge_26_q3_$ELIGIBLE_MARKER"
-            const/4 v0, 0x0
-            return v0
-        """)))
+        val eligible = classDef(util, listOf(
+            method(util, "A08", listOf(session, checkTakes), "Z", 4, static = false, body = """
+                const/4 v0, 0x0
+                return v0
+            """),
+            // Another check of the class's, which the download flow never asks.
+            method(util, "A07", listOf(session, checkTakes), "Z", 4, static = false, body = """
+                const/4 v0, 0x1
+                return v0
+            """),
+            // The download flow: it asks the check, then the server.
+            method(util, "A00", emptyList(), "V", 3, static = false, body = """
+                const/4 v0, 0x0
+                invoke-virtual { p0, v0, v0 }, $checkText
+                move-result v1
+                const-string v0, "$ELIGIBILITY_PATH"
+                return-void
+            """),
+        ))
         val mediaGetters = listOf(
             "AAh" to ("video_versions" to "Ljava/util/List;"),
             "A8P" to ("video_dash_manifest" to "Ljava/lang/String;"),
@@ -839,4 +928,41 @@ class DownloadReelHookTest {
 
     private fun classDef(type: String, methods: List<Method>, fields: List<ImmutableField> = emptyList()): ClassDef =
         ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, methods)
+}
+
+/** The classes of [bundle] with a method loading one of [anchors], itself or through a pool, and the pools. */
+internal fun anchoredClasses(bundle: File, vararg anchors: String): List<ClassDef> =
+    anchors.flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+
+/** The one method among [classes] loading [value], itself or through a pool, the pools' own getters left out. */
+internal fun loaderIn(classes: Collection<ClassDef>, value: String): Method {
+    val byType = classes.associateBy { it.type }
+    val loaders = classes.flatMap { it.methods }.filter { method ->
+        !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
+            FixtureDex.loads(method, value, byType)
+    }
+    assertEquals("the methods loading \"$value\": ${loaders.map { "${it.definingClass}->${it.name}" }}", 1, loaders.size)
+    return loaders.single()
+}
+
+/** The calls in [method] to methods of [owner], as name, parameters and answer. */
+internal fun callsInto(method: Method, owner: String): List<String> =
+    method.implementation?.instructions?.toList().orEmpty().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.definingClass == owner }.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+
+/**
+ * Instagram's download check among [classes]: the instance method of the download flow's class, the
+ * flow loading [ELIGIBILITY_PATH], that the flow asks, answering a boolean from the session. 459's
+ * flow also asks a static check of the post's tree and the session, which the instance check calls.
+ */
+internal fun downloadCheckIn(classes: Collection<ClassDef>): Method {
+    val flow = loaderIn(classes, ELIGIBILITY_PATH)
+    val asked = callsInto(flow, flow.definingClass)
+    val checks = classes.single { it.type == flow.definingClass }.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.returnType == "Z" && "Lcom/instagram/common/session/UserSession;" in method.parameterTypes.map(Any::toString) &&
+            "${method.name}(${method.parameterTypes.joinToString("")})Z" in asked
+    }
+    assertEquals("the checks ${flow.definingClass}->${flow.name} asks: ${checks.map { it.name }}", 1, checks.size)
+    return checks.single()
 }

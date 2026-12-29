@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -14,13 +15,17 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.filterEveryReturn
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
+import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -39,6 +44,11 @@ internal const val ACCENT_COLOR = "$EXTENSION_PACKAGE/misc/AccentColor;"
 internal const val SWAP_COLOR = "$ACCENT_COLOR->color(I)I"
 internal const val SWAP_LIST = "$ACCENT_COLOR->list(Landroid/content/res/ColorStateList;)Landroid/content/res/ColorStateList;"
 internal const val SWAP_VALUE = "$ACCENT_COLOR->value(ILandroid/util/TypedValue;)I"
+internal const val SWAP_TEXT = "$ACCENT_COLOR->text(Landroid/widget/TextView;)V"
+internal const val SWAP_IMAGE = "$ACCENT_COLOR->image(Landroid/widget/ImageView;)V"
+
+/** The two text views Instagram's layouts build, or build theirs on. */
+internal val TEXT_VIEWS = listOf("Lcom/instagram/common/ui/base/IgTextView;", "Landroidx/appcompat/widget/AppCompatTextView;")
 
 /** What AndroidX ResourcesCompat logs when it can't inflate a color state list itself. */
 internal const val INFLATE_FAILED = "Failed to inflate ColorStateList, leaving it to the framework"
@@ -75,13 +85,58 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * such as the tab bar's, the extension lays on the picked color's (see [applyAccentTheme]). Instagram's own resources and color table stay as they are. Its Compose
  * screens, the bio and the Activity tab among them, read neither: their colors come from palettes
  * written into the code, and each accent blue a palette stores goes through the extension as the
- * palette is set up ([swapComposePalettes]).
+ * palette is set up ([swapComposePalettes]). The unread dot on the Messages folder chips reads a palette's
+ * badge red, which goes through the extension as it's painted ([tintChipDot]). Meta's own menus, the
+ * account switcher among them, build each color with its light and dark shade from tables in the code,
+ * and both go through the extension as the color is made ([swapDspColors]). Bloks screens, the
+ * profile's dashboard card among them, get each color from Instagram's server as a light and a dark
+ * hex color, and the one a screen picks goes through the extension as it's parsed ([swapBloksColors],
+ * #8). Most story rings read
+ * Instagram's default ring, whose colors were read once from a context no accent theme is laid on,
+ * so the ring view's gradients and the Compose screens' default ring go through the extension as
+ * they're made ([colorAccentRings], #528), and so does the gray a seen story's ring is drawn in (#187).
+ *
+ * A text color written into a layout's XML doesn't pass any of that either, which left the end of
+ * Home's "Older posts" link blue (#187). The text views Instagram's layouts build hand the colors they
+ * were built with to the extension as they finish ([swapTextViewColors]). An image view's tint written
+ * into a layout goes through the extension as the view builds its color list ([swapImageTints]), and an
+ * android:tint, as the verified badge on a profile's top bar has, as the view finishes
+ * ([swapImageViewTints]).
+ *
+ * The buttons beside a reel are white over the video: the column reads that white for its counts and
+ * builds its buttons with no color filter there. The color goes through the extension as the column
+ * reads it, and each button's filter as the column builds the button ([tintReelButtons]), which answers
+ * the picked color with its own switch on (#187).
+ *
+ * A reel's author name and caption are text the reel viewer builds itself, in a color it resolves
+ * from its own theme for the video, which the accent never reaches. That color goes through the
+ * extension right before the text or its style takes it ([tintReelText]), which answers the picked
+ * color with its own switch on (#1005).
+ *
+ * A screen's top bar lays Instagram's text and icon color on its back arrow and buttons, and a
+ * profile's tabs are told that color or a gray, so the icon style never reached them. Their colors go
+ * through the extension as the bar makes its filters and as a tab is told its colors, and the Search
+ * tab's Saved bookmark as its bar keeps it ([tintBarIcons]), which answers the picked color with Icons
+ * in the accent color on (#187).
+ *
+ * Many icons take Instagram's text and icon color, which the text shares, rather than the icon color
+ * the icon style points: the tint a layout gives an image view, the tint Instagram's tab icon view
+ * builds, the badged icons on a profile's top bar and the line under a selected tab. Each goes through
+ * the extension as the view lays its tint on or the color is read ([tintTextIcons]), which answers the
+ * theme's icon color for that one color with Icons in the accent color on (#187).
+ *
+ * Saved's filters are tabs whose pill background reads Instagram's stroke and secondary button colors,
+ * which other borders and buttons share. Each tab's background goes through the extension between its
+ * load and the tab ([tintSavedFilters]), which answers pills in the picked color with Filters in the
+ * accent color on (#187).
  */
 @Suppress("unused")
 val accentColorPatch = bytecodePatch(
     name = "Accent color",
     description = "Swaps Instagram's blue on Follow buttons, links and other highlights for purple, pink, red, orange, " +
-        "green, teal or your wallpaper's colors (Material You, on Android 12 and newer). Restart Instagram to see a change. Starts off. Turn it on in HushGram settings > Layout.",
+        "green, teal or your wallpaper's colors (Material You, on Android 12 and newer). Its `Classic colors` switch brings back " +
+        "Instagram's older look, with a navy dark mode, charcoal gray panels and an off-white light mode, and it works with the " +
+        "accent off too. Restart Instagram to see a change. Starts off. Turn it on in HushGram settings > Layout.",
     default = true,
 ) {
     category("Interface")
@@ -94,9 +149,36 @@ val accentColorPatch = bytecodePatch(
         findThemeOverrides()
         findThemeUtil()
         val palettes = findPaletteStores()
+        requirePaletteSurfaces()
+        val schemes = findColorSchemes()
+        val rings = findAccentRings()
         swapAccentColors()
+        swapTextViewColors()
+        swapImageTints()
+        swapImageViewTints()
         applyAccentTheme(attributes)
         swapComposePalettes(palettes)
+        swapComposeSurfaces()
+        hookColorSchemes(schemes)
+        swapDspColors()
+        swapBloksColors()
+        fillSecondaryButtons()
+        paintChatBackground()
+        paintChatHeader()
+        tintHeaderIcons()
+        tintTabIcons()
+        tintReelButtons()
+        tintReelText()
+        tintBarIcons()
+        tintTextIcons()
+        tintMenuIcons()
+        tintSavedFilters()
+        tintPrismChips()
+        tintLithoIcons()
+        tintRepostAnimation()
+        tintChipDot()
+        dropLikedHeartOutline()
+        colorAccentRings(rings)
         enableStatus("accentColor")
     }
 }
@@ -118,25 +200,33 @@ internal class AccentReads(
 /**
  * Finds every method the patch changes and checks the extension before anything changes.
  *
- * The loader is the one static `(Context, int)ColorStateList` loading [INFLATE_FAILED]. The color
+ * The loader is the one static `(Context, int)ColorStateList` loading [INFLATE_FAILED], or on 454
+ * the one static `(Theme, Resources, int)ColorStateList` loading it, which the Context form now
+ * calls (`LX/00Pr;->A01` on 386014758). The color
  * reads are the statics taking a Context and an attribute that end by calling an attribute
  * resolver (a static of that shape calling Theme.resolveAttribute and reading TypedValue's
  * resourceId, with no getColor of its own) on their own two parameters, calling getColor on the
  * Context with its answer and returning that. A const and a static check may come first. 450 and
- * 451 have two of them in every build, and any other count means a build this wasn't written for.
+ * 451 have two of them in every build, one beside the resolver and one elsewhere. Some 454 builds
+ * inline the one beside the resolver into its callers (453's `LX/00nY;->A0a` on 385914557 has no
+ * counterpart on 386014758), so there the read elsewhere is all that's left (`LX/0129;->A06` on
+ * 386014758), while others keep both (386014704). Any other count, or a lone read beside the
+ * resolver, means a build this wasn't written for.
  *
  * Both reads ask one resolver, and its class holds the other two kinds. The fallback resolver is
- * its one static `(Context, int, int)int` calling the resolver and asking for no color, and the
+ * its one static `(Context, int, int)int` calling the resolver, or holding it inlined, and asking
+ * for no color, and the
  * fallback reads are the statics of that shape ending the way the color reads do with it, two in
- * every 451 build. The value read is its one static `(Context, int)int` that resolves its own
+ * every 451 build: one beside the fallback resolver and one elsewhere, which 459's 386513438 keeps
+ * two identical copies of (three in all there). The value read is its one static `(Context, int)int` that resolves its own
  * attribute against the theme and returns TypedValue.data straight from the TypedValue it filled.
  */
 internal fun BytecodePatchContext.findAccentReads(): AccentReads {
     val loaders = classesLoadingString(INFLATE_FAILED).flatMap { classDef ->
-        classDef.methods.filter { it.isStaticContextAnd(COLOR_STATE_LIST) && loadsString(it, INFLATE_FAILED) }
+        classDef.methods.filter { it.isColorStateListLoader() && loadsString(it, INFLATE_FAILED) }
     }
     val loader = loaders.singleOrNull()
-        ?: refuse("expected one static (Context, int) ColorStateList loading \"$INFLATE_FAILED\", found ${loaders.size}")
+        ?: refuse("expected one static (Context, int) or (Theme, Resources, int) ColorStateList loading \"$INFLATE_FAILED\", found ${loaders.size}")
     if (loader.code().none { it.opcode == Opcode.RETURN_OBJECT }) refuse("${loader.where()} returns no object")
 
     val resolvers = classesCalling(THEME, "resolveAttribute").flatMap { classDef ->
@@ -148,12 +238,15 @@ internal fun BytecodePatchContext.findAccentReads(): AccentReads {
             classDef.methods.filter { it.readsColorThrough(resolver) }
         }
     }.distinctBy { it.where() }
-    if (reads.size != 2) {
+    if (reads.size !in 1..2) {
         refuse("expected two statics reading a theme attribute's color, found ${reads.size}: ${reads.joinToString { it.where() }}")
     }
     val resolver = reads.map { it.resolverCalled() }.distinct().singleOrNull()
         ?.let { called -> resolvers.single { it.definingClass == called.first && it.name == called.second } }
         ?: refuse("the two color reads ask different resolvers: ${reads.joinToString { it.where() }}")
+    if (reads.size == 1 && reads.single().definingClass == resolver.definingClass) {
+        refuse("expected two statics reading a theme attribute's color, or one outside ${resolver.definingClass}, found ${reads.single().where()}")
+    }
     val resolverClass = classDefByOrNull(resolver.definingClass) ?: refuse("no class ${resolver.definingClass}")
 
     val fallbackResolvers = resolverClass.methods.filter { it.resolvesWithFallback(resolver) }
@@ -162,8 +255,16 @@ internal fun BytecodePatchContext.findAccentReads(): AccentReads {
     val fallbackReads = classesCalling(fallbackResolver.definingClass, fallbackResolver.name).flatMap { classDef ->
         classDef.methods.filter { it.readsColorThrough(fallbackResolver) }
     }.distinctBy { it.where() }
-    if (fallbackReads.size != 2) {
-        refuse("expected two statics reading a theme color with a fallback, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}")
+    // One beside the fallback resolver and one elsewhere. 459's 386513438 keeps two copies of the one
+    // elsewhere, the same code in two classes Redex didn't merge (0C1b.A0B and 0AtC.A00), and both are read.
+    val besideFallback = fallbackReads.filter { it.definingClass == fallbackResolver.definingClass }
+    val elsewhere = fallbackReads.filter { it.definingClass != fallbackResolver.definingClass }
+    val copies = elsewhere.map { read -> read.code().map { "${it.opcode} ${(it as? ReferenceInstruction)?.reference}" } }.distinct()
+    if (besideFallback.size != 1 || elsewhere.size !in 1..2 || copies.size != 1) {
+        refuse(
+            "expected two statics reading a theme color with a fallback, one beside ${fallbackResolver.definingClass} and one " +
+                "elsewhere or two copies of it, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}",
+        )
     }
 
     val valueReads = resolverClass.methods.filter { it.readsThemeValue() }
@@ -172,7 +273,7 @@ internal fun BytecodePatchContext.findAccentReads(): AccentReads {
     val dataRead = valueRead.code().takeLast(2)[0] as TwoRegisterInstruction
     if (dataRead.registerA > 15 || dataRead.registerB > 15) refuse("${valueRead.where()} keeps its value or its TypedValue past v15")
 
-    for (hook in listOf(SWAP_COLOR, SWAP_LIST, SWAP_VALUE)) {
+    for (hook in listOf(SWAP_COLOR, SWAP_LIST, SWAP_VALUE, SWAP_TEXT, SWAP_IMAGE)) {
         if (classDefByOrNull(ACCENT_COLOR)?.methods?.any {
                 "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
                     AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
@@ -218,6 +319,110 @@ internal fun BytecodePatchContext.swapAccentColors() {
     for (method in findResourcesColorReads()) {
         if (method.returnType == "I") method.filterEveryColorReturn() else method.filterEveryReturn(PATCH, SWAP_LIST)
     }
+}
+
+/**
+ * Each constructor of [TEXT_VIEWS] doing the building, not just calling another of its own, tells the
+ * extension of its view at each return, at the return's own label. The range form takes any register.
+ */
+internal fun BytecodePatchContext.swapTextViewColors() {
+    tellConstructorsEnd(TEXT_VIEWS, SWAP_TEXT)
+}
+
+/**
+ * Each constructor of [IMAGE_VIEWS] doing the building tells the extension of its view at each
+ * return, the way [swapTextViewColors] does. A tint the layout names with android:tint is read by the
+ * framework's ImageView and never reaches [swapImageTints]' static, so the verified badge on a
+ * profile's top bar stayed blue, and a follow list's sort arrows and the comment composer's GIF and
+ * gift buttons kept Instagram's text color with Icons in the accent color on (#187).
+ */
+internal fun BytecodePatchContext.swapImageViewTints() {
+    tellConstructorsEnd(IMAGE_VIEWS, SWAP_IMAGE)
+}
+
+private fun BytecodePatchContext.tellConstructorsEnd(types: List<String>, hook: String) {
+    val constructors = types.flatMap { type ->
+        val classDef = classDefByOrNull(type) ?: refuse("no view $type")
+        classDef.methods.filter { it.name == "<init>" && !it.callsOwnConstructor() }
+            .ifEmpty { refuse("$type has no constructor of its own") }
+    }
+    for (constructor in constructors) {
+        val returns = constructor.code().returnsVoid()
+        if (returns.isEmpty()) refuse("${constructor.where()} has no return")
+        constructor.requireThisIntact(PATCH, returns)
+    }
+    for (constructor in constructors.map { mutable(it) }) {
+        for (at in constructor.code().returnsVoid().reversed()) {
+            constructor.addInstructionsAtControlFlowLabel(at, "invoke-static/range { p0 .. p0 }, $hook")
+        }
+    }
+}
+
+/** The image view Instagram's layouts build icons and badges on, tinted with colors its XML names. */
+internal const val SIMPLE_IMAGE_VIEW = "Lcom/instagram/common/ui/base/IgSimpleImageView;"
+
+/** The image view most of Instagram's layouts build pictures and icons on, CircularImageView's base. */
+internal const val IG_IMAGE = "Lcom/instagram/common/ui/widget/imageview/IgImageView;"
+
+/** The image views whose constructors hand their view to [SWAP_IMAGE]. */
+internal val IMAGE_VIEWS = listOf(SIMPLE_IMAGE_VIEW, IG_IMAGE)
+
+private val TINT_BUILDER_PARAMETERS = List(6) { "I" }
+
+/**
+ * The static [SIMPLE_IMAGE_VIEW]'s maybeSetColors builds its tint with, from its normal and active
+ * colors and three alphas (`LX/02bS;->A01` on 386014758). The view reads those colors from its XML
+ * through TypedArray, which no theme read sees, so the verified badge on a profile stayed blue (#187).
+ * Answers null with a warning when maybeSetColors calls no one such static or something jumps onto
+ * the static's start.
+ */
+internal fun BytecodePatchContext.findTintBuilder(): MutableMethod? {
+    val setColors = classDefByOrNull(SIMPLE_IMAGE_VIEW)?.methods?.singleOrNull { it.name == "maybeSetColors" && it.returnType == "V" }
+    val builders = setColors?.code().orEmpty().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == COLOR_STATE_LIST && it.parameterTypes.map(Any::toString) == TINT_BUILDER_PARAMETERS }
+        .distinctBy { "${it.definingClass}->${it.name}" }
+    val builder = builders.singleOrNull()?.let { called ->
+        classDefByOrNull(called.definingClass)?.methods?.singleOrNull {
+            it.name == called.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null &&
+                it.returnType == COLOR_STATE_LIST && it.parameterTypes.map(Any::toString) == TINT_BUILDER_PARAMETERS
+        }
+    }
+    if (builder == null) {
+        patchLog.warning("$PATCH: found no one static building $SIMPLE_IMAGE_VIEW's tint, so badges tinted in a layout keep Instagram's blue")
+        return null
+    }
+    if (0 in builder.jumpTargets()) {
+        patchLog.warning("$PATCH: ${builder.where()} jumps onto its own start, so badges tinted in a layout keep Instagram's blue")
+        return null
+    }
+    return mutable(builder)
+}
+
+/**
+ * Hands the normal and active colors [findTintBuilder]'s static is given to AccentColor.color at its
+ * start and takes the answers instead, so an image view tinted with Instagram's blue in a layout takes
+ * the picked color (#187). The range form takes any register.
+ */
+internal fun BytecodePatchContext.swapImageTints() {
+    val builder = findTintBuilder() ?: return
+    val normal = builder.parameterRegisterNumber(0)
+    val active = builder.parameterRegisterNumber(1)
+    builder.addInstructions(
+        0,
+        """
+            invoke-static/range { v$normal .. v$normal }, $SWAP_COLOR
+            move-result v$normal
+            invoke-static/range { v$active .. v$active }, $SWAP_COLOR
+            move-result v$active
+        """,
+    )
+}
+
+private fun List<Instruction>.returnsVoid(): List<Int> = indices.filter { this[it].opcode == Opcode.RETURN_VOID }
+
+private fun Method.callsOwnConstructor(): Boolean = code().any { instruction ->
+    val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+    called?.definingClass == definingClass && called?.name == "<init>"
 }
 
 /**
@@ -275,6 +480,11 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
+/** ResourcesCompat's loader: a static ColorStateList taking a Context and an id, or a theme, its resources and an id. */
+private fun Method.isColorStateListLoader(): Boolean =
+    isStaticContextAnd(COLOR_STATE_LIST) || AccessFlags.STATIC.isSet(accessFlags) && returnType == COLOR_STATE_LIST &&
+        parameterTypes.map(Any::toString) == listOf(THEME, RESOURCES, "I") && implementation != null
+
 private fun Method.isStaticContextAnd(returns: String): Boolean =
     AccessFlags.STATIC.isSet(accessFlags) && returnType == returns &&
         parameterTypes.map(Any::toString) == listOf(CONTEXT, "I") && implementation != null
@@ -292,12 +502,38 @@ private fun Method.resolvesAttribute(): Boolean {
         }
 }
 
-/** A static (Context, int, int) int in the resolver's class calling the resolver and asking for no color. */
-private fun Method.resolvesWithFallback(resolver: Method): Boolean =
-    AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" && implementation != null &&
-        parameterTypes.map(Any::toString) == listOf(CONTEXT, "I", "I") &&
-        code().any { it.opcode == Opcode.INVOKE_STATIC && it.calls(resolver.definingClass, resolver.name) } &&
-        code().none { it.calls(CONTEXT, "getColor") }
+/**
+ * A static (Context, int, int) int in the resolver's class asking for no color, that either calls the
+ * resolver or holds the resolver inlined. Inlined, it resolves its own attribute against the theme,
+ * reads TypedValue.resourceId and returns its own fallback, both parameters never written
+ * (`LX/02Xz;->A0e` on 386014758, where 453's `LX/00nY;->A0f` called the resolver).
+ */
+private fun Method.resolvesWithFallback(resolver: Method): Boolean {
+    if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "I" || implementation == null) return false
+    if (parameterTypes.map(Any::toString) != listOf(CONTEXT, "I", "I")) return false
+    val code = code()
+    if (code.any { it.calls(CONTEXT, "getColor") }) return false
+    if (code.any { it.opcode == Opcode.INVOKE_STATIC && it.calls(resolver.definingClass, resolver.name) }) return true
+    val attribute = parameterRegisterNumber(1)
+    val fallback = parameterRegisterNumber(2)
+    val untouched = { register: Int ->
+        code.none { instruction ->
+            instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA?.let {
+                it == register || instruction.opcode.setsWideRegister() && it + 1 == register
+            } == true
+        }
+    }
+    return untouched(attribute) && untouched(fallback) &&
+        code.any {
+            it.opcode == Opcode.INVOKE_VIRTUAL && it.calls(THEME, "resolveAttribute") && (it as FiveRegisterInstruction).registerD == attribute
+        } &&
+        code.any { instruction ->
+            instruction.opcode == Opcode.IGET && ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                it.definingClass == TYPED_VALUE && it.name == "resourceId"
+            }
+        } &&
+        code.any { it.opcode == Opcode.RETURN && (it as OneRegisterInstruction).registerA == fallback }
+}
 
 /**
  * A static (Context, int) int that resolves its own attribute against the theme, asks for no color
@@ -369,6 +605,6 @@ private fun Instruction.calls(definingClass: String, name: String): Boolean =
         it.definingClass == definingClass && it.name == name
     } == true
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.where(): String = "$definingClass->$name"

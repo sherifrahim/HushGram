@@ -20,6 +20,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -175,29 +176,154 @@ public class HdrBoostTest {
     }
 
     /**
-     * Instagram's boolean read of "SDR super white on HDR content" or "Ultra HDR always on", named by
-     * the table index in the specifier's bits 32 to 47, answers no while the switch is on (#85). Other
-     * options, an index the patch didn't find (-1), and the switch off or paused keep Instagram's.
+     * The AV1 decoder's synthetic HDR modes, inverse tone mapping on the GPU (12), the CPU (13) and
+     * the CPU placebo (14), become none while the switch is on (#85). No enhancement, sharpening (1)
+     * and the highest contrast mode (11) stay, and only a changed mode counts. Off, paused or before
+     * the settings are ready, every mode stays Instagram's.
+     */
+    @Test
+    public void onTheAv1DecodersSyntheticHdrModesBecomeNone() {
+        assertEquals(0, HdrBoost.enhancementMode(12));
+        assertEquals(0, HdrBoost.enhancementMode(13));
+        assertEquals(0, HdrBoost.enhancementMode(14));
+        assertEquals(0, HdrBoost.enhancementMode(0));
+        assertEquals(1, HdrBoost.enhancementMode(1));
+        assertEquals(11, HdrBoost.enhancementMode(11));
+        assertEquals(15, HdrBoost.enhancementMode(15));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HdrBoost.SYNTHETIC_HDR_OFF + " 3"));
+
+        HookStatus.clear();
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        assertEquals(12, HdrBoost.enhancementMode(12));
+        Settings.TURN_OFF_HDR_BOOSTS.save(true);
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertEquals(13, HdrBoost.enhancementMode(13));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals(14, HdrBoost.enhancementMode(14)));
+        assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.SYNTHETIC_HDR_OFF));
+    }
+
+    /**
+     * #1029: the AV1 decoder's synthetic HDR draws its frames for a SurfaceView's headroom, and on the TextureView
+     * a glass or blur switch keeps video on, the screen gives them none. So while one of those switches is on, the
+     * synthetic HDR modes become none with the HDR switch off too, counted under the switch keeping the TextureView.
+     * With none of them on, or paused, Instagram's mode stays.
+     */
+    @Test
+    public void offTheSyntheticHdrStaysOffWhileVideoIsKeptOnATexture() {
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        try {
+            Settings.GLASS_TAB_BAR.save(true);
+            assertEquals(0, HdrBoost.enhancementMode(12));
+            assertEquals(0, HdrBoost.enhancementMode(13));
+            assertEquals(0, HdrBoost.enhancementMode(14));
+            assertEquals(1, HdrBoost.enhancementMode(1));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(FamilyNames.GLASS_TAB_BAR));
+            assertTrue(report, report.contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE + " 3"));
+            assertTrue(report, !report.contains(HdrBoost.SYNTHETIC_HDR_OFF));
+
+            HookStatus.clear();
+            Settings.GLASS_TAB_BAR.save(false);
+            Settings.BLUR_REEL_BARS.save(true);
+            assertEquals(0, HdrBoost.enhancementMode(13));
+            assertTrue(String.join("\n", HookStatus.report()).contains(FamilyNames.REEL_BLUR_BARS));
+
+            HookStatus.clear();
+            Settings.BLUR_REEL_BARS.save(false);
+            assertEquals(12, HdrBoost.enhancementMode(12));
+            Settings.GLASS_TAB_BAR.save(true);
+            BaseSettings.PAUSED.save(true);
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            assertEquals(13, HdrBoost.enhancementMode(13));
+            BaseSettings.PAUSED.save(false);
+            PauseForTests.resume();
+            SettingsContextRule.withoutContext(() -> assertEquals(14, HdrBoost.enhancementMode(14)));
+            assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.SYNTHETIC_HDR_ON_TEXTURE));
+        } finally {
+            Settings.GLASS_TAB_BAR.resetToDefault();
+            Settings.BLUR_REEL_BARS.resetToDefault();
+        }
+    }
+
+    /**
+     * #1029: a frame Instagram drew above the screen's white, for a ratio over 1.0, while the switch holds its
+     * layer to no headroom shows with its white at a fraction of the screen's, dim. The report counts each one,
+     * and the ratio goes on as Instagram's. At 1.0, or with the switch off, nothing is counted.
+     */
+    @Test
+    public void onAFrameDrawnAboveTheScreensWhiteIsCounted() {
+        assertEquals(2.5f, HdrBoost.frameRatio(2.5f), 0);
+        assertEquals(1.0f, HdrBoost.frameRatio(1.0f), 0);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(HdrBoost.DRAWN_ABOVE_WHITE + " 1"));
+
+        HookStatus.clear();
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        assertEquals(2.5f, HdrBoost.frameRatio(2.5f), 0);
+        assertTrue(!String.join("\n", HookStatus.report()).contains(HdrBoost.DRAWN_ABOVE_WHITE));
+    }
+
+    /** Packs option indexes the way the patch hands them over, 16 bits each from the low end. */
+    private static long held(int... indexes) {
+        long held = 0;
+        for (int slot = 0; slot < 4; slot++) {
+            long index = slot < indexes.length && indexes[slot] >= 0 ? indexes[slot] : HdrBoost.NO_OPTION;
+            held |= index << (16 * slot);
+        }
+        return held;
+    }
+
+    /**
+     * Instagram's boolean read of "SDR super white on HDR content", the reel super white option 452
+     * and later read (index 4914 in 453) or "Ultra HDR always on", named by the table index in the
+     * specifier's bits 32 to 47, answers no while the switch is on (#85). Other options, an index the
+     * patch didn't find (-1), an empty slot and the switch off or paused keep Instagram's.
      */
     @Test
     public void onInstagramsHdrOptionsReadAsOff() {
         long superWhite = 0x0081_051D_0000_1234L;
+        long reelSuperWhite = 0x0081_1332_0000_66D8L;
         long ultraHdr = 0x0081_1099_0000_5986L;
         long another = 0x0081_109A_0000_5986L;
-        assertTrue(HdrBoost.optionOff(superWhite, 1309, 4249));
-        assertTrue(HdrBoost.optionOff(ultraHdr, 1309, 4249));
-        assertTrue(HdrBoost.optionOff(ultraHdr, -1, 4249));
-        assertEquals(false, HdrBoost.optionOff(another, 1309, 4249));
-        assertEquals(false, HdrBoost.optionOff(superWhite, -1, 4249));
+        long empty = 0x0081_FFFF_0000_0001L;
+        long all = held(1309, 4914, 4249);
+        assertTrue(HdrBoost.optionOff(superWhite, all));
+        assertTrue(HdrBoost.optionOff(reelSuperWhite, all));
+        assertTrue(HdrBoost.optionOff(ultraHdr, all));
+        assertTrue(HdrBoost.optionOff(ultraHdr, held(-1, -1, 4249)));
+        assertEquals(false, HdrBoost.optionOff(another, all));
+        assertEquals(false, HdrBoost.optionOff(superWhite, held(-1, 4914, 4249)));
+        assertEquals(false, HdrBoost.optionOff(empty, all));
         String report = String.join("\n", HookStatus.report());
-        assertTrue(report, report.contains(HdrBoost.OPTIONS_OFF + " 3"));
+        assertTrue(report, report.contains(HdrBoost.OPTIONS_OFF + " 4"));
 
         Settings.TURN_OFF_HDR_BOOSTS.save(false);
-        assertEquals(false, HdrBoost.optionOff(ultraHdr, 1309, 4249));
+        assertEquals(false, HdrBoost.optionOff(reelSuperWhite, all));
         Settings.TURN_OFF_HDR_BOOSTS.save(true);
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertEquals(false, HdrBoost.optionOff(superWhite, 1309, 4249));
+        assertEquals(false, HdrBoost.optionOff(reelSuperWhite, all));
+    }
+
+    /**
+     * 452 and later give reels a white brighter than the screen's only on a screen that reports an
+     * HDR/SDR ratio (#85). On, that check answers no, and the stand-in reads the display it's handed.
+     * Off, the screen's answer goes through.
+     */
+    @Test
+    public void onTheScreenReportsNoHdrSdrRatio() {
+        android.view.Display display = Robolectric.buildActivity(Activity.class).setup().get().getWindowManager().getDefaultDisplay();
+        assertEquals(false, HdrBoost.hdrSdrRatioAvailable(display));
+        assertEquals(false, HdrBoost.screenIsHdr(true));
+
+        Settings.TURN_OFF_HDR_BOOSTS.save(false);
+        assertEquals(true, HdrBoost.screenIsHdr(true));
+        boolean reported = Build.VERSION.SDK_INT >= 34 && display.isHdrSdrRatioAvailable();
+        assertEquals(reported, HdrBoost.hdrSdrRatioAvailable(display));
     }
 
     /** The screen stand-ins read the display Instagram asked about and answer for it. */

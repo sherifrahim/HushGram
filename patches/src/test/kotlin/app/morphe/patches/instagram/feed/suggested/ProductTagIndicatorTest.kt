@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -26,7 +27,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction20t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31t
@@ -56,25 +59,35 @@ class ProductTagIndicatorTest {
 
     @Test
     fun theCheckIsFound() {
-        val found = PatchContexts.of(classes()).findProductTagIndicator()
+        val found = PatchContexts.of(classes()).findProductTagIndicators().single()
 
         assertEquals(DECIDER, found.type)
         assertEquals("A06", found.name)
         assertEquals(listOf(SESSION, MEDIA_TYPE, MEDIA_TYPE), found.parameters)
         assertEquals(INDICATOR, found.returnType)
-        assertEquals(3, found.branchAt)
-        assertEquals(0, found.register)
+        assertEquals(listOf(3 to 0), found.branches.map { it.at to it.register })
     }
 
     /** The check's answer goes past the extension before the branch, and a no still goes on to the next indicator. */
     @Test
     fun theAnswerGoesPastTheExtension() {
         val context = PatchContexts.of(classes())
-        val found = context.findProductTagIndicator()
+        val found = context.findProductTagIndicators().single()
 
         found.write(context)
 
         assertHooked("stand-in", context, found)
+    }
+
+    /** 456 picks the indicator in a second method for its newer feed model, which takes no post; both get the hook. */
+    @Test
+    fun aSecondPickerIsHookedToo() {
+        val context = PatchContexts.of(classes(secondPicker = true))
+        val found = context.findProductTagIndicators()
+
+        assertEquals(listOf(DECIDER to "A06", OTHER_DECIDER to "A07"), found.map { it.type to it.name })
+        found.forEach { it.write(context) }
+        found.forEach { assertHooked("${it.type}->${it.name}", context, it) }
     }
 
     @Test
@@ -83,20 +96,68 @@ class ProductTagIndicatorTest {
     @Test
     fun twoIndicatorEnumsFailThePatch() = refused(OTHER_INDICATOR, classes(secondEnum = true))
 
+    /** A second method answering the constant must be a picker of the same shape. */
     @Test
-    fun theProductsConstantReturnedTwiceFailsThePatch() = refused("found 2", classes(secondSite = true))
+    fun aSecondAnswerThatIsntAPickerFailsThePatch() = refused("isn't an instance method", classes(secondSite = true))
 
     @Test
     fun aStaticDeciderFailsThePatch() = refused("isn't an instance method", classes(deciderFlags = PUBLIC or AccessFlags.STATIC.value))
 
+    /**
+     * 458's Redex keeps the answer at the method's end, where the static check's yes and a second
+     * check's yes jump to it, each no going on below its branch. Both branches get the hook.
+     */
     @Test
-    fun aDeciderWithoutAPostFailsThePatch() = refused("isn't an instance method", classes(parameters = listOf(SESSION, "Ljava/lang/Object;")))
+    fun answersJumpedToAtTheEndAreHookedAtEachBranch() {
+        val context = PatchContexts.of(classes(shape = Shape.JUMPED))
+        val found = context.findProductTagIndicators().single()
+
+        assertEquals(listOf(3 to 0, 6 to 2), found.branches.map { it.at to it.register })
+        found.write(context)
+        assertHooked("jumped to", context, found)
+    }
+
+    /** 459 reads something else between the static check's answer and its branch; the hook still goes right before the branch. */
+    @Test
+    fun aStaticCheckAnsweredAFewInstructionsUpIsHookedAtItsBranch() {
+        val context = PatchContexts.of(classes(shape = Shape.JUMPED_SPACED))
+        val found = context.findProductTagIndicators().single()
+
+        assertEquals(listOf(5 to 0, 8 to 2), found.branches.map { it.at to it.register })
+        found.write(context)
+        assertHooked("spaced", context, found)
+    }
+
+    /** Something written over the answer before the branch means the branch no longer tests the check. */
+    @Test
+    fun anAnswerWrittenOverBeforeItsBranchFailsThePatch() =
+        refused("other than on a check's yes", classes(shape = Shape.JUMPED_OVERWRITTEN))
+
+    /** Only a check's yes may lead to the answer: a goto to it, or a branch on no call's answer, stops the patch. */
+    @Test
+    fun aGotoToTheAnswerFailsThePatch() = refused("other than on a check's yes", classes(shape = Shape.JUMPED_BY_GOTO))
+
+    @Test
+    fun aJumpToTheAnswerWithoutACheckFailsThePatch() = refused("other than on a check's yes", classes(shape = Shape.JUMPED_UNCHECKED))
+
+    /** Answers jumped to only after checks that aren't static are not the products check. */
+    @Test
+    fun answersJumpedToWithoutAStaticCheckFailThePatch() =
+        refused("static check", classes(shape = Shape.JUMPED, checkOpcode = Opcode.INVOKE_VIRTUAL))
 
     @Test
     fun aCheckThatIsntStaticFailsThePatch() = refused("static check", classes(checkOpcode = Opcode.INVOKE_VIRTUAL))
 
+    /** A no landing on the products answer would still hand it back. */
     @Test
-    fun aNoThatGoesElsewhereFailsThePatch() = refused("next indicator", classes(branchOffset = 8))
+    fun aNoThatStillReachesTheProductsFailsThePatch() = refused("next indicator", classes(branchOffset = 2))
+
+    /** A no may go on to an indicator further down, as 456's A09 jumps to a block Redex moved. */
+    @Test
+    fun aNoThatGoesFurtherOnIsFine() {
+        val found = PatchContexts.of(classes(branchOffset = 8)).findProductTagIndicators().single()
+        assertEquals(listOf(3), found.branches.map { it.at })
+    }
 
     @Test
     fun anAnswerPastV15FailsThePatch() = refused("past v15", classes(answerRegister = 16))
@@ -111,14 +172,14 @@ class ProductTagIndicatorTest {
     /** The same jumps, aimed anywhere else in the method, leave the branch alone. */
     @Test
     fun aJumpPastTheBranchIsFine() {
-        val found = PatchContexts.of(classes(entry = Entry.ELSEWHERE)).findProductTagIndicator()
-        assertEquals("the if-eqz, behind the jump that came first", 4, found.branchAt)
+        val found = PatchContexts.of(classes(entry = Entry.ELSEWHERE)).findProductTagIndicators().single()
+        assertEquals("the if-eqz, behind the jump that came first", listOf(4), found.branches.map { it.at })
     }
 
     /**
-     * In each declared build one method answers the products indicator, after a static check's
-     * yes, and after the patch that yes goes past the extension. On 450's 385611438 that's
-     * LX/04pB->A06.
+     * In each declared build the methods answering the products indicator do so after a static
+     * check's yes, and after the patch that yes goes past the extension. On 450's 385611438 that's
+     * LX/04pB->A06; on 456's 386214574 it's LX/00gI;->A09 for a post and A0A for the newer feed model.
      */
     @Test
     fun eachDeclaredBuildHooksTheProductsIndicator() {
@@ -141,7 +202,7 @@ class ProductTagIndicatorTest {
             hooksTheProductsIndicator(apk, apk.parentFile.name)
             checked++
         }
-        assertTrue("no other build", checked > 0)
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, checked)
     }
 
     /**
@@ -175,45 +236,64 @@ class ProductTagIndicatorTest {
         }
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, holders + readers))
 
-        val found = context.findProductTagIndicator()
-        found.write(context)
+        val found = context.findProductTagIndicators()
+        found.forEach { it.write(context) }
 
-        assertEquals("$label: answers the indicator enum", enum.single().type, found.returnType)
-        assertHooked("$label ${found.type}->${found.name}", context, found)
+        if (label == "instagram-460.0.0.45.74-386614099.apks") {
+            // Read off the dex by hand: only the newer feed model's picker is left, its answer at the
+            // end, jumped to on the static check's yes (LX/06nW;->A00, a lazy value read between it
+            // and its branch) and on the tagged items check's.
+            assertEquals(label, listOf("LX/06kU;->A0F"), found.map { "${it.type}->${it.name}" })
+            assertEquals(label, 2, found.single().branches.size)
+        }
+        for (site in found) {
+            assertEquals("$label: answers the indicator enum", enum.single().type, site.returnType)
+            assertHooked("$label ${site.type}->${site.name}", context, site)
+        }
     }
 
     /**
-     * Right before the branch on the check's yes: the answer goes to the extension and its answer
-     * takes the register's place, once in the method. A yes still reads the products constant, and a
-     * no still goes on to the instruction after its return.
+     * Right before each branch on a check's yes: the answer goes to the extension and its answer
+     * takes the register's place, once per branch. A yes still reads the products constant, and a
+     * no doesn't reach that answer.
      */
     private fun assertHooked(what: String, context: BytecodePatchContext, found: ProductTagIndicator) {
         val code = context.mutableClassDefBy(found.type).methods.single {
             it.name == found.name && it.returnType == found.returnType && it.parameterTypes.map(CharSequence::toString) == found.parameters
         }.implementation!!.instructions.toList()
         val calls = code.indices.filter { code[it].reference()?.toString() == PRODUCT_TAG_INDICATOR }
-        assertEquals("$what: one hook, where the branch was", listOf(found.branchAt), calls)
-        val at = calls.single()
-        val call = code[at] as FiveRegisterInstruction
-        assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[at].opcode)
-        assertEquals("$what: with the answer", listOf(1, found.register), listOf(call.registerCount, call.registerC))
-        assertEquals("$what: the check's answer before it", Opcode.MOVE_RESULT, code[at - 1].opcode)
-        assertEquals("$what: in the register", found.register, (code[at - 1] as OneRegisterInstruction).registerA)
-        assertEquals("$what: the extension's answer", Opcode.MOVE_RESULT, code[at + 1].opcode)
-        assertEquals("$what: in the register", found.register, (code[at + 1] as OneRegisterInstruction).registerA)
-        val branch = code[at + 2]
-        assertEquals("$what: the branch", Opcode.IF_EQZ, branch.opcode)
-        assertEquals("$what: on the answer", found.register, (branch as OneRegisterInstruction).registerA)
-        assertEquals("$what: a yes reads the products constant", Opcode.SGET_OBJECT, code[at + 3].opcode)
-        assertEquals("$what: and answers it", Opcode.RETURN_OBJECT, code[at + 4].opcode)
+        // Each hook is two instructions, so a branch moves down two for each one hooked before it.
+        assertEquals("$what: one hook per branch, where the branch was", found.branches.mapIndexed { n, it -> it.at + 2 * n }, calls)
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-        assertEquals("$what: a no goes on past it", addresses[at + 5], addresses[at + 2] + (branch as OffsetInstruction).codeOffset)
+        for ((at, site) in calls.zip(found.branches)) {
+            val register = site.register
+            val call = code[at] as FiveRegisterInstruction
+            assertEquals("$what: a static call", Opcode.INVOKE_STATIC, code[at].opcode)
+            assertEquals("$what: with the answer", listOf(1, register), listOf(call.registerCount, call.registerC))
+            val answerAt = (at - 1 downTo 0).first { code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == register }
+            assertEquals("$what: the check's answer before it", Opcode.MOVE_RESULT, code[answerAt].opcode)
+            assertEquals("$what: a boolean call's", "Z", ((code[answerAt - 1].reference()) as MethodReference).returnType)
+            assertEquals("$what: the extension's answer", Opcode.MOVE_RESULT, code[at + 1].opcode)
+            assertEquals("$what: in the register", register, (code[at + 1] as OneRegisterInstruction).registerA)
+            val branch = code[at + 2]
+            assertEquals("$what: on the answer", register, (branch as OneRegisterInstruction).registerA)
+            val target = addresses[at + 2] + (branch as OffsetInstruction).codeOffset
+            val (yes, no) = when (branch.opcode) {
+                Opcode.IF_EQZ -> at + 3 to addresses.indexOf(target)
+                Opcode.IF_NEZ -> addresses.indexOf(target) to at + 3
+                else -> throw AssertionError("$what: the branch is ${branch.opcode}")
+            }
+            assertEquals("$what: a yes reads the products constant", Opcode.SGET_OBJECT, code[yes].opcode)
+            assertEquals("$what: the products constant", found.returnType, (code[yes].reference() as FieldReference).type)
+            assertEquals("$what: and answers it", Opcode.RETURN_OBJECT, code[yes + 1].opcode)
+            assertTrue("$what: a no goes on past it", no >= 0 && no != yes && no != yes + 1)
+        }
     }
 
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
     private fun refused(why: String, classes: List<ClassDef>) {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findProductTagIndicator() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(classes).findProductTagIndicators() }
         assertTrue(failure.message!!, failure.message!!.contains(why))
     }
 
@@ -230,6 +310,13 @@ class ProductTagIndicatorTest {
 
         /** A jump put ahead of the method's code: none, onto the branch by if or by switch, or onto the people indicator. */
         enum class Entry { NONE, IF, SWITCH, ELSEWHERE }
+
+        /**
+         * Where the answer is: right after the branch on the check (to 457), or at the end, jumped to
+         * on two checks' yes as 458 has it, by a goto in place of the second branch, or by a branch
+         * on a register no call answered.
+         */
+        enum class Shape { FALLS, JUMPED, JUMPED_BY_GOTO, JUMPED_UNCHECKED, JUMPED_SPACED, JUMPED_OVERWRITTEN }
 
         /** Each name's constant, as 450's 385611438 names them. */
         val FIELDS = mapOf("NONE" to "A0D", "PEOPLE" to "A0G", PRODUCTS to "A0I", SHOPPING_ADS to "A0J")
@@ -270,20 +357,49 @@ class ProductTagIndicatorTest {
             names: List<String> = listOf("NONE", "PEOPLE", PRODUCTS, SHOPPING_ADS),
             secondEnum: Boolean = false,
             secondSite: Boolean = false,
+            secondPicker: Boolean = false,
             deciderFlags: Int = PUBLIC,
             parameters: List<String> = listOf(SESSION, MEDIA_TYPE, MEDIA_TYPE),
             checkOpcode: Opcode = Opcode.INVOKE_STATIC,
             branchOffset: Int = 5,
             answerRegister: Int = 0,
             entry: Entry = Entry.NONE,
+            shape: Shape = Shape.FALLS,
         ): List<ClassDef> {
             fun read(name: String) = listOf(
                 ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, constant(name)),
                 ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
             )
-            val code = listOf<Instruction>(
+            val check = ImmutableInstruction35c(checkOpcode, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKER, "A00", listOf(CHECKED), "Z"))
+            // 458's shape: 0 new-instance   2 invoke   5 move-result   6 if-nez +11   8 invoke-virtual   11 move-result
+            //   12 if-nez +5   14 sget PEOPLE   16 return   17 sget PRODUCTS   19 return
+            // 459 puts other work between the static check's answer and its branch (LX/06mS;->A0G on
+            // 386513489 reads a lazy value there): "spaced" asks another check into v3 in between,
+            // "overwritten" puts a constant over the answer there.
+            val between = when (shape) {
+                Shape.JUMPED_SPACED -> listOf<Instruction>(
+                    ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKED, "A02", emptyList(), "Z")),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+                )
+                Shape.JUMPED_OVERWRITTEN -> listOf<Instruction>(
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+                )
+                else -> emptyList()
+            }
+            val jumped = listOf<Instruction>(
                 ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(CHECKED)),
-                ImmutableInstruction35c(checkOpcode, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKER, "A00", listOf(CHECKED), "Z")),
+                check,
+                ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+            ) + between + listOf<Instruction>(
+                ImmutableInstruction21t(Opcode.IF_NEZ, 0, 11),
+                ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0, ImmutableMethodReference(CHECKED, "A01", emptyList(), "Z")),
+                if (shape == Shape.JUMPED_UNCHECKED) ImmutableInstruction11n(Opcode.CONST_4, 2, 1) else ImmutableInstruction11x(Opcode.MOVE_RESULT, 2),
+                if (shape == Shape.JUMPED_BY_GOTO) ImmutableInstruction20t(Opcode.GOTO_16, 5) else ImmutableInstruction21t(Opcode.IF_NEZ, 2, 5),
+            ) + read("PEOPLE") + read(PRODUCTS)
+            val code = if (shape != Shape.FALLS) jumped else listOf<Instruction>(
+                ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(CHECKED)),
+                check,
                 ImmutableInstruction11x(Opcode.MOVE_RESULT, answerRegister),
                 ImmutableInstruction21t(Opcode.IF_EQZ, answerRegister, branchOffset),
             ) + read(PRODUCTS) + read("PEOPLE") + read("NONE")
@@ -303,9 +419,15 @@ class ProductTagIndicatorTest {
                 OTHER_DECIDER, PUBLIC, "Ljava/lang/Object;", null, null, null, null,
                 listOf(method(OTHER_DECIDER, "A00", emptyList(), INDICATOR, PUBLIC or AccessFlags.STATIC.value, 1, read(PRODUCTS))),
             )
+            // The newer feed model's picker: the same code, taking the model's parts in place of a post.
+            val picker = ImmutableClassDef(
+                OTHER_DECIDER, PUBLIC, "Ljava/lang/Object;", null, null, null, null,
+                listOf(method(OTHER_DECIDER, "A07", listOf(SESSION, "Lfixture/FeedModel;"), INDICATOR, PUBLIC, 21, code)),
+            )
             return listOf(enum(INDICATOR, names), decider) +
                 (if (secondEnum) listOf(enum(OTHER_INDICATOR, listOf(PRODUCTS, SHOPPING_ADS))) else emptyList()) +
-                (if (secondSite) listOf(other) else emptyList())
+                (if (secondSite) listOf(other) else emptyList()) +
+                (if (secondPicker) listOf(picker) else emptyList())
         }
     }
 }

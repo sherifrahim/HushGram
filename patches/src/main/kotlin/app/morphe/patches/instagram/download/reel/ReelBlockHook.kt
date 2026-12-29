@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import app.morphe.patches.instagram.misc.extension.modelUser
 
 private const val BLOCK_PATCH = "Download any reel"
 
@@ -36,12 +37,9 @@ internal const val BLOCK_HELPER_ANCHOR = "comment_deletion_bottom_sheet_upsell"
 private const val BLOCK_CONTEXT = "Landroid/content/Context;"
 private const val BLOCK_ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 private const val BLOCK_SESSION = "Lcom/instagram/common/session/UserSession;"
-private const val BLOCK_USER = "Lcom/instagram/user/model/User;"
+private val BytecodePatchContext.BLOCK_USER: String get() = modelUser
 private const val BLOCK_STRING = "Ljava/lang/String;"
 private const val BLOCK_OBJECT = "Ljava/lang/Object;"
-
-/** How many instructions the Not interested icon's block is, which the Block icon's goes in front of. */
-internal const val NOT_INTERESTED_BLOCK = 14
 
 /**
  * What the Block icon beside a reel (#191) needs. Instagram's [helper] opens its own block sheet for
@@ -59,14 +57,15 @@ internal class BlockSite(
 
 private fun refuseBlock(detail: String): Nothing = throw PatchException("$BLOCK_PATCH, the Block button beside a reel: $detail")
 
+/** Instagram's block sheet helper: its class, its one [instance] and the method that [open]s the sheet. */
+internal class BlockHelper(val type: String, val instance: FieldReference, val open: MethodReference)
+
 /**
- * Finds what [addBlockButton] needs: the one class loading [BLOCK_HELPER_ANCHOR] that is public,
- * keeps its one instance in a static field of its own type, and has one public instance method
- * taking a context, an activity, a session, a user and two strings; and the one public activity
- * and one public session field of [found]'s delegate. Fails naming what it didn't find exactly
- * once, before anything changes.
+ * Every class loading [BLOCK_HELPER_ANCHOR] that is public, keeps its one instance in a static field
+ * of its own type, and has one public instance method taking a context, an activity, a session, a
+ * user and two strings. A build has one.
  */
-internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): BlockSite {
+internal fun BytecodePatchContext.blockHelpers(): List<BlockHelper> {
     val shape = listOf(BLOCK_CONTEXT, BLOCK_ACTIVITY, BLOCK_SESSION, BLOCK_USER, BLOCK_STRING, BLOCK_STRING)
     fun opens(helper: ClassDef) = helper.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.returnType == "V" &&
@@ -75,13 +74,27 @@ internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): Block
     fun instances(helper: ClassDef) = helper.fields.filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) && it.type == helper.type
     }
-    val helpers = classesLoadingString(BLOCK_HELPER_ANCHOR).filter { helper ->
+    return classesLoadingString(BLOCK_HELPER_ANCHOR).filter { helper ->
         AccessFlags.PUBLIC.isSet(helper.accessFlags) && opens(helper).size == 1 && instances(helper).size == 1
+    }.map { helper ->
+        val instance = instances(helper).single()
+        BlockHelper(
+            helper.type,
+            ImmutableFieldReference(helper.type, instance.name, instance.type),
+            ImmutableMethodReference(helper.type, opens(helper).single().name, shape, "V"),
+        )
     }
+}
+
+/**
+ * Finds what [addBlockButton] needs: the one of [blockHelpers], and the one public activity and one
+ * public session field of [found]'s delegate. Fails naming what it didn't find exactly once, before
+ * anything changes.
+ */
+internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): BlockSite {
+    val helpers = blockHelpers()
     val helper = helpers.singleOrNull()
         ?: refuseBlock("expected one helper class loading \"$BLOCK_HELPER_ANCHOR\", found ${helpers.size}")
-    val open = opens(helper).single()
-    val instance = instances(helper).single()
 
     val delegate = classDefByOrNull(found.delegate) ?: refuseBlock("the delegate ${found.delegate} is missing")
     fun field(type: String) = delegate.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
@@ -93,15 +106,16 @@ internal fun BytecodePatchContext.findBlockSite(found: NotInterestedSite): Block
 
     return BlockSite(
         helper.type,
-        ImmutableFieldReference(helper.type, instance.name, instance.type),
-        ImmutableMethodReference(helper.type, open.name, shape, "V"),
+        helper.instance,
+        helper.open,
         ImmutableFieldReference(delegate.type, activity.name, activity.type),
         ImmutableFieldReference(delegate.type, session.name, session.type),
     )
 }
 
 /**
- * Right in front of the Not interested icon's block at each of [site]'s places, asks the extension
+ * Right in front of the Not interested icon's block at each of [site]'s places (or of the Interested
+ * icon's block, which goes in front of it), asks the extension
  * whether the Block icon is on, and when it is adds the icon it answers to the column, as the Not
  * interested block does. That block is left as it was, so it still runs after this one and skips on
  * its own. Then the bridge the extension opens Instagram's own block sheet through is written.
@@ -117,12 +131,11 @@ internal fun BytecodePatchContext.addBlockButton(site: ReelButtonSite, found: No
         it.name == "blockRun" && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == BLOCK_OBJECT &&
             it.parameterNames() == listOf(BLOCK_OBJECT, BLOCK_OBJECT, BLOCK_STRING, BLOCK_STRING)
     } ?: throw PatchException("$BLOCK_PATCH: $BLOCK_TYPE has no static blockRun(Object, Object, String, String)")
-    val ascending = site.sites.sortedBy { it.at }
-    // Each place before this one already gained the Download block and the Not interested one.
-    val starts = ascending.mapIndexed { rank, place -> place to place.at + (DOWNLOAD_BLOCK + NOT_INTERESTED_BLOCK) * rank }
+    // In front of the first block at each place: Not interested's, or the Interested one in front of it (#1002).
+    val starts = findPlayerIconStarts(site, BLOCK_TYPE, "Block")
     for ((_, start) in starts) {
         val first = render.implementation?.instructions?.elementAtOrNull(start)
-        if ((first as? ReferenceInstruction)?.reference.toString() != NOT_INTERESTED_ON) {
+        if ((first as? ReferenceInstruction)?.reference.toString() !in setOf(NOT_INTERESTED_ON, INTERESTED_ON)) {
             throw PatchException("$BLOCK_PATCH: the Not interested button's block isn't where the Block button goes in $start")
         }
     }

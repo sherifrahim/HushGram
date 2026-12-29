@@ -19,7 +19,7 @@ Every worksheet starts with `pending` in `review_status`. A native reader record
 * Quantity forms agree with the listed plural category. The `english_key` is a lookup key and can include a category suffix. Translate `english_text`.
 * The translated screens fit at large text sizes. Check line wrapping and the controls beside long labels. For a language that reads right to left, check its real locale too.
 
-Spreadsheet review records don't approve translations on Crowdin or write into HushGram. A maintainer applies the reviewed wording to the TSV table and keeps the review record with its evidence. Don't change the identifiers or English keys. The existing German, Spanish, Indonesian, Italian, Brazilian Portuguese and Turkish seeds are drafts for this review. Korean came from a volunteer translator and goes through the same review.
+Spreadsheet review records don't approve translations on Crowdin or write into HushGram. A maintainer applies the reviewed wording to the TSV table and keeps the review record with its evidence. Don't change the identifiers or English keys. The existing German, Spanish, Indonesian, Italian, Brazilian Portuguese and Turkish seeds are drafts for this review. Korean came from a volunteer translator and goes through the same review. The Vietnamese table hasn't been read by a native speaker yet and goes through it too. Thai came from a volunteer translator, and the rows for strings added after their pull request were written here, so those deserve a native read. Arabic came from a volunteer's pull request as a first draft and needs a native reader for all of it, the last twelve rows most of all.
 
 ## Set up Crowdin
 
@@ -31,7 +31,7 @@ Set `CROWDIN_PERSONAL_TOKEN` in the process environment through a trusted local 
 py -3.13 scripts/crowdin-l10n.py setup --package build/translation-review
 ```
 
-Setup uses the current [Crowdin API](https://support.crowdin.com/developer/api/v2/). It creates a public, file-based project named HushGram with identifier `hushgram`. English is the source. German, Spanish, Indonesian, Italian, Brazilian Portuguese, Turkish and Korean are targets. Use `--identifier` with another available identifier if the intended one is already owned by someone else.
+Setup uses the current [Crowdin API](https://support.crowdin.com/developer/api/v2/). It creates a public, file-based project named HushGram with identifier `hushgram`. English is the source. German, Spanish, Indonesian, Italian, Brazilian Portuguese, Turkish, Korean, Vietnamese, Thai and Arabic are targets. Use `--identifier` with another available identifier if the intended one is already owned by someone else.
 
 The tool uploads `en.json` as a flat JSON source, then the existing language files as unapproved suggestions. Suggestions equal to English are preserved. Imports use the asynchronous translation-import API and check each completed report for missing or skipped rows. Tokens are sent only to `api.crowdin.com`. Redirects are refused, and the tool doesn't print server response bodies or credentials.
 
@@ -56,6 +56,6 @@ py -3.13 scripts/test-l10n.py
 py -3.13 scripts/test-crowdin-l10n.py
 ```
 
-A language HushGram doesn't have yet needs a complete reviewed catalog and an explicit `--new-language`. Indonesian uses `id` on Crowdin and `in.tsv` locally. Brazilian Portuguese uses `pt-BR` on Crowdin and `pt-rBR.tsv` locally. `sync-l10n.py` validates exact keys, formatting, plural variants and text before committing a TSV change.
+A language HushGram doesn't have yet needs a complete reviewed catalog and an explicit `--new-language`. Indonesian uses `id` on Crowdin and `in.tsv` locally. Brazilian Portuguese uses `pt-BR` on Crowdin and `pt-rBR.tsv` locally. `sync-l10n.py` validates exact keys, formatting, plural variants and text before committing a TSV change. A new language also needs its own name, written in that language, in `L10nLanguages.java`, so it shows up under **Settings language**. `L10nTest` fails until it has one.
 
 Run the normal extension build and catalog tests after importing, then check the translated screens on a leased test device. Hosted setup tests verify preparation, request contracts and refusal/retry behavior with a simulated service. They don't prove access to a real account or native language quality.

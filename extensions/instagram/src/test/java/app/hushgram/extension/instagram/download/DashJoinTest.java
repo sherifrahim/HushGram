@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
@@ -41,9 +42,16 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.URL;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
@@ -184,6 +192,157 @@ public class DashJoinTest {
         System.out.println("DashJoinTest: a " + (PICTURES + SOUNDS) + "-sample join took " + tookMs + " ms");
     }
 
+    /** How far a save said it got, and what it had done when it first knew the whole length. */
+    private static final class Counted implements Downloader.Progress {
+        volatile long done;
+        volatile long total = -1;
+        volatile long doneWhenSized = -1;
+        volatile Runnable close;
+        volatile boolean cancelled;
+
+        @Override public void transferred(long done, long total) {
+            if (total >= 0 && doneWhenSized < 0) doneWhenSized = done;
+            this.done = done;
+            this.total = total;
+        }
+
+        @Override public void reading(Runnable close) {
+            this.close = close;
+        }
+
+        @Override public boolean cancelled() {
+            return cancelled;
+        }
+    }
+
+    /** Lets the save's fetches reach this test's servers, whichever port they're on. */
+    private static MediaUrlPolicy anyLocalPort() {
+        return new MediaUrlPolicy(host -> new InetAddress[] { InetAddress.getByName("10.9.8.7") }) {
+            @Override
+            Refusal refusal(URL url) {
+                return url.getHost().equals("127.0.0.1") ? null : super.refusal(url);
+            }
+        };
+    }
+
+    private static DashManifest.Track pictureAt(LocalServer on, String path) {
+        return new DashManifest.Track("video/mp4", "avc1.64001f", 1280, 720, 1_200_000, on.origin() + path);
+    }
+
+    private static DashManifest.Track soundAt(LocalServer on, String path) {
+        return new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0, 128_000, on.origin() + path);
+    }
+
+    /** The save of [picture] and [sound], already running on a thread of its own. */
+    private FutureTask<Downloader.Result> saving(DashManifest.Track picture, DashManifest.Track sound, long maxBytes,
+            Downloader.Progress progress) {
+        FutureTask<Downloader.Result> save = new FutureTask<>(() ->
+                DashSave.save(context, picture, sound, new Gallery(), anyLocalPort(), maxBytes, progress));
+        Thread thread = new Thread(save, "dash-save-test");
+        thread.setDaemon(true);
+        thread.start();
+        return save;
+    }
+
+    private static void waitUntil(String what, BooleanSupplier met) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!met.getAsBoolean()) {
+            assertTrue(what, System.nanoTime() < deadline);
+            Thread.sleep(10);
+        }
+    }
+
+    /** The picture and the sound come at once, and the notification counts them as one file (#493). */
+    @Test
+    public void theSoundComesWhileThePictureIsStillOnItsWay() throws Exception {
+        long pictureLength = 200_000;
+        byte[] soundBody = mp4(5_000);
+        CountDownLatch release = new CountDownLatch(1);
+        server.serveHeld("/held.mp4", "video/mp4", mp4(1_000), pictureLength, 64_000, release);
+        Counted progress = new Counted();
+        try (LocalServer second = new LocalServer()) {
+            second.serve("/sound.mp4", "audio/mp4", soundBody);
+            FutureTask<Downloader.Result> save = saving(pictureAt(server, "/held.mp4"),
+                    soundAt(second, "/sound.mp4"), Downloader.MAX_BYTES, progress);
+            try {
+                waitUntil("the sound wasn't asked for while the picture came", () -> second.hits("/sound.mp4") == 1);
+                waitUntil("the two tracks weren't counted as one, total " + progress.total,
+                        () -> progress.total == pictureLength + soundBody.length);
+            } finally {
+                release.countDown();
+            }
+            Downloader.Result result = save.get(30, TimeUnit.SECONDS);
+            assertEquals(result.toString(), Downloader.Status.OK, result.status);
+            assertEquals(pictureLength + soundBody.length, progress.done);
+            assertEquals(pictureLength + soundBody.length, progress.total);
+            assertEquals(0, workFiles());
+        }
+    }
+
+    /** A sound that can't be had ends the picture's wait, and the sound's failure is the reason given. */
+    @Test
+    public void aSoundThatFailsEndsThePictureAndIsTheReasonGiven() throws Exception {
+        // These tests' JDK can't close a connection under a waiting read, so the read ends at this.
+        Downloader.readTimeoutMs = 1_500;
+        CountDownLatch release = new CountDownLatch(1);
+        server.serveHeld("/held.mp4", "video/mp4", mp4(1_000), 200_000, 64_000, release);
+        try (LocalServer second = new LocalServer()) {
+            second.serve("/gone.mp4", 403, "text/plain", new byte[] { 'n', 'o' }, 2);
+            Downloader.Result result = saving(pictureAt(server, "/held.mp4"), soundAt(second, "/gone.mp4"),
+                    Downloader.MAX_BYTES, new Counted()).get(15, TimeUnit.SECONDS);
+            assertEquals(result.toString(), Downloader.Status.EXPIRED, result.status);
+            assertTrue(result.soundFetchFailed);
+            assertEquals(0, workFiles());
+        } finally {
+            release.countDown();
+            Downloader.readTimeoutMs = 20_000;
+        }
+    }
+
+    /** A cancel with both tracks on their way ends the save as cancelled, with no file left. */
+    @Test
+    public void aCancelStopsBothTracks() throws Exception {
+        Downloader.readTimeoutMs = 1_500;
+        CountDownLatch release = new CountDownLatch(1);
+        server.serveHeld("/held.mp4", "video/mp4", mp4(1_000), 200_000, 64_000, release);
+        Counted progress = new Counted();
+        try (LocalServer second = new LocalServer()) {
+            second.serveHeld("/sound.mp4", "audio/mp4", mp4(1_000), 100_000, 64_000, release);
+            FutureTask<Downloader.Result> save = saving(pictureAt(server, "/held.mp4"),
+                    soundAt(second, "/sound.mp4"), Downloader.MAX_BYTES, progress);
+            waitUntil("the two tracks never both came", () -> progress.total == 300_000);
+            progress.cancelled = true;
+            progress.close.run();
+            Downloader.Result result = save.get(15, TimeUnit.SECONDS);
+            assertEquals(result.toString(), Downloader.Status.CANCELLED, result.status);
+            assertEquals(0, workFiles());
+        } finally {
+            release.countDown();
+            Downloader.readTimeoutMs = 20_000;
+        }
+    }
+
+    /** With no stated length there's no telling what the picture leaves, so the sound waits for it. */
+    @Test
+    public void aPictureOfNoStatedLengthComesBeforeTheSound() throws Exception {
+        byte[] body = mp4(1_000);
+        server.serve("/unsized.mp4", 200, "video/mp4", body, -1);
+        Counted progress = new Counted();
+        Downloader.Result result = saving(pictureAt(server, "/unsized.mp4"), audio, Downloader.MAX_BYTES, progress)
+                .get(30, TimeUnit.SECONDS);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertTrue("the sound began at " + progress.doneWhenSized, progress.doneWhenSized >= body.length);
+        assertEquals(2L * body.length, progress.total);
+    }
+
+    /** The two tracks together are held to the cap, with both fetched at once as well. */
+    @Test
+    public void thePairIsHeldToTheCapTogether() throws Exception {
+        Downloader.Result result = saving(video, audio, 1_500, new Counted()).get(30, TimeUnit.SECONDS);
+        assertEquals(result.toString(), Downloader.Status.TOO_LARGE, result.status);
+        assertEquals(0, workFiles());
+    }
+
     /**
      * Cancel is read before every sample. It used to be read once, before the join, so a Cancel
      * pressed while a long video was joined wrote the whole file before anything stopped.
@@ -289,6 +448,141 @@ public class DashJoinTest {
         assertTrue(report, report.contains("joining the tracks without MediaMuxer, which can't write VP9 into an MP4"));
     }
 
+    /**
+     * With only xHE-AAC in the manifest, a VP9 picture's sound is the single file's: a plain MP4 with
+     * a smaller picture of its own. The join takes the sound out of it, and the gallery gets the VP9
+     * picture with that sound, not the single file in its place (#496).
+     */
+    @Test
+    public void aVp9PictureTakesTheSoundOfTheSingleFile() {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("vp09", 1080, 1920, 15_360);
+        FragmentedMp4ForTests.Fragment frames = picture.fragment(0L);
+        for (int i = 0; i < 60; i++) {
+            frames.add(i == 0 ? 4_000 : 600, 512, i == 0 ? FragmentedMp4ForTests.SYNC : FragmentedMp4ForTests.NON_SYNC, 0);
+        }
+        FragmentedMp4ForTests smaller = FragmentedMp4ForTests.picture("avc1", 720, 1280, 15_360);
+        FragmentedMp4ForTests.Fragment its = smaller.fragment(0L);
+        for (int i = 0; i < 60; i++) {
+            its.add(i == 0 ? 2_000 : 300, 512, i == 0 ? FragmentedMp4ForTests.SYNC : FragmentedMp4ForTests.NON_SYNC, 0);
+        }
+        FragmentedMp4ForTests sound = FragmentedMp4ForTests.sound(44_100);
+        sound.edits = new long[][] {{0, 1_024, 0x00010000}};
+        FragmentedMp4ForTests.Fragment frames2 = sound.fragment(0L);
+        for (int i = 0; i < 88; i++) frames2.add(200, 1_024, FragmentedMp4ForTests.SYNC, 0);
+        byte[] pictureFile = picture.build();
+        byte[] single = FragmentedMp4ForTests.plain(false, false, smaller, sound);
+        server.serve("/vp9.mp4", 200, "video/mp4", pictureFile, pictureFile.length);
+        server.serve("/single.mp4", 200, "video/mp4", single, single.length);
+        DashManifest.Track vp9 = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920, 711_000,
+                server.origin() + "/vp9.mp4");
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+
+        Downloader.Result result = MediaSave.dashJob(context, vp9, null,
+                MediaSave.Rendition.of(server.origin() + "/single.mp4"), DownloadQuality.BEST, false, null, true)
+                .run(new MediaStoreWriter(context, true), Downloader.SILENT);
+
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        PlainMp4ForTests.Movie saved = PlainMp4ForTests.read(published.toByteArray());
+        assertEquals(2, saved.tracks.size());
+        assertEquals("vp09", saved.tracks.get(0).sampleEntry);
+        assertEquals(60, saved.tracks.get(0).count());
+        assertEquals("mp4a", saved.tracks.get(1).sampleEntry);
+        assertEquals(88, saved.tracks.get(1).count());
+        assertEquals("fetched once, as the sound", 1, server.hits("/single.mp4"));
+        assertEquals("the muxer was asked to write VP9", 0, FaultyMuxer.writes.get());
+        String report = LogBufferManager.buildExportText();
+        assertFalse(report, report.contains("BUILD_ERROR"));
+        assertEquals(0, workFiles());
+    }
+
+    /**
+     * With {@code Save videos as MKV} on, a VP9 picture and its sound reach the gallery as one
+     * Matroska file, named .mkv and typed video/x-matroska, written without the muxer (#547).
+     */
+    @Test
+    public void aSaveAsMkvReachesTheGalleryAsAnMkv() {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("vp09", 1080, 1920, 15_360);
+        FragmentedMp4ForTests.Fragment frames = picture.fragment(0L);
+        for (int i = 0; i < 60; i++) {
+            frames.add(i == 0 ? 4_000 : 600, 512, i == 0 ? FragmentedMp4ForTests.SYNC : FragmentedMp4ForTests.NON_SYNC, 0);
+        }
+        FragmentedMp4ForTests sound = FragmentedMp4ForTests.sound(44_100);
+        sound.edits = new long[][] {{0, 1_024, 0x00010000}};
+        FragmentedMp4ForTests.Fragment frames2 = sound.fragment(0L);
+        for (int i = 0; i < 88; i++) frames2.add(200, 1_024, FragmentedMp4ForTests.SYNC, 0);
+        byte[] pictureFile = picture.build();
+        byte[] soundFile = sound.build();
+        byte[] single = mp4(4_096);
+        server.serve("/vp9.mp4", 200, "video/mp4", pictureFile, pictureFile.length);
+        server.serve("/sound.mp4", 200, "audio/mp4", soundFile, soundFile.length);
+        server.serve("/single.mp4", 200, "video/mp4", single, single.length);
+        DashManifest.Track vp9 = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920, 711_000,
+                server.origin() + "/vp9.mp4");
+        DashManifest.Track aac = new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0, 64_000,
+                server.origin() + "/sound.mp4");
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+        Settings.SAVE_VIDEOS_AS_MKV.save(true);
+        try {
+            Downloader.Result result = MediaSave.dashJob(context, vp9, aac, server.origin() + "/single.mp4")
+                    .run(new MediaStoreWriter(context, true), Downloader.SILENT);
+
+            assertEquals(result.toString(), Downloader.Status.OK, result.status);
+            byte[] saved = published.toByteArray();
+            assertArrayEquals("the gallery wasn't sent a Matroska file",
+                    new byte[] {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3}, java.util.Arrays.copyOf(saved, 4));
+            ContentValues row = rows.rows.get(1L);
+            assertEquals("video/x-matroska", row.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+            String name = row.getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
+            assertTrue(name, name.endsWith(".mkv"));
+            assertEquals("the muxer was asked to write VP9", 0, FaultyMuxer.writes.get());
+            assertEquals("the single file was fetched in its place", 0, server.hits("/single.mp4"));
+            String report = LogBufferManager.buildExportText();
+            assertTrue(report, report.contains("joined the tracks into an MKV"));
+            assertFalse(report, report.contains("BUILD_ERROR"));
+            assertEquals(0, workFiles());
+        } finally {
+            Settings.SAVE_VIDEOS_AS_MKV.resetToDefault();
+        }
+    }
+
+    /**
+     * A pair the MKV can't be written from is saved as the MP4 it always was, by the join it always
+     * had, and the report says why.
+     */
+    @Test
+    public void aPairTheMkvCantHoldIsSavedAsAnMp4() {
+        byte[] single = mp4(4_096);
+        server.serve("/single.mp4", 200, "video/mp4", single, single.length);
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+        Settings.SAVE_VIDEOS_AS_MKV.save(true);
+        try {
+            Downloader.Result result = MediaSave.dashJob(context, video, audio, server.origin() + "/single.mp4")
+                    .run(new MediaStoreWriter(context, true), Downloader.SILENT);
+
+            assertEquals(result.toString(), Downloader.Status.OK, result.status);
+            assertEquals("the muxer didn't join the pair", PICTURES + SOUNDS, FaultyMuxer.writes.get());
+            ContentValues row = rows.rows.get(1L);
+            assertEquals("video/mp4", row.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+            String name = row.getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
+            assertTrue(name, name.endsWith(".mp4"));
+            assertEquals(0, server.hits("/single.mp4"));
+            String report = LogBufferManager.buildExportText();
+            assertTrue(report, report.contains("could not save the video as an MKV, so it's saved as an MP4"));
+            assertEquals(0, workFiles());
+        } finally {
+            Settings.SAVE_VIDEOS_AS_MKV.resetToDefault();
+        }
+    }
+
     /** Only VP9, and AV1 before Android 14, skip the muxer. Every other picture keeps the join it always had. */
     @Test
     public void onlyVp9AndAv1BeforeAndroid14SkipTheMuxer() {
@@ -298,6 +592,228 @@ public class DashJoinTest {
         assertFalse(DashSave.ownWriter("av01.0.08m.08", 34));
         assertFalse(DashSave.ownWriter("avc1.64001f", 30));
         assertFalse(DashSave.ownWriter("hvc1.1.6.l93.90", 30));
+    }
+
+    @Test
+    public void av1MuxerStopFailureRetriesWithOriginalTracks() throws IOException {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("av01", 1080, 1920, 15_360);
+        picture.fragment(0L).add(3000, 512, FragmentedMp4ForTests.SYNC, 0)
+                .add(500, 512, FragmentedMp4ForTests.NON_SYNC, 0);
+        FragmentedMp4ForTests sound = Mp4JoinTest.aacSound();
+        File folder = DashSave.workFolder(context);
+        File videoFile = File.createTempFile("video", ".mp4", folder);
+        File audioFile = File.createTempFile("audio", ".mp4", folder);
+        File joined = File.createTempFile("joined", ".mp4", folder);
+        try {
+            java.nio.file.Files.write(videoFile.toPath(), picture.build());
+            java.nio.file.Files.write(audioFile.toPath(), sound.build());
+            FaultyMuxer.failStop = true;
+
+            assertTrue(DashSave.joinMp4(videoFile, audioFile, joined, "av01.0.08m.10", "mp4a.40.2", 35,
+                    Downloader.SILENT));
+
+            PlainMp4ForTests.Movie movie = PlainMp4ForTests.read(java.nio.file.Files.readAllBytes(joined.toPath()));
+            assertEquals(2, movie.tracks.size());
+            assertEquals("av01", movie.tracks.get(0).sampleEntry);
+            assertArrayEquals(picture.sampleDescriptions(), movie.tracks.get(0).sampleDescriptions);
+            assertEquals(2, movie.tracks.get(0).count());
+            assertArrayEquals(picture.content(0), movie.tracks.get(0).sample(movie.file, 0));
+            assertEquals("mp4a", movie.tracks.get(1).sampleEntry);
+            assertEquals(sound.samples().size(), movie.tracks.get(1).count());
+            assertEquals(2, Samples.released.get());
+            assertEquals(1, FaultyMuxer.released.get());
+        } finally {
+            videoFile.delete();
+            audioFile.delete();
+            joined.delete();
+        }
+    }
+
+    @Test
+    public void xheAudioKeepsItsOriginalSampleDescriptionAndSamples() throws IOException {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("avc1", 720, 1280, 15_360);
+        picture.fragment(0L).add(3000, 512, FragmentedMp4ForTests.SYNC, 0);
+        FragmentedMp4ForTests sound = Mp4JoinTest.aacSound();
+        // A synthetic ES descriptor with an escaped audio object type 42 (USAC), rather than
+        // AAC-LC. The samples are test patterns, not decodable audio: this checks exact copying.
+        sound.audioEsds = new byte[] {0, 0, 0, 0, 3, 26, 0, 1, 0, 4, 18, 0x40, 0x15, 0, 0, 0,
+                0, 1, (byte) 0xF4, 0, 0, 1, (byte) 0xF4, 0, 5, 3, (byte) 0xF9, 0x40, 0x40, 6, 1, 2};
+        File folder = DashSave.workFolder(context);
+        File videoFile = File.createTempFile("video", ".mp4", folder);
+        File audioFile = File.createTempFile("audio", ".mp4", folder);
+        File joined = File.createTempFile("joined", ".mp4", folder);
+        try {
+            java.nio.file.Files.write(videoFile.toPath(), picture.build());
+            java.nio.file.Files.write(audioFile.toPath(), sound.build());
+            FaultyMuxer.failStop = true;
+            assertTrue(DashSave.joinMp4(videoFile, audioFile, joined, "avc1.64001f", "mp4a.40.42", 35,
+                    Downloader.SILENT));
+            PlainMp4ForTests.Movie movie = PlainMp4ForTests.read(java.nio.file.Files.readAllBytes(joined.toPath()));
+            assertEquals(2, movie.tracks.size());
+            assertArrayEquals(sound.sampleDescriptions(), movie.tracks.get(1).sampleDescriptions);
+            assertEquals(sound.samples().size(), movie.tracks.get(1).count());
+            assertArrayEquals(sound.content(0), movie.tracks.get(1).sample(movie.file, 0));
+            assertEquals(0, FaultyMuxer.writes.get());
+        } finally {
+            videoFile.delete();
+            audioFile.delete();
+            joined.delete();
+        }
+    }
+
+    @Test
+    public void anUnavailableBestTrackTriesTheNextDashTrackBeforeTheProgressiveFile() {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("vp09", 1080, 1920, 15_360);
+        picture.fragment(0L).add(3000, 512, FragmentedMp4ForTests.SYNC, 0);
+        FragmentedMp4ForTests sound = Mp4JoinTest.aacSound();
+        byte[] videoBytes = picture.build();
+        byte[] audioBytes = sound.build();
+        byte[] single = mp4(4096);
+        server.serve("/best.mp4", 404, "video/mp4", new byte[0], 0);
+        server.serve("/next.mp4", 200, "video/mp4", videoBytes, videoBytes.length);
+        server.serve("/sound.mp4", 200, "audio/mp4", audioBytes, audioBytes.length);
+        server.serve("/single.mp4", 200, "video/mp4", single, single.length);
+        DashManifest.Track best = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                2_000_000, server.origin() + "/best.mp4", 1080);
+        DashManifest.Track next = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                1_500_000, server.origin() + "/next.mp4", 1080);
+        DashManifest.Track audio = new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0,
+                128_000, server.origin() + "/sound.mp4");
+        List<DashManifest.Track> tracks = Arrays.asList(next, best, audio);
+        MediaSave.Rendition fallback = new MediaSave.Rendition(server.origin() + "/single.mp4", 720, 1280, 0);
+        MediaSave.DashChoice choice = MediaSave.DashChoice.of(tracks, Collections.singletonList(fallback),
+                DownloadQuality.BEST, false, true, null);
+        assertEquals(best, choice.taken.video);
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+        Downloader.Result result = MediaSave.saveOriginalDash(context, tracks, choice, DownloadQuality.BEST,
+                true, new MediaStoreWriter(context, true), Downloader.SILENT);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertTrue("a lower-bitrate substitute is not a full-quality save", result.lower);
+        assertEquals(1, server.hits("/best.mp4"));
+        assertEquals(1, server.hits("/next.mp4"));
+        assertEquals(0, server.hits("/single.mp4"));
+        PlainMp4ForTests.Movie movie = PlainMp4ForTests.read(published.toByteArray());
+        assertEquals("vp09", movie.tracks.get(0).sampleEntry);
+        assertArrayEquals(picture.content(0), movie.tracks.get(0).sample(movie.file, 0));
+        assertEquals(0, workFiles());
+    }
+
+    @Test
+    public void aProgressiveFileWaitsForEveryPreferredDashCandidate() {
+        retryRankedTracksBeforeFile(true);
+    }
+
+    @Test
+    public void aProgressiveFileWinsAfterThePreferredDashCandidatesFail() {
+        retryRankedTracksBeforeFile(false);
+    }
+
+    private void retryRankedTracksBeforeFile(boolean lastPreferredWorks) {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("vp09", 1080, 1920, 15_360);
+        picture.fragment(0L).add(3000, 512, FragmentedMp4ForTests.SYNC, 0);
+        byte[] single = mp4(4096);
+        server.serve("/best.mp4", 403, "text/plain", new byte[0], 0);
+        server.serve("/av1.mp4", 403, "text/plain", new byte[0], 0);
+        if (lastPreferredWorks) {
+            server.serve("/vp9.mp4", "video/mp4", picture.build());
+        } else {
+            server.serve("/vp9.mp4", 403, "text/plain", new byte[0], 0);
+        }
+        server.serve("/lower.mp4", "video/mp4", picture.build());
+        server.serve("/sound.mp4", "audio/mp4", Mp4JoinTest.aacSound().build());
+        server.serve("/single.mp4", "video/mp4", single);
+        DashManifest.Track best = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                2_500_000, server.origin() + "/best.mp4", 1080);
+        DashManifest.Track av1 = new DashManifest.Track("video/mp4", "av01.0.08m.08", 1080, 1920,
+                1_800_000, server.origin() + "/av1.mp4", 1080);
+        DashManifest.Track vp9 = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                2_000_000, server.origin() + "/vp9.mp4", 1080);
+        DashManifest.Track lower = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                1_500_000, server.origin() + "/lower.mp4", 1080);
+        DashManifest.Track audio = new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0,
+                128_000, server.origin() + "/sound.mp4");
+        List<DashManifest.Track> tracks = Arrays.asList(lower, av1, audio, vp9, best);
+        MediaSave.Rendition fallback = new MediaSave.Rendition(server.origin() + "/single.mp4", 1080, 1920, 1_900_000);
+        assertEquals(Arrays.asList(best, av1, vp9, lower),
+                DashManifest.rankedVideos(tracks, true, DownloadQuality.BEST, false));
+        MediaSave.DashChoice choice = MediaSave.DashChoice.of(tracks, Collections.singletonList(fallback),
+                DownloadQuality.BEST, false, true);
+        assertEquals(best, choice.taken.video);
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+        Downloader.Result result = MediaSave.saveOriginalDash(context, tracks, choice, DownloadQuality.BEST,
+                true, new MediaStoreWriter(context, true), Downloader.SILENT);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertEquals(1, server.hits("/best.mp4"));
+        assertEquals(1, server.hits("/av1.mp4"));
+        assertEquals(1, server.hits("/vp9.mp4"));
+        assertEquals(0, server.hits("/lower.mp4"));
+        assertEquals(lastPreferredWorks ? 0 : 1, server.hits("/single.mp4"));
+        if (lastPreferredWorks) {
+            PlainMp4ForTests.Movie movie = PlainMp4ForTests.read(published.toByteArray());
+            assertEquals("vp09", movie.tracks.get(0).sampleEntry);
+            assertArrayEquals(picture.content(0), movie.tracks.get(0).sample(movie.file, 0));
+        } else {
+            assertArrayEquals(single, published.toByteArray());
+        }
+        assertEquals(0, workFiles());
+    }
+
+    @Test
+    public void anExpiredAudioUrlRetriesTheSamePictureWithAnotherUrlOfTheSameCodec() {
+        retryExpiredSound(false);
+    }
+
+    @Test
+    public void anExpiredAudioUrlIsNotUsedAgainWithTheNextPicture() {
+        retryExpiredSound(true);
+    }
+
+    private void retryExpiredSound(boolean brokenBestPicture) {
+        FragmentedMp4ForTests picture = FragmentedMp4ForTests.picture("vp09", 1080, 1920, 15_360);
+        picture.fragment(0L).add(3000, 512, FragmentedMp4ForTests.SYNC, 0);
+        FragmentedMp4ForTests sound = Mp4JoinTest.aacSound();
+        server.serve("/best.mp4", "video/mp4", brokenBestPicture ? mp4(4096) : picture.build());
+        server.serve("/next.mp4", "video/mp4", picture.build());
+        server.serve("/expired.mp4", 403, "text/plain", new byte[0], 0);
+        server.serve("/alternate.mp4", "audio/mp4", sound.build());
+        server.serve("/single.mp4", "video/mp4", mp4(4096));
+        DashManifest.Track best = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                2_000_000, server.origin() + "/best.mp4", 1080);
+        DashManifest.Track next = new DashManifest.Track("video/mp4", "vp09.00.40.08", 1080, 1920,
+                1_500_000, server.origin() + "/next.mp4", 1080);
+        DashManifest.Track expired = new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0,
+                128_000, server.origin() + "/expired.mp4");
+        DashManifest.Track alternate = new DashManifest.Track("audio/mp4", "mp4a.40.2", 0, 0,
+                96_000, server.origin() + "/alternate.mp4");
+        List<DashManifest.Track> tracks = Arrays.asList(best, next, expired, alternate);
+        MediaSave.DashChoice choice = MediaSave.DashChoice.of(tracks, Collections.emptyList(),
+                DownloadQuality.BEST, false, true, null);
+        assertEquals(best, choice.taken.video);
+        assertEquals(expired, choice.taken.audio);
+        MediaSave.policyForTests = policy;
+        MediaSaveTest.Gallery rows = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(rows.videoUri(1), published);
+        Downloader.Result result = MediaSave.saveOriginalDash(context, tracks, choice, DownloadQuality.BEST,
+                true, new MediaStoreWriter(context, true), Downloader.SILENT);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertTrue("the substitute sound has a lower bitrate", result.lower);
+        assertEquals(1, server.hits("/expired.mp4"));
+        assertEquals(2, server.hits("/best.mp4"));
+        assertEquals(brokenBestPicture ? 1 : 0, server.hits("/next.mp4"));
+        assertEquals(brokenBestPicture ? 2 : 1, server.hits("/alternate.mp4"));
+        assertEquals(0, server.hits("/single.mp4"));
+        PlainMp4ForTests.Movie movie = PlainMp4ForTests.read(published.toByteArray());
+        assertEquals(2, movie.tracks.size());
+        assertArrayEquals(picture.content(0), movie.tracks.get(0).sample(movie.file, 0));
+        assertArrayEquals(sound.content(0), movie.tracks.get(1).sample(movie.file, 0));
+        assertEquals(0, workFiles());
     }
 
     /**

@@ -13,9 +13,12 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -97,6 +100,7 @@ internal class HomeNextPageTargets(
      */
     fun write(context: BytecodePatchContext) {
         list?.let { path ->
+            // Answers an Object: the list's view, or the null list itself.
             stubs.getValue("listOf").addInstructionsWithLabels(
                 0,
                 """
@@ -165,7 +169,7 @@ internal class HomeNextPageTargets(
  *   reads its "no next page" flag from (the last boolean field it reads before [SHIMMER_KEY]), the
  *   object FeedSuggestions.homeFeedRead hands over.
  * - The load more policy, [findLoadMoreRow]'s class: its "there's a next page" question is the one
- *   isLoading() and the show check share, as [endFollowingAtItsCard] finds it.
+ *   isLoading() ([loadingQuestion]) and the show check share, as [endFollowingAtItsCard] finds it.
  * - Its call for the next page: the (Map)V method of the policy that the method holding
  *   [VISIBLE_SPINNER] calls. Its "a page is loading" question is the one that call and isLoading()
  *   both ask, other than the next page question.
@@ -195,10 +199,11 @@ internal fun BytecodePatchContext.findHomeNextPage(): HomeNextPageTargets {
 
     val (policyClass, shows) = findLoadMoreRow()
     val policy = policyClass.type
-    val isLoading = policyClass.methods.singleOrNull { it.name == "isLoading" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+    val question = loadingQuestion(policyClass)
+    val isLoading = policyClass.methods.singleOrNull { it.name == question && it.returnType == "Z" && it.parameterTypes.isEmpty() }
         ?: refuse("$policy has no isLoading()")
     val more = (isLoading.ownQuestions(policy) intersect shows.ownQuestions(policy)).singleOrNull()
-        ?: refuse("$policy->isLoading and ${shows.name} don't share one question")
+        ?: refuse("$policy->${isLoading.name} and ${shows.name} don't share one question")
 
     val ask = visibleSpinnerAsk(policy)
     val asking = policyClass.methods.singleOrNull {
@@ -262,7 +267,7 @@ internal fun BytecodePatchContext.findHomeList(adapterClass: ClassDef): HomeList
         patchLog.warning("Home next page: $detail. Home stops asking for short pages at its cap, even at the end of its list.")
         return null
     }
-    val readers = adapterClass.methods.filter { it.holdsString(MOST_VISIBLE_GONE) }
+    val readers = adapterClass.methods.filter { loadsString(it, MOST_VISIBLE_GONE) }
     if (readers.isEmpty()) return without("${adapterClass.type} holds no \"$MOST_VISIBLE_GONE\"")
     val reads = readers.flatMap { method ->
         val code = method.implementation!!.instructions.toList()
@@ -357,7 +362,7 @@ private fun BytecodePatchContext.visibleSpinnerAsk(policy: String): MethodRefere
 private fun BytecodePatchContext.adapterPolicyField(adapter: String, policyTypes: Set<String>): Pair<FieldReference, MethodReference> {
     val found = policyTypes.flatMap { classesCallingInto(it) }.distinctBy { it.type }.flatMap { classDef ->
         classDef.methods.flatMap { method ->
-            val code = method.implementation?.instructions?.toList().orEmpty()
+            val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
             code.indices.mapNotNull { at -> lazyPolicyRead(code, at, adapter, policyTypes) }
         }
     }.distinctBy { (field, getter) -> "$field $getter" }
@@ -393,12 +398,15 @@ private fun lazyPolicyRead(code: List<Instruction>, at: Int, adapter: String, po
  * The paging source field of [feed]: the String field [shows] reads into the register it compares
  * with [FOLLOWING_FEED], read last before the comparison loads that name.
  */
-private fun feedSource(shows: Method, feed: String): FieldReference {
+private fun BytecodePatchContext.feedSource(shows: Method, feed: String): FieldReference {
     val code = shows.implementation!!.instructions.toList()
     val where = "${shows.definingClass}->${shows.name}"
-    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == FOLLOWING_FEED }
-    if (named < 0) refuse("$where doesn't load $FOLLOWING_FEED")
-    val name = (code[named] as OneRegisterInstruction).registerA
+    val named = code.indices.firstOrNull { stringLoadedAt(code, it) == FOLLOWING_FEED }
+        ?: refuse("$where doesn't load $FOLLOWING_FEED")
+    // A pooled name lands in the register of the move-result after the pool's answer.
+    val loaded = if (code[named].opcode == Opcode.INVOKE_STATIC) code.getOrNull(named + 1) else code[named]
+    val name = (loaded?.takeIf { it.opcode != Opcode.INVOKE_STATIC } as? OneRegisterInstruction)?.registerA
+        ?: refuse("$where doesn't keep the $FOLLOWING_FEED it asks its string pool for")
     val equals = (named + 1 until code.size).firstOrNull {
         ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
     } ?: refuse("$where doesn't compare $FOLLOWING_FEED")
@@ -432,9 +440,5 @@ private fun BytecodePatchContext.stub(name: String, parameters: List<String>, re
         it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == returns &&
             it.parameterTypes.map(CharSequence::toString) == parameters
     } ?: refuse("$HOME_NEXT_PAGE has no static $name(${parameters.joinToString("")})$returns")
-
-private fun Method.holdsString(string: String): Boolean = implementation?.instructions?.any {
-    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
-} == true
 
 private fun refuse(detail: String): Nothing = throw PatchException("Home next page: $detail")

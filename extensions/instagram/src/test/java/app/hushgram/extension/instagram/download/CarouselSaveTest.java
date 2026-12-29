@@ -72,7 +72,9 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -145,6 +147,7 @@ public class CarouselSaveTest {
         MediaBridge.story = null;
         MediaBridge.cover = null;
         MediaBridge.frames = null;
+        MediaBridge.captions.clear();
         CoverFrame.firstFrameForTests = null;
         Settings.DOWNLOAD_FEED_COVER.resetToDefault();
         Settings.DOWNLOAD_CHOOSE_PAGES.resetToDefault();
@@ -152,6 +155,7 @@ public class CarouselSaveTest {
         DownloadHistory.accounts = accounts;
         Settings.SAVE_NAME_BY_POST.resetToDefault();
         Settings.SAVE_PHOTO_METADATA.resetToDefault();
+        Settings.SAVE_POST_DATE.resetToDefault();
         Settings.FILENAME_TEMPLATE.resetToDefault();
         MetadataExif.files.clear();
         MetadataExif.failures.clear();
@@ -202,6 +206,45 @@ public class CarouselSaveTest {
         assertEquals("ybyPRoQWzX", handed.get(1).shortcode);
         assertNull(handed.get(2).shortcode);
         assertNull(handed.get(3).shortcode);
+        for (ContentValues row : gallery.rows.values()) {
+            assertEquals(Integer.valueOf(0), row.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
+        }
+        assertClean();
+    }
+
+    /**
+     * #961: a single post's caption, and a carousel's own caption for each of its pages (a page
+     * has none), reach the file name through the feed's Download and Save all.
+     */
+    @Test public void captionTemplatesNameSinglePostsAndEveryCarouselPageFromThePostsCaption() throws Exception {
+        Settings.FILENAME_TEMPLATE.save("{shortcode} {caption_no_hashtags}");
+        List<PostDetails> handed = Collections.synchronizedList(new ArrayList<>());
+        MediaSave.detailsForTests = handed::add;
+        MediaSave.Item photo = page(false, "/post.jpg", "3549837394260045367");
+        MediaSave.Item video = page(true, "/post.mp4", "908540701891980503");
+        MediaBridge.captions.put(photo, "Pier at dusk\n#travel");
+        assertTrue(VideoDownload.save(photo, null, null));
+        waitForSaves();
+        assertTrue(VideoDownload.save(video, null, null));
+        waitForSaves();
+
+        MediaBridge.postId = "409960495_123";
+        MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "101"), page(true, "/second.mp4", "102"));
+        MediaBridge.captions.put(MediaBridge.post, "Two pages #travel");
+        VideoDownload.saveAll(MediaBridge.post, null);
+        waitForSaves();
+
+        assertEquals("DFDjk1fRK43 Pier at dusk.jpg", gallery.rows.get(1L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+        assertEquals("ybyPRoQWzX.mp4", gallery.rows.get(2L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME));
+        assertEquals(new HashSet<>(Arrays.asList("Yb4Av Two pages.jpg", "Yb4Av Two pages.mp4")), new HashSet<>(Arrays.asList(
+                gallery.rows.get(3L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME),
+                gallery.rows.get(4L).getAsString(MediaStore.MediaColumns.DISPLAY_NAME))));
+        assertEquals(4, handed.size());
+        assertEquals("Pier at dusk #travel", handed.get(0).caption);
+        assertNull(handed.get(1).caption);
+        assertEquals("Two pages #travel", handed.get(2).caption);
+        assertEquals("Two pages #travel", handed.get(3).caption);
+        assertEquals(2, handed.get(3).page);
         for (ContentValues row : gallery.rows.values()) {
             assertEquals(Integer.valueOf(0), row.getAsInteger(MediaStore.MediaColumns.IS_PENDING));
         }
@@ -405,7 +448,8 @@ public class CarouselSaveTest {
 
     /**
      * A batch uses one slot. A second Download all while it saves waits its turn instead of being
-     * refused, and starts once the first ends (#115). A single save past the limit is still refused.
+     * refused, and starts once the first ends (#115). A single save past the limit waits its turn
+     * too, where it used to be refused (#792).
      */
     @Test public void aBatchUsesOneSlotAndASecondWaitsItsTurn() throws Exception {
         CountDownLatch singles = new CountDownLatch(2);
@@ -425,13 +469,16 @@ public class CarouselSaveTest {
         assertEquals(1, MediaSave.batchesWaiting());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals("Queued. It starts once the post before it is saved.", ShadowToast.getTextOfLatestToast());
-        assertFalse(MediaSave.saveVideo(context, SavesForTests.renditions(server.origin() + "/held.mp4"), null, null));
+        assertTrue("a single save past the limit waits its turn",
+                MediaSave.saveVideo(context, SavesForTests.renditions(server.origin() + "/held.mp4"), null, null));
+        assertEquals(1, MediaSave.savesQueued());
+        assertEquals("two singles and a batch saving, a single waiting", 4, MediaSave.savesInFlight() - MediaSave.batchesWaiting());
         release.countDown();
         ended.get(20, TimeUnit.SECONDS);
         second.get(20, TimeUnit.SECONDS);
         for (Thread worker : workers) worker.join(10_000);
         waitForSaves();
-        assertEquals("each batch fetched both its pages once", 4, server.hits("/held.mp4"));
+        assertEquals("each batch fetched both its pages once, and the waiting save its file", 5, server.hits("/held.mp4"));
         assertEquals(0, MediaSave.batchesWaiting());
         assertClean();
     }
@@ -450,6 +497,8 @@ public class CarouselSaveTest {
         assertTrue(entered.await(10, TimeUnit.SECONDS));
         assertTrue(MediaSave.saveBatch(context, Arrays.asList(page(false, "/b1.jpg", "b1"), page(false, "/b2.jpg", "b2")), second::complete));
         assertEquals(1, MediaSave.batchesWaiting());
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals("the waiting Download all isn't listed (#792)", 2, active().size());
         assertEquals("one saving, one waiting", 2, MediaSave.savesInFlight());
         assertEquals("only the first has a Cancel", 1, SaveControl.running().size());
         release.countDown();
@@ -461,26 +510,51 @@ public class CarouselSaveTest {
         assertClean();
     }
 
-    /** With the line full, one more Download all says so and saves nothing, and the ones waiting still run. */
+    /**
+     * With the line full, one more Download all says so and saves nothing, and the ones waiting
+     * still run, in the order they were asked for. The line was ten long, and a person saving many
+     * posts in a row filled it (#792): now the sixtieth waits and the sixty first is refused, with
+     * its toast and log line. A waiting post is on the list, with no Cancel or worker until its turn.
+     */
     @Test public void aFullLineSaysSoAndTheWaitingOnesStillRun() throws Exception {
+        assertEquals(60, MediaSave.MAX_WAITING);
         CountDownLatch entered = new CountDownLatch(1);
         MediaSave.detailsForTests = details -> { entered.countDown(); await(release); };
         assertTrue(MediaSave.saveBatch(context, Collections.singletonList(page(false, "/first.jpg", "1")), null));
         assertTrue(entered.await(10, TimeUnit.SECONDS));
         List<CompletableFuture<MediaSave.BatchResult>> waiting = new ArrayList<>();
-        for (int i = 0; i < MediaSave.MAX_WAITING; i++) {
+        List<Integer> order = Collections.synchronizedList(new ArrayList<>());
+        for (int i = 0; i < 60; i++) {
             CompletableFuture<MediaSave.BatchResult> ended = new CompletableFuture<>();
             waiting.add(ended);
-            assertTrue(MediaSave.saveBatch(context, Collections.singletonList((MediaSave.Item) null), ended::complete));
+            final int number = i;
+            assertTrue(MediaSave.saveBatch(context, Collections.singletonList((MediaSave.Item) null), result -> {
+                order.add(number);
+                ended.complete(result);
+            }));
+            // Taps come one at a time: each waiting post's place goes on the list before the next.
+            Utils.awaitBackgroundTasksForTests();
         }
-        assertEquals(MediaSave.MAX_WAITING, MediaSave.batchesWaiting());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the sixtieth waits", "Queued. It starts once the post before it is saved.",
+                ShadowToast.getTextOfLatestToast());
+        assertEquals(60, MediaSave.batchesWaiting());
+        assertEquals("a waiting post isn't on the list", 61, active().size());
+        assertEquals("only the post saving has a Cancel", 1, SaveControl.running().size());
+        assertEquals("a waiting post holds a slot", 0, MediaSave.savesQueued());
+        LogBufferManager.clearLogBuffer();
         assertTrue("refused with its own message", MediaSave.saveBatch(context, Collections.singletonList(page(false, "/late.jpg", "2")), null));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("Not saved: 10 posts are already waiting", ShadowToast.getTextOfLatestToast());
-        assertEquals(MediaSave.MAX_WAITING, MediaSave.batchesWaiting());
+        assertEquals("Not saved: 60 posts are already waiting", ShadowToast.getTextOfLatestToast());
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("carousel not queued: 60 already waiting"));
+        assertEquals(60, MediaSave.batchesWaiting());
         release.countDown();
         for (CompletableFuture<MediaSave.BatchResult> ended : waiting) assertEquals(1, ended.get(20, TimeUnit.SECONDS).skipped);
         waitForSaves();
+        List<Integer> asked = new ArrayList<>();
+        for (int i = 0; i < 60; i++) asked.add(i);
+        assertEquals("the waiting posts ran out of order", asked, order);
         assertEquals(1, server.hits("/first.jpg"));
         assertEquals(0, server.hits("/late.jpg"));
         assertClean();
@@ -577,6 +651,75 @@ public class CarouselSaveTest {
         // An address that doesn't name its size still wins over every one that does.
         MediaSave.Rendition plain = new MediaSave.Rendition(server.origin() + "/full.jpg?stp=dst-jpg_e35_tt6", 0, 0, 0);
         assertSame(plain, MediaSave.pictureOf(Arrays.asList(sizes.get(1), plain)));
+        assertClean();
+    }
+
+    /**
+     * #500: the size the app states decides a photo. A 3072x4096 whose address names its size, one
+     * with no picture suffix and a photo over its own crop of one width all beat the smaller file an
+     * address alone would have picked, and the report names every size of what the server listed.
+     */
+    @Test public void aPhotoSavesItsLargestStatedSizeWhateverItsAddressLooksLike() throws Exception {
+        server.serve("/1080.jpg", "image/jpeg", body(false));
+        server.serve("/3072.jpg", "image/jpeg", body(false));
+        MediaSave.Rendition usual = new MediaSave.Rendition(server.origin() + "/1080.jpg?stp=dst-jpg_e35_tt6", 1080, 1440, 0);
+        MediaSave.Rendition named = new MediaSave.Rendition(server.origin() + "/3072.jpg?stp=dst-jpg_s3072x4096", 3072, 4096, 0);
+        assertSame("the address alone picks the smaller one", usual, RenditionPicker.pickImage(Arrays.asList(usual, named)));
+        assertTrue(MediaSave.savePhoto(context, Arrays.asList(usual, named), PostDetails.of("7")));
+        waitForSaves();
+        assertEquals(1, server.hits("/3072.jpg")); assertEquals(0, server.hits("/1080.jpg"));
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("saving image jpg (3072x4096) from 2 candidate(s): jpg (1080x1440), jpg (3072x4096)"));
+
+        String meta = "https://scontent-lga3-1.cdninstagram.com/v/t51.2885-15/";
+        MediaSave.Rendition bare = new MediaSave.Rendition(meta + "up_n?oh=1&oe=2", 1440, 1800, 0);
+        MediaSave.Rendition jpeg = new MediaSave.Rendition(meta + "up_n.jpg?oh=1&oe=2", 1080, 1350, 0);
+        assertSame(bare, MediaSave.pictureOf(Arrays.asList(jpeg, bare)));
+
+        // A's address sorts first, so a tie on the short side would have saved the crop.
+        MediaSave.Rendition crop = new MediaSave.Rendition(meta + "a.jpg?oh=1&oe=2", 1080, 1080, 0);
+        MediaSave.Rendition whole = new MediaSave.Rendition(meta + "b.jpg?oh=1&oe=2", 1080, 1440, 0);
+        assertSame(whole, MediaSave.pictureOf(Arrays.asList(crop, whole)));
+
+        // An address that asks for less than it states stays a thumbnail.
+        MediaSave.Rendition lying = new MediaSave.Rendition(meta + "c.jpg?stp=dst-jpg_s150x150", 3000, 3000, 0);
+        assertSame(whole, MediaSave.pictureOf(Arrays.asList(lying, whole)));
+        assertClean();
+    }
+
+    /**
+     * #214: Download as photo on a video story saved Instagram's 640x1136 still while the video was
+     * 1080x1920. The video's first frame saves now, and the report lists the sizes.
+     */
+    @Test public void aStoryPictureSmallerThanItsVideoIsTakenFromTheVideo() throws Exception {
+        server.serve("/s/up_1_n.jpg", "image/jpeg", body(false));
+        server.serve("/1080.mp4", "video/mp4", body(true));
+        CoverFrame.firstFrameForTests = file -> android.graphics.Bitmap.createBitmap(1080, 1920, android.graphics.Bitmap.Config.ARGB_8888);
+        assertTrue(MediaSave.saveStoryPicture(context,
+                Collections.singletonList(new MediaSave.Rendition(server.origin() + "/s/up_1_n.jpg", 640, 1136, 0)),
+                Collections.singletonList(new MediaSave.Rendition(server.origin() + "/1080.mp4", 1080, 1920, 0)),
+                null, PostDetails.of("7")));
+        waitForSaves();
+        assertEquals(1, server.hits("/1080.mp4")); assertEquals(0, server.hits("/s/up_1_n.jpg"));
+        assertEquals(1, gallery.rows.size());
+        assertEquals("image/jpeg", gallery.rows.values().iterator().next().getAsString(MediaStore.MediaColumns.MIME_TYPE));
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("the story picture is the first frame, taking it from the video at 1080x1920 "
+                + "over the still at 640x1136, from 1 candidate(s): jpg (640x1136)"));
+        assertEquals(0, coverWorkFiles());
+        assertClean();
+    }
+
+    /** A photo with music on a background is another shape than its video, so the still saves and the video isn't fetched. */
+    @Test public void aStoryPictureOfAnotherShapeThanItsVideoStaysTheStill() throws Exception {
+        server.serve("/s/up_1_n.jpg", "image/jpeg", body(false));
+        server.serve("/1080.mp4", "video/mp4", body(true));
+        assertTrue(MediaSave.saveStoryPicture(context,
+                Collections.singletonList(new MediaSave.Rendition(server.origin() + "/s/up_1_n.jpg", 640, 800, 0)),
+                Collections.singletonList(new MediaSave.Rendition(server.origin() + "/1080.mp4", 1080, 1920, 0)),
+                null, PostDetails.of("7")));
+        waitForSaves();
+        assertEquals(0, server.hits("/1080.mp4")); assertEquals(1, server.hits("/s/up_1_n.jpg"));
         assertClean();
     }
 
@@ -746,13 +889,15 @@ public class CarouselSaveTest {
     /**
      * The video a cover is taken from is the largest picture the phone decodes, of the files and
      * the manifest's tracks: AV1 only on a phone with an AV1 decoder and Never save AV1 video off
-     * (#379), and only Meta's addresses.
+     * (#379), an HDR picture only with Never save HDR video off (#352), and only Meta's addresses.
      */
     @Test public void theCoverComesFromTheLargestVideoThePhoneDecodes() {
         Object av1Before = org.robolectric.util.ReflectionHelpers.getStaticField(DashSave.class, "canWriteAv1");
         try {
             String cdn = "https://video-iad3-1.xx.fbcdn.net/o1/v/t2/f2/m69/";
             String manifest = "<MPD><Period><AdaptationSet mimeType=\"video/mp4\">"
+                    + "<Representation codecs=\"vp09.02.10.10.01.09.16.09.01\" width=\"1440\" height=\"2560\" bandwidth=\"2500000\">"
+                    + "<BaseURL>" + cdn + "v1440hdr.mp4?oh=1&amp;oe=2</BaseURL></Representation>"
                     + "<Representation codecs=\"av01.0.08m.08.0.111.01.01.01.0\" width=\"1080\" height=\"1920\" bandwidth=\"1525000\">"
                     + "<BaseURL>" + cdn + "v1080.mp4?oh=1&amp;oe=2</BaseURL></Representation>"
                     + "<Representation codecs=\"avc1.64001f\" width=\"720\" height=\"1280\" bandwidth=\"900000\">"
@@ -764,7 +909,12 @@ public class CarouselSaveTest {
             MediaSave.Rendition still = new MediaSave.Rendition(cdn + "c.jpg", 360, 640, 0);
 
             org.robolectric.util.ReflectionHelpers.setStaticField(DashSave.class, "canWriteAv1", Boolean.TRUE);
-            assertEquals(cdn + "v1080.mp4?oh=1&oe=2", CoverFrame.source(files, manifest, still).url);
+            assertEquals("every phone decodes VP9, HDR included", cdn + "v1440hdr.mp4?oh=1&oe=2",
+                    CoverFrame.source(files, manifest, still).url);
+
+            Settings.DOWNLOAD_NO_HDR.save(true);
+            assertEquals("the HDR switch passes the HDR picture over", cdn + "v1080.mp4?oh=1&oe=2",
+                    CoverFrame.source(files, manifest, still).url);
 
             Settings.DOWNLOAD_NO_AV1.save(true);
             assertEquals("the switch passes the AV1 over on a phone that decodes it", cdn + "v720.mp4?oh=1&oe=2",
@@ -783,6 +933,7 @@ public class CarouselSaveTest {
         } finally {
             org.robolectric.util.ReflectionHelpers.setStaticField(DashSave.class, "canWriteAv1", av1Before);
             Settings.DOWNLOAD_NO_AV1.resetToDefault();
+            Settings.DOWNLOAD_NO_HDR.resetToDefault();
         }
     }
 
@@ -1047,6 +1198,44 @@ public class CarouselSaveTest {
     }
 
     /**
+     * Choose pages keeps Name saves by account and post time's page numbers: ticking pages 2 and 4
+     * of five saves just those two, as _2 and _4, the names Save all gives them.
+     */
+    @Test @Config(sdk = {28, 37})
+    public void choosePagesKeepsEachPagesNumberInItsName() throws Exception {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        for (String directory : new String[]{Environment.DIRECTORY_PICTURES, Environment.DIRECTORY_MOVIES}) {
+            File[] old = new File(Environment.getExternalStoragePublicDirectory(directory), "Instagram").listFiles();
+            if (old != null) for (File file : old) assertTrue(file.delete());
+        }
+        Settings.DOWNLOAD_CHOOSE_PAGES.save(true);
+        Settings.SAVE_NAME_BY_POST.save(true);
+        Calendar noon = new GregorianCalendar();
+        noon.clear();
+        noon.set(2026, Calendar.SEPTEMBER, 1, 12, 0, 0);
+        MediaBridge.poster = "stevi.ous";
+        MediaBridge.postedAt = noon.getTimeInMillis() / 1000L;
+        CarouselPages.previews = (application, url, size) -> null;
+        MediaBridge.post = Arrays.asList(page(false, "/p1.jpg", "1"), page(false, "/p2.jpg", "2"),
+                page(false, "/p3.jpg", "3"), page(true, "/p4.mp4", "4"), page(false, "/p5.jpg", "5"));
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        VideoDownload.choosePages(MediaBridge.post, activity);
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        List<CheckBox> boxes = boxes(list);
+        assertEquals(5, boxes.size());
+        boxes.get(1).setChecked(true);
+        boxes.get(3).setChecked(true);
+        list.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        waitForSaves();
+        assertEquals("Saved 2. Failed 0. Skipped 0.", ShadowToast.getTextOfLatestToast());
+        String base = "stevi.ous_20260901_120000";
+        assertEquals(Arrays.asList(base + "_2.jpg", base + "_4.mp4"), savedNames());
+        for (String path : new String[]{"/p1.jpg", "/p3.jpg", "/p5.jpg"}) assertEquals(path, 0, server.hits(path));
+        assertClean();
+    }
+
+    /**
      * A page the photo switch leaves out is listed but can't be ticked, rows work with no picture,
      * and Save says why and saves nothing when the account changed, the screen closed or nothing is
      * chosen.
@@ -1096,6 +1285,30 @@ public class CarouselSaveTest {
         assertEquals("No pages chosen", ShadowToast.getTextOfLatestToast());
         waitForSaves();
         for (String path : Arrays.asList("/first.jpg", "/middle.mp4", "/last.mp4")) assertEquals(path, 0, server.hits(path));
+        assertClean();
+    }
+
+    /** Back closes Choose pages with a box ticked and saves nothing, and the next tap opens a new list. */
+    @Test public void choosePagesClosesOnBackWithoutSaving() throws Exception {
+        Settings.DOWNLOAD_CHOOSE_PAGES.save(true);
+        CarouselPages.previews = (application, url, size) -> null;
+        MediaBridge.post = Arrays.asList(page(false, "/first.jpg", "1"), page(false, "/second.jpg", "2"));
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        VideoDownload.choosePages(MediaBridge.post, activity);
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+        boxes(list).get(1).setChecked(true);
+        int toasts = ShadowToast.shownToastCount();
+        list.onBackPressed();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse(list.isShowing());
+        waitForSaves();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(0, server.hits("/first.jpg")); assertEquals(0, server.hits("/second.jpg"));
+        assertEquals("nothing saved, so nothing was reported", toasts, ShadowToast.shownToastCount());
+
+        VideoDownload.choosePages(MediaBridge.post, activity);
+        assertNotSame(list, ShadowAlertDialog.getLatestAlertDialog());
         assertClean();
     }
 
@@ -1383,16 +1596,22 @@ public class CarouselSaveTest {
         @Implementation protected static String mediaId(Object media) {
             return media == post ? postId : media instanceof MediaSave.Item ? ((MediaSave.Item) media).details.videoId : null;
         }
+        /** Each media's caption, by identity; the caption stands for its own comment object. */
+        static final Map<Object, String> captions = new IdentityHashMap<>();
+        @Implementation protected static Object caption(Object media) { return captions.get(media); }
+        @Implementation protected static String captionText(Object caption) { return (String) caption; }
     }
     @Test
     @Config(shadows = {LocalCandidates.class, MediaBridge.class, MetadataExif.class})
-    public void aMixedBatchTagsOnlyItsCompletedJpegPhotos() throws Exception {
+    public void aMixedBatchTagsItsCompletedJpegPhotosAndMp4Videos() throws Exception {
         Settings.SAVE_PHOTO_METADATA.save(true);
         assertTrue("the metadata switch did not become active", PostMetadata.on());
         MetadataGallery output = metadataGallery();
         byte[] jpeg = metadataJpeg();
         server.serve("/source-one.jpg", "image/jpeg", jpeg);
         server.serve("/source-two.jpg", "image/jpeg", jpeg);
+        byte[] mp4 = VideoMetadataTest.sample(VideoMetadataTest.MOOV_LAST);
+        server.serve("/source-video.mp4", "video/mp4", mp4);
         byte[] png;
         Bitmap picture = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
         try {
@@ -1403,34 +1622,40 @@ public class CarouselSaveTest {
         server.serve("/source.png", "image/png", png);
         PostDetails first = metadataDetails("409960495", "source_one");
         PostDetails last = metadataDetails("3549837394260045367", "source_two");
+        PostDetails clip = metadataDetails("908540701891980503", "source_video");
         List<MediaSave.Item> pages = Arrays.asList(
                 new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/source-one.jpg"), null, first),
-                page(true, "/source-video.mp4", "102"),
+                new MediaSave.Item(true, SavesForTests.renditions(server.origin() + "/source-video.mp4"), null, clip),
                 new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/source.png"), null, first),
                 new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/source-two.jpg"), null, last),
                 new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/missing.jpg"), null, first));
         MediaSave.BatchResult result = metadataBatch(pages);
         assertEquals(4, result.saved); assertEquals(1, result.failed); assertEquals(0, result.skipped);
-        assertEquals(metadataDiagnostics(), Arrays.asList(1L, 4L), output.metadataOpens);
+        assertEquals(metadataDiagnostics(), Arrays.asList(1L, 2L, 4L), output.metadataOpens);
         assertMetadata(output.files.get(1L), first, "https://www.instagram.com/p/Yb4Av/");
         assertMetadata(output.files.get(4L), last, "https://www.instagram.com/p/DFDjk1fRK43/");
-        assertArrayEquals("a video was rewritten for photo metadata", body(true), Files.readAllBytes(output.files.get(2L).toPath()));
+        assertVideoMetadata(mp4, output.files.get(2L), clip, "https://www.instagram.com/p/ybyPRoQWzX/");
         assertArrayEquals("a PNG was rewritten for JPEG metadata", png, Files.readAllBytes(output.files.get(3L).toPath()));
         assertClean();
     }
 
     @Test
     @Config(shadows = {LocalCandidates.class, MediaBridge.class, MetadataExif.class})
-    public void photoMetadataOffLeavesBatchJpegsUnchanged() throws Exception {
+    public void metadataOffLeavesBatchJpegsAndMp4sUnchanged() throws Exception {
         Settings.SAVE_PHOTO_METADATA.save(false);
         MetadataGallery output = metadataGallery();
         byte[] jpeg = metadataJpeg();
         server.serve("/no-source.jpg", "image/jpeg", jpeg);
-        MediaSave.BatchResult result = metadataBatch(Collections.singletonList(new MediaSave.Item(false,
-                SavesForTests.renditions(server.origin() + "/no-source.jpg"), null,
-                metadataDetails("409960495", "source_one"))));
-        assertEquals(1, result.saved);
+        byte[] mp4 = VideoMetadataTest.sample(VideoMetadataTest.MOOV_FIRST);
+        server.serve("/no-source.mp4", "video/mp4", mp4);
+        MediaSave.BatchResult result = metadataBatch(Arrays.asList(
+                new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/no-source.jpg"), null,
+                        metadataDetails("409960495", "source_one")),
+                new MediaSave.Item(true, SavesForTests.renditions(server.origin() + "/no-source.mp4"), null,
+                        metadataDetails("908540701891980503", "source_video"))));
+        assertEquals(2, result.saved);
         assertArrayEquals(jpeg, Files.readAllBytes(output.files.get(1L).toPath()));
+        assertArrayEquals(mp4, Files.readAllBytes(output.files.get(2L).toPath()));
         assertTrue(output.metadataOpens.isEmpty());
         assertClean();
     }
@@ -1475,6 +1700,64 @@ public class CarouselSaveTest {
         assertClean();
     }
 
+    @Test
+    @Config(shadows = {LocalCandidates.class, MediaBridge.class, MetadataExif.class})
+    public void aSingleVideoTagsThroughTheSameMetadataProvider() throws Exception {
+        Settings.SAVE_PHOTO_METADATA.save(true);
+        assertTrue("the metadata switch did not become active", PostMetadata.on());
+        MetadataGallery output = metadataGallery();
+        byte[] mp4 = VideoMetadataTest.sample(VideoMetadataTest.MOOV_FIRST);
+        server.serve("/single-source.mp4", "video/mp4", mp4);
+        PostDetails details = metadataDetails("908540701891980503", "source_video");
+        assertTrue(MediaSave.saveVideo(context, SavesForTests.renditions(server.origin() + "/single-source.mp4"), null, details));
+        waitForSaves();
+        assertEquals(metadataDiagnostics(), Collections.singletonList(1L), output.metadataOpens);
+        assertVideoMetadata(mp4, output.files.get(1L), details, "https://www.instagram.com/p/ybyPRoQWzX/");
+        assertClean();
+    }
+
+    /**
+     * With Date saves by when they were posted on and Add the source off, a batch's JPEG gets its
+     * post time as its EXIF date, marked UTC, and nothing of the source, and its MP4 gets it as its
+     * movie, track and media times with every other byte where it was (#792).
+     */
+    @Test
+    @Config(shadows = {LocalCandidates.class, MediaBridge.class, MetadataExif.class})
+    public void aBatchDatedByItsPostsGetsThePostTimeInsideAndNoSource() throws Exception {
+        Settings.SAVE_POST_DATE.save(true);
+        Settings.SAVE_PHOTO_METADATA.save(false);
+        assertTrue("the date switch did not become active", PostDate.on());
+        MetadataGallery output = metadataGallery();
+        server.serve("/dated.jpg", "image/jpeg", metadataJpeg());
+        byte[] mp4 = VideoMetadataTest.sample(VideoMetadataTest.MOOV_LAST);
+        server.serve("/dated.mp4", "video/mp4", mp4);
+        PostDetails photo = metadataDetails("409960495", "source_one");
+        PostDetails clip = metadataDetails("908540701891980503", "source_video");
+
+        MediaSave.BatchResult result = metadataBatch(Arrays.asList(
+                new MediaSave.Item(false, SavesForTests.renditions(server.origin() + "/dated.jpg"), null, photo),
+                new MediaSave.Item(true, SavesForTests.renditions(server.origin() + "/dated.mp4"), null, clip)));
+
+        assertEquals(2, result.saved);
+        assertEquals(metadataDiagnostics(), Arrays.asList(1L, 2L), output.metadataOpens);
+        ExifInterface exif = new ExifInterface(output.files.get(1L).getPath());
+        java.text.SimpleDateFormat stamp = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US);
+        stamp.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        assertEquals(metadataDiagnostics(), stamp.format(photo.posted), exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL));
+        assertEquals("+00:00", exif.getAttribute("OffsetTimeOriginal"));
+        assertNull("the source went in with Add the source off", exif.getAttribute(ExifInterface.TAG_ARTIST));
+        assertNull(exif.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION));
+
+        byte[] saved = Files.readAllBytes(output.files.get(2L).toPath());
+        long want = clip.posted.getTime() / 1000 + VideoMetadata.FROM_1904;
+        List<long[]> times = VideoMetadataTest.headerTimes(saved);
+        assertTrue(times.size() >= 3);
+        for (long[] pair : times) assertEquals(metadataDiagnostics(), want, pair[0]);
+        VideoMetadataTest.assertOnlyHeaderTimesMoved(mp4, saved);
+        assertTrue("the source went in with Add the source off", VideoMetadataTest.items(saved).isEmpty());
+        assertClean();
+    }
+
     private MediaSave.BatchResult metadataBatch(List<MediaSave.Item> pages) throws Exception {
         CompletableFuture<MediaSave.BatchResult> ended = new CompletableFuture<>();
         assertTrue(MediaSave.saveBatch(context, pages, ended::complete));
@@ -1483,8 +1766,9 @@ public class CarouselSaveTest {
         return result;
     }
 
+    /** A feed post's details, as VideoDownload builds them: the post is its own media. */
     private static PostDetails metadataDetails(String id, String owner) {
-        return PostDetails.of(id, owner, new java.util.Date(1_783_670_400_000L));
+        return PostDetails.of(id, owner, new java.util.Date(1_783_670_400_000L)).withPostId(id);
     }
 
     private static byte[] metadataJpeg() throws Exception {
@@ -1503,12 +1787,26 @@ public class CarouselSaveTest {
         java.text.SimpleDateFormat stamp = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US);
         stamp.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
         assertEquals(stamp.format(details.posted), exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL));
+        assertEquals("the post time isn't marked as UTC", "+00:00", exif.getAttribute("OffsetTimeOriginal"));
         assertEquals(link, exif.getAttribute(ExifInterface.TAG_IMAGE_DESCRIPTION));
+    }
+
+    /** The saved MP4 carries what the save knew, and its media and other boxes are where they were. */
+    private static void assertVideoMetadata(byte[] served, File file, PostDetails details, String link) throws Exception {
+        byte[] saved = Files.readAllBytes(file.toPath());
+        VideoMetadataTest.assertMediaStays(served, saved);
+        java.text.SimpleDateFormat stamp = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US);
+        stamp.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        java.util.Map<String, String> items = VideoMetadataTest.items(saved);
+        assertEquals(metadataDiagnostics(), details.owner, items.get(VideoMetadataTest.ART));
+        assertEquals(stamp.format(details.posted), items.get(VideoMetadataTest.DAY));
+        assertEquals(link, items.get("desc"));
     }
 
     private static String metadataDiagnostics() {
         String logged = LogBufferManager.buildExportText().lines()
-                .filter(line -> line.contains("tagged") || line.contains("could not tag") || line.contains("Exception:"))
+                .filter(line -> line.contains("tagged") || line.contains("could not tag") || line.contains("Exception:")
+                        || line.contains("dated") || line.contains("post time"))
                 .collect(java.util.stream.Collectors.joining("\n"));
         java.io.StringWriter trace = new java.io.StringWriter();
         synchronized (MetadataExif.failures) {

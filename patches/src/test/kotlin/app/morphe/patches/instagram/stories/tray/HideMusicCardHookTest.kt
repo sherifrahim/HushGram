@@ -39,6 +39,7 @@ class HideMusicCardHookTest {
     private val gate = "Lfixture/MusicCardGate;"
     private val caller = "Lfixture/MusicCardInjector;"
     private val repository = "Lfixture/MusicCardRepository;"
+    private val viewerFilter = "Lfixture/ReelViewerFilter;"
     private val flagHex = MUSIC_CARD_FLAG.toString(16)
 
     /** The hook the patch writes is in the StoriesTray the bundle ships, public and static. */
@@ -97,6 +98,27 @@ class HideMusicCardHookTest {
         assertAnswered("factory stand-in", context.mutableClassDefBy(gate).methods.single { it.name == "A00" })
     }
 
+    /**
+     * The viewer's copies of the check are answered too: handed its list alone (456 to 458) or the
+     * list and a flag (459's ReelViewerFragment.A1W). A copy handed anything else is an update the
+     * patch hasn't seen.
+     */
+    @Test
+    fun theViewersCopiesOfTheCheckAreAnsweredToo() {
+        val list = "Ljava/util/List;"
+        val context = PatchContexts.of(classes(copies = listOf(listOf(list), listOf(list, "Z"))))
+        assertEquals("$gate->A00", context.findMusicCard().let { "${it.type}->${it.name}" })
+        context.hideMusicCard()
+        assertAnswered("the check", context.mutableClassDefBy(gate).methods.single { it.name == "A00" })
+        for (name in listOf("A00", "A01")) {
+            assertAnswered("the copy $name", context.mutableClassDefBy(viewerFilter).methods.single { it.name == name })
+        }
+
+        val odd = PatchContexts.of(classes(copies = listOf(listOf(list, "Ljava/lang/Object;"))))
+        val failure = assertThrows(PatchException::class.java) { odd.hideMusicCard() }
+        assertTrue(failure.message, failure.message!!.contains("expected one read of the Music for you card flag $flagHex, found 2"))
+    }
+
     /** A factory holding the name but making something else names no repository. */
     @Test
     fun aFactoryMakingAnotherClassFailsThePatch() {
@@ -106,32 +128,44 @@ class HideMusicCardHookTest {
     }
 
     /**
-     * In each declared build the flag's one read is a check of the session, asked by code that
+     * In each declared build one read of the flag is a check of the session, asked by code that
      * casts to the music midcard repository, and it's answered. On 451's 385713073 that's
-     * LX/06yB.A00, asked by the code that adds the card to the viewer's list.
+     * LX/06yB.A00, asked by the code that adds the card to the viewer's list. 456 also copies the
+     * check into the viewer's two list filters (ReelViewerFragment.A1g and 0MbB.A04 on 386214574),
+     * each handed only the list, and those reads are answered too. 459 keeps one copy
+     * (ReelViewerFragment.A1W on 386513489), handed the list and a boolean.
      */
     @Test
     fun eachDeclaredBuildHidesTheCard() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         // The declared build and the other builds of the version, each compiled on its own.
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 452 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 456 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
-            val loaders = mutableMapOf<String, String>()
+            val loaders = mutableMapOf<String, List<Method>>()
             val holders = mutableListOf<ClassDef>()
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) {
                     val loads = classDef.methods.filter { it.loadsTheFlag() }
-                    if (loads.isNotEmpty()) loaders[classDef.type] = loads.joinToString { it.name }
+                    if (loads.isNotEmpty()) loaders[classDef.type] = loads.map(ImmutableMethod::of)
                     if (loads.isNotEmpty() || classDef.methods.any { it.holds(MUSIC_CARD_REPOSITORY) }) holders += ImmutableClassDef.of(classDef)
                 }
             }
-            assertEquals("${bundle.name}: classes loading $flagHex: $loaders", 1, loaders.size)
-            val gateType = loaders.keys.single()
-            val gateName = loaders.values.single()
+            val names = loaders.mapValues { (_, loads) -> loads.joinToString { it.name } }
+            val loads = loaders.flatMap { (type, methods) -> methods.map { type to it } }
+            val checks = loads.filter { (_, method) -> method.parameterTypes.map(CharSequence::toString) == listOf(session) }
+            assertEquals("${bundle.name}: checks of the session loading $flagHex: $names", 1, checks.size)
+            val (gateType, gate) = checks.single()
+            val gateName = gate.name
+            for ((type, method) in loads - checks.toSet()) {
+                // The list first, then flags only (459 hands its one copy a boolean too).
+                val handed = method.parameterTypes.map(CharSequence::toString)
+                assertEquals("${bundle.name}: what $type->${method.name} is handed first", "Ljava/util/List;", handed.firstOrNull())
+                assertTrue("${bundle.name}: what $type->${method.name} is handed after: $handed", handed.drop(1).all { it.length == 1 })
+            }
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) {
-                    if (classDef.type != gateType && classDef.methods.any { m -> m.code().any { it.calls(gateType, gateName) } }) {
+                    if (classDef.type !in loaders && classDef.methods.any { m -> m.code().any { it.calls(gateType, gateName) } }) {
                         holders += ImmutableClassDef.of(classDef)
                     }
                 }
@@ -142,9 +176,13 @@ class HideMusicCardHookTest {
             context.hideMusicCard()
 
             assertEquals("${bundle.name}: the check", "$gateType->$gateName", "${read.type}->${read.name}")
-            val patched = context.mutableClassDefBy(read.type).methods
-            assertAnswered(bundle.name, patched.single { it.name == read.name && it.parameterTypes.map(CharSequence::toString) == listOf(session) })
-            assertEquals("${bundle.name}: methods hooked", 1, patched.count { m -> m.code().any { it.referenceText() == MUSIC_CARD } })
+            for ((type, method) in loads) {
+                val patched = context.mutableClassDefBy(type).methods
+                assertAnswered("${bundle.name}: $type->${method.name}", patched.single {
+                    it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+                })
+                assertEquals("${bundle.name}: methods hooked in $type", 1, patched.count { m -> m.code().any { it.referenceText() == MUSIC_CARD } })
+            }
         }
     }
 
@@ -178,6 +216,7 @@ class HideMusicCardHookTest {
         casts: Boolean = true,
         factory: Boolean = false,
         factoryMakes: String = repository,
+        copies: List<List<String>> = emptyList(),
     ): List<ClassDef> {
         val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
         val readFlag = List(reads) {
@@ -210,11 +249,24 @@ class HideMusicCardHookTest {
             "Lfixture/MusicCardFactory;", "A00", listOf("Ljava/lang/Object;"), repository, 2, static,
             "new-instance v1, $factoryMakes\nconst-string v0, \"$repositoryHolds\"\nreturn-object v1",
         )
+        // The stories viewer's own copies of the check, each reading the flag itself (456 on).
+        val copyMethods = copies.mapIndexed { index, parameters ->
+            method(viewerFilter, "A0$index", parameters, "Z", 3, static, """
+                invoke-static {p0}, Lfixture/Configs;->of(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v2
+                const-wide v0, 0x${flag.toString(16)}L
+                check-cast v2, $configs
+                invoke-interface {v2, v0, v1}, $configs->read(J)Z
+                move-result v0
+                return v0
+            """.trimIndent())
+        }
         return listOfNotNull(
             classDef(gate, "Ljava/lang/Object;", listOf(check)),
             classDef(caller, "Ljava/lang/Object;", listOf(ask)),
             classDef(repository, "Ljava/lang/Object;", listOf(init)),
             if (factory) classDef("Lfixture/MusicCardFactory;", "Ljava/lang/Object;", listOf(make)) else null,
+            if (copyMethods.isNotEmpty()) classDef(viewerFilter, "Ljava/lang/Object;", copyMethods) else null,
         )
     }
 

@@ -63,7 +63,9 @@ public class SettingsCardsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        // The classic charcoal cards and category lines; BlackSettingsPageTest covers the black ones.
+        Settings.SETTINGS_BLACK_LOOK.save(false);
     }
 
     @After public void close() throws Exception {
@@ -71,8 +73,10 @@ public class SettingsCardsTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
+        Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         RuntimeEnvironment.setFontScale(1f);
         SettingsEntry.onClosedByUser();
     }
@@ -97,8 +101,8 @@ public class SettingsCardsTest {
     private List<Preference> categoryRows() {
         List<Preference> rows = new ArrayList<>();
         for (Preference item : onScreen()) {
-            if (item instanceof HushgramPreferenceFragment.Heading
-                    && ((HushgramPreferenceFragment.Heading) item).collapsible) rows.add(item);
+            if (item instanceof HushgramPreferenceFragment.Heading && ((HushgramPreferenceFragment.Heading) item).collapsible
+                    && !HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) rows.add(item);
         }
         return rows;
     }
@@ -111,7 +115,8 @@ public class SettingsCardsTest {
     @SuppressWarnings("unchecked")
     private <T extends Preference> T titled(String title) {
         for (Preference item : onScreen()) {
-            if (title.contentEquals(item.getTitle())) return (T) item;
+            // The chips' row has no title.
+            if (item.getTitle() != null && title.contentEquals(item.getTitle())) return (T) item;
             if (!(item instanceof PreferenceCategory)) continue;
             PreferenceCategory group = (PreferenceCategory) item;
             for (int i = 0; i < group.getPreferenceCount(); i++) {
@@ -151,14 +156,19 @@ public class SettingsCardsTest {
         return (GradientDrawable) surface;
     }
 
+    /** Round like a card's end, past the small corners where two of its rows meet. */
     private static boolean roundedTop(GradientDrawable card) {
         float[] radii = card.getCornerRadii();
-        return radii[0] > 0 && radii[2] > 0;
+        return radii[0] > dp(8) && radii[2] > dp(8);
     }
 
     private static boolean roundedBottom(GradientDrawable card) {
         float[] radii = card.getCornerRadii();
-        return radii[4] > 0 && radii[6] > 0;
+        return radii[4] > dp(8) && radii[6] > dp(8);
+    }
+
+    private static float dp(int value) {
+        return value * RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
     }
 
     private static boolean hasChevron(View row) {
@@ -170,7 +180,7 @@ public class SettingsCardsTest {
     @Test public void everyCategoryExpandsItsControlsBelowTheSameButton() throws Exception {
         open(true, EnumSet.allOf(PatchFamily.class));
         List<Preference> categories = categoryRows();
-        assertEquals("every category, Pause and diagnostics included", 23, categories.size());
+        assertEquals("every category, Pause and diagnostics included", 25, categories.size());
         for (Preference row : categories) {
             HushgramPreferenceFragment.Heading group = (HushgramPreferenceFragment.Heading) row;
             assertEquals(0, group.getPreferenceCount());
@@ -214,8 +224,8 @@ public class SettingsCardsTest {
         open(false, EnumSet.of(PatchFamily.FOLLOWING_FEED));
         Preference first = page.findPreference(Settings.START_ON_FOLLOWING.key);
         Preference middle = page.findPreference(Settings.ONLY_FOLLOWING.key);
-        Preference last = page.findPreference(Settings.LOGO_ON_FOLLOWING.key);
-        assertSame("one section holds all three", first.getParent(), last.getParent());
+        Preference last = page.findPreference(Settings.FAVORITES_TAB_TARGET.key);
+        assertSame("one section holds them all", first.getParent(), last.getParent());
         assertTrue(ScreenColors.opensCard(first));
         assertFalse(ScreenColors.closesCard(first));
         assertFalse(ScreenColors.opensCard(middle));
@@ -229,13 +239,18 @@ public class SettingsCardsTest {
         GradientDrawable inside = card(render(middle));
         assertFalse(roundedTop(inside));
         assertFalse(roundedBottom(inside));
+        assertEquals("#970: rows meet square, split by a hairline", 0f, inside.getCornerRadii()[0], 0f);
         GradientDrawable bottom = card(render(last));
         assertFalse(roundedTop(bottom));
         assertTrue(roundedBottom(bottom));
-        assertEquals("the card takes the page's colours", ScreenColors.DEFAULT.card, top.getColor().getDefaultColor());
+        assertEquals("#970: the card is the rows' grey", ScreenColors.DEFAULT.rows, top.getColor().getDefaultColor());
     }
 
-    @Test public void theOverviewUsesFlatConnectedRows() throws Exception {
+    /**
+     * #642, #650: the categories go by group, each group's name over its first one, and a group's
+     * categories share one card, round at its ends and square where its rows meet (#970).
+     */
+    @Test public void theOverviewGroupsCategoriesIntoConnectedCards() throws Exception {
         open(true, EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED, PatchFamily.NOTIFICATION_GROUPS));
         List<Preference> rows = categoryRows();
         Preference entry = categoryRow("Settings entry");
@@ -243,43 +258,72 @@ public class SettingsCardsTest {
         Preference about = categoryRow("About");
         Preference first = categoryRow("Ads and privacy");
         assertSame("the list starts with the everyday controls", first, rows.get(0));
-        assertTrue(ScreenColors.opensCard(first));
-        assertFalse(ScreenColors.closesCard(first));
         assertTrue("Settings entry comes after the everyday controls, before backup: " + rows,
                 rows.indexOf(entry) > rows.indexOf(categoryRow("Feed")) && rows.indexOf(entry) < rows.indexOf(backup));
-        assertFalse("Settings entry sits inside the card", ScreenColors.opensCard(entry) || ScreenColors.closesCard(entry));
         Preference pause = categoryRow("Pause and diagnostics");
         assertEquals("Pause and diagnostics folds between backup and About: " + rows,
                 List.of(backup, pause, about), rows.subList(rows.indexOf(backup), rows.size()));
-        for (Preference row : rows.subList(1, rows.size())) {
-            assertFalse(row.getTitle() + " sits inside the card", ScreenColors.opensCard(row) || ScreenColors.closesCard(row));
+        List<Preference> screen = onScreen();
+        int labels = 0;
+        for (Preference row : rows) {
+            int at = screen.indexOf(row);
+            Preference above = screen.get(at - 1);
+            boolean leads = above instanceof CategoryGroups.Label;
+            int group = CategoryGroups.of((PreferenceCategory) row);
+            if (leads) {
+                labels++;
+                assertEquals("its group's name", CategoryGroups.title(group), above.getTitle());
+            } else {
+                assertEquals(row.getTitle() + " follows its group", group, CategoryGroups.of((PreferenceCategory) above));
+            }
+            assertEquals(row.getTitle() + " opens its group's card only first", leads, ScreenColors.opensCard(row));
+            Preference below = at + 1 < screen.size() ? screen.get(at + 1) : null;
+            assertEquals(row.getTitle() + " closes its group's card only last",
+                    below instanceof CategoryGroups.Label, ScreenColors.closesCard(row));
         }
+        assertTrue("a name for each group shown: " + labels, labels >= 3);
+        View name = render(screen.get(screen.indexOf(first) - 1));
+        assertNull("a group's name is no card", name.getBackground());
+        assertTrue("and reads as a heading", name.isAccessibilityHeading());
         Preference report = page.findPreference(HushgramPreferenceFragment.REPORT_ROW_KEY);
         assertFalse(ScreenColors.opensCard(report));
-        assertFalse(ScreenColors.closesCard(report));
+        // #970: Report a problem closes the last group's card; Support HushGram is a card of its own.
+        assertTrue(ScreenColors.closesCard(report));
         Preference support = page.findPreference(HushgramPreferenceFragment.SUPPORT_ROW_KEY);
-        assertFalse(ScreenColors.opensCard(support));
+        assertTrue(ScreenColors.opensCard(support));
         assertTrue(ScreenColors.closesCard(support));
         assertNull("the active status strip is absent", page.getPreferenceScreen().findPreference("hushgram_status"));
-        assertEquals("hushgram_settings_search", onScreen().get(0).getKey());
-        assertEquals("hushgram_view_toggle", onScreen().get(1).getKey());
-        assertFalse(roundedTop(card(render(entry))));
-        assertFalse(roundedBottom(card(render(entry))));
-        assertFalse(roundedTop(card(render(rows.get(1)))));
-        assertFalse(roundedBottom(card(render(backup))));
+        assertEquals("#970: the header leads every look", SettingsHeader.KEY, onScreen().get(0).getKey());
+        assertEquals("hushgram_settings_search", onScreen().get(1).getKey());
+        // #970: the categories start under Search; the view switches follow Report a problem.
+        assertSame("Ads and privacy's group name comes right under Search", screen.get(screen.indexOf(first) - 1), onScreen().get(2));
+        assertEquals("hushgram_view_toggle", screen.get(screen.indexOf(report) + 1).getKey());
+        assertTrue("a card's top is round", roundedTop(card(render(first))));
+        GradientDrawable inside = card(render(backup));
+        assertFalse(roundedTop(inside));
+        assertFalse(roundedBottom(inside));
+        assertEquals("#970: rows meet square", 0f, inside.getCornerRadii()[0], 0f);
+        assertTrue("and its bottom", roundedBottom(card(render(support))));
         View drawn = render(entry);
         ImageView icon = drawn.findViewById(android.R.id.icon);
-        assertNull("the line icon has no decorative tile", icon.getBackground());
+        assertNotNull("#970: a category's row leads with its coloured tile", icon.getBackground());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
         assertTrue("rows keep a touch target", drawn.getHeight() >= 48 * drawn.getResources().getDisplayMetrics().density);
     }
 
     @Test public void onlyARowThatOpensSomethingEndsInAChevron() throws Exception {
+        // Categories that open under their rows, so the chevron turns with the row.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         open(true, EnumSet.of(PatchFamily.HIDE_ADS));
         Preference ads = categoryRow("Ads and privacy");
         assertTrue("a category button expands its controls", hasChevron(render(ads)));
         assertEquals(1, ((ScreenColors.Chevron) ((ImageView) render(ads).findViewWithTag(ScreenColors.CHEVRON)).getDrawable()).direction);
         tap(ads);
         assertEquals(-1, ((ScreenColors.Chevron) ((ImageView) render(ads).findViewWithTag(ScreenColors.CHEVRON)).getDrawable()).direction);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        assertEquals("#970: a category that opens its own page points on to it", 0,
+                ((ScreenColors.Chevron) ((ImageView) render(ads).findViewWithTag(ScreenColors.CHEVRON)).getDrawable()).direction);
+        Settings.CATEGORY_OWN_PAGE.save(false);
         assertNull("an active status card does not take space", page.getPreferenceScreen().findPreference("hushgram_status"));
         tap(categoryRow("Settings entry"));
         assertTrue("a list row opens its choices",
@@ -298,6 +342,8 @@ public class SettingsCardsTest {
         for (Preference item : onScreen()) {
             // The search field draws its magnifier inside the field, not as a row's icon.
             if ("hushgram_settings_search".equals(item.getKey())) continue;
+            // The header draws HushGram's own logo over the name (#970), not a row's icon.
+            if (SettingsHeader.KEY.equals(item.getKey())) continue;
             if (!(item instanceof PreferenceCategory)) {
                 assertNotNull(item.getTitle() + " has no icon", item.getIcon());
                 continue;
@@ -347,6 +393,14 @@ public class SettingsCardsTest {
                 SettingsIcons.forKey(Settings.BLOCK_STORY_AUTO_ADVANCE.key, fallback));
         assertSame(fallback, SettingsIcons.forKey(Settings.HIDE_SUGGESTED_POSTS.key, fallback));
         assertSame(fallback, SettingsIcons.forKey(null, fallback));
+    }
+
+    @Test public void aHistoryRowWearsTheClockAndClearingOneKeepsTheBin() {
+        String fallback = SettingsIcons.FEED;
+        assertSame(SettingsIcons.UPDATES, SettingsIcons.forKey(Settings.VIEWING_HISTORY.key, fallback));
+        assertSame(SettingsIcons.DELETE, SettingsIcons.forKey(HushgramPreferenceFragment.CLEAR_VIEWING_HISTORY, fallback));
+        assertSame("an earlier word still wins", SettingsIcons.DOWNLOADS,
+                SettingsIcons.forKey(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY, fallback));
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)

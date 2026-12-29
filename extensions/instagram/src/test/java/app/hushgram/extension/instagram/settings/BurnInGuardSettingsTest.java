@@ -45,10 +45,13 @@ public class BurnInGuardSettingsTest {
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_STORIES.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -57,7 +60,10 @@ public class BurnInGuardSettingsTest {
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_STORIES.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -78,10 +84,10 @@ public class BurnInGuardSettingsTest {
         int guard = -1;
         for (int i = 0; i < reels.getPreferenceCount(); i++) {
             String key = reels.getPreference(i).getKey();
-            if (Settings.HIDE_REEL_SAVE_BUTTON.key.equals(key)) save = i;
+            if (Settings.REEL_BUTTONS_IN_A_ROW.key.equals(key)) save = i;
             if (Settings.BURN_IN_GUARD.key.equals(key)) guard = i;
         }
-        assertEquals("right after Hide the Save button on reels", save + 1, guard);
+        assertEquals("right after Reel buttons in a row (#904)", save + 1, guard);
 
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());
@@ -153,6 +159,97 @@ public class BurnInGuardSettingsTest {
         }
         assertEquals("right after Dim after", wait + 1, stay);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_STAY_DIM.key));
+    }
+    /** Light when paused (#457) is a switch right after Stay dim when I tap, off to start, backed up, and needs the tap patch. */
+    @Test public void lightWhenPausedFollowsStayDimAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER, PatchFamily.REEL_TAP_AND_VOLUME));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.BURN_IN_LIGHT_WHEN_PAUSED.key);
+        assertTrue(found instanceof android.preference.SwitchPreference);
+        android.preference.SwitchPreference row = (android.preference.SwitchPreference) found;
+        assertEquals("Light when paused", row.getTitle().toString());
+        assertEquals("Pause a reel and Burn-in guard brings the buttons back to full brightness until you play it "
+                + "again or swipe on. The wait then starts over.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.BURN_IN_LIGHT_WHEN_PAUSED.defaultValue);
+        assertFalse(Settings.BURN_IN_LIGHT_WHEN_PAUSED.rebootApp);
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        int stay = -1;
+        int light = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.BURN_IN_STAY_DIM.key.equals(key)) stay = i;
+            if (Settings.BURN_IN_LIGHT_WHEN_PAUSED.key.equals(key)) light = i;
+        }
+        assertEquals("right after Stay dim when I tap", stay + 1, light);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_LIGHT_WHEN_PAUSED.key));
+    }
+    @Test public void lightWhenPausedHasNoRowWithoutTheTapPatch() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.BURN_IN_LIGHT_WHEN_PAUSED.key));
+    }
+    /** Dim stories too (#479) is a switch right after Light when paused, on to start, and backed up. */
+    @Test public void dimStoriesTooFollowsLightWhenPausedAndStartsOn() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER, PatchFamily.REEL_TAP_AND_VOLUME));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.BURN_IN_STORIES.key);
+        assertTrue(found instanceof android.preference.SwitchPreference);
+        android.preference.SwitchPreference row = (android.preference.SwitchPreference) found;
+        assertEquals("Dim stories too", row.getTitle().toString());
+        assertEquals("Burn-in guard also fades the top and bottom of a story while you watch without touching, the "
+                + "eye button too. Any tap brings them back.", row.getSummary().toString());
+        assertTrue(row.isChecked());
+        assertTrue(Settings.BURN_IN_STORIES.defaultValue);
+        assertFalse(Settings.BURN_IN_STORIES.rebootApp);
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        int light = -1;
+        int stories = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.BURN_IN_LIGHT_WHEN_PAUSED.key.equals(key)) light = i;
+            if (Settings.BURN_IN_STORIES.key.equals(key)) stories = i;
+        }
+        assertEquals("right after Light when paused", light + 1, stories);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_STORIES.key));
+    }
+    @Test public void withoutTheTapPatchDimStoriesTooFollowsStayDim() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        PreferenceGroup reels = (PreferenceGroup) page.getPreferenceScreen().findPreference(Settings.BURN_IN_STAY_DIM.key).getParent();
+        int stay = -1;
+        int stories = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.BURN_IN_STAY_DIM.key.equals(key)) stay = i;
+            if (Settings.BURN_IN_STORIES.key.equals(key)) stories = i;
+        }
+        assertEquals("right after Stay dim when I tap", stay + 1, stories);
+    }
+    /** Dim the like animation too (#937) is a switch right after Dim stories too, off to start, and backed up. */
+    @Test public void dimTheLikeAnimationTooFollowsDimStoriesTooAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER, PatchFamily.LIKE_ANIMATION));
+        Preference found = page.getPreferenceScreen().findPreference(Settings.BURN_IN_DIM_HEART.key);
+        assertTrue(found instanceof android.preference.SwitchPreference);
+        android.preference.SwitchPreference row = (android.preference.SwitchPreference) found;
+        assertEquals("Dim the like animation too", row.getTitle().toString());
+        assertEquals("While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, "
+                + "plays just as faded instead of at full brightness.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.BURN_IN_DIM_HEART.defaultValue);
+        assertFalse(Settings.BURN_IN_DIM_HEART.rebootApp);
+        PreferenceGroup reels = (PreferenceGroup) row.getParent();
+        int stories = -1;
+        int heart = -1;
+        for (int i = 0; i < reels.getPreferenceCount(); i++) {
+            String key = reels.getPreference(i).getKey();
+            if (Settings.BURN_IN_STORIES.key.equals(key)) stories = i;
+            if (Settings.BURN_IN_DIM_HEART.key.equals(key)) heart = i;
+        }
+        assertEquals("right after Dim stories too", stories + 1, heart);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_DIM_HEART.key));
+    }
+    /** The heart it dims is the Change the like animation patch's, so without that patch there's no row to show. */
+    @Test public void dimTheLikeAnimationTooHasNoRowWithoutTheLikeAnimationPatch() throws Exception {
+        open(EnumSet.of(PatchFamily.REEL_DECLUTTER));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.BURN_IN_DIM_HEART.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.BURN_IN_DIM_HEART.key));
     }
     @Test public void withoutCleanUpReelsThereIsNoRowAndNothingToBackUp() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));

@@ -78,6 +78,8 @@ final class GhostMode {
         if (build.contains(PatchFamily.TYPING)) switches.add(Settings.HIDE_TYPING);
         if (build.contains(PatchFamily.ACTIVE_STATUS)) switches.add(Settings.HIDE_ACTIVE_STATUS);
         if (build.contains(PatchFamily.SCREENSHOT_REPORTS)) switches.add(Settings.HIDE_SCREENSHOTS);
+        if (build.contains(PatchFamily.BLEND_VISITS)) switches.add(Settings.HIDE_BLEND_VISITS);
+        if (build.contains(PatchFamily.FEED_VIEW_HISTORY)) switches.add(Settings.DONT_SEND_FEED_VIEW_HISTORY);
         return switches;
     }
 
@@ -101,7 +103,7 @@ final class GhostMode {
         boolean on = !on(switches);
         for (BooleanSetting setting : switches) setting.save(on);
         Utils.showToastShort(message(switches, on,
-                L10n.t("Couldn't change every Ghost mode switch. Open HushGram settings to check them.")));
+                L10n.t("Ghost mode partly changed. Check HushGram settings.")));
         return on;
     }
 

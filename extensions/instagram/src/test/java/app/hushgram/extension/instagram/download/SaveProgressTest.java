@@ -182,6 +182,297 @@ public class SaveProgressTest {
         return sent.getIntExtra(SaveControl.EXTRA_ID, -1);
     }
 
+    /** A save that holds until [gate] opens, noting its [number] in [began] as it starts. */
+    private static MediaSave.Job held(int number, List<Integer> began, CountDownLatch gate) {
+        return (writer, progress) -> {
+            began.add(number);
+            try {
+                gate.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Downloader.Result.fail(Downloader.Status.BUILD_ERROR, "held by the test");
+        };
+    }
+
+    private static void waitFor(java.util.function.BooleanSupplier done, java.util.function.Supplier<String> what)
+            throws InterruptedException {
+        long until = System.currentTimeMillis() + 20_000;
+        while (!done.getAsBoolean()) {
+            if (System.currentTimeMillis() > until) throw new AssertionError(what.get());
+            Thread.sleep(20);
+        }
+    }
+
+    private static int waitingNotifications() {
+        int waiting = 0;
+        for (Notification shown : Shadows.shadowOf(notifications()).getAllNotifications()) {
+            CharSequence text = shown.extras.getCharSequence(Notification.EXTRA_TEXT);
+            if (text != null && "Waiting for the saves before it".contentEquals(text)) waiting++;
+        }
+        return waiting;
+    }
+
+    /**
+     * A tap while three saves ran failed with Download failed, so a quick run of taps lost saves.
+     * It waits its turn now: its toast and notification say so and name the account, it starts
+     * when a save before it ends, in the order it was asked for, and a Cancel while it waits stops
+     * it before it fetches anything (#792).
+     */
+    @Test
+    public void aSavePastTheRunningOnesWaitsItsTurnInOrder() throws Exception {
+        int total = MediaSave.MAX_IN_FLIGHT + 3;
+        List<Integer> began = java.util.Collections.synchronizedList(new ArrayList<>());
+        List<CountDownLatch> gates = new ArrayList<>();
+        List<Thread> workers = new ArrayList<>();
+        try {
+            for (int number = 0; number < total; number++) {
+                CountDownLatch gate = new CountDownLatch(1);
+                gates.add(gate);
+                workers.add(MediaSave.start(context, true, PostDetails.of(null, "poster" + number, null),
+                        held(number, began, gate)));
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertEquals("save " + number + "'s toast",
+                        number < MediaSave.MAX_IN_FLIGHT
+                                ? "Saving from @" + L10n.isolate("poster" + number) + "..."
+                                : "Queued: @" + L10n.isolate("poster" + number),
+                        ShadowToast.getTextOfLatestToast());
+            }
+            for (Thread worker : workers) assertNotNull("a save past the running ones was refused", worker);
+            waitFor(() -> began.size() == MediaSave.MAX_IN_FLIGHT, () -> "the first three never started: " + began);
+            assertEquals("waiting", 3, MediaSave.savesQueued());
+            assertEquals("each waiting save's notification says it waits", 3, waitingNotifications());
+
+            List<SaveControl.Running> listed = SaveControl.running();
+            assertEquals(total, listed.size());
+            assertEquals("Downloads lists the last one as waiting", SaveControl.Phase.WAITING, listed.get(total - 1).phase);
+            assertEquals("Waiting for the saves before it", SaveControl.status(listed.get(total - 1)));
+            assertTrue(SaveControl.cancel(listed.get(total - 1).id));
+
+            // The first save ends: the oldest waiting one takes its turn, and the next still waits.
+            gates.get(0).countDown();
+            waitFor(() -> began.contains(3), () -> "the first waiting save never started: " + began);
+            Thread.sleep(300);
+            assertFalse("the second waiting save started out of turn: " + began, began.contains(4));
+            gates.get(1).countDown();
+            waitFor(() -> began.contains(4), () -> "the second waiting save never started: " + began);
+        } finally {
+            for (CountDownLatch gate : gates) gate.countDown();
+        }
+        for (Thread worker : workers) finish(worker);
+        assertFalse("the save cancelled while it waited still ran: " + began, began.contains(5));
+        assertEquals(total - 1, began.size());
+        assertEquals(0, MediaSave.savesInFlight());
+    }
+
+    /**
+     * A save waiting its turn is listed like a running one, so the next start says it stopped if
+     * Android ends Instagram first, and it's crossed off once it starts or is cancelled (#792).
+     */
+    @Test
+    public void aWaitingSaveIsListedUntilItsTurnComes() throws Exception {
+        int total = MediaSave.MAX_IN_FLIGHT + 2;
+        List<Integer> began = java.util.Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch gate = new CountDownLatch(1);
+        List<Thread> workers = new ArrayList<>();
+        try {
+            for (int number = 0; number < total; number++) {
+                workers.add(MediaSave.start(context, true, held(number, began, gate)));
+            }
+            waitFor(() -> began.size() == MediaSave.MAX_IN_FLIGHT, () -> "the first three never started: " + began);
+            app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
+            assertEquals("the waiting saves aren't listed", total, activeJobs().size());
+            assertTrue(SaveControl.cancel(SaveControl.running().get(total - 1).id));
+        } finally {
+            gate.countDown();
+        }
+        for (Thread worker : workers) finish(worker);
+        assertEquals(total - 1, began.size());
+        assertTrue("a save's place on the list outlived it", activeJobs().isEmpty());
+    }
+
+    private java.util.Set<String> activeJobs() {
+        return context.getSharedPreferences("hushgram_saves", Context.MODE_PRIVATE)
+                .getStringSet("active_jobs", new java.util.HashSet<>());
+    }
+
+    /**
+     * Past the running saves and a full line, a tap says the line is full instead of saving. The
+     * line was twenty long, and a person saving many in a row filled it (#792): now the hundredth
+     * waits and the hundred and first is refused, with its toast and log line. A waiting save's
+     * worker is made but doesn't start before its turn, each one is on the list and in Downloads,
+     * and only the first twenty post a notification, so the line leaves Instagram room for its own.
+     */
+    @Test
+    public void aSavePastAFullLineSaysSo() throws Exception {
+        assertEquals(100, MediaSave.MAX_QUEUED);
+        CountDownLatch gate = new CountDownLatch(1);
+        List<Integer> began = java.util.Collections.synchronizedList(new ArrayList<>());
+        List<Thread> workers = new ArrayList<>();
+        int admitted = MediaSave.MAX_IN_FLIGHT + 100;
+        try {
+            for (int number = 0; number < admitted; number++) {
+                Thread worker = MediaSave.start(context, true, held(number, began, gate));
+                assertNotNull("save " + number + " was refused", worker);
+                workers.add(worker);
+                // Taps come one at a time: each waiting save's place goes on the list before the next.
+                app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
+            }
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("the hundredth waits", "Queued", ShadowToast.getTextOfLatestToast());
+            assertEquals(100, MediaSave.savesQueued());
+            waitFor(() -> began.size() == MediaSave.MAX_IN_FLIGHT, () -> "the first three never started: " + began);
+            int started = 0;
+            for (Thread worker : workers) if (worker.getState() != Thread.State.NEW) started++;
+            assertEquals("a waiting save's worker started before its turn", MediaSave.MAX_IN_FLIGHT, started);
+            assertEquals("waiting saves with a notification", MediaSave.MAX_WAITING_SHOWN, waitingNotifications());
+            assertEquals("save notifications in all", MediaSave.MAX_IN_FLIGHT + MediaSave.MAX_WAITING_SHOWN,
+                    saveNotifications());
+            List<SaveControl.Running> listed = SaveControl.running();
+            assertEquals("Downloads lists every save", admitted, listed.size());
+            assertEquals("Downloads lists the hundredth as waiting", SaveControl.Phase.WAITING,
+                    listed.get(admitted - 1).phase);
+            assertEquals("a waiting save isn't on the list", admitted, activeJobs().size());
+
+            LogBufferManager.clearLogBuffer();
+            assertNull("the hundred and first started", MediaSave.start(context, true, held(-1, began, gate)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("Not saved: 100 saves are already waiting", ShadowToast.getTextOfLatestToast());
+            String report = LogBufferManager.buildExportText();
+            assertTrue(report, report.contains("save not queued: 100 already waiting"));
+            assertEquals(100, MediaSave.savesQueued());
+        } finally {
+            gate.countDown();
+            drained(workers);
+        }
+        for (Thread worker : workers) finish(worker);
+        assertFalse("the refused save ran", began.contains(-1));
+        assertEquals(admitted, began.size());
+        assertEquals(0, MediaSave.savesInFlight());
+    }
+
+    /**
+     * A full line drains to empty in the order it was asked for, with never more than three saves
+     * running. The save at the back waited while its address expired: it fails the way any save of
+     * an expired address does, with its toast and log line, and the line is free again (#792).
+     */
+    @Test
+    public void aFullLineDrainsInOrderWithThreeRunning() throws Exception {
+        int total = MediaSave.MAX_IN_FLIGHT + 100;
+        int last = total - 1;
+        byte[] refusal = "<html>URL signature expired</html>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        server.serve("/expired.mp4", 403, "text/html", refusal, refusal.length);
+        List<Integer> began = java.util.Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger running = new AtomicInteger();
+        AtomicInteger most = new AtomicInteger();
+        CountDownLatch[] gates = new CountDownLatch[total];
+        CompletableFuture<Downloader.Result> expired = new CompletableFuture<>();
+        List<Thread> workers = new ArrayList<>();
+        try {
+            for (int number = 0; number < total; number++) {
+                MediaSave.Job job;
+                if (number == last) {
+                    job = MediaSave.fileJob(context, server.origin() + "/expired.mp4", Downloader.Kind.VIDEO);
+                } else {
+                    gates[number] = new CountDownLatch(1);
+                    job = held(number, new ArrayList<>(), gates[number]);
+                }
+                workers.add(MediaSave.start(context, true,
+                        counted(number, began, running, most, job, number == last ? expired : null)));
+                app.hushgram.extension.shared.Utils.awaitBackgroundTasksForTests();
+            }
+            for (Thread worker : workers) assertNotNull("a save in a full line was refused", worker);
+            assertEquals(100, MediaSave.savesQueued());
+            waitFor(() -> began.size() == MediaSave.MAX_IN_FLIGHT, () -> "the first three never started: " + began);
+            int firstUnshown = SaveControl.running().get(MediaSave.MAX_IN_FLIGHT + MediaSave.MAX_WAITING_SHOWN).id;
+            assertNull("a save past the first twenty waiting posted a notification",
+                    Shadows.shadowOf(notifications()).getNotification(SaveControl.TAG, firstUnshown));
+
+            // One at a time, oldest first, so the next to start is known.
+            for (int number = 0; number < last; number++) {
+                int before = began.size();
+                gates[number].countDown();
+                if (before < total) waitFor(() -> began.size() > before, () -> "the line stopped: " + began);
+                if (number == MediaSave.MAX_WAITING_SHOWN) {
+                    assertNotNull("a save that waited without a notification got none on its turn",
+                            Shadows.shadowOf(notifications()).getNotification(SaveControl.TAG, firstUnshown));
+                }
+            }
+        } finally {
+            for (CountDownLatch gate : gates) if (gate != null) gate.countDown();
+            drained(workers);
+        }
+        for (Thread worker : workers) finish(worker);
+
+        // The first three start together, each on its own worker, so which of them gets going first
+        // is up to the threads. Every save after them starts on its turn, in the order asked.
+        assertEquals("not every save started: " + began, total, began.size());
+        java.util.Set<Integer> together = new java.util.HashSet<>();
+        for (int number = 0; number < MediaSave.MAX_IN_FLIGHT; number++) together.add(number);
+        assertEquals("the first saves to start", together,
+                new java.util.HashSet<>(began.subList(0, MediaSave.MAX_IN_FLIGHT)));
+        List<Integer> asked = new ArrayList<>();
+        for (int number = MediaSave.MAX_IN_FLIGHT; number < total; number++) asked.add(number);
+        assertEquals("the waiting saves started out of order", asked,
+                new ArrayList<>(began.subList(MediaSave.MAX_IN_FLIGHT, total)));
+        assertEquals("more than three saves ran at once", MediaSave.MAX_IN_FLIGHT, most.get());
+        assertEquals(Downloader.Status.EXPIRED, expired.get(20, TimeUnit.SECONDS).status);
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("MediaSave | ERROR | save finished: EXPIRED (the server answered 403)"));
+        // Every result toast waits its turn with Android, the last one's too.
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(10));
+        assertTrue("the expired save's toast never showed",
+                ShadowToast.showedToast("Link expired. Reopen the item and try again."));
+
+        assertEquals(0, MediaSave.savesInFlight());
+        assertEquals(0, MediaSave.savesQueued());
+        assertTrue("Downloads still lists a save", SaveControl.running().isEmpty());
+        assertTrue("a save's place on the list outlived it", activeJobs().isEmpty());
+        assertNull("a notification outlived its save: " + describe(saveNotification()), saveNotification());
+        List<Integer> after = java.util.Collections.synchronizedList(new ArrayList<>());
+        Thread next = MediaSave.start(context, true, held(0, after, new CountDownLatch(0)));
+        assertEquals("a tap after the line drained waited", 0, MediaSave.savesQueued());
+        finish(next);
+        assertEquals(1, after.size());
+    }
+
+    /**
+     * Runs [job] as save [number], noting in [began] when it starts and in [most] the most saves
+     * running at once, and completing [ended], when there is one, with its result.
+     */
+    private static MediaSave.Job counted(int number, List<Integer> began, AtomicInteger running, AtomicInteger most,
+            MediaSave.Job job, CompletableFuture<Downloader.Result> ended) {
+        return (writer, progress) -> {
+            began.add(number);
+            most.accumulateAndGet(running.incrementAndGet(), Math::max);
+            try {
+                Downloader.Result result = job.run(writer, progress);
+                if (ended != null) ended.complete(result);
+                return result;
+            } finally {
+                running.decrementAndGet();
+            }
+        };
+    }
+
+    /**
+     * Waits for every save in [workers] to end, the refused ones (null) left out, so a test that
+     * fails partway still leaves the line empty for the next one. It asserts nothing, so the
+     * failure that brought it here is the one reported.
+     */
+    private static void drained(List<Thread> workers) throws InterruptedException {
+        for (Thread worker : workers) if (worker != null) worker.join(30_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static int saveNotifications() {
+        int shown = 0;
+        for (Notification notification : Shadows.shadowOf(notifications()).getAllNotifications()) {
+            if (SaveControl.CHANNEL.equals(notification.getChannelId())) shown++;
+        }
+        return shown;
+    }
+
     @Test
     @Config(sdk = {28, 30, 37})
     public void aSaveShowsItsProgressAtOnceAndCancelStopsIt() throws Exception {
@@ -768,6 +1059,51 @@ public class SaveProgressTest {
             save.end();
         }
         assertNull(saveNotification());
+    }
+
+    /**
+     * Three saves moving at once updated their notifications six times a second between them, past
+     * the five Android takes from one app before it sheds updates (#792). They share two a second.
+     */
+    @Test
+    public void savesMovingAtOnceShareTwoUpdatesASecond() throws Exception {
+        assertEquals(500_000_000L, SaveControl.progressGapNanos(0));
+        assertEquals(500_000_000L, SaveControl.progressGapNanos(1));
+        assertEquals(1_500_000_000L, SaveControl.progressGapNanos(3));
+        SaveControl.Save one = SaveControl.begin(context, true);
+        SaveControl.Save two = SaveControl.begin(context, true);
+        SaveControl.Save three = SaveControl.begin(context, true);
+        SaveControl.Save queued = SaveControl.begin(context, true);
+        try {
+            queued.waiting(true);
+            assertEquals("a save waiting its turn shows no progress", 3, SaveControl.savesMoving());
+            Thread.sleep(1_600);
+            one.transferred(10, 100);
+            assertEquals(10, progressOf(one));
+            Thread.sleep(700);
+            one.transferred(50, 100);
+            assertEquals("updated again inside its share of the rate", 10, progressOf(one));
+            Thread.sleep(900);
+            one.transferred(70, 100);
+            assertEquals(70, progressOf(one));
+
+            two.end();
+            three.end();
+            Thread.sleep(600);
+            one.transferred(90, 100);
+            assertEquals("alone, it goes back to two updates a second", 90, progressOf(one));
+        } finally {
+            one.end();
+            two.end();
+            three.end();
+            queued.end();
+        }
+    }
+
+    private static int progressOf(SaveControl.Save save) {
+        Notification shown = Shadows.shadowOf(notifications()).getNotification(SaveControl.TAG, save.id);
+        assertNotNull("no notification for save " + save.id, shown);
+        return shown.extras.getInt(Notification.EXTRA_PROGRESS);
     }
 
     /** Cancel closes the connection being read, and one opened after the cancel as soon as it's handed over. */

@@ -5,7 +5,15 @@
 package app.hushgram.extension.instagram.misc;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.fonts.Font;
+import android.graphics.fonts.FontFamily;
+import android.graphics.fonts.FontStyle;
+import android.os.Build;
+import android.text.TextPaint;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -18,6 +26,8 @@ import java.io.RandomAccessFile;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.FileInputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Collections;
@@ -44,10 +54,11 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  *
  * <p>Instagram's newer design draws its text in Prism Sans, which its font helper loads once per
  * weight (regular, semibold and bold) and keeps in static fields. The patch hands each Typeface
- * the helper loads to {@link #prismTypeface} before it's kept, and every IgTextView to
- * {@link #textView} once Instagram has set it up. Each answers the chosen font at the same weight
- * and slant as the one it replaces, so bold stays bold and italic stays italic. Letters the chosen
- * font lacks still draw from the phone's fonts, emoji included.
+ * the helper loads to {@link #prismTypeface} before it's kept, each answer of its lookup by weight
+ * to {@link #prismAnswer}, and every IgTextView to {@link #textView} once Instagram has set it up.
+ * Each answers the chosen font at the same weight and slant as the one it replaces, so bold stays
+ * bold and italic stays italic. Letters the chosen font lacks still draw from the phone's fonts,
+ * emoji included.
  *
  * <p>The fonts are kept for the life of the process, so a change shows after a restart. Every hook
  * fails open: with Instagram's font chosen, HushGram paused, the settings not read yet, a font
@@ -68,9 +79,16 @@ public final class Fonts {
     /** What's counted for each emoji picture drawn in the picked file, and each one named for it. */
     static final String EMOJI = "Instagram's emoji pictures drawn in the picked file";
     static final String EMOJI_NAMED = "Instagram's emoji pictures named for the picked file";
+    static final String EMOJI_CHOSEN = "Instagram's emoji pictures drawn in the chosen emoji";
 
     /** The weight a TextView with no Typeface of its own draws in. */
     static final int REGULAR = 400;
+    /**
+     * The heaviest weight the chosen font is given (#962). Instagram asks bold again of a Prism Sans
+     * face that's bold already, the Messages inbox's title among them (weight 1000), and Prism Sans
+     * draws that bold. A phone's font that goes heavier drew it black, wider than the title's room.
+     */
+    static final int HEAVIEST = 700;
 
     /** Loads a font file, or answers null when it isn't one. Tests put their own in. */
     interface Loader {
@@ -78,7 +96,27 @@ public final class Fonts {
         Typeface load(File file);
     }
 
-    static volatile Loader loader = file -> new Typeface.Builder(file).build();
+    static volatile Loader loader = Fonts::loadFile;
+
+    /**
+     * Loads [file] as the regular face of a family of its own, in its own slant, or answers null when
+     * it isn't a font (#1088). Typeface.Builder took the weight the file says as the family's, so a
+     * bold file (SF Pro Text Bold) was a family whose regular is 700, and bold on it asked for 1000:
+     * Android drew that by thickening the bold file's strokes again, which came out rough. As the
+     * regular, bold asks for 700, which the file is, and plain text is the file as it is. Android 9
+     * has no way to say so and keeps Typeface.Builder.
+     */
+    @Nullable
+    static Typeface loadFile(File file) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return new Typeface.Builder(file).build();
+        try {
+            Font font = new Font.Builder(file).build();
+            FontStyle style = new FontStyle(REGULAR, font.getStyle().getSlant());
+            return new Typeface.CustomFallbackBuilder(new FontFamily.Builder(font).build()).setStyle(style).build();
+        } catch (IOException | IllegalArgumentException notAFont) {
+            return null;
+        }
+    }
 
     /** The chosen font for this process, null for Instagram's own, or {@link #UNREAD} until read. */
     private static final Object UNREAD = new Object();
@@ -107,11 +145,206 @@ public final class Fonts {
     private static final int COLR = 0x434f4c52;
     private static final int COLLECTION = 0x74746366;
 
+    /** Whether the log already says a fallback took the chosen font in this process. */
+    private static volatile boolean fallbackSaid;
+
     /** The Typefaces this class answered, so a view already in the chosen font is left alone. */
     private static final Set<Typeface> OURS = Collections.synchronizedSet(
             Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Fonts() {
+    }
+
+    /**
+     * Injected before each answer of the font helper's lookup by weight, which the Litho text of the
+     * comments sheet asks (a comment's body and its time among it, #965). It answers [fallback], the
+     * phone's sans, when Prism Sans is off for the session or the weight won't load, and that never
+     * went through {@link #prismTypeface}, so those lines drew in the phone's font under a picked
+     * file. Answers the chosen font at the weight and slant of [answered] when that's the phone's
+     * sans or Prism Sans that wasn't swapped. A fallback of another kind (monospace, a font of
+     * Instagram's own) and a Typeface already ours go through as they are. Never throws.
+     */
+    public static Typeface prismAnswer(@Nullable Typeface answered, @Nullable Typeface fallback) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (!Utils.settingsReady() || (answered != null && OURS.contains(answered))) return answered;
+            boolean fellBack = answered == fallback;
+            if (fellBack && !phoneSans(answered)) return answered;
+            Typeface base = chosen();
+            if (base == null || (fellBack && base == Typeface.DEFAULT)) return answered;
+            Typeface swapped = styled(base, answered);
+            HookStatus.counted(FamilyNames.FONT, counted());
+            if (fellBack && !fallbackSaid) {
+                fallbackSaid = true;
+                Logger.printInfo(() -> "Font: text Instagram drew in the phone's font now takes the chosen one");
+            }
+            return swapped;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Prism weight", failure);
+            return answered;
+        }
+    }
+
+    /** The phone's own sans, which a TextView with no Typeface (null) draws in too. */
+    private static boolean phoneSans(@Nullable Typeface typeface) {
+        return typeface == null || typeface == Typeface.DEFAULT || typeface == Typeface.DEFAULT_BOLD
+                || typeface == Typeface.SANS_SERIF;
+    }
+
+    /** Android's names for its sans, each the phone's sans at a weight of its own. */
+    private static final String[] SANS_NAMES = {
+            "sans-serif", "sans-serif-thin", "sans-serif-light", "sans-serif-medium", "sans-serif-black"};
+
+    /** Each Typeface looked at by {@link #systemSans}: whether it's the phone's sans. */
+    private static final Map<Typeface, Boolean> SANS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Whether [typeface] is the phone's sans: none, one of Android's sans Typefaces or names, or one
+     * Android made from them at a weight or a style, as Compose and Instagram's link spans ask for it.
+     */
+    static boolean systemSans(@Nullable Typeface typeface) {
+        if (phoneSans(typeface)) return true;
+        Boolean known = SANS.get(typeface);
+        if (known != null) return known;
+        boolean sans = madeFromSans(typeface);
+        SANS.put(typeface, sans);
+        return sans;
+    }
+
+    private static boolean madeFromSans(Typeface typeface) {
+        int style = typeface.getStyle();
+        int weight = typeface.getWeight();
+        boolean italic = typeface.isItalic();
+        List<Typeface> families = new ArrayList<>();
+        families.add(Typeface.DEFAULT);
+        families.add(Typeface.SANS_SERIF);
+        for (String name : SANS_NAMES) families.add(Typeface.create(name, Typeface.NORMAL));
+        for (Typeface family : families) {
+            if (typeface.equals(family) || typeface.equals(Typeface.create(family, style))
+                    || typeface.equals(Typeface.create(family, weight, italic))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Injected right before each return of the font helper's styling of a Paint (#1042). With Prism
+     * Sans off for the session it sets nothing on a paint it's handed no Typeface for, and the feed
+     * lays its captions out with such a paint, so they drew in the phone's font under a picked file.
+     * Gives [paint] the chosen font at the weight and slant it has when it's in the phone's sans or
+     * none. Another face, one already the chosen font and the phone's font chosen leave it as it is.
+     * Never throws.
+     */
+    public static void prismPaint(@Nullable Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (paint != null && Utils.settingsReady() && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Prism paint", failure);
+        }
+    }
+
+    /**
+     * Injected where Compose answers the Typeface for a run of text, right before it's handed back
+     * (#1042), the Messages chat's bubbles among it. With Prism Sans off for the session Instagram
+     * gives that text no font of its own, so it drew in the phone's sans under a picked file.
+     * Answers the chosen font at the weight and slant of [resolved] when that's the phone's sans,
+     * and [resolved] as it is otherwise. Never throws.
+     */
+    public static Object composeTypeface(@Nullable Object resolved) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (!(resolved instanceof Typeface) || !Utils.settingsReady()) return resolved;
+            Typeface current = (Typeface) resolved;
+            if (OURS.contains(current) || !systemSans(current)) return resolved;
+            Typeface base = chosen();
+            if (base == null || base == Typeface.DEFAULT) return resolved;
+            Typeface swapped = styled(base, current);
+            HookStatus.counted(FamilyNames.FONT, counted());
+            return swapped;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "Compose text", failure);
+            return resolved;
+        }
+    }
+
+    /**
+     * Gives [paint] the chosen font at its weight and slant when it's in the phone's sans or none,
+     * and answers whether it did. The phone's font chosen leaves it, since it draws in that already.
+     */
+    private static boolean swap(Paint paint) {
+        Typeface current = paint.getTypeface();
+        if (current != null && OURS.contains(current)) return false;
+        if (!systemSans(current)) return false;
+        Typeface base = chosen();
+        if (base == null || base == Typeface.DEFAULT) return false;
+        paint.setTypeface(styled(base, current));
+        return true;
+    }
+
+    /**
+     * Injected right after the story composer and the card of a post shared to a story make each
+     * TextPaint they draw text with, the card's caption among them (#1032). Instagram gives those
+     * no Typeface, so they drew in the phone's font under a picked file. Does what
+     * {@link #prismPaint} does. Never throws.
+     */
+    public static void cardPaint(@Nullable Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (paint != null && Utils.settingsReady() && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "shared post paint", failure);
+        }
+    }
+
+    /**
+     * Injected right after the card of a post shared to a story makes each of its text drawables,
+     * the account's name among them, before it's given its text (#1032). Gives the drawable's one
+     * TextPaint the chosen font as {@link #cardPaint} does. Never throws.
+     */
+    public static void cardText(@Nullable Object drawable) {
+        try {
+            HookStatus.invoked(FamilyNames.FONT);
+            if (drawable == null || !Utils.settingsReady()) return;
+            TextPaint paint = textPaint(drawable);
+            if (paint != null && swap(paint)) HookStatus.counted(FamilyNames.FONT, counted());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FONT, "shared post text", failure);
+        }
+    }
+
+    /** The one TextPaint field each text drawable class keeps, looked up once per class. */
+    private static final Map<Class<?>, Field> PAINT_FIELDS = new ConcurrentHashMap<>();
+
+    /**
+     * The TextPaint [owner] keeps in its one instance TextPaint field, its superclasses' included, or
+     * null when it has none or more than one. Story stickers' text drawables use it too.
+     */
+    @Nullable
+    public static TextPaint textPaint(Object owner) throws IllegalAccessException {
+        Class<?> type = owner.getClass();
+        Field field = PAINT_FIELDS.get(type);
+        if (field == null) {
+            field = paintField(type);
+            if (field == null) return null;
+            PAINT_FIELDS.put(type, field);
+        }
+        return (TextPaint) field.get(owner);
+    }
+
+    @Nullable
+    private static Field paintField(Class<?> type) {
+        Field found = null;
+        for (Class<?> at = type; at != null && at != Object.class; at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != TextPaint.class) continue;
+                if (found != null) return null;
+                found = field;
+            }
+        }
+        if (found != null) found.setAccessible(true);
+        return found;
     }
 
     /**
@@ -168,13 +401,20 @@ public final class Fonts {
      * reaches them as it reaches text, or [instagrams] otherwise. Instagram draws those pictures in
      * black, so a file without colors (a text font with a few emoji, or a black and white emoji font)
      * would leave them black, unseen on a dark screen. Emoji the file lacks still draw from the
-     * phone's. Always the same Typeface, since Instagram compares them. Never throws.
+     * phone's. Always the same Typeface, since Instagram compares them. An emoji pack or file
+     * chosen under Emoji style ({@link EmojiFonts}) comes first. Never throws.
      */
     @Nullable
     public static Typeface emojiTypeface(@Nullable Typeface instagrams) {
         try {
             HookStatus.invoked(FamilyNames.FONT);
-            if (!Utils.settingsReady() || Settings.FONT.get() != FontChoice.FILE) return instagrams;
+            if (!Utils.settingsReady()) return instagrams;
+            Typeface emoji = EmojiFonts.active();
+            if (emoji != null) {
+                HookStatus.counted(FamilyNames.FONT, EMOJI_CHOSEN);
+                return emoji;
+            }
+            if (Settings.FONT.get() != FontChoice.FILE) return instagrams;
             Typeface picked = chosen();
             if (picked == null || fileMark == null) return instagrams;
             HookStatus.counted(FamilyNames.FONT, EMOJI);
@@ -192,19 +432,25 @@ public final class Fonts {
      * first "//", which says nothing of the font. With a font file that has color emoji picked, that
      * part also carries the file's size and time, so emoji drawn before it was picked aren't shown in
      * its place and picking another file draws them again. The rest, which Instagram reads to draw,
-     * stays. Answers [name] as it is with any other choice. Never throws.
+     * stays. An emoji pack or file chosen under Emoji style marks it the same way, with its own
+     * prefix. Answers [name] as it is with any other choice. Never throws.
      */
     public static String emojiName(String name) {
         try {
             HookStatus.invoked(FamilyNames.FONT);
-            if (name == null || !Utils.settingsReady() || Settings.FONT.get() != FontChoice.FILE) return name;
-            if (chosen() == null) return name;
-            String mark = fileMark;
+            if (name == null || !Utils.settingsReady()) return name;
+            String mark = EmojiFonts.mark();
+            String prefix = "-hge";
+            if (mark == null) {
+                if (Settings.FONT.get() != FontChoice.FILE || chosen() == null) return name;
+                mark = fileMark;
+                prefix = "-hg";
+            }
             if (mark == null) return name;
             HookStatus.counted(FamilyNames.FONT, EMOJI_NAMED);
             int end = name.indexOf("//");
-            if (end < 0) return name + "-hg" + mark;
-            return name.substring(0, end) + "-hg" + mark + name.substring(end);
+            if (end < 0) return name + prefix + mark;
+            return name.substring(0, end) + prefix + mark + name.substring(end);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FONT, "emoji name", failure);
             return name;
@@ -256,6 +502,34 @@ public final class Fonts {
     static final String PRISM_FAMILY = "prism_sans";
 
     /**
+     * Instagram's UI face at [weight] (at most {@link #HEAVIEST}) for text HushGram draws beside Instagram's
+     * own, such as the speed on the reel speed button (#990): the font chosen under Layout when there is one,
+     * as Instagram's text draws then, or else Prism Sans from Instagram's own resources, or null where neither
+     * loads. Counts nothing, since none of Instagram's code asked. Never throws.
+     */
+    @Nullable
+    public static Typeface uiFace(@Nullable Context context, int weight) {
+        try {
+            if (context == null) return null;
+            int clamped = Math.max(1, Math.min(weight, HEAVIEST));
+            Typeface base = Utils.settingsReady() ? chosen() : null;
+            if (base == null) base = prismFile(context, clamped);
+            return base == null ? null : Typeface.create(base, clamped, false);
+        } catch (Throwable failure) {
+            return null;
+        }
+    }
+
+    /** Instagram's Prism Sans file nearest [weight] in [context]'s resources, or null where it has none. */
+    @Nullable
+    private static Typeface prismFile(Context context, int weight) {
+        String file = weight >= 700 ? "Bold" : weight >= 600 ? "SemiBold" : "Regular";
+        android.content.res.Resources resources = context.getResources();
+        int id = resources.getIdentifier(PRISM_FILE + file, "font", context.getPackageName());
+        return id == 0 ? null : resources.getFont(id);
+    }
+
+    /**
      * Injected right after IgTextView's set-up. Sets [view]'s Typeface to the chosen font at the
      * weight and slant it already has. Never throws.
      */
@@ -274,9 +548,44 @@ public final class Fonts {
         }
     }
 
-    /** [base] at the weight and slant of [like], or regular and upright without one. */
-    static Typeface styled(Typeface base, @Nullable Typeface like) {
-        int weight = like == null ? REGULAR : like.getWeight();
+    /**
+     * Puts every TextView in [root] that isn't in the chosen font yet in it, at the weight and slant
+     * it has, so HushGram's own screen follows the font picked for Instagram's text. Answers how
+     * many it changed: none with Instagram's font chosen or the settings not read yet. It isn't a
+     * hook, so the font's hook count leaves it out. Never throws.
+     */
+    public static int under(@Nullable View root) {
+        try {
+            if (root == null || !Utils.settingsReady()) return 0;
+            Typeface base = chosen();
+            return base == null ? 0 : restyle(root, base);
+        } catch (Throwable failure) {
+            Exception logged = failure instanceof Exception ? (Exception) failure : new Exception(failure);
+            Logger.printInfo(() -> "Font: HushGram's screen didn't take it", logged);
+            return 0;
+        }
+    }
+
+    private static int restyle(View view, Typeface base) {
+        int changed = 0;
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            Typeface current = text.getTypeface();
+            if (current == null || !OURS.contains(current)) {
+                text.setTypeface(styled(base, current));
+                changed++;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) changed += restyle(group.getChildAt(i), base);
+        }
+        return changed;
+    }
+
+    /** [base] at the weight and slant of [like], or regular and upright without one, at most {@link #HEAVIEST}. */
+    public static Typeface styled(Typeface base, @Nullable Typeface like) {
+        int weight = like == null ? REGULAR : Math.min(like.getWeight(), HEAVIEST);
         boolean italic = like != null && like.isItalic();
         Typeface styled = Typeface.create(base, weight, italic);
         OURS.add(styled);
@@ -304,7 +613,7 @@ public final class Fonts {
             } else if (choice == FontChoice.FILE) {
                 base = loadKept();
                 if (base == null) Utils.showToastLong(L10n.t(
-                        "Couldn't load your font file, so Instagram's font shows. Pick it again in HushGram settings > Layout."));
+                        "Couldn't load your font. Pick it again in Layout."));
             }
             chosen = base;
             return base;
@@ -485,6 +794,9 @@ public final class Fonts {
 
         private Prepared(File temporary) { this.temporary = temporary; }
 
+        /** The staged copy, for a check of its own before it's installed. */
+        File staged() { return temporary; }
+
         /** Copies the previous file before final authorization, without moving it out of the way. */
         public boolean prepareTarget(File destination) {
             if (target != null || !temporary.getParentFile().equals(destination.getParentFile())) return false;
@@ -633,9 +945,12 @@ public final class Fonts {
         try {
             Setting<?> setting = key.equals(Settings.FONT.key) ? Settings.FONT
                     : key.equals(Settings.STORY_FONTS.key) ? Settings.STORY_FONTS
-                    : key.equals(Settings.STORY_EMOJI.key) ? Settings.STORY_EMOJI : null;
+                    : key.equals(Settings.STORY_EMOJI.key) ? Settings.STORY_EMOJI
+                    : key.equals(Settings.EMOJI_FONT.key) ? Settings.EMOJI_FONT : null;
             if (setting == null) return;
-            if (!(setting == Settings.FONT ? FontChoice.FILE.name() : "true").equals(expected)) return;
+            boolean known = setting == Settings.FONT ? FontChoice.FILE.name().equals(expected)
+                    : setting == Settings.EMOJI_FONT ? EmojiChoice.kept(expected) : "true".equals(expected);
+            if (!known) return;
             File target = new File(journal.getParentFile(), name);
             File previous = new File(journal.getParentFile(), name + PREVIOUS);
             // FILE/true may predate the import, so the option cannot prove that this file committed.
@@ -676,6 +991,7 @@ public final class Fonts {
     static void resetForTests() {
         chosen = UNREAD;
         fileRestartPending = false;
+        fallbackSaid = false;
         synchronized (Fonts.class) {
             importing = 0;
             importWatchers.clear();
@@ -685,6 +1001,6 @@ public final class Fonts {
         fileMark = null;
         OURS.clear();
         WEIGHTS.clear();
-        loader = file -> new Typeface.Builder(file).build();
+        loader = Fonts::loadFile;
     }
 }

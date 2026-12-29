@@ -12,6 +12,8 @@ package app.hushgram.extension.shared;
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.LocaleList;
+import android.text.TextUtils;
+import android.view.View;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -139,11 +141,14 @@ public final class L10n {
 
     /**
      * As above, with the values both forms are formatted from. Both keys number their
-     * placeholders the same way, so the one form simply leaves the count unused.
+     * placeholders the same way, so the one form simply leaves the count unused. A one form
+     * with no placeholder ("1 mention") only ever means one: Russian and Ukrainian call 21 and
+     * 31 "one" too, so any other count takes the other form rather than read as 1.
      */
     public static String quantity(Context context, long count, String one, String other, Object... args) {
         List<String> tags = tags(context);
         String category = pluralCategory(context, count);
+        if ("one".equals(category) && count != 1 && one.indexOf('%') < 0) category = "other";
         String english = "one".equals(category) ? one : other;
         String row = pseudo(tags.get(0)) ? pseudolocalize(tags.get(0), english)
                 : pluralRow(category, one, other, tableFor(tags).translations);
@@ -317,10 +322,16 @@ public final class L10n {
      * Every tag worth trying, in the order the phone asks for them, each one most specific
      * first, so a table for "pt-rbr" wins over one for "pt". Android resolves a string
      * resource against the whole language list rather than the first entry alone, and reading
-     * the table by hand has to do the same or a second choice language never shows.
+     * the table by hand has to do the same or a second choice language never shows. A language
+     * picked under Settings language (#947) answers alone, whatever Instagram runs in.
      */
     static List<String> tags(Context context) {
         List<String> tags = new ArrayList<>(4);
+        String picked = L10nLanguages.picked();
+        if (picked != null) {
+            tags.add(picked);
+            return tags;
+        }
         for (Locale locale : locales(context)) {
             String language = locale.getLanguage().toLowerCase(Locale.ROOT);
             if (language.isEmpty()) {
@@ -334,7 +345,8 @@ public final class L10n {
                 boolean traditionalRegion = country.equalsIgnoreCase("TW") || country.equalsIgnoreCase("HK")
                         || country.equalsIgnoreCase("MO");
                 // An explicit script wins over the region: zh-Hant-CN is Traditional, while
-                // zh-Hans-TW must not pick Taiwan's table. Bare zh, CN and SG keep their fallback.
+                // zh-Hans-TW must not pick Taiwan's table. Bare zh, CN and SG fall to the "zh"
+                // table below, which is Simplified.
                 if (script.equalsIgnoreCase("Hant") || (script.isEmpty() && traditionalRegion)) {
                     if (!tags.contains("zh-rtw")) tags.add("zh-rtw");
                 } else if (script.equalsIgnoreCase("Hans")) {
@@ -352,6 +364,18 @@ public final class L10n {
             tags.add(Locale.getDefault().getLanguage().toLowerCase(Locale.ROOT));
         }
         return tags;
+    }
+
+    /**
+     * Whether HushGram's own screens read right to left: the picked language's way under
+     * Settings language (#947), or else the way [context] lays out, as Instagram's own screens do.
+     * Arabic picked on an English Instagram mirrors, and English picked on an Arabic one doesn't.
+     */
+    public static boolean rightToLeft(Context context) {
+        if (L10nLanguages.picked() != null) {
+            return TextUtils.getLayoutDirectionFromLocale(textLocale(context)) == View.LAYOUT_DIRECTION_RTL;
+        }
+        return context != null && context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
     }
 
     /**

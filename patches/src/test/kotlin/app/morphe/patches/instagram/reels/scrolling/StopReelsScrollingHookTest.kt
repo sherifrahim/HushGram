@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -81,22 +82,62 @@ class StopReelsScrollingHookTest {
             }
         }
         assertEquals("one call for each place", 4, calls)
+        assertPagerBridge("the stand-in", context, "$pagerImpl->config0:$VIEWER_CONFIG")
+    }
+
+    /**
+     * An object holding the pager whose class or config field isn't public keeps the bridge's stub,
+     * which answers no config, so the viewer goes by its source (#804). The hook still gets the object.
+     */
+    @Test
+    fun aPagerHolderTheExtensionCantReadKeepsTheStub() {
+        for (bridge in listOf("private class", "private config")) {
+            val context = PatchContexts.of(classes(bridge = bridge))
+
+            context.stop()
+
+            assertPagerHeld(bridge, context.viewer(viewerType), pager = 2, answer = 0, after = Opcode.GOTO)
+            assertPagerBridge(bridge, context, null)
+        }
+    }
+
+    /**
+     * Code another patch puts into onViewCreated ahead of the store, between the find and the apply,
+     * as #390's pager hook does in 453, still leaves the question right after the store.
+     */
+    @Test
+    fun codePutAheadOfTheStoreSinceDoesntMoveTheHook() {
+        val context = PatchContexts.of(classes())
+        val found = context.findReelsScrolling()
+        context.viewer(viewerType).addInstructionsWithLabels(0, "const/4 v0, 0x0\nconst/4 v0, 0x1")
+
+        context.stopReelsScrolling(found)
+
+        assertPagerHeld("the stand-in", context.viewer(viewerType), pager = 2, answer = 0, after = Opcode.GOTO)
     }
 
     /** A build the patch can't read fails at patch time, saying what it found, and nothing is changed. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
         val stored = "expected $viewerType->onViewCreated to store $pagerField once, found"
+        val switch = "expected one static method of $pagerImpl taking it that reads $pagerField and calls $VIEW_PAGER->$SET_USER_INPUT, found"
+        val setup = "expected one method handed a $view to store $pagerField, found"
         val cases = listOf(
-            classes(switches = 0) to "expected exactly one Reels pager switch holding \"$ENABLE_SCROLLING\" in this Instagram build, found none",
-            classes(switches = 2) to "expected exactly one Reels pager switch holding \"$ENABLE_SCROLLING\" in this Instagram build, found $pagerImpl",
-            classes(switchReadsPager = false) to "expected $pagerImpl->enable to read one $VIEW_PAGER field of its class, found 0",
-            classes(switchSetsInput = false) to "$pagerImpl->enable doesn't call $VIEW_PAGER->$SET_USER_INPUT",
-            classes(viewers = 0) to "expected exactly one Reels pager setup holding \"$PAGER_SETUP\" in this Instagram build, found none",
-            classes(viewers = 2) to "expected exactly one Reels pager setup holding \"$PAGER_SETUP\" in this Instagram build, found Lfixture/",
-            classes(stores = 0) to "$stored 0",
+            classes(lookups = 0) to "expected one method loading \"$PAGER_VIEW_LOOKUP\", found 0",
+            classes(lookups = 2) to "expected one method loading \"$PAGER_VIEW_LOOKUP\", found 2",
+            classes(pagerFields = 2) to "expected $pagerImpl to hold one $VIEW_PAGER field, found 2",
+            classes(switches = 0) to "$switch 0",
+            classes(switches = 2) to "$switch 2",
+            classes(switchReadsPager = false) to "$switch 0",
+            classes(switchSetsInput = false) to "$switch 0",
+            classes(viewers = 0) to "$setup 0",
+            classes(viewers = 2) to "$setup 2",
+            classes(stores = 0) to "$setup 0",
             classes(stores = 2) to "$stored 2",
             classes(busyLocals = true) to "$viewerType->onViewCreated has no local register up to v15 that nothing reads after storing its pager",
+            classes(pagerConfigs = 0) to "$pagerImpl holds 0 $VIEWER_CONFIG fields, not one",
+            classes(configClass = false) to "$VIEWER_CONFIG isn't in this build",
+            classes(configSources = 2) to "$VIEWER_CONFIG holds 2 $VIEWER_SOURCE fields, not one",
             classes(pagerClass = false) to "$VIEW_PAGER isn't in this build",
             classes(setterName = "setInputEnabled") to "expected one $SET_USER_INPUT(Z)V in $VIEW_PAGER, found 0",
             classes(setterStatic = true) to "$VIEW_PAGER->$SET_USER_INPUT isn't an instance method with code",
@@ -149,19 +190,45 @@ class StopReelsScrollingHookTest {
         for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
     }
 
+    /**
+     * Every source the extension sorts viewers by is a constant of each declared build's ClipsViewerSource,
+     * so none of the three switches names one that isn't there.
+     */
+    @Test
+    fun theSourcesItSortsByAreInstagrams() {
+        val named = ExtensionDex.classDef(REEL_SCROLLING).methods.single { it.name == "<clinit>" }.code()
+            .mapNotNull { (it.reference() as? StringReference)?.string }
+            .filter { it.matches(Regex("[A-Z][A-Z0-9_]+")) }.toSet()
+        assertTrue("the extension's source names: $named", "PROFILE" in named && "SONG" in named && "HASHTAG" in named)
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        var checked = 0
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val enum = FixtureDex.classes(bundle, setOf(VIEWER_SOURCE)).getValue(VIEWER_SOURCE)
+                val constants = enum.methods.single { it.name == "<clinit>" }.code()
+                    .mapNotNull { (it.reference() as? StringReference)?.string }.toSet()
+                assertEquals("${bundle.name}: names ClipsViewerSource doesn't have", emptySet<String>(), named - constants)
+                checked++
+            }
+        }
+        assertTrue("no declared build had a fixture", checked > 0)
+    }
+
     private fun builds(bundle: File, label: String) {
-        val holders = (FixtureDex.classesHolding(bundle, PAGER_SETUP) + FixtureDex.classesHolding(bundle, ENABLE_SCROLLING))
-            .map { it.type }.toSet()
-        val types = holders + VIEW_PAGER + PULL_LAYOUT
+        val holders = reelsPagerHolders(bundle)
+        val types = holders + VIEW_PAGER + PULL_LAYOUT + VIEWER_CONFIG
         for ((read, classesOf) in listOf("copied" to FixtureDex::classes, "as read" to FixtureDex::classesAsRead)) {
             val what = "${label} ($read)"
             val classes = classesOf(bundle, types).values
             assertEquals("$what: the viewer, the pager, AndroidX's pager and the layout", types, classes.map { it.type }.toSet())
-            val context = PatchContexts.of(classes)
+            val context = PatchContexts.of(classes + ImmutableClassDef.of(ExtensionDex.classDef(REEL_SCROLLING)))
             val originals = classes.flatMap { context.mutableClassDefBy(it.type).methods }
                 .filter { it.implementation != null }.associateWith(::NeutralNativePath)
 
-            context.stop()
+            val site = context.findReelsScrolling()
+            context.stopReelsScrolling(site)
+            assertTrue("$what: the object the pager goes into and its config are public", site.bridged)
+            assertPagerBridge(what, context, site.config)
 
             val asking = holders.flatMap { type ->
                 context.mutableClassDefBy(type).methods.filter { method -> method.code().any { it.referenceText() == PAGER_HOOK } }
@@ -170,7 +237,7 @@ class StopReelsScrollingHookTest {
             val viewer = asking.single()
             val code = viewer.code()
             val ask = code.indexOfFirst { it.referenceText() == PAGER_HOOK }
-            val store = code[ask - 1]
+            val store = code[ask - 4]
             assertEquals("$what: the store", Opcode.IPUT_OBJECT, store.opcode)
             assertEquals("$what: the pager's type", VIEW_PAGER, (store.reference() as FieldReference).type)
             val pager = (store as TwoRegisterInstruction).registerA
@@ -184,7 +251,8 @@ class StopReelsScrollingHookTest {
             for ((method, original) in originals) {
                 val added = method.code().indices.flatMap { at ->
                     when (method.code()[at].referenceText()) {
-                        PAGER_HOOK, PULL_HOOK -> (at until at + 5).toList()
+                        PAGER_HOOK -> (at - 3 until at + 5).toList()
+                        PULL_HOOK -> (at until at + 5).toList()
                         USER_INPUT_HOOK -> (at until at + 2).toList()
                         else -> emptyList()
                     }
@@ -194,14 +262,45 @@ class StopReelsScrollingHookTest {
         }
     }
 
-    /** After the store: the hook on the pager, its answer, a skip on 1, and the pager's input turned off with a 0. */
+    /**
+     * The bridge the extension reads a viewer's config through (#804), off the object its pager went
+     * into: that object cast, then its [config] field. With [config] null, the stub stays as shipped.
+     */
+    private fun assertPagerBridge(what: String, context: BytecodePatchContext, config: String?) {
+        val code = context.mutableClassDefBy(REEL_SCROLLING).methods.single { it.name == PAGER_CONFIG }.code()
+        if (config == null) {
+            val stub = ExtensionDex.classDef(REEL_SCROLLING).methods.single { it.name == PAGER_CONFIG }.code()
+            assertEquals("$what: the stub stays", stub.map { it.opcode }, code.map { it.opcode })
+            return
+        }
+        assertEquals("$what: the bridge", listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), code.map { it.opcode })
+        assertEquals("$what: the object, then its config", listOf(config.substringBefore("->"), config, null), code.map { it.referenceText() })
+        assertEquals("$what: in the parameter's register", listOf(0, 0), (code[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+    }
+
+    /**
+     * After the store: the viewer's source read from the object the pager went into, the hook on the
+     * pager, the source and that object, its answer, a skip on 1, and the pager's input turned off with a 0.
+     */
     private fun assertPagerHeld(what: String, viewer: MutableMethod, pager: Int, answer: Int, after: Opcode) {
         val code = viewer.code()
         val asks = code.indices.filter { code[it].referenceText() == PAGER_HOOK }
         assertEquals("$what: asks about the pager", 1, asks.size)
         val ask = asks.single()
-        assertEquals("$what: right after the store", Opcode.IPUT_OBJECT, code[ask - 1].opcode)
-        assertEquals("$what: on the stored pager", listOf(pager), code[ask].arguments())
+        val store = code[ask - 4] as TwoRegisterInstruction
+        assertEquals("$what: right after the store", Opcode.IPUT_OBJECT, code[ask - 4].opcode)
+        val config = code[ask - 3] as TwoRegisterInstruction
+        assertEquals("$what: reads the config", Opcode.IGET_OBJECT, code[ask - 3].opcode)
+        assertEquals("$what: the config's type", VIEWER_CONFIG, (code[ask - 3].reference() as FieldReference).type)
+        assertEquals("$what: of the object the pager went into", store.registerB, config.registerB)
+        assertEquals("$what: into the free local", answer, config.registerA)
+        assertEquals("$what: a missing config", Opcode.IF_EQZ, code[ask - 2].opcode)
+        assertEquals("$what: a missing config goes to the hook with nothing", ask, viewer.targetOf(ask - 2))
+        val source = code[ask - 1] as TwoRegisterInstruction
+        assertEquals("$what: reads the source", Opcode.IGET_OBJECT, code[ask - 1].opcode)
+        assertEquals("$what: the source's type", VIEWER_SOURCE, (code[ask - 1].reference() as FieldReference).type)
+        assertEquals("$what: of the config", listOf(answer, answer), listOf(source.registerA, source.registerB))
+        assertEquals("$what: on the stored pager, the source and what it went into", listOf(pager, answer, store.registerB), code[ask].arguments())
         assertEquals("$what: the answer", Opcode.MOVE_RESULT, code[ask + 1].opcode)
         assertEquals("$what: the answer's register", answer, (code[ask + 1] as OneRegisterInstruction).registerA)
         assertNotEquals("$what: the answer isn't the pager", pager, answer)
@@ -213,7 +312,7 @@ class StopReelsScrollingHookTest {
         assertEquals("$what: the input turned off", setUserInput, code[ask + 4].referenceText())
         assertEquals("$what: the input turned off", listOf(pager, answer), code[ask + 4].arguments())
         assertEquals("$what: what came after the store", after, code[ask + 5].opcode)
-        assertTrue("$what: a jump lands inside the hook", (ask..ask + 4).none { it in viewer.jumpTargets() })
+        assertTrue("$what: a jump from outside lands inside the hook", (ask - 3..ask + 4).none { it != ask && it in viewer.jumpTargets() })
     }
 
     /** First in the setter: the hook on `this` and the value, and the answer back in the value's register. */
@@ -232,6 +331,7 @@ class StopReelsScrollingHookTest {
         val code = touch.code()
         val where = "$what: ${touch.name}"
         assertEquals("$where asks first", PULL_HOOK, code[0].referenceText())
+        assertEquals("$where: on the layout", listOf(touch.implementation!!.registerCount - 2), code[0].arguments())
         assertEquals("$where: the answer", Opcode.MOVE_RESULT, code[1].opcode)
         assertEquals("$where: the answer's register", free, (code[1] as OneRegisterInstruction).registerA)
         assertTrue("$where: the answer's register is a local", free < touch.implementation!!.registerCount - 2)
@@ -258,18 +358,23 @@ class StopReelsScrollingHookTest {
     // ---- stand-ins shaped like Instagram 449's -------------------------------------------------
 
     /**
-     * The Reels viewer, whose onViewCreated traces the pager's setup, stores the pager in the pager
-     * object's field and keeps using it; the pager object, whose switch reads that field and turns
-     * its input back on; AndroidX's pager, whose setter stores its value; and the pull-down layout
-     * with its two touch handlers.
+     * The Reels viewer, whose onViewCreated is handed a View, stores the pager in the pager object's
+     * field and keeps using it; the pager object, which loads its view lookup's trace name and whose
+     * static switch reads that field and turns its input back on; AndroidX's pager, whose setter
+     * stores its value; and the pull-down layout with its two touch handlers.
      */
     private fun classes(
+        lookups: Int = 1,
+        pagerFields: Int = 1,
         switches: Int = 1,
         switchReadsPager: Boolean = true,
         switchSetsInput: Boolean = true,
         viewers: Int = 1,
         stores: Int = 1,
         busyLocals: Boolean = false,
+        pagerConfigs: Int = 1,
+        configClass: Boolean = true,
+        configSources: Int = 1,
         pagerClass: Boolean = true,
         setterName: String = SET_USER_INPUT,
         setterStatic: Boolean = false,
@@ -280,12 +385,18 @@ class StopReelsScrollingHookTest {
         touches: List<String> = PULL_TOUCHES,
         touchStatic: Boolean = false,
         touchLocals: Int = 1,
+        bridge: String = "public",
     ): List<ClassDef> {
-        val classes = mutableListOf<ClassDef>()
+        // The extension, whose bridge the patch writes.
+        val classes = mutableListOf<ClassDef>(ImmutableClassDef.of(ExtensionDex.classDef(REEL_SCROLLING)))
 
-        val enable = method(pagerImpl, "enable", emptyList(), "V", 2, body = """
-            const-string v0, "$ENABLE_SCROLLING"
+        val lookup = method(pagerImpl, "getViewAtIndex", listOf("I"), "V", 1, body = """
+            const-string v0, "$PAGER_VIEW_LOOKUP"
             invoke-static { v0 }, $trace
+            return-void
+        """)
+        val lookupMethods = (0 until lookups).map { if (it == 0) lookup else ImmutableMethod.of(renamed(lookup, "getViewAtIndexAgain")) }
+        val enable = method(pagerImpl, "enable", listOf(pagerImpl), "V", 2, static = true, body = """
             ${if (switchReadsPager) "iget-object v1, p0, $pagerField" else "const/4 v1, 0x0\ncheck-cast v1, $VIEW_PAGER"}
             if-eqz v1, :done
             const/4 v0, 0x1
@@ -294,14 +405,19 @@ class StopReelsScrollingHookTest {
             return-void
         """)
         val enables = (0 until switches).map { if (it == 0) enable else ImmutableMethod.of(renamed(enable, "enableAgain")) }
-        classes += classDef(pagerImpl, enables, fields = listOf("pager" to VIEW_PAGER))
+        val pagers = (0 until pagerFields).map { if (it == 0) "pager" to VIEW_PAGER else "pager$it" to VIEW_PAGER }
+        classes += classDef(
+            pagerImpl, lookupMethods + enables, fields = pagers + (0 until pagerConfigs).map { "config$it" to VIEWER_CONFIG },
+            flags = if (bridge == "private class") AccessFlags.FINAL.value else AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            privateFields = if (bridge == "private config") setOf("config0") else emptySet(),
+        )
+        if (configClass) classes += classDef(VIEWER_CONFIG, emptyList(), fields = (0 until configSources).map { "source$it" to VIEWER_SOURCE })
 
         // v2 holds the pager and is read after the store; v0 and v1 are free there, unless the
         // stand-in keeps every local busy.
         val viewer = { type: String ->
             method(type, "onViewCreated", listOf(view, bundle), "V", if (busyLocals) 3 else 4, body = """
-                const-string v0, "$PAGER_SETUP"
-                invoke-static { v0 }, $trace
+                const/4 v0, 0x0
                 iget-object v1, p0, $type->pagerImpl:$pagerImpl
                 invoke-virtual { p1 }, $view->getRootView()$view
                 move-result-object v2
@@ -385,10 +501,18 @@ class StopReelsScrollingHookTest {
         return ImmutableMethod.of(mutable)
     }
 
-    private fun classDef(type: String, methods: List<Method>, fields: List<Pair<String, String>> = emptyList()): ClassDef =
+    private fun classDef(
+        type: String,
+        methods: List<Method>,
+        fields: List<Pair<String, String>> = emptyList(),
+        flags: Int = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        privateFields: Set<String> = emptySet(),
+    ): ClassDef =
         ImmutableClassDef(
-            type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,
-            fields.map { (name, fieldType) -> ImmutableField(type, name, fieldType, AccessFlags.PUBLIC.value, null, null, null) },
+            type, flags, "Ljava/lang/Object;", null, null, null,
+            fields.map { (name, fieldType) ->
+                ImmutableField(type, name, fieldType, if (name in privateFields) AccessFlags.PRIVATE.value else AccessFlags.PUBLIC.value, null, null, null)
+            },
             methods,
         )
 
@@ -421,4 +545,23 @@ class StopReelsScrollingHookTest {
         if (this@describe is NarrowLiteralInstruction) append(" #$narrowLiteral")
         referenceText()?.let { append(" $it") }
     }
+}
+
+/**
+ * The types a slice of [bundle] needs for [reelsPager] and [reelsPagerSetup]: the classes loading
+ * [PAGER_VIEW_LOOKUP] (the pager and any string pool it asks) and every class storing the pager's
+ * [VIEW_PAGER] field.
+ */
+internal fun reelsPagerHolders(bundle: File): Set<String> {
+    val loading = FixtureDex.classesLoading(bundle, PAGER_VIEW_LOOKUP)
+    val fields = loading.flatMap { holder ->
+        holder.fields.filter { it.type == VIEW_PAGER && !AccessFlags.STATIC.isSet(it.accessFlags) }.map { "${holder.type}->${it.name}:$VIEW_PAGER" }
+    }.toSet()
+    val owners = fields.map { it.substringBefore("->") }.toSet()
+    val storers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in owners } }) { method ->
+        method.implementation?.instructions?.any {
+            it.opcode == Opcode.IPUT_OBJECT && ((it as? ReferenceInstruction)?.reference as? FieldReference)?.toString() in fields
+        } == true
+    }.map { it.definingClass }
+    return loading.map { it.type }.toSet() + storers
 }

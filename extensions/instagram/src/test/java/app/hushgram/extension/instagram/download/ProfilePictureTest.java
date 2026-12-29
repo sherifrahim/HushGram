@@ -33,8 +33,8 @@ import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
 /**
- * Save and View profile picture's rows, and Copy username and Copy bio's: what they read when the
- * menu opens, and what a tap does.
+ * Save and View profile picture's rows, and Copy username, Copy full name and Copy bio's: what they
+ * read when the menu opens, and what a tap does.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
@@ -83,6 +83,7 @@ public class ProfilePictureTest {
         Settings.SAVE_PROFILE_PICTURES.resetToDefault();
         Settings.VIEW_PROFILE_PICTURES.resetToDefault();
         Settings.COPY_PROFILE_TEXT.resetToDefault();
+        Settings.SELECT_TEXT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -291,6 +292,7 @@ public class ProfilePictureTest {
 
     @Test public void theCopySwitchStartsOff() {
         Settings.COPY_PROFILE_TEXT.resetToDefault();
+        Settings.SELECT_TEXT.resetToDefault();
         assertFalse(Settings.COPY_PROFILE_TEXT.get());
     }
 
@@ -302,13 +304,26 @@ public class ProfilePictureTest {
                 new ArrayList<>(reads.rows.keySet()));
     }
 
+    /** Select text adds one row on its own, and it opens the bio in a window where the text can be selected. */
+    @Test public void selectTextAloneAddsOneRowThatOpensTheBio() {
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.SELECT_TEXT.save(true);
+        android.app.Activity screen = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        ProfilePicture.offer(sheet, user, screen, reads, save, viewer);
+        assertEquals(Collections.singletonList("Select text"), new ArrayList<>(reads.rows.keySet()));
+        reads.rows.get("Select text").onClick(null);
+        android.app.AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(dialog.isShowing());
+        assertTrue(dialog.getWindow().getDecorView().findViewById(android.R.id.content) != null);
+    }
+
     /** With only the copy switch on, the picture's sizes aren't read at all. */
     @Test public void copyAloneReadsOnlyTheUsernameAndTheBio() {
         Settings.SAVE_PROFILE_PICTURES.save(false);
         Settings.COPY_PROFILE_TEXT.save(true);
         ProfilePicture.offer(sheet, user, context, reads, save, viewer);
         assertEquals(Arrays.asList("Copy username", "Copy bio"), new ArrayList<>(reads.rows.keySet()));
-        assertEquals("the username and the bio, nothing else", 2, reads.calls);
+        assertEquals("the username, the full name and the bio, nothing else", 3, reads.calls);
         assertEquals(Collections.singletonList(FamilyNames.PROFILE_PICTURE + ": invoked 1, 0 found, 0 missing"), counted());
     }
 
@@ -335,6 +350,51 @@ public class ProfilePictureTest {
         ShadowLooper.idleMainLooper();
         assertEquals(opened, clipboard());
         assertEquals("Bio copied", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** Copy full name (#912) goes between Copy username and Copy bio and copies the name exactly as the profile shows it. */
+    @Test public void copyFullNamePutsTheExactNameOnTheClipboard() {
+        reads.fullName = "Lewis Hamilton \ud83c\udfce\ufe0f ";
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.COPY_PROFILE_TEXT.save(true);
+        ProfilePicture.offer(sheet, user, context, reads, save, viewer);
+        assertEquals(Arrays.asList("Copy username", "Copy full name", "Copy bio"), new ArrayList<>(reads.rows.keySet()));
+
+        String opened = reads.fullName;
+        reads.fullName = "changed";
+        reads.rows.get("Copy full name").onClick(null);
+        ShadowLooper.idleMainLooper();
+        assertEquals(opened, clipboard());
+        assertEquals("Full name copied", ShadowToast.getTextOfLatestToast());
+        assertTrue("copying saves nothing", saved.isEmpty());
+    }
+
+    @Test public void anAccountWithNoFullNameGetsNoCopyFullNameRow() {
+        reads.fullName = "";
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.COPY_PROFILE_TEXT.save(true);
+        ProfilePicture.offer(sheet, user, context, reads, save, viewer);
+        assertEquals(Arrays.asList("Copy username", "Copy bio"), new ArrayList<>(reads.rows.keySet()));
+        reads.rows.clear();
+        reads.fullName = null;
+        ProfilePicture.offer(sheet, user, context, reads, save, viewer);
+        assertEquals(Arrays.asList("Copy username", "Copy bio"), new ArrayList<>(reads.rows.keySet()));
+    }
+
+    /** Select text alone never reads the full name, and a tap on Copy full name after the switch went off copies nothing. */
+    @Test public void theFullNameIsReadOnlyForItsSwitch() {
+        reads.fullName = "Lewis Hamilton";
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.SELECT_TEXT.save(true);
+        ProfilePicture.offer(sheet, user, context, reads, save, viewer);
+        assertEquals(Collections.singletonList("Select text"), new ArrayList<>(reads.rows.keySet()));
+        Settings.SELECT_TEXT.save(false);
+        Settings.COPY_PROFILE_TEXT.save(true);
+        reads.rows.clear();
+        ProfilePicture.offer(sheet, user, context, reads, save, viewer);
+        Settings.COPY_PROFILE_TEXT.save(false);
+        reads.rows.get("Copy full name").onClick(null);
+        assertNull(clipboard());
     }
 
     @Test public void anAccountWithNoBioGetsNoCopyBioRow() {
@@ -417,6 +477,20 @@ public class ProfilePictureTest {
         assertEquals("someone", clipboard());
     }
 
+    /** The pop-up list gets Copy full name too, read through the list's own reads (#912). */
+    @Test public void thePopupListGetsCopyFullName() {
+        reads.fullName = "Lewis Hamilton";
+        Settings.SAVE_PROFILE_PICTURES.save(false);
+        Settings.COPY_PROFILE_TEXT.save(true);
+        List<Object> items = new ArrayList<>();
+        items.add(PopupRowsTest.row("Mute", -1, null));
+        ProfilePicture.offer(items, user, context, ProfilePicture.popupReads(reads), save, viewer);
+        assertEquals(Arrays.asList("Mute", "Copy username", "Copy full name", "Copy bio"), PopupRowsTest.labels(items));
+        PopupRowsTest.tap(items.get(2));
+        ShadowLooper.idleMainLooper();
+        assertEquals("Lewis Hamilton", clipboard());
+    }
+
     @Test public void offTheSwitchesThePopupListIsInstagrams() {
         Settings.SAVE_PROFILE_PICTURES.save(false);
         List<Object> items = new ArrayList<>();
@@ -447,7 +521,7 @@ public class ProfilePictureTest {
         final Object fullInfo = new Object(), shownImage = new Object();
         Object full = fullInfo, shown = shownImage;
         String fullUrl = FULL, shownUrl = SHOWN;
-        String username = "someone", bio = "Bakes on weekends";
+        String username = "someone", bio = "Bakes on weekends", fullName;
         boolean adds = true, broken;
         int calls;
         Object sheet;
@@ -480,5 +554,6 @@ public class ProfilePictureTest {
         @Override public int shownHeight(Object image) { calls++; return 150; }
         @Override public String username(Object user) { calls++; return username; }
         @Override public String biography(Object user) { calls++; return bio; }
+        @Override public String fullName(Object user) { calls++; return fullName; }
     }
 }

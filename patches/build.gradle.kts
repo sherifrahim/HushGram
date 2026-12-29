@@ -10,8 +10,14 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.security.KeyFactory
 import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.EdECPrivateKeySpec
+import java.security.spec.NamedParameterSpec
+import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
+import java.util.Base64
 import java.util.Collections
 import java.util.UUID
 import java.util.zip.CRC32
@@ -115,7 +121,10 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, buildIdentity: String) 
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            // Every entry takes the manifest's time. Gradle writes the jar's entries at one fixed
+            // time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to
+            // the finished jar stamped with the clock, which would keep the build time in the bundle.
+            entry.time = times.getValue(manifestName)
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -127,6 +136,50 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, buildIdentity: String) 
         }
     }
     bundle.writeBytes(rebuilt.toByteArray())
+}
+
+/**
+ * Signs the bundle with MorpheSig1, the signature morphe-patcher 2.1 checks and Morphe Manager 2.3
+ * pins per source: Ed25519 over "MorpheSig1" and the SHA-256 of the archive with an empty comment,
+ * stored in the zip comment as "MorpheSig1 <public key> <signature>".
+ *
+ * <p>scripts/bundle_signature.py checks it the same way. The private key is the Base64 seed the
+ * Morphe patches plugin 2.1 reads from MORPHE_SIGNING_KEY. A blank key leaves the bundle unsigned,
+ * and a key that isn't the one morphe-signing.pub publishes fails the build.
+ */
+fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
+    val bytes = bundle.readBytes()
+    // The end of central directory record is the last one whose comment reaches the end.
+    fun length(at: Int) = (bytes[at].toInt() and 0xFF) or ((bytes[at + 1].toInt() and 0xFF) shl 8)
+    val end = (bytes.size - 22 downTo maxOf(0, bytes.size - 22 - 0xFFFF)).firstOrNull {
+        bytes[it] == 0x50.toByte() && bytes[it + 1] == 0x4b.toByte() && bytes[it + 2] == 5.toByte() &&
+            bytes[it + 3] == 6.toByte() && length(it + 20) == bytes.size - it - 22
+    } ?: throw GradleException("$bundle is not a zip archive")
+    val unsigned = bytes.copyOf(end + 22).also { it[end + 20] = 0; it[end + 21] = 0 }
+    if (privateKey.isNullOrBlank()) {
+        if (unsigned.size != bytes.size) bundle.writeBytes(unsigned)
+        return
+    }
+    val message = "MorpheSig1".toByteArray(Charsets.US_ASCII) + MessageDigest.getInstance("SHA-256").digest(unsigned)
+    val keys = KeyFactory.getInstance("Ed25519")
+    val signature = Signature.getInstance("Ed25519").run {
+        initSign(keys.generatePrivate(EdECPrivateKeySpec(NamedParameterSpec.ED25519, Base64.getDecoder().decode(privateKey.trim()))))
+        update(message)
+        sign()
+    }
+    // A raw Ed25519 public key behind its fixed X.509 prefix.
+    val x509 = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) +
+        Base64.getDecoder().decode(publicKey)
+    val matches = Signature.getInstance("Ed25519").run {
+        initVerify(keys.generatePublic(X509EncodedKeySpec(x509)))
+        update(message)
+        verify(signature)
+    }
+    if (!matches) throw GradleException("MORPHE_SIGNING_KEY is not the key morphe-signing.pub publishes")
+    val comment = "MorpheSig1 $publicKey ${Base64.getEncoder().encodeToString(signature)}".toByteArray(Charsets.US_ASCII)
+    unsigned[end + 20] = (comment.size and 0xFF).toByte()
+    unsigned[end + 21] = (comment.size shr 8).toByte()
+    bundle.writeBytes(unsigned + comment)
 }
 
 /**
@@ -483,8 +536,10 @@ abstract class WriteReleaseSbom : DefaultTask() {
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
         // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex")
+        // library would otherwise count as carried on the strength of a file that isn't its. The
+        // plugin (2.2.0 and later) also writes META-INF/morphe/patch-classes, the index of patch
+        // classes the patcher loads.
+        val generated = setOf("META-INF/MANIFEST.MF", "classes.dex", "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
@@ -989,6 +1044,13 @@ val patchAreaTasks = patchTestAreas.map { area ->
         include("app/morphe/patches/instagram/$area/*Test.class", "app/morphe/patches/instagram/$area/**/*Test.class")
         reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/test/$area"))
         binaryResultsDirectory.set(layout.buildDirectory.dir("test-binary-results/$area"))
+        // A patcher Fingerprint is a static object that keeps its last match, and the match keeps the
+        // method it found and the dex it came from. Every class that patches a fixture build leaves
+        // its fingerprints holding that build, so one JVM for a whole area grows until it runs out
+        // of heap (the 0.0.22 release gate's direct area, 56 classes, failed 20 cases that way, and
+        // still 3 with a fork every 20, while NativePreviewChatsTest passes on its own). A fresh JVM
+        // every 10 classes lets those builds go.
+        forkEvery = 10L
         inputs.property("sourceTopology", "$areaMainTopology\n$areaTestTopology")
         val selectedPatterns = providers.provider {
             (tasks.named<Test>("test").get().filter as DefaultTestFilter).commandLineIncludePatterns.toList()
@@ -1033,7 +1095,9 @@ tasks {
     // The README tests read the README and the patch list, both outside this module. Declare
     // those inputs so Gradle reruns them when either changes.
     test {
-        dependsOn(patchAreaTasks)
+        // Area partitions run after the core tests, and still run when a core test fails, so
+        // one failing area never hides a core failure (and the other way round).
+        finalizedBy(patchAreaTasks)
         exclude(patchCoreTestExcludes)
         reports.junitXml.outputLocation.set(layout.buildDirectory.dir("test-results/test/core"))
         binaryResultsDirectory.set(layout.buildDirectory.dir("test-binary-results/core"))
@@ -1168,6 +1232,12 @@ tasks {
         // Why the stamp is zero, when the tree is the reason, said where the stamp is written: a
         // release needs a bundle a clean checkout reproduces, and only this build saw the tree.
         val unheldChanges = if (sourceDateEpochFromEnvironment == null) uncommittedChanges else emptyList()
+        // Signed only once a key pair exists, so until morphe-signing.pub is committed every build
+        // stays unsigned the way Morphe Manager 2.2 and older expect.
+        val signingKey = providers.environmentVariable("MORPHE_SIGNING_KEY")
+        val signingPublic = rootProject.file("morphe-signing.pub")
+        inputs.property("bundleSigned", signingKey.map { it.isNotBlank() }.orElse(false))
+        inputs.files(signingPublic).withPropertyName("bundleSigningPublicKey")
         doLast {
             verifyCanonicalIdentity.call()
             // Emptied first, so the directory never holds a bundle of another version or a
@@ -1184,6 +1254,13 @@ tasks {
             val identity = Regex("\"id\"\\s*:\\s*\"(hg1:[0-9a-f]{64})\"").find(canonicalText)?.groupValues?.get(1)
                 ?: throw GradleException("The canonical production inputs have no build identity.")
             pinBundleTimestamp(releaseBundle, pinnedEpoch, identity)
+            // After the pin, which rewrites the archive, and before the checksum of what ships.
+            if (signingPublic.isFile) {
+                signBundle(releaseBundle, signingKey.orNull, signingPublic.readText().trim())
+            } else if (!signingKey.orNull.isNullOrBlank()) {
+                logger.warn("MORPHE_SIGNING_KEY is set, but there's no morphe-signing.pub to publish its key, " +
+                    "so $releaseBundleName stays unsigned.")
+            }
             if (unheldChanges == null) {
                 logger.warn("git couldn't say whether the working tree matches HEAD, so $releaseBundleName is " +
                     "stamped 0 rather than a commit's time, and a clean checkout won't reproduce it.")
@@ -1208,13 +1285,12 @@ tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        // jar, not build. build runs check, which runs test, and ReadmePatchNamesTest asserts
-        // that the checked-in patches-list.json names exactly the patches the Kotlin sources
-        // declare. Adding or renaming a patch therefore failed the test before the task that
-        // regenerates the list could run, and the only ways through were -x test or editing the
-        // generated JSON by hand. The generator reads build/libs/patches-<version>.mpp, which
-        // jar produces; the test and verifyBundle are still the gate afterwards, which is the
-        // order that can actually pass.
+        // jar, not build. build runs check, which runs test, and the patch tests read the
+        // checked-in patches-list.json, so a list behind the Kotlin sources could fail them
+        // before the task that regenerates it ran, and the only ways through were -x test or
+        // editing the generated JSON by hand. The generator reads
+        // build/libs/patches-<version>.mpp, which jar produces; the tests and verifyBundle are
+        // still the gate afterwards, which is the order that can actually pass.
         dependsOn(jar)
 
         classpath = sourceSets["main"].runtimeClasspath

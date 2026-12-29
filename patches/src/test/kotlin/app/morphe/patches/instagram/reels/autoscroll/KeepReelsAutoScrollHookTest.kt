@@ -12,7 +12,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.instagram.misc.extension.markers
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.instagram.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -42,12 +43,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** The markers, after Instagram's release prefix, of 449's two methods reading the memory besides the check. */
-private const val PLAYBACK_STATE = "VideoPlaybackUseCase_getUiState"
-private const val PIP_ON_CREATE = "ClipsPiPFragment_onCreate"
+/**
+ * The flags a build's slice is cut by: the plugin's check, what decides whether Reels offers auto
+ * scroll, the scroller's check of whether to move on and its constructor, which keeps when it does.
+ */
+private val sliceFlags = listOf(AUTOSCROLL_ACTIVE_FLAG, OPT_IN_AUTOSCROLL_FLAG, SCROLLER_SHOULD_SCROLL_FLAG, SCROLLER_LEAD_FLAG)
 
-/** The markers of what decides whether Reels offers auto scroll and of the scroller's three steps. */
-private val scrollerMarkers = setOf(OPT_IN_AUTOSCROLL, SCROLLER_ON_LOOP, SCROLLER_SHOULD_SCROLL, SCROLLER_SCROLL)
+/** What 456 reads the memory for besides the check and its copy. */
+private const val PICTURE_IN_PICTURE = "picture in picture"
+private const val PLAYBACK_STATE = "playback state"
 
 class KeepReelsAutoScrollHookTest {
     private val plugin = "Lfixture/AutoscrollPlugin;"
@@ -67,7 +71,6 @@ class KeepReelsAutoScrollHookTest {
     private val deadlineDescriptor = "Lfixture/LongPreference;"
     private val property = "Lfixture/Property;"
     private val expirationKey = "preference_clips_auto_scroll_expiration_timestamp"
-    private val durationMarker = "ClipsOptInAutoscrollPluginImpl_logDurationTap"
     private val timerHook = "$REEL_AUTO_SCROLL->timerSet(J)V"
     private val timerSetter = "$timer->expires($prefs" + "J)V"
     private val experiments = "Lfixture/ViewerExperiments;"
@@ -91,7 +94,9 @@ class KeepReelsAutoScrollHookTest {
         "overwrittenOnABranch" to listOf("move/from16 v1, p8", "if-nez v0, :keep", "const/4 v1, 0x1", ":keep"),
         "parameterOverwritten" to listOf("const/16 p8, 0x1", "move/from16 v1, p8"),
     )
-    private val hooks = setOf(AUTO_SCROLL_ANSWER, AUTO_SCROLL_SAVED, AUTO_SCROLL_CHOSEN, AUTO_SCROLL_STORED, AUTO_SCROLL_INSTALL, timerHook)
+    private val hooks = setOf(
+        AUTO_SCROLL_ANSWER, AUTO_SCROLL_SAVED, AUTO_SCROLL_CHOSEN, AUTO_SCROLL_STORED, AUTO_SCROLL_INSTALL, timerHook, AUTO_SCROLL_LEAD, AUTO_SCROLL_LEAD_TIME,
+    )
 
     /** How the stand-in handler keeps its choice in memory: as it is, not at all, twice, or a constant in its place. */
     private val choiceToKeep = mapOf(
@@ -150,7 +155,11 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("whether auto scroll is offered stays Instagram's own answer everywhere else", 0,
             context.method(experiments, "autoScrollOffered").code().count { it.referenceText() in hooks })
         assertEquals("the scroller's own checks and its move aren't changed", 0,
-            context.mutableClassDefBy(scroller).methods.sumOf { method -> method.code().count { it.referenceText() in hooks } })
+            context.mutableClassDefBy(scroller).methods.filter { it.name != "<init>" }.sumOf { method -> method.code().count { it.referenceText() in hooks } })
+        val constructor = context.method(scroller, "<init>")
+        assertLeadAnswered("the stand-in", constructor, classes().single { it.type == scroller }.methods.single { it.name == "<init>" })
+        val time = constructor.code().indexOfFirst { it.referenceText() == AUTO_SCROLL_LEAD_TIME }
+        assertTrue("the clamp's branches to the time's write land on its hook", time in constructor.jumpTargets())
 
         val status = context.method(SETTINGS_STATUS, "reelAutoScroll").code()
         assertEquals("SettingsStatus.reelAutoScroll() isn't switched on", 1, (status.first() as NarrowLiteralInstruction).narrowLiteral)
@@ -179,6 +188,19 @@ class KeepReelsAutoScrollHookTest {
         assertInstallAnswered("asking directly", context.method(viewerBuilder, "build"), offered, scroller)
     }
 
+    /**
+     * From 459 the long-press action is a merged lambda keeping the activity as an Object it casts
+     * as it reads it, and its choice is still read right after it saves it.
+     */
+    @Test
+    fun anActionCastingItsActivityIsStillRead() {
+        val context = PatchContexts.of(classes(toggleActivity = "cast") + ExtensionDex.classDef(SETTINGS_STATUS))
+
+        keepReelsAutoScrollPatch.execute(context)
+
+        assertChoiceAfterSave("casting its activity", context.method(tabAction, "run"), "$preference->setEnabled($prefs" + "Z)V")
+    }
+
     /** The completed duration choices pass the exact native timestamp after the native save. */
     @Test
     fun everyDurationChoiceIsRememberedAfterItIsSaved() {
@@ -189,6 +211,14 @@ class KeepReelsAutoScrollHookTest {
         assertEquals("the handler's zero reset is not hooked", 0, context.method(plugin, "handle").code().count { it.referenceText() == timerHook })
         assertEquals("the handler still performs its native zero reset", 1, context.method(plugin, "handle").code().count { it.referenceText() == timerSetter })
         assertEquals("the cancellation callback remains stock", 0, context.method("Lfixture/DurationCancel;", "invoke").code().count { it.referenceText() in hooks })
+    }
+
+    /** 455's callback reads its captures off a copy of its receiver it makes first thing, and is read the same. */
+    @Test
+    fun aDurationCallbackReadingACopyOfItselfIsStillRemembered() {
+        val context = PatchContexts.of(classes(durationCopiesReceiver = true) + ExtensionDex.classDef(SETTINGS_STATUS))
+        keepReelsAutoScrollPatch.execute(context)
+        assertTimerChoices(context.method(duration, "invoke"))
     }
 
     /** A timer role or timestamp with no proof must fail before any of the other hooks are written. */
@@ -203,6 +233,7 @@ class KeepReelsAutoScrollHookTest {
             classes(timerKeepsDeadline = false),
             classes(durationOverwritesPrefs = true),
             classes(durationOverwritesReceiver = true),
+            classes(durationCopiesReceiver = true, durationRewritesCopy = true),
         )
         for (classes in fixtures) {
             val context = PatchContexts.of(classes + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -230,18 +261,27 @@ class KeepReelsAutoScrollHookTest {
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
-        val oneMarked = "expected one method marked"
+        val oneCheck = "expected one instance ($session) method answering a boolean to load flag ${hex(AUTOSCROLL_ACTIVE_FLAG)}"
+        val oneClick = "expected one method loading \"$AUTOSCROLL_TAP\""
+        fun oneLoading(flag: Long) = "expected one method loading flag ${hex(flag)}"
+        val should = "$scroller->shouldScroll($scroller)Z"
+        val move = "$scroller->scrollToNext($scroller" + "Z)V"
+        val steps = "expected two instance methods of $scroller returning nothing to call both $should and $move"
+        val progress = "$scroller->onProgressUpdate(Lfixture/Player;II)V"
+        val constructor = "$scroller-><init>()V"
+        val lead = "$scroller->lead:Z"
+        val leadTime = "$scroller->leadTime:I"
         val callers = "expected $preference->setEnabled($prefs" + "Z)V to be called by"
         val notTheChoice = "saves something other than its choice, parameter 6 (v28), to $preference->setEnabled($prefs" + "Z)V"
         val cases = listOf(
-            classes(checks = 0) to "$oneMarked $IS_AUTOSCROLL_ACTIVE, found 0",
-            classes(checks = 2) to "$oneMarked $IS_AUTOSCROLL_ACTIVE, found 2",
-            classes(checkMarker = "android_purge_26_q3_${IS_AUTOSCROLL_ACTIVE}V2") to "$oneMarked $IS_AUTOSCROLL_ACTIVE, found 0",
-            classes(checkAnswers = "I") to "isn't an instance ($session) method answering a boolean",
-            classes(checkStatic = true) to "isn't an instance ($session) method answering a boolean",
-            classes(clicks = 0) to "$oneMarked $AUTOSCROLL_MODE_CLICK, found 0",
-            classes(clicks = 2) to "$oneMarked $AUTOSCROLL_MODE_CLICK, found 2",
-            classes(clickElsewhere = true) to "$AUTOSCROLL_MODE_CLICK isn't in $plugin",
+            classes(checks = 0) to "$oneCheck, found 0",
+            classes(checks = 2) to "$oneCheck, found 2",
+            classes(checkFlag = AUTOSCROLL_ACTIVE_FLAG + 1) to "$oneCheck, found 0",
+            classes(checkAnswers = "I") to "$oneCheck, found 0",
+            classes(checkStatic = true) to "$oneCheck, found 0",
+            classes(clicks = 0) to "$oneClick, found 0",
+            classes(clicks = 2) to "$oneClick, found 2",
+            classes(clickElsewhere = true) to "loads \"$AUTOSCROLL_TAP\", isn't in $plugin",
             classes(clickChoice = "I") to "isn't an instance method taking the choice last and returning nothing",
             classes(clickLoops = true) to "jumps back to its first instruction",
             classes(preferences = 0) to "expected one class whose initializer loads \"$AUTOSCROLL_PREFERENCE\", found 0",
@@ -259,30 +299,44 @@ class KeepReelsAutoScrollHookTest {
             classes(pauseString = "auto_scroll_v2") to "$callers $plugin->handle",
             classes(otherSavers = 1) to "$callers $plugin->handle",
             classes(toggles = 0) to "$callers $plugin->handle",
-            classes(toggleKeepsActivity = false) to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
+            classes(toggleActivity = "none") to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
+            classes(toggleActivity = "otherCast") to "$tabAction, which saves to $preference->setEnabled($prefs" + "Z)V, keeps no $MAIN_ACTIVITY",
             classes(toggleTakes = listOf("I")) to "isn't an instance method taking and returning nothing",
             classes(toggleSaves = 2) to "calls $preference->setEnabled($prefs" + "Z)V 2 times, expected once",
             classes(jumpAfterSave = true) to "has no place right after its call to $preference->setEnabled($prefs" + "Z)V",
             classes(checkReadsMemory = 0) to "expected $plugin->check($session)Z to read one boolean field, found 0",
             classes(checkReadsMemory = 2) to "expected $plugin->check($session)Z to read one boolean field, found 2",
             classes(memoryClassThere = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, isn't in the app",
-            classes(memoryMarked = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, has no static method marked $AUTOSCROLL_MEMORY answering it",
+            classes(memoryKeepsCallbacks = false) to "$memoryClass, whose boolean $plugin->check($session)Z reads, keeps no $AUTOSCROLL_MEMORY_CALLBACKS",
             classes(memoryFlags = 2) to "expected $memoryClass to keep one instance boolean, on, found [on, on1]",
             classes(clickKeeps = "none") to "to keep its choice in $memory once, found 0",
             classes(clickKeeps = "twice") to "to keep its choice in $memory once, found 2",
             classes(clickKeeps = "constant") to "keeps something other than its choice, parameter 6 (v28), in $memory at instruction 10",
             classes(readerOpcode = "iget") to "$useCase->uiState()Z reads $memory with iget at instruction 4, not iget-boolean",
             classes(clickReads = true) to "reads $memory and hands its choice over too",
-            classes(gates = 0) to "$oneMarked $OPT_IN_AUTOSCROLL, found 0",
-            classes(gates = 2) to "$oneMarked $OPT_IN_AUTOSCROLL, found 2",
-            classes(gateTakes = listOf(session)) to "marked $OPT_IN_AUTOSCROLL, isn't a static ($session, boolean) method answering a boolean",
-            classes(scrollerMarks = setOf(SCROLLER_ON_LOOP, SCROLLER_SCROLL)) to "$oneMarked $SCROLLER_SHOULD_SCROLL, found 0",
-            classes(scrollerMarks = setOf(SCROLLER_ON_LOOP, SCROLLER_SHOULD_SCROLL)) to "$oneMarked $SCROLLER_SCROLL, found 0",
-            classes(scrollerMarks = setOf(SCROLLER_SHOULD_SCROLL, SCROLLER_SCROLL)) to "$oneMarked $SCROLLER_ON_LOOP, found 0",
-            classes(moveElsewhere = true) to "marked $SCROLLER_SCROLL, isn't a static ($scroller, boolean) method returning nothing",
-            classes(loopCalls = "noCheck") to "doesn't call both $scroller->shouldScroll($scroller)Z and $scroller->scrollToNext($scroller" + "Z)V",
-            classes(loopCalls = "noMove") to "doesn't call both $scroller->shouldScroll($scroller)Z and $scroller->scrollToNext($scroller" + "Z)V",
-            classes(scrollerAsks = "none") to "$scroller->shouldScroll($scroller)Z doesn't ask $plugin->check($session)Z whether auto scroll is on",
+            classes(gates = 0) to "${oneLoading(OPT_IN_AUTOSCROLL_FLAG)}, found 0",
+            classes(gates = 2) to "${oneLoading(OPT_IN_AUTOSCROLL_FLAG)}, found 2",
+            classes(gateTakes = listOf(session)) to
+                "loads flag ${hex(OPT_IN_AUTOSCROLL_FLAG)}, isn't a static ($session, boolean) method answering a boolean",
+            classes(shouldLoadsFlag = false) to "${oneLoading(SCROLLER_SHOULD_SCROLL_FLAG)}, found 0",
+            classes(moveLogs = false) to "expected one method loading \"$SCROLLER_SCROLL_EVENT\", found 0",
+            classes(moveElsewhere = true) to "loads \"$SCROLLER_SCROLL_EVENT\", isn't a static ($scroller, boolean) method returning nothing",
+            classes(loopCalls = "noCheck") to "$steps, found 1",
+            classes(loopCalls = "noMove") to "$steps, found 1",
+            classes(scrollerAsks = "none") to "$should doesn't ask $plugin->check($session)Z whether auto scroll is on",
+            classes(leadMarks = 0) to "${oneLoading(SCROLLER_LEAD_FLAG)}, found 0",
+            classes(progressStatic = true) to "$steps, found 1",
+            classes(progressCalls = "noMove") to "$steps, found 1",
+            classes(leadFlagInConstructor = false) to "$progress, which loads flag ${hex(SCROLLER_LEAD_FLAG)}, isn't a constructor of $scroller",
+            classes(leadMarks = 2) to "$constructor loads flag ${hex(SCROLLER_LEAD_FLAG)} 2 times, expected once",
+            classes(switchBeforeLead = false) to "$constructor doesn't keep a boolean of its own before it loads flag ${hex(SCROLLER_LEAD_FLAG)}",
+            classes(timeWrites = 0) to "$constructor keeps 0 ints of its own after it loads flag ${hex(SCROLLER_LEAD_FLAG)}, expected one",
+            classes(timeWrites = 2) to "$constructor keeps 2 ints of its own after it loads flag ${hex(SCROLLER_LEAD_FLAG)}, expected one",
+            classes(progressReadsTime = false) to "to read $leadTime, found 0",
+            classes(progressReadsSwitch = false) to "$progress doesn't read both $lead and $leadTime",
+            classes(loopReadsSwitch = false) to "$scroller->onVideoLoop(Lfixture/Player;II)V doesn't read $lead",
+            classes(leadWrittenElsewhere = true) to "$lead is written by $constructor, $scroller->reset()V, expected once, by $constructor",
+            classes(timeReadAfterWrite = true) to "instruction 15 of $constructor reads v2 after instruction 14 keeps it",
             classes(builders = 0) to "expected one method building $scroller, found 0",
             classes(builders = 2) to "expected one method building $scroller, found 2",
             classes(builderStatic = false) to "isn't the Reels viewer's static method tracing \"$SCROLLER_TRACE\"",
@@ -334,35 +388,25 @@ class KeepReelsAutoScrollHookTest {
     private fun builds(bundle: File, label: String) {
         val found = mutableMapOf<String, ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
-            if (dex.stringSection.none { it == AUTOSCROLL_PREFERENCE || it == AUTOSCROLL_EXPIRATION ||
-                it.endsWith("_$IS_AUTOSCROLL_ACTIVE") || it.endsWith("_$AUTOSCROLL_MODE_CLICK") || it.endsWith("_$AUTOSCROLL_DURATION_TAP") ||
-                scrollerMarkers.any { marker -> it.endsWith("_$marker") } }) {
-                return@forEach
-            }
             for (classDef in dex.classes) {
                 val wanted = classDef.methods.any { method ->
-                    method.markers().any { it == IS_AUTOSCROLL_ACTIVE || it == AUTOSCROLL_MODE_CLICK || it == AUTOSCROLL_DURATION_TAP || it in scrollerMarkers } ||
+                    sliceFlags.any { method.loadsFlag(it) } ||
                         (method.name == "<clinit>" && method.code().any { it.string() in listOf(AUTOSCROLL_PREFERENCE, AUTOSCROLL_EXPIRATION) })
                 }
                 if (wanted) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
-        // 451's callbacks call a static log helper holding the duration marker instead of holding it.
-        val logHelpers = found.values.flatMap { it.methods }
-            .filter { AUTOSCROLL_DURATION_TAP in it.markers() && AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.text() }.toSet()
-        fun Method.durationCallback() = !AccessFlags.STATIC.isSet(accessFlags) &&
-            (AUTOSCROLL_DURATION_TAP in markers() || code().any { it.referenceText() in logHelpers })
         val preferenceClass = found.values.single { type -> type.methods.any { m -> m.name == "<clinit>" && m.code().any { it.string() == AUTOSCROLL_PREFERENCE } } }
         val getter = preferenceClass.methods.single { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.parameterTypes.size == 1 }
         val setter = preferenceClass.methods.single {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
                 it.parameterTypes.map(CharSequence::toString) == listOf(getter.parameterTypes.single().toString(), "Z")
         }
-        val plugin = found.values.single { type -> type.methods.any { m -> IS_AUTOSCROLL_ACTIVE in m.markers() } }
-        val checkMethod = plugin.methods.single { IS_AUTOSCROLL_ACTIVE in it.markers() }
+        val checkMethod = found.values.flatMap { it.methods }.single { it.isCheck() }
+        val plugin = found.getValue(checkMethod.definingClass)
         val memory = checkMethod.code().single { it.opcode == Opcode.IGET_BOOLEAN }.reference() as FieldReference
         val memoryText = memory.toString()
-        val scrollerClass = found.values.single { type -> type.methods.any { m -> SCROLLER_SHOULD_SCROLL in m.markers() } }
+        val scrollerClass = found.values.single { type -> type.methods.any { it.loadsFlag(SCROLLER_SHOULD_SCROLL_FLAG) } }
         val timerClass = found.values.single { type -> type.methods.any { m -> m.name == "<clinit>" && m.code().any { it.string() == AUTOSCROLL_EXPIRATION } } }
         val expirationSetter = timerClass.methods.single { it.name != "<clinit>" }
         val boxingHelper = expirationSetter.code().mapNotNull { it.reference() as? MethodReference }.last()
@@ -379,8 +423,7 @@ class KeepReelsAutoScrollHookTest {
                 var wanted = classDef.type == memory.definingClass
                 for (method in classDef.methods) {
                     for (instruction in method.code()) {
-                        if (instruction.calls(setter) || instruction.referenceText() == memoryText) wanted = true
-                        if (instruction.referenceText() in logHelpers) wanted = true
+                        if (instruction.calls(setter) || instruction.calls(expirationSetter) || instruction.referenceText() == memoryText) wanted = true
                         if (instruction.opcode == Opcode.NEW_INSTANCE && instruction.referenceText() == scrollerClass.type) wanted = true
                         val field = instruction.reference() as? FieldReference ?: continue
                         if (instruction.opcode.setsRegister() && field.definingClass in stateClasses && classDef.type !in stateClasses) {
@@ -391,41 +434,63 @@ class KeepReelsAutoScrollHookTest {
                 if (wanted && classDef.type !in found) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
-        assertEquals("${label}: what reads the timer or the preference besides their own classes", setOf(checkMethod.text()), stateReaders)
+        // 454's static copy of the check (09FH.A02 on 386014758) reads the timer and the preference too.
+        val stateCopies = stateReaders - checkMethod.text()
+        assertTrue("${label}: the check reads the timer or the preference", checkMethod.text() in stateReaders)
+        assertTrue("${label}: at most one copy of the check reads them too: $stateCopies", stateCopies.size <= 1)
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, found.values) + ExtensionDex.classDef(SETTINGS_STATUS))
         val sites = context.findReelAutoScroll()
         assertEquals("${label}: the getter", "${getter.definingClass}->${getter.name}", "${sites.getter.definingClass}->${sites.getter.name}")
 
         keepReelsAutoScrollPatch.execute(context)
 
-        val check = context.mutableClassDefBy(plugin.type).methods.single { IS_AUTOSCROLL_ACTIVE in it.markers() }
+        val check = context.mutableClassDefBy(plugin.type).methods.single { it.isCheck() }
         assertEveryReturnAnswered("${label}: the check", check, returns = null)
         val checkCode = check.code()
         assertTrue("${label}: no branch in the check lands on a return's answer",
             checkCode.indices.filter { checkCode[it].opcode == Opcode.RETURN }.any { it - 2 in check.jumpTargets() })
         assertTrue("${label}: the check still reads the getter", checkCode.any { it.calls(getter) })
         assertEveryReturnAnswered("${label}: the getter", context.method(getter), returns = 1, filter = AUTO_SCROLL_SAVED)
-        val click = context.mutableClassDefBy(plugin.type).methods.single { AUTOSCROLL_MODE_CLICK in it.markers() }
+        val click = context.mutableClassDefBy(plugin.type).methods.single { context.loadsString(it, AUTOSCROLL_TAP) }
         assertChoiceFirst(label, click)
         assertChoiceKept(label, click, setter.text(), memoryText)
-        val callback = found.values.flatMap { it.methods.toList() }.single { it.durationCallback() && it.code().any { code -> code.calls(expirationSetter) } }
+        val callback = found.values.flatMap { it.methods.toList() }.single {
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.name == "invoke" && it.code().any { code -> code.calls(expirationSetter) }
+        }
         assertTimerChoices(context.method(callback), expirationSetter.text())
         assertEquals("${label}: native expiration setter is unchanged", expirationSetter.code().map { Triple(it.opcode, it.referenceText(), it.arguments()) },
             context.method(expirationSetter).code().map { Triple(it.opcode, it.referenceText(), it.arguments()) })
-        val cancellation = found.values.flatMap { it.methods.toList() }.single { it.durationCallback() && it.text() != callback.text() }
-        assertEquals("${label}: cancellation is unchanged", cancellation.code().map { Triple(it.opcode, it.referenceText(), it.arguments()) },
-            context.method(cancellation).code().map { Triple(it.opcode, it.referenceText(), it.arguments()) })
 
         val readers = found.values.flatMap { type -> type.methods.filter { m -> m.code().any { it.referenceText() == memoryText && it.opcode.setsRegister() } } }
         assertTrue("${label}: the check reads the memory", readers.any { it.text() == checkMethod.text() })
         val outside = readers.filter { it.text() != checkMethod.text() }
-        val known = listOf(PIP_ON_CREATE, PLAYBACK_STATE)
+        // Picture in picture's onCreate, and the viewer's playback state, an instance method building an object that reads the check's flag too.
+        fun Method.knownReader(): String? = when {
+            name == "onCreate" && returnType == "V" && parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;") -> PICTURE_IN_PICTURE
+            !AccessFlags.STATIC.isSet(accessFlags) && returnType.startsWith("L") && loadsFlag(AUTOSCROLL_ACTIVE_FLAG) -> PLAYBACK_STATE
+            else -> null
+        }
+        val known = listOf(PICTURE_IN_PICTURE, PLAYBACK_STATE)
         // 452 added a static helper beside the check that repeats it (the same flag, the memory, else the getter).
-        val checkCopies = outside.filter { m -> known.none { it in m.markers() } && m.code().any { it.calls(getter) } }
+        val checkCopies = outside.filter { m -> m.knownReader() == null && m.code().any { it.calls(getter) } }
         assertTrue("${label}: at most one copy of the check reads the memory", checkCopies.size <= 1)
         assertEquals("${label}: what reads the memory besides the check", known,
-            (outside - checkCopies.toSet()).map { m -> known.single { it in m.markers() } }.sorted())
-        outside.forEach { assertMemoryReadsAnswered("${label}: ${it.text()}", context.method(it), memoryText, reads = 1) }
+            (outside - checkCopies.toSet()).map { m -> m.knownReader() ?: m.text() }.sorted())
+        (outside - checkCopies.toSet()).forEach { assertMemoryReadsAnswered("${label}: ${it.text()}", context.method(it), memoryText, reads = 1) }
+        assertTrue("${label}: the copies reading the timer are copies of the check: $stateCopies", stateCopies.all { s -> checkCopies.any { it.text() == s } })
+        assertEquals("${label}: the copies answered like the check", checkCopies.map { "${it.definingClass}->${it.name}" },
+            sites.checkCopies.map { "${it.definingClass}->${it.name}" })
+        // A copy's memory read is answered where it's read and again at every return, as the check's answer is.
+        checkCopies.forEach { copy ->
+            val code = context.method(copy).code()
+            val reads = code.indices.filter { code[it].opcode == Opcode.IGET_BOOLEAN && code[it].referenceText() == memoryText }
+            val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+            assertEquals("${label}: ${copy.text()} reads", 1, reads.size)
+            reads.forEach { assertEquals("${label}: ${copy.text()} answers its read at $it", AUTO_SCROLL_ANSWER, code[it + 1].referenceText()) }
+            returns.forEach { assertEquals("${label}: ${copy.text()} answers its return at $it", AUTO_SCROLL_ANSWER, code[it - 2].referenceText()) }
+            assertEquals("${label}: ${copy.text()} answer calls", reads.size + returns.size, code.count { it.referenceText() == AUTO_SCROLL_ANSWER })
+            assertEquals("${label}: ${copy.text()} other hooks", 0, code.count { it.referenceText() in hooks - AUTO_SCROLL_ANSWER })
+        }
         assertEquals("${label}: reads answered", outside.map { "${it.definingClass}->${it.name}" }.sorted(),
             sites.memoryReads.map { "${it.method.definingClass}->${it.method.name}" }.sorted())
         val resets = found.values.flatMap { type -> type.methods.filter { m -> m.code().any { it.referenceText() == memoryText && !it.opcode.setsRegister() } } }
@@ -437,30 +502,48 @@ class KeepReelsAutoScrollHookTest {
 
         val savers = found.values.flatMap { type -> type.methods.filter { m -> m.code().any { it.calls(setter) } }.map { type to it } }
         assertEquals("${label}: the setter's callers", 3, savers.size)
-        val (_, toggle) = savers.single { (type, _) -> type.fields.any { it.type == MAIN_ACTIVITY } }
+        val (_, toggle) = savers.single { (type, method) -> type.keepsMainActivity(method) }
         assertEquals("${label}: the long-press action", sites.toggle.toString(), "${toggle.definingClass}->${toggle.name}()")
         assertChoiceAfterSave(label, context.method(toggle), setter.text())
         val (_, pause) = savers.single { (_, method) -> method.name == "onPause" }
         assertEquals("${label}: onPause isn't hooked", 0, context.method(pause).code().count { it.referenceText() in hooks })
 
         val methods = found.values.flatMap { it.methods.toList() }
-        val gate = methods.single { OPT_IN_AUTOSCROLL in it.markers() }
+        val gate = methods.single { it.loadsFlag(OPT_IN_AUTOSCROLL_FLAG) }
         val builder = methods.single { m -> m.code().any { it.opcode == Opcode.NEW_INSTANCE && it.referenceText() == scrollerClass.type } }
-        assertTrue("${label}: the scroller's builder is the Reels viewer's", builder.code().any { it.string() == SCROLLER_TRACE })
+        assertTrue("${label}: the scroller's builder traces the Reels viewer's", context.loadsString(builder, SCROLLER_TRACE))
         assertEquals("${label}: the builder", sites.install.builder.toString(), "${builder.definingClass}->${builder.name}(${builder.parameterTypes.joinToString("")})")
         val built = context.mutableClassDefBy(builder.definingClass).methods.single { it.text() == builder.text() }
         assertInstallAnswered(label, built, gate.text(), scrollerClass.type)
         // Whether to move on from a reel, the move and what a reel's end runs stay Instagram's own,
-        // and so does the answer the menus read.
+        // and so does the answer the menus read. Only the constructor's two writes are answered.
         val after = (context.mutableClassDefBy(scrollerClass.type).methods + context.mutableClassDefBy(gate.definingClass).methods).associateBy { it.text() }
+        val constructor = scrollerClass.methods.single { it.loadsFlag(SCROLLER_LEAD_FLAG) }
+        assertEquals("${label}: the scroller's constructor", sites.install.lead.constructor.toString(),
+            "${constructor.definingClass}->${constructor.name}(${constructor.parameterTypes.joinToString("")})")
+        assertLeadAnswered(label, after.getValue(constructor.text()), constructor)
+        // On the armeabi-v7a 386214562 the builder is a factory in the scroller's own class.
         for (stock in scrollerClass.methods + gate) {
+            if (stock.text() == constructor.text() || stock.text() == builder.text()) continue
             assertEquals("${label}: ${stock.text()} is changed", stock.code().map { Triple(it.opcode, it.referenceText(), it.arguments()) },
                 after.getValue(stock.text()).code().map { Triple(it.opcode, it.referenceText(), it.arguments()) })
         }
-        for (marker in scrollerMarkers - OPT_IN_AUTOSCROLL) {
-            assertEquals("${label}: $marker is the scroller's", scrollerClass.type, methods.single { marker in it.markers() }.definingClass)
-        }
+        assertEquals("${label}: the move to the next reel is the scroller's", scrollerClass.type,
+            methods.single { context.loadsString(it, SCROLLER_SCROLL_EVENT) }.definingClass)
     }
+
+    private fun Method.loadsFlag(flag: Long): Boolean = code().any {
+        it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == flag
+    }
+
+    /** The plugin's check: an instance method taking the session, answering a boolean and loading its flag. */
+    private fun Method.isCheck(): Boolean = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "Z" &&
+        parameterTypes.map(CharSequence::toString) == listOf(session) && loadsFlag(AUTOSCROLL_ACTIVE_FLAG)
+
+    private fun hex(flag: Long) = "0x${flag.toString(16)}"
+
+    /** [flag] as a smali long literal. */
+    private fun wide(flag: Long) = "0x${flag.toString(16)}L"
 
     /**
      * Right after the builder reads whether this account is offered auto scroll, install is handed
@@ -492,6 +575,49 @@ class KeepReelsAutoScrollHookTest {
         }
         assertEquals("$what: install calls", 1, code.count { it.referenceText() == AUTO_SCROLL_INSTALL })
         assertEquals("$what: other hooks", 0, code.count { it.referenceText() in hooks - AUTO_SCROLL_INSTALL })
+    }
+
+    /**
+     * Right before the scroller's constructor keeps whether it may move on early, lead is handed
+     * that answer, and right before it keeps the time, leadTime is handed the time, each result going
+     * back in the register about to be written. The switch's write is the last boolean kept before
+     * the time's flag loads.
+     * Taking the four hook instructions out leaves [stock], and every branch [stock] had to either
+     * write now lands on its hook.
+     */
+    private fun assertLeadAnswered(what: String, constructor: MutableMethod, stock: Method) {
+        val code = constructor.code()
+        val targets = constructor.jumpTargets()
+        val (switch, time) = listOf(AUTO_SCROLL_LEAD to Opcode.IPUT_BOOLEAN, AUTO_SCROLL_LEAD_TIME to Opcode.IPUT).map { (hook, write) ->
+            val at = code.indices.single { code[it].referenceText() == hook }
+            assertEquals("$what: $hook comes right before a write", write, code[at + 2].opcode)
+            val register = (code[at + 2] as TwoRegisterInstruction).registerA
+            assertEquals("$what: $hook is handed what's written", listOf(register), code[at].arguments())
+            assertEquals("$what: $hook's result", Opcode.MOVE_RESULT, code[at + 1].opcode)
+            assertEquals("$what: $hook's result goes back where it came from", register, (code[at + 1] as OneRegisterInstruction).registerA)
+            assertTrue("$what: a jump lands past $hook", (at + 1..at + 2).none { it in targets })
+            at
+        }
+        val flagAt = code.indices.single { code[it].opcode == Opcode.CONST_WIDE && (code[it] as WideLiteralInstruction).wideLiteral == SCROLLER_LEAD_FLAG }
+        assertTrue("$what: the switch is the last boolean kept before the time's flag loads",
+            switch + 2 < flagAt && (switch + 3 until flagAt).none { code[it].opcode == Opcode.IPUT_BOOLEAN })
+        assertTrue("$what: the time is kept after the switch", time > switch)
+        assertEquals("$what: hooks in the constructor", 2, code.count { it.referenceText() in hooks })
+        assertEquals("$what: registers", stock.implementation!!.registerCount, constructor.implementation!!.registerCount)
+
+        val originalCode = stock.code()
+        val kept = code.indices.filter { it !in setOf(switch, switch + 1, time, time + 1) && code[it].opcode != Opcode.NOP }
+        val stockKept = originalCode.indices.filter { originalCode[it].opcode != Opcode.NOP }
+        assertEquals("$what: the rest of the constructor is changed", stockKept.map { originalCode[it].let { i -> Triple(i.opcode, i.referenceText(), i.arguments()) } },
+            kept.map { code[it].let { i -> Triple(i.opcode, i.referenceText(), i.arguments()) } })
+        val original = MutableMethod(stock)
+        for ((position, from) in stockKept.withIndex()) {
+            val target = (original.implementation!!.instructions[from] as? BuilderOffsetInstruction)?.target?.location?.index ?: continue
+            if (originalCode[target].opcode == Opcode.NOP) continue
+            val landed = kept[stockKept.indexOf(target)]
+            val expected = if (landed == switch + 2 || landed == time + 2) landed - 2 else landed
+            assertEquals("$what: the branch at ${kept[position]}", expected, constructor.targetOf(kept[position]))
+        }
     }
 
     /**
@@ -587,7 +713,7 @@ class KeepReelsAutoScrollHookTest {
      */
     private fun classes(
         checks: Int = 1,
-        checkMarker: String = "android_purge_26_q3_$IS_AUTOSCROLL_ACTIVE",
+        checkFlag: Long = AUTOSCROLL_ACTIVE_FLAG,
         checkAnswers: String = "Z",
         checkStatic: Boolean = false,
         checkReads: Boolean = true,
@@ -605,13 +731,13 @@ class KeepReelsAutoScrollHookTest {
         pauseString: String = AUTO_SCROLL_SURFACE,
         otherSavers: Int = 0,
         toggles: Int = 1,
-        toggleKeepsActivity: Boolean = true,
+        toggleActivity: String = "field",
         toggleTakes: List<String> = emptyList(),
         toggleSaves: Int = 1,
         jumpAfterSave: Boolean = false,
         checkReadsMemory: Int = 1,
         memoryClassThere: Boolean = true,
-        memoryMarked: Boolean = true,
+        memoryKeepsCallbacks: Boolean = true,
         memoryFlags: Int = 1,
         clickKeeps: String = "choice",
         clickReads: Boolean = false,
@@ -624,12 +750,26 @@ class KeepReelsAutoScrollHookTest {
         timerKeepsDeadline: Boolean = true,
         durationOverwritesPrefs: Boolean = false,
         durationOverwritesReceiver: Boolean = false,
+        durationCopiesReceiver: Boolean = false,
+        durationRewritesCopy: Boolean = false,
         gates: Int = 1,
         gateTakes: List<String> = listOf(session, "Z"),
-        scrollerMarks: Set<String> = setOf(SCROLLER_ON_LOOP, SCROLLER_SHOULD_SCROLL, SCROLLER_SCROLL),
+        shouldLoadsFlag: Boolean = true,
+        moveLogs: Boolean = true,
         scrollerAsks: String = "helper",
         moveElsewhere: Boolean = false,
         loopCalls: String = "both",
+        loopReadsSwitch: Boolean = true,
+        progressStatic: Boolean = false,
+        progressCalls: String = "both",
+        progressReadsSwitch: Boolean = true,
+        progressReadsTime: Boolean = true,
+        leadFlagInConstructor: Boolean = true,
+        leadMarks: Int = 1,
+        switchBeforeLead: Boolean = true,
+        timeWrites: Int = 1,
+        timeReadAfterWrite: Boolean = false,
+        leadWrittenElsewhere: Boolean = false,
         builders: Int = 1,
         builderStatic: Boolean = true,
         builderTraces: Boolean = true,
@@ -639,6 +779,7 @@ class KeepReelsAutoScrollHookTest {
         branchSkipsBuild: Boolean = true,
         jumpOntoBranch: Boolean = false,
     ): List<ClassDef> {
+        fun self() = if (durationCopiesReceiver) "v5" else "p0"
         val setter = "$preference->setEnabled($prefs" + "Z)V"
         val read = if (checkReads) "invoke-static { v0 }, $preference->enabled($prefs)Z" else "invoke-static { v0 }, Lfixture/Other;->enabled($prefs)Z"
         val instance = "$memoryClass->instance($session)$memoryClass"
@@ -652,8 +793,8 @@ class KeepReelsAutoScrollHookTest {
             method(plugin, if (copy == 0) "check" else "check$copy", listOf(session), checkAnswers, 4, static = checkStatic, body = """
                 const/4 v1, 0x0
                 if-eqz v1, :memory
-                const-string v0, "$checkMarker"
-                invoke-static { v0 }, $trace
+                const-wide v2, ${wide(checkFlag)}
+                invoke-static { v2, v3 }, Lfixture/Config;->flag(J)Z
                 if-nez v1, :off
                 const/4 v0, 0x0
                 $read
@@ -674,7 +815,7 @@ class KeepReelsAutoScrollHookTest {
             method(plugin, if (copy == 0) "handle" else "handle$copy", choiceParameters, "V", 20, body = """
                 ${if (clickLoops) ":top" else ""}
                 const/4 v0, 0x0
-                const-string v1, "android_purge_26_q3_$AUTOSCROLL_MODE_CLICK"
+                const-string v1, "$AUTOSCROLL_TAP"
                 invoke-static { v1 }, $trace
                 ${choiceToSave.getValue(clickSavesChoice).joinToString("\n                ")}
                 $save
@@ -691,6 +832,8 @@ class KeepReelsAutoScrollHookTest {
                 ${if (durationConstructed) (0..2).joinToString("\n") {
                     "new-instance v6, $duration\nconst/4 v7, $it\ninvoke-direct { v6, v0, v7 }, $duration-><init>($prefs" + "I)V"
                 } else ""}
+                new-instance v6, Lfixture/DurationCancel;
+                invoke-direct { v6 }, Lfixture/DurationCancel;-><init>()V
                 return-void
             """)
         }
@@ -739,8 +882,20 @@ class KeepReelsAutoScrollHookTest {
         }
         val toggleClasses = (0 until toggles).map {
             val saves = (0 until toggleSaves).joinToString("\n") { "invoke-static { v1, v2 }, $setter" }
-            val fields = listOf("on" to "Z") + if (toggleKeepsActivity) listOf("activity" to MAIN_ACTIVITY) else emptyList()
+            // "field" keeps the activity as itself (through 458), "cast" as an Object the action casts
+            // right as it reads it (459's merged lambda), "otherCast" casts another class's field, "none" keeps none.
+            val fields = listOf("on" to "Z") + when (toggleActivity) {
+                "field" -> listOf("activity" to MAIN_ACTIVITY)
+                "cast" -> listOf("activity" to "Ljava/lang/Object;")
+                else -> emptyList()
+            }
+            val read = when (toggleActivity) {
+                "cast" -> "iget-object v1, p0, $tabAction->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
+                "otherCast" -> "iget-object v1, p0, $viewer->activity:Ljava/lang/Object;\ncheck-cast v1, $MAIN_ACTIVITY"
+                else -> ""
+            }
             classDef(tabAction, listOf(method(tabAction, "run", toggleTakes, "V", 3, body = """
+                $read
                 iget-boolean v0, p0, $tabAction->on:Z
                 xor-int/lit8 v2, v0, 0x1
                 const/4 v1, 0x0
@@ -753,11 +908,10 @@ class KeepReelsAutoScrollHookTest {
         }
         val memoryClasses = if (!memoryClassThere) emptyList() else listOf(
             classDef(memoryClass, listOf(method(memoryClass, "instance", listOf(session), memoryClass, 1, static = true, body = """
-                const-string v0, "android_purge_26_q2_${if (memoryMarked) AUTOSCROLL_MEMORY else "ClipsSessionAutoscrollManager_init"}"
-                invoke-static { v0 }, $trace
                 const/4 v0, 0x0
                 return-object v0
-            """)), fields = listOf("on" to "Z") + if (memoryFlags == 2) listOf("on1" to "Z") else emptyList()),
+            """)), fields = listOf("on" to "Z") + (if (memoryFlags == 2) listOf("on1" to "Z") else emptyList()) +
+                if (memoryKeepsCallbacks) listOf("callbacks" to AUTOSCROLL_MEMORY_CALLBACKS) else emptyList()),
         )
         // The Reels viewer's state reads the memory on one path and the preference on the other,
         // which jumps to right after the read, as 449's does.
@@ -795,8 +949,6 @@ class KeepReelsAutoScrollHookTest {
         )
         val timerClasses = listOf(
             classDef("Lfixture/DurationCancel;", listOf(method("Lfixture/DurationCancel;", "invoke", emptyList(), "Ljava/lang/Object;", 1, body = """
-                const-string v0, "android_purge_26_q3_$durationMarker"
-                invoke-static { v0 }, $trace
                 const/4 v0, 0x0
                 return-object v0
             """)), interfaces = listOf("Lkotlin/jvm/functions/Function0;")),
@@ -829,18 +981,20 @@ class KeepReelsAutoScrollHookTest {
                     invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
                     return-void
                 """),
+                // 455 copies the receiver first (LX/0wls;->invoke on 386113969: move-object/from16 v1, v16).
                 method(duration, "invoke", emptyList(), "Ljava/lang/Object;", 8, body = """
-                    iget v1, p0, $duration->which:I
+                    ${if (durationCopiesReceiver) "move-object/from16 v5, p0" else ""}
+                    iget v1, ${self()}, $duration->which:I
                     if-eqz v1, :hour
                     const/4 v0, 0x1
                     if-eq v1, v0, :day
-                    iget-object v2, p0, $duration->preferences:Ljava/lang/Object;
+                    iget-object v2, ${self()}, $duration->preferences:Ljava/lang/Object;
                     check-cast v2, $prefs
                     const-wide v0, 0x7fffffffffffffffL
                     invoke-static { v2, v0, v1 }, $timerSetter
                     goto :logged
                     :hour
-                    iget-object v4, p0, $duration->preferences:Ljava/lang/Object;
+                    iget-object v4, ${self()}, $duration->preferences:Ljava/lang/Object;
                     check-cast v4, $prefs
                     ${if (jumpIntoDurationSave) "if-eqz v4, :hourSave" else ""}
                     invoke-static { }, Ljava/lang/System;->currentTimeMillis()J
@@ -851,7 +1005,8 @@ class KeepReelsAutoScrollHookTest {
                     invoke-static { v4, v2, v3 }, $timerSetter
                     goto :logged
                     :day
-                    iget-object v4, p0, $duration->preferences:Ljava/lang/Object;
+                    ${if (durationRewritesCopy) "const/4 v5, 0x0" else ""}
+                    iget-object v4, ${self()}, $duration->preferences:Ljava/lang/Object;
                     check-cast v4, $prefs
                     invoke-static { }, Ljava/lang/System;->currentTimeMillis()J
                     move-result-wide v2
@@ -859,8 +1014,6 @@ class KeepReelsAutoScrollHookTest {
                     add-long/2addr v2, v0
                     invoke-static { v4, v2, v3 }, $timerSetter
                     :logged
-                    const-string v2, "android_purge_26_q3_$durationMarker"
-                    invoke-static { v2 }, $trace
                     const/4 v0, 0x0
                     return-object v0
                 """),
@@ -868,10 +1021,12 @@ class KeepReelsAutoScrollHookTest {
         )
         // What decides whether Reels offers auto scroll, the scroller, and the viewer's builder,
         // which reads the first and builds the second only when it says yes, as 450's does.
-        fun marker(name: String) = if (name in scrollerMarks) "const-string v0, \"android_purge_26_q3_$name\"" else ""
+        val leadFlag = "const-wide v0, ${wide(SCROLLER_LEAD_FLAG)}"
         val askPlugin = "invoke-virtual { v0, v1 }, $plugin->check($session)Z"
+        val lead = "$scroller->lead:Z"
+        val leadTime = "$scroller->leadTime:I"
         val move = method(scroller, "scrollToNext", listOf(scroller, "Z"), "V", 1, static = true, body = """
-            ${marker(SCROLLER_SCROLL)}
+            ${if (moveLogs) "const-string v0, \"$SCROLLER_SCROLL_EVENT\"" else ""}
             const/4 v0, 0x0
             return-void
         """)
@@ -884,7 +1039,7 @@ class KeepReelsAutoScrollHookTest {
                 return v0
             """),
             method(scroller, "shouldScroll", listOf(scroller), "Z", 2, static = true, body = """
-                ${marker(SCROLLER_SHOULD_SCROLL)}
+                ${if (shouldLoadsFlag) "const-wide v0, ${wide(SCROLLER_SHOULD_SCROLL_FLAG)}" else ""}
                 const/4 v0, 0x0
                 const/4 v1, 0x0
                 ${if (scrollerAsks == "direct") askPlugin else "invoke-static { p0 }, $scroller->active($scroller)Z"}
@@ -892,25 +1047,67 @@ class KeepReelsAutoScrollHookTest {
                 return v0
             """),
             method(scroller, "onVideoLoop", listOf("Lfixture/Player;", "I", "I"), "V", 2, body = """
-                ${marker(SCROLLER_ON_LOOP)}
+                ${if (loopReadsSwitch) "iget-boolean v0, p0, $lead" else ""}
                 const/4 v1, 0x0
                 ${if (loopCalls == "noCheck") "" else "invoke-static { p0 }, $scroller->shouldScroll($scroller)Z"}
                 ${if (loopCalls == "noMove") "" else "invoke-static { p0, v1 }, $scroller->scrollToNext($scroller" + "Z)V"}
                 return-void
             """),
-        )
+            // 453's moves on from a playing reel once it's within the time of its end, if the switch allows.
+            method(scroller, "onProgressUpdate", listOf("Lfixture/Player;", "I", "I"), "V", 2, static = progressStatic, body = """
+                ${if (leadFlagInConstructor) "" else leadFlag}
+                ${if (progressReadsSwitch) "iget-boolean v0, p0, $lead" else ""}
+                ${if (progressReadsTime) "iget v1, p0, $leadTime" else ""}
+                const/4 v1, 0x0
+                invoke-static { p0 }, $scroller->shouldScroll($scroller)Z
+                ${if (progressCalls == "noMove") "" else "invoke-static { p0, v1 }, $scroller->scrollToNext($scroller" + "Z)V"}
+                return-void
+            """),
+            // 453's reads the server's switch, then the time it holds between 10 and 400 ms, so two
+            // branches land on the time's write. 456 reads another setting between the two.
+            method(scroller, "<init>", emptyList(), "V", 3, body = """
+                invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
+                ${if (switchBeforeLead) "" else leadFlag}
+                invoke-static {}, Lfixture/Config;->lead()Z
+                move-result v0
+                iput-boolean v0, p0, $lead
+                invoke-static {}, Lfixture/Config;->other()Z
+                move-result v1
+                ${if (leadFlagInConstructor && switchBeforeLead) (0 until leadMarks).joinToString("\n") { leadFlag } else ""}
+                invoke-static {}, Lfixture/Config;->buffer()J
+                move-result-wide v0
+                long-to-int v2, v0
+                const/16 v1, 0xa
+                const/16 v0, 0x190
+                if-ge v2, v1, :high
+                const/16 v2, 0xa
+                :keep
+                ${(0 until timeWrites).joinToString("\n") { "iput v2, p0, $leadTime" }}
+                ${if (timeReadAfterWrite) "invoke-static { v2 }, Lfixture/Other;->use(I)V" else ""}
+                return-void
+                :high
+                if-le v2, v0, :keep
+                const/16 v2, 0x190
+                goto :keep
+            """),
+        ) + if (leadWrittenElsewhere) listOf(method(scroller, "reset", emptyList(), "V", 1, body = """
+                const/4 v0, 0x0
+                iput-boolean v0, p0, $lead
+                return-void
+            """)) else emptyList()
+        val scrollerFields = listOf("lead" to "Z", "leadTime" to "I")
         val scrollerClasses = if (moveElsewhere) {
-            listOf(classDef(scroller, scrollerMethods), classDef("Lfixture/OtherScroller;", listOf(move.movedTo("Lfixture/OtherScroller;"))))
+            listOf(classDef(scroller, scrollerMethods, scrollerFields), classDef("Lfixture/OtherScroller;", listOf(move.movedTo("Lfixture/OtherScroller;"))))
         } else {
-            listOf(classDef(scroller, scrollerMethods + move))
+            listOf(classDef(scroller, scrollerMethods + move, scrollerFields))
         }
         val readOffered = (0 until offeredReads).joinToString("\n") { "invoke-static { v0, v3 }, $offered\nmove-result v0" }
         val branch = if (offeredBranch == "otherRegister") "if-eqz v3" else "$offeredBranch v0"
         val build = (0 until scrollersBuilt).joinToString("\n") { "new-instance v0, $scroller\ninvoke-direct { v0 }, $scroller-><init>()V" }
         val experimentClasses = listOf(
             classDef(experiments, (0 until gates).map { copy ->
-                method(experiments, if (copy == 0) "autoScrollOffered" else "autoScrollOffered$copy", gateTakes, "Z", 1, static = true, body = """
-                    const-string v0, "android_purge_26_q2_$OPT_IN_AUTOSCROLL"
+                method(experiments, if (copy == 0) "autoScrollOffered" else "autoScrollOffered$copy", gateTakes, "Z", 2, static = true, body = """
+                    const-wide v0, ${wide(OPT_IN_AUTOSCROLL_FLAG)}
                     const/4 v0, 0x0
                     return v0
                 """)

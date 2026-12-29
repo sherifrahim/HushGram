@@ -66,7 +66,7 @@ public class BackgroundJobsTest {
     @After
     public void restore() {
         Settings.STOP_PUSH_WHEN_SILENT.resetToDefault();
-        Settings.STOP_BACKGROUND_REFRESH.resetToDefault();
+        Settings.STOP_BACKGROUND_FETCH.resetToDefault();
         Settings.STOP_BACKGROUND_TRACKING.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -97,7 +97,7 @@ public class BackgroundJobsTest {
     @Test
     public void everySwitchStartsOff() {
         assertEquals(Boolean.FALSE, Settings.STOP_PUSH_WHEN_SILENT.defaultValue);
-        assertEquals(Boolean.FALSE, Settings.STOP_BACKGROUND_REFRESH.defaultValue);
+        assertEquals(Boolean.FALSE, Settings.STOP_BACKGROUND_FETCH.defaultValue);
         assertEquals(Boolean.FALSE, Settings.STOP_BACKGROUND_TRACKING.defaultValue);
         BackgroundJobs.apply(context, true, true);
         for (String name : BackgroundJobs.COMPONENTS.keySet()) {
@@ -139,11 +139,11 @@ public class BackgroundJobsTest {
     public void aHeldComponentGoesBackToWhatItWas() {
         packages.setComponentEnabledSetting(component(PREFETCH), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP);
-        Settings.STOP_BACKGROUND_REFRESH.save(true);
+        Settings.STOP_BACKGROUND_FETCH.save(true);
         BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(PREFETCH));
 
-        Settings.STOP_BACKGROUND_REFRESH.save(false);
+        Settings.STOP_BACKGROUND_FETCH.save(false);
         BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(PREFETCH));
         assertTrue(context.getSharedPreferences(BackgroundJobs.PREFERENCES, Context.MODE_PRIVATE).getAll().isEmpty());
@@ -173,7 +173,7 @@ public class BackgroundJobsTest {
     /** Instagram turning a held component on is kept for later, and the state it asked for is the one put back. */
     @Test
     public void instagramCantTurnAHeldComponentBackOn() {
-        Settings.STOP_BACKGROUND_REFRESH.save(true);
+        Settings.STOP_BACKGROUND_FETCH.save(true);
         BackgroundJobs.apply(context, true, true);
         AppIcon.setComponentEnabledSetting(packages, component(PREFETCH),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
@@ -183,7 +183,7 @@ public class BackgroundJobsTest {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(OTHER));
 
-        Settings.STOP_BACKGROUND_REFRESH.save(false);
+        Settings.STOP_BACKGROUND_FETCH.save(false);
         BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(PREFETCH));
     }
@@ -193,7 +193,7 @@ public class BackgroundJobsTest {
         assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundJobs.schedule(jobs, job(7, PREFETCH)));
         assertEquals(1, jobs.getAllPendingJobs().size());
 
-        Settings.STOP_BACKGROUND_REFRESH.save(true);
+        Settings.STOP_BACKGROUND_FETCH.save(true);
         BackgroundJobs.apply(context, true, true);
         // The one already pending is cancelled with the hold.
         assertEquals(0, jobs.getAllPendingJobs().size());

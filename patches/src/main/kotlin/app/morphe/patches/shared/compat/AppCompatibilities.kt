@@ -36,29 +36,28 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
 
     /** The Instagram build every patch here was applied to and read against. */
-    const val INSTAGRAM_TARGET_VERSION = "453.0.0.57.79"
+    const val INSTAGRAM_TARGET_VERSION = "460.0.0.45.74"
 
     /**
      * The version code of the arm64-v8a build of [INSTAGRAM_TARGET_VERSION]: APKMirror's
-     * (arm64-v8a) (480-640dpi) (Android 9.0+) bundle of that release, the one the fixtures hold.
+     * (arm64-v8a) (320-640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
+     * the one the fixtures hold.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE = 385914557
+    const val INSTAGRAM_TARGET_VERSION_CODE = 386614099
 
     /**
-     * The other declared builds of [INSTAGRAM_TARGET_VERSION], one per ABI, each with its own
-     * version code. Manager is told about every one, so a 32-bit phone is pointed at the
-     * armeabi-v7a build rather than the arm64 one, which it can't install (#346).
+     * Each declared ABI's build of [INSTAGRAM_TARGET_VERSION], with its own version code. Manager
+     * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
+     * the arm64 one, which it can't install (#346).
      *
-     * Instagram ships 453.0.0.57.79 as eight builds (arm64 385914517, 385914546 and 385914557;
-     * armeabi-v7a 385914503, 385914510 and 385914556; x86 385914518 and 385914558). Manager takes
-     * one code per ABI, so each ABI's highest code is declared, the one Play hands that ABI, and
-     * the fixture tests read every build. No x86_64 build was uploaded for this release, so none
-     * is declared; an x86_64 device with an arm translator runs the arm64 build.
+     * APKMirror has 11 builds of 460.0.0.45.74. These three are one series: armeabi-v7a 386614098,
+     * arm64-v8a 386614099 and x86 386614100 (the 32-bit two list Android 8.0 as their floor, which
+     * HushGram's own Android 9 floor overrides). The fixture tests read all three. The same series
+     * has an x86_64 build, 386614101, which no fixture holds and no test reads, so it isn't declared.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 385914556
-    const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 385914558
+    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386614098
+    const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386614100
 
-    /** Each declared ABI's build of [INSTAGRAM_TARGET_VERSION]. */
     val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
         SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,
         SupportedAbi.ARMEABI_V7A to INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A,

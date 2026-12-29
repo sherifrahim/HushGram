@@ -11,8 +11,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.loadingQuestion
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -93,7 +97,7 @@ internal class FeedEnd(val adapter: String, val flag: FieldReference, val empty:
  */
 internal fun BytecodePatchContext.feedBuilders(): List<Triple<ClassDef, Method, Method>> =
     classesHolding(BUILD_MODELS).mapNotNull { classDef ->
-        val builder = classDef.methods.singleOrNull { it.holds(BUILD_MODELS) }
+        val builder = classDef.methods.singleOrNull { loadsString(it, BUILD_MODELS) }
         val shimmer = classDef.methods.singleOrNull { method -> method.implementation?.instructions?.any { (((it as? ReferenceInstruction)?.reference as? StringReference)?.string)?.isShimmerKey() == true } == true }
         if (builder == null || shimmer == null) null else Triple(classDef, builder, shimmer)
     }
@@ -207,15 +211,17 @@ internal fun BytecodePatchContext.tellFeedEmptiness(end: FeedEnd): Boolean {
  * spinner under the card for good.
  */
 internal fun BytecodePatchContext.endFollowingAtItsCard() {
-    val (type, shows) = findLoadMoreRow().let { it.first.type to it.second }
-    val loading = classDefBy(type).methods.singleOrNull { it.name == "isLoading" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+    val (row, shows) = findLoadMoreRow()
+    val type = row.type
+    val question = loadingQuestion(row)
+    val loading = row.methods.singleOrNull { it.name == question && it.returnType == "Z" && it.parameterTypes.isEmpty() }
         ?: refuse("$type has no isLoading()")
     val asked = (loading.ownQuestions(type) intersect shows.ownQuestions(type)).singleOrNull()
-        ?: refuse("$type->isLoading and ${shows.name} don't share one question")
-    val method = mutableClassDefBy(type).methods.single { it.name == shows.name && it.parameterTypes.isEmpty() }
+        ?: refuse("$type->${loading.name} and ${shows.name} don't share one question")
+    val method = mutableClassDefBy(type).methods.single { it.name == shows.name && it.parameterTypes.map(CharSequence::toString) == shows.parameterTypes.map(CharSequence::toString) }
     val code = method.implementation!!.instructions.toList()
     val where = "$type->${shows.name}"
-    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == FOLLOWING_FEED }
+    val named = code.indices.firstOrNull { stringLoadedAt(code, it) == FOLLOWING_FEED } ?: -1
     val compared = (named + 1 until code.size).firstOrNull { code[it].calls(STRING_EQUALS) }
         ?: refuse("$where doesn't compare its feed's source with $FOLLOWING_FEED")
     val more = code.indices.filter { code[it].calls("$type->$asked()Z") }.singleOrNull()
@@ -236,15 +242,18 @@ internal fun BytecodePatchContext.endFollowingAtItsCard() {
 }
 
 /**
- * The load more row's state class and its show check: the one instance boolean method without
- * parameters that holds [FOLLOWING_FEED], in the one class that has one.
+ * The load more row's state class and its show check: the one instance boolean method that loads
+ * [FOLLOWING_FEED], in the one class that has one. 454's Redex pools the string on some builds, so
+ * the load counts held or asked of a pool, and moves the end card part of the check out of the
+ * show check into a private method of its own taking the adapter (07bx.A00(07ca) on 386014758,
+ * called from EZa), which is then the one that loads it.
  */
 internal fun BytecodePatchContext.findLoadMoreRow(): Pair<ClassDef, Method> {
     val found = mutableListOf<Pair<ClassDef, Method>>()
-    classesHolding(FOLLOWING_FEED).forEach { classDef ->
+    classesLoadingString(FOLLOWING_FEED).distinctBy { it.type }.forEach { classDef ->
         classDef.methods.forEach { method ->
-            if (!AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-                method.holds(FOLLOWING_FEED)
+            if (!AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+                loadsString(method, FOLLOWING_FEED)
             ) {
                 found += classDef to method
             }
@@ -274,15 +283,17 @@ internal class LoadingRow(val type: String, val name: String, val parameters: Li
  * that loses every post to the switches leaves that builder run once with the fetch still loading and
  * nothing to run it again, so the row stays for good. The builders are the methods
  * that ask the load more policy ([findLoadMoreRow]'s class, through the interface it implements)
- * isLoading(), then branch on the answer, then ask the adapter isEmpty(). Instagram 450 has two, one
- * for each of the contextual feed's adapters. One or two are taken, none or more fails.
+ * isLoading() ([loadingQuestion]), then branch on the answer, then ask the adapter isEmpty().
+ * Instagram 450 has two, one for each of the contextual feed's adapters. One or two are taken, none
+ * or more fails.
  */
 internal fun BytecodePatchContext.findLoadingRows(): List<LoadingRow> {
     val policy = findLoadMoreRow().first
+    val question = loadingQuestion(policy) ?: refuse("${policy.type} has no isLoading()")
     val rows = mutableListOf<LoadingRow>()
     for (policyInterface in policy.interfaces) {
-        val asked = "$policyInterface->isLoading()Z"
-        classesCalling(policyInterface, "isLoading").forEach { classDef ->
+        val asked = "$policyInterface->$question()Z"
+        classesCalling(policyInterface, question).forEach { classDef ->
             classDef.methods.forEach { method ->
                 val code = method.implementation?.instructions?.toList() ?: return@forEach
                 code.indices.filter { code[it].calls(asked) }.forEach { call ->
@@ -367,10 +378,6 @@ internal fun Method.ownQuestions(type: String): Set<String> = implementation?.in
 
 private fun Instruction.calls(reference: String) =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == reference
-
-private fun Method.holds(string: String): Boolean = implementation?.instructions?.any {
-    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
-} == true
 
 private fun Instruction.calls(method: MethodReference) =
     ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == method.toString()

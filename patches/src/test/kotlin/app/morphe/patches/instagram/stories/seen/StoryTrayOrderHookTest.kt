@@ -17,8 +17,10 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -81,7 +83,9 @@ class StoryTrayOrderHookTest {
 
                 context.orderStoryTray(found)
 
-                fun shape(code: List<Instruction>) = code.filter { it.opcode != Opcode.NOP }.map { it.opcode to it.referenceText() }
+                fun shape(code: List<Instruction>) = code.filter { it.opcode != Opcode.NOP }.map {
+                    (if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode) to it.referenceText()
+                }
                 for ((site, before) in found.sites.zip(befores.map { it.code() })) {
                     val at = "${bundle.name} ${site.lister}"
                     val after = context.mutableClassDefBy(found.store).methods.single {
@@ -92,11 +96,43 @@ class StoryTrayOrderHookTest {
                     assertEquals("$at: the hook sits after the monitor-exit", Opcode.MONITOR_EXIT, after[hooked - 1].opcode)
                     assertEquals("$at: the answer is taken back", Opcode.MOVE_RESULT_OBJECT, after[hooked + 1].opcode)
                     assertEquals("$at: the answer goes to the register returned", site.result, (after[hooked + 1] as OneRegisterInstruction).registerA)
-                    assertEquals("$at: the answer is returned", Opcode.RETURN_OBJECT, after[hooked + 2].opcode)
+                    // 460's list for the feed's stories unit says it returns an ArrayList, so the answer is one there.
+                    val cast = if (site.returns == ARRAY_LIST) 1 else 0
+                    assertEquals("$at: the return type", befores[found.sites.indexOf(site)].returnType, site.returns)
+                    if (cast == 1) {
+                        assertEquals("$at: the answer is cast", Opcode.CHECK_CAST, after[hooked + 2].opcode)
+                        assertEquals("$at: to what the method returns", ARRAY_LIST, after[hooked + 2].referenceText())
+                        assertEquals("$at: in its own register", site.result, (after[hooked + 2] as OneRegisterInstruction).registerA)
+                    }
+                    assertEquals("$at: the answer is returned", Opcode.RETURN_OBJECT, after[hooked + 2 + cast].opcode)
                     assertEquals("$at: the hook's registers", listOf(site.result, site.self), (after[hooked] as FiveRegisterInstruction).registers())
-                    assertEquals("$at: the rest of the method", shape(before), shape(after).filterIndexed { i, _ -> i !in hooked..hooked + 1 })
+                    assertEquals("$at: the rest of the method", shape(before), shape(after).filterIndexed { i, _ -> i !in hooked..hooked + 1 + cast })
                 }
                 assertEquals("${bundle.name}: one call of the hook per list", 2, context.calls(TRAY_ORDER))
+
+                // A tray response is told once, right before the store's call taking the request, with
+                // the very register that call is handed the request in (#377). Before it, since the store
+                // hands Home the new tray on its way through (#241).
+                val response = found.response!!
+                fun ofTheResponse(method: Method) = method.name == response.method && method.parameterTypes.map(Any::toString) == response.parameters
+                val responseBefore = classes.single { it.type == response.manager }.methods.single(::ofTheResponse).code()
+                val responseAfter = context.mutableClassDefBy(response.manager).methods.single(::ofTheResponse).code()
+                val told = responseAfter.indexOfFirst { it.referenceText() == TRAY_RESPONDED }
+                assertEquals("${bundle.name}: a response is told once", 1, context.calls(TRAY_RESPONDED))
+                assertEquals("${bundle.name}: told where it was found", response.at, told)
+                val tell = responseAfter[told] as RegisterRangeInstruction
+                assertEquals("${bundle.name}: told the request alone", listOf(response.request, 1), listOf(tell.startRegister, tell.registerCount))
+                val stored = responseAfter[told + 1]
+                val storedCall = (stored as ReferenceInstruction).reference as MethodReference
+                assertEquals("${bundle.name}: the store's call comes right after", found.store, storedCall.definingClass)
+                val requestAt = storedCall.parameterTypes.map(Any::toString).indexOf(response.parameters.first())
+                assertTrue("${bundle.name}: the store's call takes the request", requestAt >= 0)
+                (stored as? RegisterRangeInstruction)?.let {
+                    assertEquals("${bundle.name}: the request's register", it.startRegister + 1 + requestAt, response.request)
+                }
+                val responseShape = shape(responseAfter)
+                val tellAt = responseShape.indexOfFirst { it.second == TRAY_RESPONDED }
+                assertEquals("${bundle.name}: the rest of the method", shape(responseBefore), responseShape.filterIndexed { i, _ -> i != tellAt })
 
                 val bridge = context.mutableClassDefBy(STORY_TRAY_ORDER).methods.single { it.name == "seen" }
                 val stub = bridge.code()
@@ -113,6 +149,16 @@ class StoryTrayOrderHookTest {
                         stub.indexOfFirst { it.referenceText() == read.toString() } in 0 until nativeSeen
                     })
                 assertEquals("${bundle.name}: native seen is read once", 1, stub.count { it.referenceText() == "${found.reelClass}->${found.seenCheck}(${USER_SESSION})Z" })
+
+                // A highlight rewind's tile never has a seen time, and counted as new it jumps the watched stories (#241).
+                val rewindPrefix = stub.indexOfFirst { it.referenceText() == "highlightRewind:" }
+                assertTrue("${bundle.name}: a rewind is told apart before native seen", rewindPrefix in 0 until nativeSeen)
+                assertEquals("${bundle.name}: by its id's prefix", "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z", stub[rewindPrefix + 1].referenceText())
+                val rewindBranch = stub[rewindPrefix + 3] as OffsetInstruction
+                val specialAt = stub.indexOfFirst { it.referenceText() == "add_to_story" }
+                val specialBranch = stub[specialAt + 3] as OffsetInstruction
+                assertEquals("${bundle.name}: a rewind is left in its slot like the other special tiles",
+                        branchTarget(stub, specialAt + 3, specialBranch), branchTarget(stub, rewindPrefix + 3, rewindBranch))
 
                 checked += version
                 builds++
@@ -159,6 +205,43 @@ class StoryTrayOrderHookTest {
         }
     }
 
+    /**
+     * A build whose tray response can't be found is refused for the tray's own hook: its places would
+     * never be forgotten, so a pull to refresh wouldn't sort the row (#377). A request that doesn't
+     * name its reason is refused too, for the same reason.
+     */
+    @Test
+    fun aTrayResponseThatCantBeReadFailsBeforeAnyListIsHooked() {
+        for (version in AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()) {
+            for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val classes = trayClasses(bundle)
+                val original = PatchContexts.of(classes)
+                val found = original.findStoryTray(original.findStoryRings().reelClass).response!!
+                val cases = listOf(
+                    "found 0" to classes.map { classDef ->
+                        if (classDef.type != found.manager) classDef else ImmutableClassDef(
+                            classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
+                            classDef.annotations, classDef.fields, classDef.methods.filterNot { it.name == found.method },
+                        )
+                    },
+                    "doesn't name its reason" to classes.map { classDef ->
+                        if (classDef.type != found.parameters.first()) classDef else ImmutableClassDef(
+                            classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces, classDef.sourceFile,
+                            classDef.annotations, classDef.fields, classDef.methods.filterNot { it.name == "toString" },
+                        )
+                    },
+                )
+                for ((expected, trimmed) in cases) {
+                    val context = PatchContexts.of(trimmed)
+                    val reel = context.findStoryRings().reelClass
+                    val refusal = assertThrows(PatchException::class.java) { context.findStoryTray(reel) }
+                    assertTrue(refusal.message, expected in refusal.message!!)
+                    assertEquals("a refusal must not hook a list", 0, context.calls(TRAY_ORDER))
+                }
+            }
+        }
+    }
+
     @Test
     fun missingIdentityReadersRefuseBeforeAnyListIsHooked() {
         val bundle = Fixtures.files { it.extension == "apks" }.first()
@@ -191,7 +274,7 @@ class StoryTrayOrderHookTest {
      * The classes the finders read on [bundle]: those the ring finder reads, the reel store (the
      * class holding the list method the tray finder looks for) and the extension's classes.
      */
-    private fun trayClasses(bundle: File): List<ClassDef> {
+    internal fun trayClasses(bundle: File): List<ClassDef> {
         val stores = FixtureDex.classesHolding(bundle, LOCAL_SEEN_STORE)
         val state = stores.flatMap { it.methods }.single {
             it.name == "<init>" && it.parameterTypes.size == 2 && it.parameterTypes[0].toString() == USER_SESSION
@@ -200,24 +283,36 @@ class StoryTrayOrderHookTest {
         val stateWrite = stateClass.methods.single {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(state, STRING, "J")
         }.key()
+        // 456's reel write calls the store's own write of a reel's time, which calls the state's.
+        // 457's store write calls a write of the state's own first (02th.A04), which calls it.
         val stateWriters = callersOf(bundle, stateWrite)
-        val reelWrite = stateWriters.single { it.definingClass != state && stores.none { store -> store.type == it.definingClass } }.key()
+        val forwards = stateWriters.filter { it.definingClass == state && it.parameterTypes.map(Any::toString) == listOf(STRING, "J") }
+        val forwardWriters = forwards.flatMap { callersOf(bundle, it.key()) }
+        val storeWrites = (stateWriters + forwardWriters).filter { method ->
+            stores.any { it.type == method.definingClass } && method.parameterTypes.map(Any::toString) == listOf(STRING, "J")
+        }
+        val writers = stateWriters + forwardWriters + storeWrites.flatMap { callersOf(bundle, it.key()) }
+        val reelWrite = writers.single {
+            it.definingClass != state && stores.none { store -> store.type == it.definingClass } &&
+                it.parameterTypes.map(Any::toString) == listOf(USER_SESSION, "J")
+        }.key()
         val reelWriters = callersOf(bundle, reelWrite)
         val reel = reelWrite.substringBefore("->")
         val trayStores = FixtureDex.methodsWhere(bundle, { true }) { method -> isListMethod(method, reel) }.map { it.definingClass }.toSet()
         val identityTypes = FixtureDex.classes(bundle, setOf(reel)).getValue(reel).fields
-            .map { it.type }.filter { it.startsWith("L") } + listOf("Lcom/instagram/user/model/User;", USER_SESSION)
-        val types = (stores.map { it.type } + state + stateWriters.map { it.definingClass } + reelWriters.map { it.definingClass } + trayStores + identityTypes + STORY_VIEWER).toSet()
+            .map { it.type }.filter { it.startsWith("L") } + listOf(FixtureDex.models(bundle).user, USER_SESSION)
+        val responses = (FixtureDex.classesLoading(bundle, TRAY_RESPONSE_LOG) + FixtureDex.classesLoading(bundle, TRAY_REQUEST_TEXT)).map { it.type }
+        val types = (stores.map { it.type } + state + writers.map { it.definingClass } + reelWriters.map { it.definingClass } + trayStores + identityTypes + responses + STORY_VIEWER).toSet()
         return (
             FixtureDex.withStringPools(bundle, FixtureDex.classes(bundle, types).values) +
                 ExtensionDex.classDef(STORY_SEEN_RINGS) + ExtensionDex.classDef(STORY_TRAY_ORDER)
             ).map { ImmutableClassDef.of(it) }.distinctBy { it.type }
     }
 
-    /** A cheap look for the store's list method: public, a list in and out, with a monitor and a call of the reel's seen check somewhere in its class. */
+    /** A cheap look for the store's list method: public, a list in and a list or an ArrayList out, with a monitor and a call of the reel's seen check somewhere in its class. */
     private fun isListMethod(method: Method, reel: String): Boolean {
         if (AccessFlags.STATIC.isSet(method.accessFlags) || !AccessFlags.PUBLIC.isSet(method.accessFlags)) return false
-        if (method.returnType != "Ljava/util/List;" || method.parameterTypes.map(Any::toString) != listOf("Ljava/util/List;")) return false
+        if (method.returnType !in setOf(LIST, ARRAY_LIST) || method.parameterTypes.map(Any::toString) != listOf(LIST)) return false
         val code = method.code()
         if (code.none { it.opcode == Opcode.MONITOR_ENTER }) return false
         return code.any {
@@ -233,7 +328,7 @@ class StoryTrayOrderHookTest {
 
 
     /** Calls in Instagram's own classes (the extension's are left out). */
-    private fun app.morphe.patcher.patch.BytecodePatchContext.calls(reference: String): Int {
+    internal fun app.morphe.patcher.patch.BytecodePatchContext.calls(reference: String): Int {
         var count = 0
         classDefForEach { classDef ->
             if (!classDef.type.startsWith("Lapp/hushgram/")) classDef.methods.forEach { method -> count += method.code().count { it.referenceText() == reference } }
@@ -246,9 +341,13 @@ class StoryTrayOrderHookTest {
 
     private fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-    private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+    /** The code address the [branch] at [index] of [code] lands on. */
+    private fun branchTarget(code: List<Instruction>, index: Int, branch: OffsetInstruction): Int =
+        code.take(index).sumOf { it.codeUnits } + branch.codeOffset
 
-    private fun Instruction.referenceText(): String? = when (val reference = (this as? ReferenceInstruction)?.reference) {
+    internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    internal fun Instruction.referenceText(): String? = when (val reference = (this as? ReferenceInstruction)?.reference) {
         is StringReference -> reference.string
         else -> reference?.toString()
     }
@@ -257,6 +356,7 @@ class StoryTrayOrderHookTest {
         const val OBJECT = "Ljava/lang/Object;"
         const val STRING = "Ljava/lang/String;"
         const val LIST = "Ljava/util/List;"
+        const val ARRAY_LIST = "Ljava/util/ArrayList;"
         const val MAIN_TRAY_EMPTY = "main feed tray reels is empty"
     }
 }

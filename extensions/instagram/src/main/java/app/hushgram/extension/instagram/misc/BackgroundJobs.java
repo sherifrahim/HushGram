@@ -70,7 +70,7 @@ public final class BackgroundJobs {
     enum Group {
         /** Meta's push service and Firebase's, while Instagram's notifications are off. */
         PUSH,
-        /** The background feed prefetch. */
+        /** The background feed prefetch, with Stop background wake-ups' feed refresh switch. */
         REFRESH,
         /** The family apps usage log and the startup tracking service. */
         TRACKING,
@@ -211,7 +211,7 @@ public final class BackgroundJobs {
             if (inBuild && !Utils.settingsReady()) return;
             int bits = groupsOff(inBuild,
                     inBuild && Settings.STOP_PUSH_WHEN_SILENT.get(), notificationsOn(context),
-                    inBuild && Settings.STOP_BACKGROUND_REFRESH.get(),
+                    inBuild && Settings.STOP_BACKGROUND_FETCH.get(),
                     inBuild && Settings.STOP_BACKGROUND_TRACKING.get());
             if (!force && bits == applied) return;
             if (inBuild) HookStatus.invoked(FamilyNames.BACKGROUND_JOBS);
@@ -380,7 +380,7 @@ public final class BackgroundJobs {
             if (group == null || !Utils.settingsReady()) return false;
             Context context = Utils.getContext();
             return context != null && off(group, Settings.STOP_PUSH_WHEN_SILENT.get(), notificationsOn(context),
-                    Settings.STOP_BACKGROUND_REFRESH.get(), Settings.STOP_BACKGROUND_TRACKING.get());
+                    Settings.STOP_BACKGROUND_FETCH.get(), Settings.STOP_BACKGROUND_TRACKING.get());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.BACKGROUND_JOBS, "work", failure);
             return false;

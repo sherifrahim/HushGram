@@ -67,6 +67,11 @@ public final class InstagramMedia {
         return null;
     }
 
+    /** A User's {@code full_name}, the name its profile shows over the bio. */
+    public static String fullName(Object user) {
+        return null;
+    }
+
     /** A video version's {@code url}. */
     public static String versionUrl(Object version) {
         return null;
@@ -104,10 +109,56 @@ public final class InstagramMedia {
     }
 
     /**
+     * A Media's {@code accessibility_caption}: the description Instagram writes of what a photo
+     * shows, which quotes the words it read in the picture ("May be an image of text that says
+     * '...'"). Null when it wrote none, as for most videos. Written by the Download any story patch,
+     * and left unwritten on a build where the getter can't be told.
+     */
+    public static String accessibilityCaption(Object media) {
+        return null;
+    }
+
+    /**
      * A Media's {@code media_type}: 1 for a photo, 2 for a video, 8 for a carousel. Written by the
-     * Find the reel you came from patch alone, which looks for a photo reel in a profile's posts grid.
+     * Find the reel you came from patch, which looks for a photo reel in a profile's posts grid, and
+     * by the patches that tell a video from a photo (the reel's icons, background play, the Explore grid,
+     * the reel cover Full screen Reels hides).
      */
     public static Integer mediaType(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code original_width} and {@code original_height}: the size it was posted at, in
+     * pixels, which tells a wide video from a square or tall one. Written by the Hide the Explore grid
+     * patch (#985).
+     */
+    public static Integer originalWidth(Object media) {
+        return null;
+    }
+
+    public static Integer originalHeight(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code product_type}: "clips" for a reel, "feed" for a post's video, "igtv" for a long
+     * video, "carousel_container" for a carousel. Written by the Hide the Explore grid patch (#985).
+     */
+    public static String productType(Object media) {
+        return null;
+    }
+
+    /**
+     * A Media's {@code longform_title}: the title only Instagram's long videos carry, null for every
+     * other post. Written by the Hide the Explore grid patch (#985).
+     */
+    public static String longformTitle(Object media) {
+        return null;
+    }
+
+    /** A Media's {@code video_duration}, in seconds, null for a photo. Written by the Hide the Explore grid patch (#985). */
+    public static Double videoDuration(Object media) {
         return null;
     }
 
@@ -130,6 +181,20 @@ public final class InstagramMedia {
      * {@code image_versions2}. Written by the Full resolution photos patch alone.
      */
     public static Object pickerImageVersions(Object media) {
+        return null;
+    }
+
+    /**
+     * The pages Instagram's feed photo picker takes the first of, under one of those flags, for a build
+     * whose picker reads them itself. Null for any other build or post. Written by the Full resolution
+     * photos patch alone.
+     */
+    public static List<?> pickerPages(Object media) {
+        return null;
+    }
+
+    /** The same for the pages the picker takes the first photo or video of, under the other flag. */
+    public static List<?> pickerOtherPages(Object media) {
         return null;
     }
 
@@ -306,6 +371,14 @@ public final class InstagramMedia {
 
     /** The Media a story's menu is open on, read off the menu's helper, or null for a story with none. */
     public static Object storyMedia(Object menu) {
+        return null;
+    }
+
+    /**
+     * The Media of [item], a story item as the story viewer holds it, read through the field the
+     * story menu reads ({@link #storyMedia}), or null for an item with none.
+     */
+    public static Object storyItemMedia(Object item) {
         return null;
     }
 

@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -15,7 +16,7 @@ import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.PROFILE_PICTURE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.download.profilePictureBridges
 import app.morphe.patches.instagram.misc.extension.originalName
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -26,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -102,7 +104,7 @@ class SaveProfilePictureHookTest {
         assertEquals("the stub says the row went in", Opcode.RETURN, stub.last().opcode)
 
         // The fixture's item stores its eleventh and sixteenth arguments in each other's field, as 450 does.
-        val names = (0 until 24).map { "a$it" }.toMutableList().apply { this[10] = "a15"; this[15] = "a10" }
+        val names = (0 until POPUP_ITEM_ARGUMENTS).map { "a$it" }.toMutableList().apply { this[10] = "a15"; this[15] = "a10" }
         assertEquals("the item's fields in argument order", "fixture.PopupItem|" + names.joinToString(","), layout(context))
     }
 
@@ -131,6 +133,85 @@ class SaveProfilePictureHookTest {
         context(newer = helper(NEWER, PROFILE_MENUS[1], users = 2)).findProfileMenus()
     }
 
+    /**
+     * 458's helpers keep no account. Each folds 457's getter into its callers: the tree out of the
+     * profile's holder and the session's accounts cache go to Instagram's own call. The patch writes
+     * that getter back onto each helper, once, and every site calls it.
+     */
+    @Test
+    fun aHelperThatReadsItsAccountInlineGetsItsGetterBack() {
+        val context = context(bottom = inlineHelper(BOTTOM, PROFILE_MENUS[0]), newer = inlineHelper(NEWER, PROFILE_MENUS[1]))
+        val menus = context.findProfileMenus()
+        context.applyProfileMenus(menus)
+
+        for (helper in listOf(BOTTOM, NEWER)) {
+            val getter = context.mutableClassDefBy(helper).methods.single { it.name == ACCOUNT_GETTER }
+            assertTrue("$helper: a public static getter", AccessFlags.PUBLIC.isSet(getter.accessFlags) && AccessFlags.STATIC.isSet(getter.accessFlags))
+            assertEquals("$helper: the getter takes the helper", listOf(helper), getter.parameterTypes.map { it.toString() })
+            assertEquals("$helper: and answers the account", USER, getter.returnType)
+            val body = getter.instructions()
+            assertEquals(
+                "$helper: the holder's tree and the session's cache go to Instagram's own call",
+                listOf(
+                    Opcode.IGET_OBJECT to "$helper->holder:$HOLDER", Opcode.IGET_OBJECT to "$HOLDER->tree:$TREE",
+                    Opcode.IGET_OBJECT to "$helper->session:$SESSION", Opcode.INVOKE_STATIC to "$ACCOUNTS->of($SESSION)$ACCOUNTS",
+                    Opcode.MOVE_RESULT_OBJECT to null, Opcode.CONST_4 to null,
+                    Opcode.INVOKE_STATIC to "$ACCOUNTS->account($TREE${ACCOUNTS}Z)$USER", Opcode.MOVE_RESULT_OBJECT to null,
+                    Opcode.RETURN_OBJECT to null,
+                ),
+                body.map { it.opcode to it.referenceText() },
+            )
+            val self = getter.implementation!!.registerCount - 1
+            val (holder, tree, session) = body.take(3).map { it as TwoRegisterInstruction }
+            assertEquals("$helper: the holder and the session come off the helper", listOf(self, self), listOf(holder.registerB, session.registerB))
+            assertEquals("$helper: the tree comes off the holder", holder.registerA, tree.registerB)
+            assertEquals("$helper: the cache is the session's", session.registerA, (body[3] as FiveRegisterInstruction).registerC)
+            val converts = body[6] as FiveRegisterInstruction
+            assertEquals(
+                "$helper: the tree, the cache and the flag",
+                listOf(tree.registerA, body[4].register(), body[5].register()),
+                listOf(converts.registerC, converts.registerD, converts.registerE),
+            )
+            assertEquals("$helper: false for the flag, as 457's getter passed", 0, (body[5] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$helper: what the call answers is answered", body[7].register(), body[8].register())
+        }
+
+        val code = context.method(HOST, "open").instructions()
+        val offers = code.indices.filter { code[it].referenceText() == OFFER_PICTURE }
+        assertEquals("one offer per menu", 2, offers.size)
+        for ((at, helper) in offers.zip(listOf(BOTTOM, NEWER))) {
+            assertEquals("$helper: the account, by the written getter", "$helper->$ACCOUNT_GETTER($helper)$USER", code[at - 3].referenceText())
+            val shown = code[at - 1] as TwoRegisterInstruction
+            assertEquals("$helper: the context the sheet shows with", "$helper->context:Landroid/content/Context;", code[at - 1].referenceText())
+            assertEquals("$helper: both off the helper", shown.registerB, (code[at - 3] as FiveRegisterInstruction).registerC)
+            val call = code[at] as FiveRegisterInstruction
+            assertEquals("$helper: what the getter answered, then the context", listOf(code[at - 2].register(), shown.registerA),
+                listOf(call.registerD, call.registerE))
+            assertEquals("$helper: right before the shower is made", Opcode.NEW_INSTANCE, code[at + 1].opcode)
+        }
+        val popup = code.indices.single { code[it].referenceText() == OFFER_POPUP }
+        assertEquals("the pop-up list's account, by the newer helper's getter", "$NEWER->$ACCOUNT_GETTER($NEWER)$USER", code[popup - 2].referenceText())
+        assertEquals("the owner is the newer helper", 0, (code[popup - 2] as FiveRegisterInstruction).registerC)
+        assertEquals("what it answered goes to the offer", code[popup - 1].register(), (code[popup] as FiveRegisterInstruction).registerD)
+        assertEquals("right before the popup takes its list", "$POPUP->take(Ljava/util/List;)V", code[popup + 1].referenceText())
+    }
+
+    @Test
+    fun aHelperReadingAccountsOffTwoHoldersFailsThePatch() = refuses("reads an account 2 ways") {
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 2)).findProfileMenus()
+    }
+
+    @Test
+    fun aHelperThatKeepsNoAccountAndReadsNoneFailsThePatch() = refuses("found 0 fields and 0 getters") {
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], ways = 0)).findProfileMenus()
+    }
+
+    /** A jump landing between the reads and the call means the registers may hold something else there. */
+    @Test
+    fun anInlineAccountSomethingJumpsIntoIsNotTaken() = refuses("found 0 fields and 0 getters") {
+        context(newer = inlineHelper(NEWER, PROFILE_MENUS[1], jumpsIn = true)).findProfileMenus()
+    }
+
     @Test
     fun aSheetWithTwoAddersFailsThePatch() = refuses("expected one adder of a plain row") {
         context(sheet = sheet(adders = 2)).findProfileMenus()
@@ -152,8 +233,8 @@ class SaveProfilePictureHookTest {
     }
 
     @Test
-    fun aPopupItemOfAnotherSizeFailsThePatch() = refuses("expected one item class built with 24 arguments") {
-        context(popupItemArguments = 23).findProfileMenus()
+    fun aPopupItemOfAnotherSizeFailsThePatch() = refuses("expected one item class built with $POPUP_ITEM_ARGUMENTS arguments") {
+        context(popupItemArguments = 24).findProfileMenus()
     }
 
     @Test
@@ -169,6 +250,17 @@ class SaveProfilePictureHookTest {
     @Test
     fun aPopupWhoseContextIsNotTheHelpersFailsThePatch() = refuses("context isn't read off the newer helper") {
         context(host = host(popupContextFromElsewhere = true)).findProfileMenus()
+    }
+
+    @Test
+    fun aBlockLaidOutAfterTheReadThatRunsBeforeItIsFine() {
+        val menus = context(host = host(earlyTail = true)).findProfileMenus()
+        assertEquals(8, menus.popup.context)
+    }
+
+    @Test
+    fun aContextRewrittenOnTheWayToThePopupFailsThePatch() = refuses("the popup's context before the pop-up list gets its items can be replaced") {
+        context(host = host(contextRewritten = true)).findProfileMenus()
     }
 
     @Test
@@ -190,6 +282,7 @@ class SaveProfilePictureHookTest {
         var checked = 0
         run {
             for (bundle in bundles) {
+                val USER = FixtureDex.models(bundle).user
                 val kept = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex ->
                     for (classDef in dex.classes) {
@@ -230,6 +323,12 @@ class SaveProfilePictureHookTest {
                 for (bridge in PICTURE_BRIDGES) {
                     assertEquals("${bundle.name}: $bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, bridge).instructions().first().opcode)
                 }
+                // Saved profiles shows the name under the username, so the name's bridge has a getter of its own.
+                val getters = listOf("username", "biography", "fullName").associateWith { bridge ->
+                    context.method(INSTAGRAM_MEDIA, bridge).instructions().single { it.opcode == Opcode.INVOKE_VIRTUAL }.referenceText()
+                }
+                assertEquals("${bundle.name}: one getter each, $getters", 3, getters.values.toSet().size)
+                assertTrue("${bundle.name}: the name is read off the account, $getters", getters.getValue("fullName")!!.startsWith("$USER->"))
                 val (item, fields) = layout(context).split("|")
                 val itemClass = context.classDefBy("L${item.replace('.', '/')};")
                 val arguments = itemClass.methods.single { it.name == "<init>" }.parameterTypes.map(Any::toString)
@@ -246,36 +345,62 @@ class SaveProfilePictureHookTest {
 
     /** With the bio's getter gone, every other bridge goes in and the bio's keeps answering null, so only Copy bio is left out. */
     @Test
-    fun aBioThatCantBeToldLeavesOnlyCopyBioOut() {
+    fun aBioThatCantBeToldLeavesOnlyCopyBioOut() = aGetterThatCantBeToldLeavesOnlyItsBridgeOut("biography", "biography")
+
+    /** The same for the name Saved profiles shows: the page goes without it and the rest goes in. */
+    @Test
+    fun aNameThatCantBeToldLeavesOnlyTheNameOut() = aGetterThatCantBeToldLeavesOnlyItsBridgeOut("full_name", "fullName")
+
+    private fun aGetterThatCantBeToldLeavesOnlyItsBridgeOut(field: String, bridgeName: String) {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+                val USER = FixtureDex.models(bundle).user
                 val models = FixtureDex.classes(bundle, setOf(USER, PROFILE_PICTURE_INFO, IMAGE_URL))
-                val key = "biography".hashCode()
+                val key = field.hashCode()
+                // Up to 457 the field has a getter loading its hash. 458 keeps it in a holder its refresh
+                // fills, one case per hash, so there the case's hash goes instead.
                 val user = models.getValue(USER).let { user ->
                     ImmutableClassDef(
                         user.type, user.accessFlags, user.superclass, user.interfaces, user.sourceFile, user.annotations, user.fields,
                         user.methods.filterNot { method ->
                             method.parameterTypes.isEmpty() && method.returnType == "Ljava/lang/String;" &&
                                 method.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == key }
-                        },
+                        }.map { it.withoutCase(USER, key) },
                     )
                 }
                 val context = PatchContexts.of(models.values.filter { it.type != USER } + user + ExtensionDex.classDef(INSTAGRAM_MEDIA))
-                val stubBefore = context.method(INSTAGRAM_MEDIA, "biography").instructions().map { it.opcode }
+                val stubBefore = context.method(INSTAGRAM_MEDIA, bridgeName).instructions().map { it.opcode }
 
                 context.profilePictureBridges(PROFILE_PICTURE_PATCH)()
 
-                for (bridge in PICTURE_BRIDGES - "biography") {
+                for (bridge in PICTURE_BRIDGES - bridgeName) {
                     assertEquals("${bundle.name}: $bridge", Opcode.CHECK_CAST, context.method(INSTAGRAM_MEDIA, bridge).instructions().first().opcode)
                 }
-                assertEquals("${bundle.name}: the bio's stub", stubBefore, context.method(INSTAGRAM_MEDIA, "biography").instructions().map { it.opcode })
+                assertEquals("${bundle.name}: the $bridgeName stub", stubBefore, context.method(INSTAGRAM_MEDIA, bridgeName).instructions().map { it.opcode })
                 checked++
             }
         }
         assertTrue("no fixture of a declared build", checked > 0)
     }
+
+    /**
+     * This method with every load of [key] in a refresh of [model] (static, taking the model and an int
+     * array) loading another number, so no case of it asks the tree for that field. Any other method
+     * comes back as it is.
+     */
+    private fun Method.withoutCase(model: String, key: Int): Method {
+        if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.map { it.toString() } != listOf(model, "[I")) return this
+        val code = instructions()
+        val loads = code.indices.filter { code[it].opcode == Opcode.CONST && (code[it] as NarrowLiteralInstruction).narrowLiteral == key }
+        if (loads.isEmpty()) return this
+        val mutable = MutableMethod(this)
+        loads.forEach { mutable.replaceInstruction(it, "const v${code[it].register()}, 0x1") }
+        return ImmutableMethod.of(mutable)
+    }
+
+    private fun Instruction.register() = (this as OneRegisterInstruction).registerA
 
     private fun refuses(reason: String, patch: () -> Unit) {
         val refusal = assertThrows(PatchException::class.java) { patch() }
@@ -327,8 +452,11 @@ class SaveProfilePictureHookTest {
         const val POPUP = "Lfixture/Popup;"
         const val ITEM = "Lfixture/PopupItem;"
         const val CALLBACK = "Lfixture/Click;"
+        const val HOLDER = "Lfixture/ProfileHolder;"
+        const val TREE = "Lfixture/Tree;"
+        const val ACCOUNTS = "Lfixture/Accounts;"
         val PICTURE_BRIDGES = listOf(
-            "profilePicture", "fullSizeProfilePicture", "username", "biography", "profilePictureUrl", "profilePictureWidth",
+            "profilePicture", "fullSizeProfilePicture", "username", "biography", "fullName", "profilePictureUrl", "profilePictureWidth",
             "profilePictureHeight", "candidateUrl", "candidateWidth", "candidateHeight",
         )
         const val PUBLIC_FINAL = 0x0011
@@ -337,14 +465,47 @@ class SaveProfilePictureHookTest {
             host: ClassDef = host(),
             sheet: ClassDef = sheet(),
             newer: ClassDef = helper(NEWER, PROFILE_MENUS[1]),
-            popupItemArguments: Int = 24,
+            popupItemArguments: Int = POPUP_ITEM_ARGUMENTS,
             itemStores: (Int) -> Boolean = { true },
             itemFieldType: (Int) -> String? = { null },
             itemBranches: Boolean = false,
+            bottom: ClassDef = helper(BOTTOM, PROFILE_MENUS[0]),
         ) = PatchContexts.of(
-            listOf(host, sheet, helper(BOTTOM, PROFILE_MENUS[0]), newer, ExtensionDex.classDef(PROFILE_PICTURE)) +
+            listOf(host, sheet, bottom, newer, ExtensionDex.classDef(PROFILE_PICTURE)) +
                 popup(popupItemArguments, itemStores, itemFieldType, itemBranches),
         )
+
+        /**
+         * Shaped like 458's X.0PRT and X.0PRW: the kept name and the context, but no account. A method
+         * reads the session and the profile's holder off the helper and has Instagram turn the holder's
+         * tree into the account with the session's accounts cache, once per [ways], each from a holder
+         * field of its own. [jumpsIn] lands a branch between the reads and the call.
+         */
+        fun inlineHelper(type: String, name: String, ways: Int = 1, jumpsIn: Boolean = false): ClassDef {
+            fun holder(way: Int) = if (way == 1) "holder" else "holder$way"
+            val reads = (1..ways).map { way ->
+                listOf(
+                    "iget-object v3, p0, $type->session:$SESSION",
+                    "iget-object v1, p0, $type->${holder(way)}:$HOLDER",
+                    if (jumpsIn) "if-eqz v0, :mid$way\n:mid$way" else "nop",
+                    "invoke-static { v3 }, $ACCOUNTS->of($SESSION)$ACCOUNTS",
+                    "move-result-object v2",
+                    "iget-object v1, v1, $HOLDER->tree:$TREE",
+                    "invoke-static { v1, v2, v0 }, $ACCOUNTS->account($TREE${ACCOUNTS}Z)$USER",
+                    "move-result-object v4",
+                ).joinToString("\n")
+            }
+            val body = (listOf("const/4 v0, 0x0") + reads + "return-void").joinToString("\n")
+            return ImmutableClassDef(
+                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
+                listOf(ImmutableField(type, "__redex_internal_original_name", "Ljava/lang/String;",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, ImmutableStringEncodedValue(name), null, null)) +
+                    (1..ways).map { ImmutableField(type, holder(it), HOLDER, AccessFlags.PUBLIC.value, null, null, null) } +
+                    ImmutableField(type, "session", SESSION, AccessFlags.PUBLIC.value, null, null, null) +
+                    ImmutableField(type, "context", CONTEXT, AccessFlags.PUBLIC.value, null, null, null),
+                listOf(method(type, "tapped", emptyList(), 6, body, PUBLIC_FINAL)),
+            )
+        }
 
         /**
          * Shaped like 450's X.03W6, X.0juk and X.0qhV: the pop-up list, its item and the item's click
@@ -360,9 +521,9 @@ class SaveProfilePictureHookTest {
             val parameters = (0 until arguments).map {
                 when (it) {
                     4 -> CALLBACK
-                    in 9..15 -> "Ljava/lang/Integer;"
-                    16, 17 -> "Ljava/lang/String;"
-                    in 18..23 -> "Z"
+                    in 9..16 -> "Ljava/lang/Integer;"
+                    in 17..19 -> "Ljava/lang/String;"
+                    in 20..25 -> "Z"
                     else -> "Ljava/lang/Object;"
                 }
             }
@@ -424,7 +585,13 @@ class SaveProfilePictureHookTest {
             twoPopups: Boolean = false,
             popupGap: Boolean = false,
             popupContextFromElsewhere: Boolean = false,
+            earlyTail: Boolean = false,
+            contextRewritten: Boolean = false,
         ): ClassDef {
+            // A block laid out after the context read that writes the context's register and jumps
+            // back above the read, the way 456 lays its tail blocks out.
+            val tail = if (earlyTail) "goto :build\n :early\n const/4 v8, 0x0\n goto :popup\n :build" else ""
+            val rewrite = if (contextRewritten) "if-eqz v5, :keep\n const/4 v8, 0x0\n :keep" else ""
             val popupContext = "iget-object v8, v0, " + (if (popupContextFromElsewhere) BOTTOM else NEWER) + "->context:$CONTEXT"
             val handOver = if (popupGap) "move-object v7, v6\n invoke-virtual { v7, v6 }, $POPUP->take(Ljava/util/List;)V"
                 else "invoke-virtual { v2, v6 }, $POPUP->take(Ljava/util/List;)V"
@@ -459,7 +626,7 @@ class SaveProfilePictureHookTest {
                 invoke-virtual { v1, v0 }, $SHOWER->show($CONTEXT)V
                 return-void
                 :newer
-                if-nez v5, :popup
+                if-nez v5, ${if (earlyTail) ":early" else ":popup"}
                 new-instance v0, $NEWER
                 invoke-direct { v0 }, $NEWER-><init>()V
                 const-string v1, "$newerName"
@@ -475,6 +642,8 @@ class SaveProfilePictureHookTest {
                 new-instance v0, $NEWER
                 invoke-direct { v0 }, $NEWER-><init>()V
                 $popupContext
+                $tail
+                $rewrite
                 new-instance v6, Ljava/util/ArrayList;
                 invoke-direct { v6 }, Ljava/util/ArrayList;-><init>()V
                 const/4 v3, 0x0

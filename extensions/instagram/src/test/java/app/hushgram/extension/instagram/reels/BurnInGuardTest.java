@@ -11,6 +11,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
@@ -30,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -74,6 +79,8 @@ public class BurnInGuardTest {
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
         BurnInGuard.resetForTests();
         FullScreenBars.idForTests(FullScreenBars.VIEWER, VIEWER);
@@ -122,10 +129,13 @@ public class BurnInGuardTest {
 
     @After public void close() {
         BurnInGuard.resetForTests();
+        ReelButtonRow.resetForTests();
         controller.close();
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -269,6 +279,51 @@ public class BurnInGuardTest {
         assertEquals("the Interested row back", 1f, interest.getAlpha(), 0f);
     }
 
+    /**
+     * The wavy bar cut flat on Reels while dimmed (#450, #586). The bar's holder lets it draw past its
+     * edges, but a dimmed view with overlapping rendering is drawn into a layer its own size, which cut
+     * the wave along the bar's top. Dimmed, such a bar takes the dim on each thing it draws; one its
+     * parent clips anyway is left alone, and a touch gives each its own way back.
+     */
+    @Test public void aSeekBarDrawingPastItsEdgesIsDimmedWithoutALayerTheSizeOfIt() {
+        BurnInGuard.idForTests("scrubber", 7304);
+        FrameLayout holder = new FrameLayout(activity);
+        holder.setClipChildren(false);
+        android.widget.SeekBar wavy = new android.widget.SeekBar(activity);
+        wavy.setId(7304);
+        holder.addView(wavy, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 28));
+        viewer.addView(holder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 45));
+        FrameLayout clipping = new FrameLayout(activity);
+        android.widget.SeekBar flat = new android.widget.SeekBar(activity);
+        flat.setId(7304);
+        clipping.addView(flat, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 28));
+        viewer.addView(clipping, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 45));
+        layout();
+        assertTrue("a seek bar starts with overlapping rendering", wavy.getHasOverlappingRendering());
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertEquals("the bar dims", BurnInGuard.IDLE_LEVEL, wavy.getAlpha(), 0f);
+        assertFalse("and draws past its edges with no layer to cut it", wavy.getHasOverlappingRendering());
+        assertEquals("a clipped bar dims too", BurnInGuard.IDLE_LEVEL, flat.getAlpha(), 0f);
+        assertTrue("and keeps its layer, which cuts nothing its parent doesn't", flat.getHasOverlappingRendering());
+
+        tap();
+        assertEquals("the bar back", 1f, wavy.getAlpha(), 0f);
+        assertTrue("with its own rendering", wavy.getHasOverlappingRendering());
+
+        // The room made after the bar dimmed, as a reel bound while the controls are dimmed has it.
+        clipping.setClipChildren(true);
+        holder.setClipChildren(true);
+        after(IDLE + 100);
+        assertTrue("clipped, dimming changes nothing else", wavy.getHasOverlappingRendering());
+        holder.setClipChildren(false);
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertFalse("the next frame draws it whole", wavy.getHasOverlappingRendering());
+        tap();
+        assertTrue("and a touch gives it back", wavy.getHasOverlappingRendering());
+    }
+
     @Test public void aTouchBringsThemBackAndAHeldFingerKeepsThemUpUntilItLifts() {
         Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
         BurnInGuard.resumed(activity);
@@ -344,6 +399,53 @@ public class BurnInGuardTest {
         assertUp("leaving the front");
         assertFalse(BurnInGuard.watchingLayoutsForTests());
         assertEquals(-1L, BurnInGuard.nextPassAtForTests());
+    }
+
+    /**
+     * #669: a step right and up left a white line down the left and along the bottom in light mode,
+     * where the window under the content showed. The strips the step leaves bare are black, the content
+     * keeps its own color, and putting it back takes the black off.
+     */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test public void theStripsAStepLeavesBareAreBlackNotTheWindowsWhite() {
+        activity.getWindow().setBackgroundDrawable(new ColorDrawable(Color.WHITE));
+        root.setBackgroundColor(GRAY);
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM_AND_SHIFT);
+        // To the place the reporter's screenshots show: one step right and one up.
+        while (!java.util.Arrays.equals(new int[]{1, -1}, BurnInGuard.placeAt(SystemClock.uptimeMillis()))) {
+            after(BurnInGuard.SHIFT_EVERY_MS);
+        }
+        View content = activity.findViewById(android.R.id.content);
+        BurnInGuard.resumed(activity);
+        float step = BurnInGuard.STEP_DP * activity.getResources().getDisplayMetrics().density;
+        assertEquals(step, content.getTranslationX(), 0.01f);
+        assertEquals(-step, content.getTranslationY(), 0.01f);
+        layout();
+        int[] at = new int[2];
+        content.getLocationInWindow(at);
+        int left = Math.round(at[0] - step), bottom = Math.round(at[1] + step) + content.getHeight();
+        int midY = at[1] + content.getHeight() / 2, midX = at[0] + content.getWidth() / 2;
+
+        Bitmap shifted = drawn();
+        assertEquals("the strip on the left", Color.BLACK, shifted.getPixel(left, midY));
+        assertEquals("the strip along the bottom", Color.BLACK, shifted.getPixel(midX, bottom - 1));
+        assertEquals("the content keeps its own color", GRAY, shifted.getPixel(left + Math.round(step) + 1, midY));
+        assertEquals("the content keeps its own color", GRAY, shifted.getPixel(midX, midY));
+
+        BurnInGuard.paused(activity);
+        layout();
+        Bitmap back = drawn();
+        assertEquals("put back, the content fills the strip again", GRAY, back.getPixel(left, midY));
+        assertEquals(GRAY, back.getPixel(midX, bottom - 1));
+    }
+
+    private static final int GRAY = 0xFF404040;
+
+    private Bitmap drawn() {
+        View decor = activity.getWindow().getDecorView();
+        Bitmap bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        decor.draw(new Canvas(bitmap));
+        return bitmap;
     }
 
     @Test public void theShiftKeepsATranslationSomethingElseWrote() {
@@ -508,6 +610,42 @@ public class BurnInGuardTest {
         assertUp("the caption");
     }
 
+    /**
+     * The Add comment bar under a reel dims with the controls, and a finger on it is a touch (#648).
+     * Laid out as 454 has it: the footer under the reel, a frame without an id, and the bar holding
+     * its text, which takes taps.
+     */
+    @Test public void theAddCommentBarDimsAndATapOnItBringsThemBack() {
+        layOutTheReelsButtons();
+        BurnInGuard.idForTests("comment_composer_inner_layout", 7308);
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setId(7309);
+        FrameLayout frame = new FrameLayout(activity);
+        LinearLayout comment = new LinearLayout(activity);
+        comment.setId(7308);
+        View text = new View(activity);
+        text.setOnClickListener(view -> { });
+        comment.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48));
+        frame.addView(comment, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48));
+        footer.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48));
+        FrameLayout.LayoutParams footerAt = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48);
+        footerAt.topMargin = H - 48;
+        viewer.addView(footer, footerAt);
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+        assertEquals("the Add comment bar", BurnInGuard.IDLE_LEVEL, comment.getAlpha(), 0f);
+        assertEquals("its text isn't dimmed twice", 1f, text.getAlpha(), 0f);
+        assertEquals("the footer holding it stays", 1f, footer.getAlpha(), 0f);
+        assertEquals("the frame holding it stays", 1f, frame.getAlpha(), 0f);
+
+        tapOn(text);
+        assertUp("a tap on the Add comment bar");
+        assertEquals("the Add comment bar back", 1f, comment.getAlpha(), 0f);
+    }
+
     @Test public void aTapOnTheReelDoesntStartTheWaitOver() {
         layOutTheReelsButtons();
         Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
@@ -582,6 +720,130 @@ public class BurnInGuardTest {
         homeTab.setSelected(true);
         relayout();
         assertEquals("leaving Reels brings the tab bar back", 1f, bar.getAlpha(), 0f);
+    }
+
+    /**
+     * Light when paused (#457): the Reels tap pausing a dimmed reel brings the controls to full brightness and
+     * they stay there however long it's paused. A tap on the reel plays it again and the wait starts from zero.
+     */
+    @Test public void pausingAReelLightsTheControlsUntilItPlaysAgain() {
+        layOutTheReelsButtons();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+
+        tap();
+        assertDimmed("the tap itself leaves them as they were");
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertUp("paused");
+        after(IDLE * 5);
+        assertUp("still paused long after the wait");
+
+        tap();
+        assertUp("playing again starts the wait from zero");
+        after(IDLE - 1_000);
+        assertUp("still inside the new wait");
+        after(1_100);
+        assertDimmed("dim again once the new wait ran out");
+    }
+
+    /**
+     * Reel buttons in a row (#954, #955) hides the button column and draws stand-ins that take their
+     * fade from it. The column it hid still dims: on the first reel, again after a touch, and after a
+     * pause and play. Passed over as a view that doesn't show, it left the row bright while the rest dimmed.
+     */
+    @Test public void aColumnTheButtonRowHidDimsLikeOneThatShows() {
+        layOutTheReelsButtons();
+        View column = (View) like.getParent();
+        ReelButtonRow.hideForTests(column);
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+        assertEquals("the first reel's hidden column", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tapOn(caption);
+        assertEquals("a touch brings it back", 1f, column.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertEquals("and the wait dims it again", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tap();
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("lit while paused", 1f, column.getAlpha(), 0f);
+        tap();
+        after(IDLE + 100);
+        assertEquals("dim again once it plays", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+    }
+
+    /**
+     * A finger on one of Reel buttons in a row's stand-ins counts as one on its button (#955): Like is
+     * a touch and brings the controls back, Save leaves them dimmed as it does in the column. Read as
+     * the reel itself, every button in the row left them dimmed.
+     */
+    @Test public void aTapOnARowStandInCountsAsOneOnItsButton() {
+        layOutTheReelsButtons();
+        ReelButtonRow.hideForTests((View) like.getParent());
+        ReelButtonRow.Button likeInTheRow = new ReelButtonRow.Button(activity, like);
+        ReelButtonRow.Button saveInTheRow = new ReelButtonRow.Button(activity, save);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(40, 40);
+        first.leftMargin = W / 2 - 50;
+        first.topMargin = H - 120;
+        viewer.addView(likeInTheRow, first);
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(40, 40);
+        second.leftMargin = W / 2 + 10;
+        second.topMargin = H - 120;
+        viewer.addView(saveInTheRow, second);
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+
+        tapOn(saveInTheRow);
+        assertDimmed("Save in the row");
+        tapOn(likeInTheRow);
+        assertUp("Like in the row");
+    }
+
+    @Test public void lightWhenPausedOffLeavesThePausedReelDimmed() {
+        layOutTheReelsButtons();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertDimmed("switch off");
+    }
+
+    /** Swiping to the next reel ends the pause, and the controls dim after the wait as they always do. */
+    @Test public void aSwipeEndsThePauseAndTheGuardWorksAgain() {
+        layOutTheReelsButtons();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertUp("paused");
+
+        float[] at = middleOf(root);
+        sendAt(MotionEvent.ACTION_DOWN, at[0], at[1]);
+        sendAt(MotionEvent.ACTION_MOVE, at[0], at[1] - 150);
+        sendAt(MotionEvent.ACTION_UP, at[0], at[1] - 150);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        after(IDLE + 100);
+        assertDimmed("the next reel, idle");
+    }
+
+    @Test public void aPauseOffTheReelsScreenDoesNothing() {
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.reelPaused();
+        assertFalse(BurnInGuard.pausedForTests());
     }
 
     /** While dimmed, the next reel's controls are dimmed as the layout that brings them in ends, before they're drawn (#162). */
@@ -661,6 +923,150 @@ public class BurnInGuardTest {
         overlay.setAlpha(0.6f);
         activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
         assertEquals("off, a frame leaves Instagram's alpha alone", 0.6f, overlay.getAlpha(), 0f);
+    }
+
+    /** The overlay as 457 has it (#937): a frame the size of the reel, and the view at its middle the heart is drawn on. */
+    private FrameLayout frame, heartHost;
+
+    private void layOutTheHeart() {
+        frame = new FrameLayout(activity);
+        frame.addView(new FrameLayout(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.addView(frame, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        heartHost = new FrameLayout(activity);
+        overlay.addView(heartHost, new FrameLayout.LayoutParams(1, 1));
+        layout();
+    }
+
+    /** A heart drawn on [host], the way a mounted drawable is. */
+    private static ColorDrawable heartOn(View host) {
+        ColorDrawable heart = new ColorDrawable(Color.RED);
+        heart.setCallback(host);
+        return heart;
+    }
+
+    private void assertHeartBright(String why) {
+        assertEquals(why + ": the overlay the heart is drawn in", 1f, overlay.getAlpha(), 0f);
+        assertEquals(why + ": the heart's own view", 1f, heartHost.getAlpha(), 0f);
+        assertEquals(why + ": the frame beside it dims in the overlay's place", BurnInGuard.IDLE_LEVEL, frame.getAlpha(), 0f);
+        assertEquals(why + ": the button column beside it too", BurnInGuard.IDLE_LEVEL, ufi.getAlpha(), 0f);
+        assertEquals(why + ": the top bar stays dimmed", BurnInGuard.IDLE_LEVEL, topBar.getAlpha(), 0f);
+        assertEquals(why + ": the tab bar stays dimmed", BurnInGuard.IDLE_LEVEL, bar.getAlpha(), 0f);
+        assertEquals(why + ": the reel itself", 1f, video.getAlpha(), 0f);
+    }
+
+    private void assertHeartDone(String why) {
+        assertDimmed(why);
+        assertEquals(why + ": the frame isn't dimmed twice", 1f, frame.getAlpha(), 0f);
+        assertEquals(why + ": nor the heart's view", 1f, heartHost.getAlpha(), 0f);
+    }
+
+    /**
+     * #937: the double tap heart plays inside the overlay, so with the controls dimmed it played dimmed
+     * and a like by accident went unseen. It's drawn bright while it plays, with what's beside it
+     * dimmed in the overlay's place, the looks and frames meanwhile leave that be, a second double
+     * tap keeps it bright from then, and after it the overlay dims as it was.
+     */
+    @Test public void theDoubleTapHeartPlaysBrightOverTheDimmedControls() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("the heart playing");
+        after(BurnInGuard.KEEP_MS + 10);
+        assertHeartBright("a look while it plays");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartBright("a frame while it plays");
+        frame.setAlpha(0.8f);
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("Instagram's write beside the heart is dimmed again before its frame",
+                0.8f * BurnInGuard.IDLE_LEVEL, frame.getAlpha(), 0.0001f);
+        frame.setAlpha(1f);
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartBright("and Instagram's own alpha put back");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        after(BurnInGuard.HEART_MS - 100);
+        assertHeartBright("a second double tap keeps it bright from then");
+        after(200);
+        assertHeartDone("after the heart");
+        after(BurnInGuard.KEEP_MS + 10);
+        assertHeartDone("the looks after it");
+    }
+
+    /**
+     * #937 follow-up: with Dim the like animation too on, the heart plays as dim as the controls. Its view
+     * stays dimmed, nothing beside it dims in its place, and the controls are still dimmed after it.
+     */
+    @Test public void dimTheLikeAnimationTooKeepsTheHeartDimmed() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_DIM_HEART.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartDone("the heart playing stays dimmed");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartDone("a frame while it plays");
+        after(BurnInGuard.HEART_MS + 100);
+        assertHeartDone("after the heart");
+
+        Settings.BURN_IN_DIM_HEART.save(false);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("turned off, the next heart plays bright again");
+    }
+
+    /** #937: a touch while the heart plays brings everything back, and nothing dims when the heart is done. */
+    @Test public void aTouchWhileTheHeartPlaysBringsEverythingBack() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("the heart playing");
+        tap();
+        assertUp("a touch");
+        assertEquals("the frame back", 1f, frame.getAlpha(), 0f);
+        assertEquals("the button column back", 1f, ufi.getAlpha(), 0f);
+        after(BurnInGuard.HEART_MS + 100);
+        assertUp("the heart done changes nothing");
+        assertEquals(1f, frame.getAlpha(), 0f);
+        after(IDLE);
+        assertHeartDone("idle again");
+    }
+
+    /**
+     * #937: a heart wrapped in another drawable is found through it, a heart outside the dimmed views
+     * or with nothing dimmed changes nothing, and neither does something that isn't a drawable.
+     */
+    @Test public void onlyAHeartInsideTheDimmedControlsLiftsThem() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertUp("before the controls dim");
+        assertEquals(1f, frame.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+        BurnInGuard.heartPlayed(heartOn(video));
+        BurnInGuard.heartPlayed(new ColorDrawable(Color.RED));
+        BurnInGuard.heartPlayed("not a drawable");
+        BurnInGuard.heartPlayed(null);
+        assertHeartDone("a heart on the reel, one in no view and no heart at all");
+
+        android.graphics.drawable.LayerDrawable wrapped =
+                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{new ColorDrawable(Color.RED)});
+        wrapped.setCallback(heartHost);
+        assertSame(heartHost, BurnInGuard.hostOf(wrapped.getDrawable(0)));
+        BurnInGuard.heartPlayed(wrapped.getDrawable(0));
+        assertHeartBright("a heart wrapped in another drawable");
+        BurnInGuard.paused(activity);
+        assertEquals("leaving the screen puts the frame back", 1f, frame.getAlpha(), 0f);
+        assertUp("and the controls");
     }
 
     @Test public void tenSecondsWaitsTenSeconds() {

@@ -14,6 +14,7 @@ import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -89,11 +90,32 @@ internal fun BytecodePatchContext.findStoryRings(): StoryRingTargets {
     val stateWrite = stateWrites.singleOrNull()
         ?: refuseRings("expected $state to have one static write of a reel's seen time, found ${stateWrites.size}")
 
-    val reelWrites = classesCalling(state, stateWrite.name)
-        .filter { it.type != store.definingClass && it.type != state }
-        .flatMap { classDef -> classDef.methods.filter { method -> method.body().any { it.calledMethod()?.sameCall(stateWrite) == true } } }
+    // 456 moved the reel's write into the store, as a write of a reel's time that only moves it
+    // forward (02nv.A02 on 386214574), and the reel's write calls that. The story viewer's controller
+    // calls it too, for another reel than the one it shows, so only a write shaped like the reel's counts.
+    // 457 moved that forward-only check into the state, as a write of its own the store's calls
+    // (02th.A04 on 386314341), which calls the static one.
+    val stateForwards = stateClass.methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(Any::toString) == listOf(STRING, "J") &&
+            method.body().any { it.calledMethod()?.sameCall(stateWrite) == true }
+    }
+    val storeWrites = (classDefByOrNull(store.definingClass) ?: refuseRings("${store.definingClass}, the store of the stories seen, isn't in this build"))
+        .methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf(STRING, "J") && method.body().any { instruction ->
+                    val called = instruction.calledMethod() ?: return@any false
+                    called.sameCall(stateWrite) || stateForwards.any(called::sameCall)
+                }
+        }
+    val reelWrites = (listOf(stateWrite) + storeWrites).flatMap { write ->
+        classesCalling(write.definingClass, write.name)
+            .filter { it.type != store.definingClass && it.type != state }
+            .flatMap { classDef -> classDef.methods.filter { method -> method.body().any { it.calledMethod()?.sameCall(write) == true } } }
+    }.distinctBy { it.descriptor() }.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(USER_SESSION, "J")
+    }
     val reelWrite = reelWrites.singleOrNull()
-        ?: refuseRings("expected one write of a reel's seen time calling $state->${stateWrite.name}, found ${reelWrites.size}")
+        ?: refuseRings("expected one write of a reel's seen time for an account calling $state->${stateWrite.name}, found ${reelWrites.size}")
     if (AccessFlags.STATIC.isSet(reelWrite.accessFlags) || reelWrite.returnType != "V" ||
         reelWrite.parameterTypes.map(Any::toString) != listOf(USER_SESSION, "J")
     ) {
@@ -203,7 +225,7 @@ internal fun BytecodePatchContext.keepStoriesNew(found: StoryRingTargets) {
     )
 }
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.body(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.calledMethod(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

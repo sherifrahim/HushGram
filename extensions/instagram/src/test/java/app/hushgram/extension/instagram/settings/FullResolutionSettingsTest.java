@@ -42,7 +42,7 @@ public class FullResolutionSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -51,7 +51,7 @@ public class FullResolutionSettingsTest {
         Settings.FULL_RESOLUTION_PHOTOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(boolean installed) throws Exception {
         PatchFamily.inBuildForTests = installed ? EnumSet.of(PatchFamily.FULL_RESOLUTION) : EnumSet.noneOf(PatchFamily.class);
@@ -77,7 +77,7 @@ public class FullResolutionSettingsTest {
         assertFalse(row.isChecked());
         assertFalse(Settings.FULL_RESOLUTION_PHOTOS.get());
         assertEquals(java.util.Arrays.asList(Settings.FULL_RESOLUTION_PHOTOS, Settings.ASK_FOR_LARGER_PHOTOS,
-                Settings.FULL_SIZE_COVERS), PatchFamily.FULL_RESOLUTION.switches);
+                Settings.FULL_SIZE_COVERS, Settings.SAVE_PHOTOS_AT_FULL_SIZE), PatchFamily.FULL_RESOLUTION.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.FULL_RESOLUTION_PHOTOS.key));
         SwitchPreference larger = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.ASK_FOR_LARGER_PHOTOS.key);
         assertNotNull(larger);

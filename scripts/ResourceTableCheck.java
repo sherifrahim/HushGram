@@ -16,8 +16,8 @@ import com.reandroid.arsc.value.ResConfig;
 import com.reandroid.arsc.value.ResTableMapEntry;
 import com.reandroid.arsc.value.ResValueMap;
 import com.reandroid.arsc.value.TableEntry;
+import com.reandroid.arsc.value.DataType;
 import com.reandroid.arsc.value.ValueItem;
-import com.reandroid.arsc.value.ValueType;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -50,7 +50,8 @@ import java.util.zip.ZipFile;
  * id, with the same type and a value in every configuration the stock table gives it; every file
  * a patched value names has to be in the patched archive; and every value the patches changed has
  * to point at something the patched table has. A style keeps its parent, and a file keeps the bytes
- * the stock archive has for it, since no patch writes either. A failure names the id and exits 1.
+ * the stock archive has for it, since no patch writes either, past the few files listed in
+ * {@code WRITTEN_BY_PATCHES}. A failure names the id and exits 1.
  *
  * <p>What the patches changed is reported, not failed: each rewritten value with its old and new
  * value (the AMOLED dark theme's palette and sheet colors), each entry the rebuild renamed (it
@@ -62,6 +63,13 @@ import java.util.zip.ZipFile;
  */
 public final class ResourceTableCheck {
     private static final int SHOWN = 40;
+    /**
+     * The resource files a patch rewrites on purpose, by type and name. Their bytes may differ from
+     * the stock file's; their path and presence are still held like every other file's.
+     */
+    private static final Set<String> WRITTEN_BY_PATCHES = Set.of(
+            // Pure black fills the notification and Likes rows black (PureBlackPatch's ROW_DRAWABLE).
+            "drawable/elevated_bg_simple_row_dark");
 
     private final Map<Integer, String> stockNames = new HashMap<>();
     /**
@@ -83,6 +91,7 @@ public final class ResourceTableCheck {
     private final List<String> added = new ArrayList<>();
     private final List<String> moved = new ArrayList<>();
     private final List<String> absentInStock = new ArrayList<>();
+    private final List<String> writtenFiles = new ArrayList<>();
     private int stockResources;
     private int stockValues;
     private int patchedResources;
@@ -112,17 +121,17 @@ public final class ResourceTableCheck {
         ZipEntry arsc = zip.getEntry(TableBlock.FILE_NAME);
         if (arsc == null) throw new IOException(zip.getName() + " has no " + TableBlock.FILE_NAME);
         try (InputStream in = new BufferedInputStream(zip.getInputStream(arsc))) {
-            return TableBlock.load(in);
+            return TableBlock.load(in, null);
         }
     }
 
     private void run(TableBlock stock, ZipFile stockZip, TableBlock patched, ZipFile patchedZip) {
         Map<Integer, PackageBlock> patchedPackages = new LinkedHashMap<>();
-        for (PackageBlock block : patched.listPackages()) {
+        for (PackageBlock block : patched) {
             patchedPackages.put(block.getId(), block);
             for (ResourceEntry resource : resources(block)) patchedById.put(resource.getResourceId(), resource);
         }
-        for (PackageBlock block : stock.listPackages()) {
+        for (PackageBlock block : stock) {
             for (ResourceEntry resource : resources(block)) {
                 stockNames.put(resource.getResourceId(), label(resource));
                 stockById.put(resource.getResourceId(), resource);
@@ -130,7 +139,7 @@ public final class ResourceTableCheck {
         }
 
         Set<Integer> seen = new HashSet<>();
-        for (PackageBlock stockPackage : stock.listPackages()) {
+        for (PackageBlock stockPackage : stock) {
             PackageBlock patchedPackage = patchedPackages.get(stockPackage.getId());
             if (patchedPackage == null) {
                 failures.add(String.format(Locale.ROOT, "package 0x%02x %s: not in the patched table",
@@ -160,7 +169,7 @@ public final class ResourceTableCheck {
                 compareValues(resource, match, patched, patchedPackages.keySet());
             }
         }
-        for (PackageBlock block : patched.listPackages()) {
+        for (PackageBlock block : patched) {
             for (ResourceEntry resource : resources(block)) {
                 patchedResources++;
                 if (seen.contains(resource.getResourceId())) continue;
@@ -262,7 +271,7 @@ public final class ResourceTableCheck {
 
     /** Every file a patched value names is in the patched archive, unless the stock one lacked it too. */
     private void checkFiles(TableBlock stock, ZipFile stockZip, TableBlock patched, ZipFile patchedZip) {
-        for (PackageBlock block : patched.listPackages()) {
+        for (PackageBlock block : patched) {
             for (ResourceEntry resource : resources(block)) {
                 ResourceEntry original = stockById.get(resource.getResourceId());
                 for (Entry entry : values(resource)) {
@@ -290,10 +299,14 @@ public final class ResourceTableCheck {
                     }
                     if (stockPath == null || stockFile == null) continue;
                     if (!stockPath.equals(path)) moved.add(where + " " + stockPath + " -> " + path);
-                    // No patch writes a resource file, so a file whose bytes changed is one the
-                    // rebuild swapped or damaged (a path clash loses content as well as paths).
+                    // Past the files a patch writes, a file whose bytes changed is one the rebuild
+                    // swapped or damaged (a path clash loses content as well as paths).
                     if (stockFile.getCrc() != file.getCrc() || stockFile.getSize() != file.getSize()) {
-                        failures.add(where + ": " + path + " is not the file the stock archive holds for it");
+                        if (WRITTEN_BY_PATCHES.contains(label(resource))) {
+                            writtenFiles.add(where + " " + path);
+                        } else {
+                            failures.add(where + ": " + path + " is not the file the stock archive holds for it");
+                        }
                     }
                 }
             }
@@ -314,9 +327,9 @@ public final class ResourceTableCheck {
 
     private void checkReference(String where, ValueItem value, TableBlock patched, Set<Integer> packages) {
         if (value == null) return;
-        ValueType type = value.getValueType();
-        if (type == ValueType.REFERENCE || type == ValueType.DYNAMIC_REFERENCE
-                || type == ValueType.ATTRIBUTE || type == ValueType.DYNAMIC_ATTRIBUTE) {
+        DataType type = value.getDataType();
+        if (type == DataType.REFERENCE || type == DataType.DYNAMIC_REFERENCE
+                || type == DataType.ATTRIBUTE || type == DataType.DYNAMIC_ATTRIBUTE) {
             checkId(where, value.getData(), patched, packages);
         }
     }
@@ -358,29 +371,21 @@ public final class ResourceTableCheck {
     /** A value as text that does not depend on where the rebuild put it in a string pool. */
     private static String value(ValueItem value, String resourceType) {
         if (value == null) return "(none)";
-        ValueType type = value.getValueType();
+        DataType type = value.getDataType();
         int data = value.getData();
-        if (type == null) return String.format(Locale.ROOT, "type 0x%02x 0x%08x", value.getType() & 0xff, data);
-        switch (type) {
-            case STRING:
-                String text = value.getValueAsString();
-                if (text == null) return "string (unreadable)";
-                if (resourceType != null && !"string".equals(resourceType) && text.startsWith("res/")) return "file " + text;
-                return "\"" + text.replace("\n", "\\n") + "\"";
-            case REFERENCE:
-            case DYNAMIC_REFERENCE:
-                return reference(data);
-            case ATTRIBUTE:
-            case DYNAMIC_ATTRIBUTE:
-                return String.format(Locale.ROOT, "?0x%08x", data);
-            case COLOR_ARGB8:
-            case COLOR_RGB8:
-            case COLOR_ARGB4:
-            case COLOR_RGB4:
-                return String.format(Locale.ROOT, "#%08x", data);
-            default:
-                return type.name().toLowerCase(Locale.ROOT) + String.format(Locale.ROOT, " 0x%08x", data);
+        if (type == null) return String.format(Locale.ROOT, "type 0x%02x 0x%08x", value.dataType() & 0xff, data);
+        if (type == DataType.STRING) {
+            String text = value.getDataAsString();
+            if (text == null) return "string (unreadable)";
+            if (resourceType != null && !"string".equals(resourceType) && text.startsWith("res/")) return "file " + text;
+            return "\"" + text.replace("\n", "\\n") + "\"";
         }
+        if (type == DataType.REFERENCE || type == DataType.DYNAMIC_REFERENCE) return reference(data);
+        if (type == DataType.ATTRIBUTE || type == DataType.DYNAMIC_ATTRIBUTE) return String.format(Locale.ROOT, "?0x%08x", data);
+        if (type == DataType.COLOR_ARGB8 || type == DataType.COLOR_RGB8 || type == DataType.COLOR_ARGB4 || type == DataType.COLOR_RGB4) {
+            return String.format(Locale.ROOT, "#%08x", data);
+        }
+        return type.name().toLowerCase(Locale.ROOT) + String.format(Locale.ROOT, " 0x%08x", data);
     }
 
     private static String filePath(ValueItem value, String resourceType) {
@@ -428,6 +433,7 @@ public final class ResourceTableCheck {
                 files, moved.size(), absentInStock.size()));
         for (String line : moved) lines.add("  moved " + line);
         for (String line : absentInStock) lines.add("  absent in both " + line);
+        for (String line : writtenFiles) lines.add("  written by a patch " + line);
         if (failures.isEmpty()) {
             lines.add(String.format(Locale.ROOT, "[resources] every one of the stock table's %d resources resolves in the patched table, with its type and a value in each of its configurations, and every file and reference the patched values name is there",
                     stockResources));

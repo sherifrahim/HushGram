@@ -12,11 +12,11 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.misc.extension.markers
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.ailabel.AI_PAGE_FILTER
 import app.morphe.patches.instagram.reels.captionwords.CAPTION_PAGE_FILTER
 import app.morphe.patches.instagram.reels.suggested.TO_CLIPS_ITEM
+import app.morphe.patches.instagram.reels.suggested.fixtureReelsConverter
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,12 +57,14 @@ class HidePaidPartnershipReelsHookTest {
     private val other = "Lfixture/Other;"
     private val callback = "Lfixture/Callback;"
     private val fetcher = "Lfixture/Fetcher;"
+    private val provider = "Lfixture/Provider;"
     private val viewer = "Lfixture/Viewer;"
     private val session = "Lcom/instagram/common/session/UserSession;"
     private val list = "Ljava/util/List;"
     private val string = "Ljava/lang/String;"
     private val convert = "$converter->convert(Lfixture/ServerItem;$session)$item"
     private val fill = "$helpers->fill(${session}Ljava/util/AbstractCollection;Ljava/util/Iterator;)V"
+    private val wrap = "$helpers->wrap(Lfixture/ServerItem;$session)$item"
 
     /** The hook and the three stubs the patch fills are in the PaidPartnershipReels the bundle ships, public and static. */
     @Test
@@ -110,6 +112,45 @@ class HidePaidPartnershipReelsHookTest {
             assertTrue("$type->$name was hooked", method.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
         }
         assertStubsFilled("the stand-in", context, item, "post", "partnership", "boost")
+    }
+
+    /**
+     * 454 has its pages and the static helper call the converter through a static wrapper answering
+     * the item (08Cx.A02 on 386014758), so the pages behind the wrapper are still the pages and the
+     * hook goes in the same callback.
+     */
+    @Test
+    fun pagesCallingTheConverterThroughAWrapperAreStillPages() {
+        val context = PatchContexts.of(classes(pageWrapped = true))
+
+        val sites = context.findPaidPartnershipReels()
+        context.hidePaidPartnershipReels(sites)
+
+        assertEquals(source, sites.pageInterface)
+        assertEquals(item, sites.itemType)
+        assertHookAtJoin("the wrapped stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
+        for ((type, name) in listOf(direct to "page", helped to "page", helpers to "wrap", helpers to "fill", converter to "convert")) {
+            val method = context.mutableClassDefBy(type).methods.single { it.name == name }
+            assertTrue("$type->$name was hooked", method.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
+        }
+    }
+
+    /**
+     * 455's fetcher asks a provider for the callback, handing it the module name, and the provider
+     * makes the callback with it (07Yr.A00 and A01 on 386113969), so the module field is still the
+     * one that name goes in, and the provider stays as it was.
+     */
+    @Test
+    fun aFetcherAskingAProviderForTheCallbackStillFindsTheModule() {
+        val context = PatchContexts.of(classes(fetchThroughProvider = true))
+
+        val sites = context.findPaidPartnershipReels()
+        context.hidePaidPartnershipReels(sites)
+
+        assertEquals("module", sites.moduleField)
+        assertHookAtJoin("the provided stand-in", context.mutableClassDefBy(callback).methods.single { it.name == "success" }, sites, "page")
+        val make = context.mutableClassDefBy(provider).methods.single { it.name == "make" }
+        assertTrue("the provider was hooked", make.code().none { it.referenceText() == PARTNERSHIP_PAGE_FILTER })
     }
 
     /**
@@ -187,8 +228,8 @@ class HidePaidPartnershipReelsHookTest {
             classes(helpedName = "items") to "expected every page of Reels items to share one name, found [page, items]",
             classes(helpedInterface = otherSource) to "expected every page of Reels items to be one interface's page, found",
             classes(helpedInterface = null) to "expected every page of Reels items to be one interface's page, found",
-            classes(successMarks = 0) to "expected one method marked $REELS_PAGE_ARRIVED, found []",
-            classes(successMarks = 2) to "expected one method marked $REELS_PAGE_ARRIVED, found [Lfixture/",
+            classes(successMarks = 0) to "expected one method loading \"$REELS_PAGE_ARRIVED\", found []",
+            classes(successMarks = 2) to "expected one method loading \"$REELS_PAGE_ARRIVED\", found [Lfixture/",
             classes(successTakes = otherSource) to "expected $callback->success($otherSource)V to take a $source and answer nothing",
             classes(fallback = false) to "expected $success to ask for the page page and then one other list, found [page]",
             classes(fallbackInto = 4) to "$success keeps the page in v2 and its fallback in v4",
@@ -196,9 +237,13 @@ class HidePaidPartnershipReelsHookTest {
             classes(earlyJump = true) to "expected $success to reach instruction",
             classes(thisReused = true) to "the Reels page's callback: $callback->success writes over this",
             classes(listRegister = 16) to "$success keeps the page in v16, past what the hook's call can name",
-            classes(fetchMarked = false) to "expected one method marked $REELS_FETCH, found []",
+            classes(fetchMarked = false) to "expected one method loading \"$REELS_FETCH\", found []",
             classes(fetchMakes = false) to "$fetcher->fetch()V doesn't make $callback",
             classes(fetchNamed = false) to "expected $fetcher->fetch()V to make $callback with one module name at instruction",
+            classes(fetchThroughProvider = true, fetchNamed = false) to
+                "expected $fetcher->fetch()V to hand $provider->make one module name at instruction",
+            classes(fetchThroughProvider = true, providerKeepsName = false) to
+                "expected $provider->make($session$string)$callback to make $callback with the module name it takes in one place at instruction 3, found []",
             classes(moduleKeptTwice = true) to "expected $callback's constructor to keep its module name in one field, found 2",
             classes(moduleWrittenElsewhere = true) to "$callback->module is written by [",
             classes(partnershipField = "is_paid_partnership_v2") to "expected one getter on $MEDIA answering Ljava/lang/Boolean; for is_paid_partnership, found none",
@@ -234,27 +279,19 @@ class HidePaidPartnershipReelsHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        val wanted = setOf(REELS_PAGE_ARRIVED, REELS_FETCH, LANE_SOURCE, TAB_CONTAINER_MODULE, PROFILE_MAPPER)
         var checked = 0
         for (bundle in bundles) {
-            val converterClasses = FixtureDex.classesHolding(bundle, TO_CLIPS_ITEM)
-            val converterMethod = converterClasses.flatMap { it.methods }.single { method -> method.code().any { it.string() == TO_CLIPS_ITEM } }
+            val MEDIA = FixtureDex.models(bundle).media
+            val found = fixtureReelsConverter(bundle)
+            val converterClasses = found.classes
+            val converterMethod = found.method
             val itemType = converterMethod.returnType
 
             val parents = mutableMapOf<String, List<String>>()
             val callers = mutableListOf<ClassDef>()
-            val marked = mutableMapOf<String, MutableList<ClassDef>>()
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) {
                     parents.putIfAbsent(classDef.type, listOfNotNull(classDef.superclass) + classDef.interfaces)
-                }
-                if (dex.stringSection.any { string -> wanted.any { string.endsWith("_$it") } }) {
-                    for (classDef in dex.classes) {
-                        val found = classDef.methods.flatMap { it.markers() }.filter { it in wanted }.toSet()
-                        if (found.isEmpty()) continue
-                        val copy = ImmutableClassDef.of(classDef)
-                        found.forEach { marked.getOrPut(it) { mutableListOf() } += copy }
-                    }
                 }
                 if (dex.methodSection.none { it.calls(converterMethod) }) return@forEach
                 for (classDef in dex.classes) {
@@ -263,30 +300,58 @@ class HidePaidPartnershipReelsHookTest {
                     }
                 }
             }
-            val helperMethods = callers.flatMap { it.methods }.filter { method ->
-                AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-                    method.code().any { (it.reference() as? MethodReference)?.calls(converterMethod) == true }
-            }
-            val helped = mutableListOf<ClassDef>()
-            FixtureDex.forEach(bundle) { dex ->
-                if (dex.methodSection.none { reference -> helperMethods.any { reference.calls(it) } }) return@forEach
-                for (classDef in dex.classes) {
-                    val callsHelper = classDef.methods.any { method ->
-                        method.code().any { instruction -> (instruction.reference() as? MethodReference)?.let { ref -> helperMethods.any { ref.calls(it) } } == true }
+            fun classesCallingAny(targets: List<Method>): List<ClassDef> {
+                val found = mutableListOf<ClassDef>()
+                if (targets.isEmpty()) return found
+                FixtureDex.forEach(bundle) { dex ->
+                    if (dex.methodSection.none { reference -> targets.any { reference.calls(it) } }) return@forEach
+                    for (classDef in dex.classes) {
+                        if (classDef.methods.any { it.callsAny(targets) }) found += ImmutableClassDef.of(classDef)
                     }
-                    if (callsHelper) helped += ImmutableClassDef.of(classDef)
                 }
+                return found
             }
-            val pageClasses = (callers + helped).filter { classDef -> classDef.methods.any { it.isPageShaped() && it.callsAny(listOf(converterMethod) + helperMethods) } }
+            // 454 wraps the converter in a static helper answering the item (08Cx.A02 on 386014758).
+            val wrapperMethods = callers.flatMap { it.methods }.filter { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == itemType && method.callsAny(listOf(converterMethod))
+            }
+            val wrapped = classesCallingAny(wrapperMethods)
+            val converted = listOf(converterMethod) + wrapperMethods
+            val helperMethods = (callers + wrapped).distinctBy { it.type }.flatMap { it.methods }.filter { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.callsAny(converted)
+            }
+            val helped = classesCallingAny(helperMethods)
+            val pageCalls = converted + helperMethods
+            val pageClasses = (callers + wrapped + helped).distinctBy { it.type }
+                .filter { classDef -> classDef.methods.any { it.isPageShaped() && it.callsAny(pageCalls) } }
             val ancestors = mutableSetOf<String>()
             val next = ArrayDeque(pageClasses.map { it.type })
             while (next.isNotEmpty()) parents[next.removeFirst()].orEmpty().filter { it in parents && ancestors.add(it) }.forEach(next::addLast)
-            fun markedBy(name: String): List<Method> = marked[name].orEmpty().flatMap { it.methods }.filter { name in it.markers() }
-            val success = markedBy(REELS_PAGE_ARRIVED).single()
-            val fetch = markedBy(REELS_FETCH).single()
-            val callbackClass = marked.getValue(REELS_PAGE_ARRIVED).single()
-            val kept = (converterClasses + callers + helped + callbackClass + marked.getValue(REELS_FETCH) +
-                FixtureDex.classes(bundle, ancestors + itemType + MEDIA).values).distinctBy { it.type } +
+            // The methods loading [value], themselves or through a pool, the pools' own getters left out.
+            fun loadersOf(value: String): List<Method> {
+                val holders = FixtureDex.classesLoading(bundle, value)
+                val byType = holders.associateBy { it.type }
+                return holders.flatMap { it.methods }.filter { method ->
+                    !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
+                        FixtureDex.loads(method, value, byType)
+                }
+            }
+            val tracedClasses = listOf(REELS_PAGE_ARRIVED, REELS_FETCH).flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+            val traced = tracedClasses.associateBy { it.type }
+            fun loadedBy(name: String): Method = tracedClasses.flatMap { it.methods }.single { method ->
+                method.parameterTypes.map(Any::toString) != listOf("I") && FixtureDex.loads(method, name, traced)
+            }
+            val success = loadedBy(REELS_PAGE_ARRIVED)
+            val fetch = loadedBy(REELS_FETCH)
+            val callbackClass = traced.getValue(success.definingClass)
+            // From 455 the fetcher asks a provider for the callback (07Yr.A00 and A01 on 386113969).
+            val providerTypes = fetch.code().mapNotNull { instruction ->
+                (instruction.reference() as? MethodReference)?.takeIf { it.returnType == callbackClass.type && it.name != "<init>" }?.definingClass
+            }.toSet()
+            val looked = FixtureDex.classes(bundle, ancestors + itemType + MEDIA + providerTypes)
+            val providers = providerTypes.mapNotNull { looked[it] }
+            val kept = (converterClasses + callers + wrapped + helped + tracedClasses +
+                looked.values).distinctBy { it.type } +
                 ExtensionDex.classDef(PAID_PARTNERSHIP_REELS)
             val context = PatchContexts.of(kept)
 
@@ -297,18 +362,21 @@ class HidePaidPartnershipReelsHookTest {
                 .filter { method -> method.code().any { it.referenceText() == PARTNERSHIP_PAGE_FILTER } }
             assertEquals("${bundle.name}: the methods hooked", listOf("${success.definingClass}->${success.name}"), hooked.map { "${it.definingClass}->${it.name}" })
             assertEquals("${bundle.name}: the callback's page source", success.parameterTypes.single().toString(), sites.pageInterface)
-            val pageName = pageClasses.flatMap { it.methods }.filter { it.isPageShaped() && it.callsAny(listOf(converterMethod) + helperMethods) }
+            val pageName = pageClasses.flatMap { it.methods }.filter { it.isPageShaped() && it.callsAny(pageCalls) }
                 .map { it.name }.distinct().single()
             assertHookAtJoin(bundle.name, hooked.single(), sites, pageName)
-            assertEquals("${bundle.name}: the field the fetcher fills from getModuleName", moduleFieldOf(fetch, callbackClass), sites.moduleField)
+            assertEquals("${bundle.name}: the field the fetcher fills from getModuleName", moduleFieldOf(fetch, callbackClass, providers), sites.moduleField)
             assertEquals("${bundle.name}: the item", itemType, sites.itemType)
-            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name)
+            assertStubsFilled(bundle.name, context, itemType, sites.mediaField, sites.partnershipGetter.name, sites.boostedGetter.name, MEDIA)
             assertTrue("${bundle.name}: the partnership getter's field", sites.partnershipGetter.loads(PAID_PARTNERSHIP_FIELD.hashCode()))
             assertTrue("${bundle.name}: the boost getter's field", sites.boostedGetter.loads(BOOSTED_STATUS_FIELD.hashCode()))
 
             assertEquals("${bundle.name}: the sources answering a page", 12, pageClasses.size)
             val search = pageClasses.filter { classDef -> classDef.fields.any { it.type == SEARCH_CONTEXT } }.map { it.type }
-            val profile = markedBy(PROFILE_MAPPER).single().returnType
+            // The profile's mapper: the static method taking the session first that loads the error it throws when no clips come back.
+            val profile = loadersOf(PROFILE_CLIPS_MISSING).single { method ->
+                AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.firstOrNull()?.toString() == USER_SESSION
+            }.returnType
             assertEquals("${bundle.name}: the search's source", 1, search.size)
             assertTrue("${bundle.name}: the profile's source $profile answers no page", profile in pageClasses.map { it.type })
             for (type in pageClasses.map { it.type }) {
@@ -318,19 +386,32 @@ class HidePaidPartnershipReelsHookTest {
             }
 
             val values = sourceValues(FixtureDex.classes(bundle, setOf(VIEWER_SOURCE)).values.single())
-            val lane = marked.getValue(LANE_SOURCE).single()
-            val lanes = lane.methods.single { it.name == "<clinit>" }.code().mapNotNull { instruction ->
+            // The lane enum: the enum besides the viewer's sources whose setup names the lane LANE_NAME.
+            val lane = loadersOf(LANE_NAME).single { method ->
+                method.name == "<clinit>" && method.definingClass != VIEWER_SOURCE
+            }
+            val lanes = lane.code().mapNotNull { instruction ->
                 (instruction.reference() as? FieldReference)?.takeIf { instruction.opcode == Opcode.SGET_OBJECT && it.definingClass == VIEWER_SOURCE }
                     ?.let { "clips_viewer_" + values[it.name] }
             }.toSet()
-            // 451's Redex inlines getClipsTabContainerModule into its callers, so its names are those of every marked copy.
-            val container = markedBy(TAB_CONTAINER_MODULE).flatMap { method -> method.code().mapNotNull { it.string() } }.filter { it.startsWith("clips_viewer_") }
+            // The tab container's name: the viewer's one getter of no arguments answering a String that can answer the connected tab's name.
+            // 457 moved it onto the viewer's source, taking the account (ClipsViewerSource.A04), and pools some of its names.
+            val containerName = loadersOf(CONNECTED_MODULE).single { method ->
+                method.returnType == "Ljava/lang/String;" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.map(Any::toString).let { it.isEmpty() || it == listOf(USER_SESSION) }
+            }
+            val namePools = FixtureDex.classesLoadingAny(bundle, tabModules).associateBy { it.type }
+            val container = (containerName.code().mapNotNull { it.string() }.filter { it.startsWith("clips_viewer_") } +
+                tabModules.filter { FixtureDex.loads(containerName, it, namePools) }).distinct()
             assertTrue("${bundle.name}: the tab container answers no name", container.isNotEmpty())
             // 453's builds don't all offer the same lanes (some have no blend lane), so the list may name
             // a lane this build doesn't offer, as long as it's one of the viewer's sources here.
             assertEquals("${bundle.name}: the Reels tab's module names", lanes + container, tabModules.intersect(lanes + container))
+            // An extra is a viewer's source, or on 458, which renamed the social debug lane's source to
+            // reserved_social_debug, a module name the build still tests a viewer's name against (0Jk4.A00).
             for (extra in tabModules - lanes - container) {
-                assertTrue("${bundle.name}: $extra is a viewer's source", extra.removePrefix("clips_viewer_") in values.values)
+                assertTrue("${bundle.name}: $extra is a viewer's source",
+                    extra.removePrefix("clips_viewer_") in values.values || loadersOf(extra).isNotEmpty())
             }
             for (chosen in listOf(
                 "clips_profile", "self_clips_profile", "serp_top_clips_unit", "audio_page", "feed_hashtag",
@@ -381,28 +462,65 @@ class HidePaidPartnershipReelsHookTest {
 
     /**
      * The field of [callback]'s constructor parameter that [fetch] fills straight from the
-     * viewer's getModuleName, read off the code here rather than the patch's finder.
+     * viewer's getModuleName, itself or, from 455, through the one of [providers] it asks for the
+     * callback, read off the code here rather than the patch's finder.
      */
-    private fun moduleFieldOf(fetch: Method, callback: ClassDef): String {
+    private fun moduleFieldOf(fetch: Method, callback: ClassDef, providers: Collection<ClassDef>): String {
         val code = fetch.code()
-        val fields = code.indices.filter { at ->
-            (code[at].reference() as? MethodReference)?.let { it.definingClass == callback.type && it.name == "<init>" } == true
-        }.map { at ->
-            val constructor = code[at].reference() as MethodReference
-            val parameters = constructor.parameterTypes.map(Any::toString)
-            val registers = code[at].invokeRegisters()
-            val slot = parameters.indices.single { index ->
-                val register = registers[1 + parameters.take(index).sumOf { it.width() }]
-                val writer = (at - 1 downTo 1).first { code[it].writes(register) }
-                code[writer].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                    (code[writer - 1].reference() as? MethodReference)?.name == "getModuleName"
+        fun slotOf(body: List<Instruction>, at: Int, filled: (Int) -> Boolean): Int {
+            val parameters = (body[at].reference() as MethodReference).parameterTypes.map(Any::toString)
+            val registers = body[at].invokeRegisters()
+            return parameters.indices.single { index ->
+                parameters[index] == string && filled(registers[1 + parameters.take(index).sumOf { it.width() }])
             }
+        }
+        fun fieldFor(constructor: MethodReference, slot: Int): String {
+            val parameters = constructor.parameterTypes.map(Any::toString)
             val body = callback.methods.single { it.name == "<init>" && it.parameterTypes.map(Any::toString) == parameters }
-            val held = body.implementation!!.registerCount - 1 - parameters.sumOf { it.width() } + 1 + parameters.take(slot).sumOf { it.width() }
-            body.code().filter { it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == held }
+            val held = body.implementation!!.registerCount - parameters.sumOf { it.width() } + parameters.take(slot).sumOf { it.width() }
+            return body.code().filter { it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == held }
                 .map { (it.reference() as FieldReference).name }.single()
         }
+        fun fromModuleName(at: Int): (Int) -> Boolean = { register ->
+            val writer = (at - 1 downTo 1).firstOrNull { code[it].writes(register) }
+            writer != null && code[writer].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (code[writer - 1].reference() as? MethodReference)?.name == "getModuleName"
+        }
+        fun makesCallback(instruction: Instruction) =
+            (instruction.reference() as? MethodReference)?.let { it.definingClass == callback.type && it.name == "<init>" } == true
+        val fields = code.indices.flatMap { at ->
+            val called = code[at].reference() as? MethodReference
+            when {
+                called == null -> emptyList()
+                makesCallback(code[at]) -> listOf(fieldFor(called, slotOf(code, at, fromModuleName(at))))
+                called.returnType == callback.type -> {
+                    val slot = slotOf(code, at, fromModuleName(at))
+                    val takes = called.parameterTypes.map(Any::toString)
+                    val provider = providers.flatMap { it.methods }.single {
+                        it.definingClass == called.definingClass && it.name == called.name && it.parameterTypes.map(Any::toString) == takes
+                    }
+                    val taken = provider.implementation!!.registerCount - takes.sumOf { it.width() } + takes.take(slot).sumOf { it.width() }
+                    val body = provider.code()
+                    body.indices.filter { makesCallback(body[it]) }.map { made ->
+                        fieldFor(body[made].reference() as MethodReference, slotOf(body, made) { movedBack(body, made, it) == taken })
+                    }
+                }
+                else -> emptyList()
+            }
+        }
         return fields.distinct().single()
+    }
+
+    /** The register [register] was moved from, back along [code] from [at] through object moves; -1 when anything else wrote it. */
+    private fun movedBack(code: List<Instruction>, at: Int, register: Int): Int {
+        var held = register
+        for (index in at - 1 downTo 0) {
+            if (!code[index].writes(held)) continue
+            val opcode = code[index].opcode
+            if (opcode != Opcode.MOVE_OBJECT && opcode != Opcode.MOVE_OBJECT_FROM16 && opcode != Opcode.MOVE_OBJECT_16) return -1
+            held = (code[index] as TwoRegisterInstruction).registerB
+        }
+        return held
     }
 
     /** Each ClipsViewerSource constant's source string, by field, as its static initializer makes them. */
@@ -441,8 +559,14 @@ class HidePaidPartnershipReelsHookTest {
         return values
     }
 
-    /** The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields. */
-    private fun assertStubsFilled(what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String) {
+    /**
+     * The media stub answers the item's post for an item, null otherwise, and the two getter stubs read the post's fields.
+     * [mediaType] is the post's class: the stand-ins' Media, or the build's own (LX/05uN; on 458).
+     */
+    private fun assertStubsFilled(
+        what: String, context: BytecodePatchContext, itemType: String, field: String, partnership: String, boosted: String,
+        mediaType: String = MEDIA,
+    ) {
         val methods = context.mutableClassDefBy(PAID_PARTNERSHIP_REELS).methods
         val media = methods.single { it.name == "media" }
         assertEquals("$what: the media stub's registers", 2, media.implementation!!.registerCount)
@@ -450,7 +574,7 @@ class HidePaidPartnershipReelsHookTest {
             "$what: the media stub",
             listOf(
                 "instance-of $itemType", "if-nez", "const/4", "return-object", "check-cast $itemType",
-                "iget-object $itemType->$field:$MEDIA", "return-object",
+                "iget-object $itemType->$field:$mediaType", "return-object",
             ),
             media.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
         )
@@ -462,7 +586,7 @@ class HidePaidPartnershipReelsHookTest {
             assertEquals("$what: the $stub stub's registers", 1, method.implementation!!.registerCount)
             assertEquals(
                 "$what: the $stub stub",
-                listOf("check-cast $MEDIA", "invoke-virtual $MEDIA->$getter()$returns", "move-result-object", "return-object"),
+                listOf("check-cast $mediaType", "invoke-virtual $mediaType->$getter()$returns", "move-result-object", "return-object"),
                 method.code().map { listOfNotNull(it.opcode.name, it.referenceText()).joinToString(" ") },
             )
         }
@@ -485,6 +609,7 @@ class HidePaidPartnershipReelsHookTest {
         pageAnswers: String = list,
         helpedName: String = "page",
         helpedInterface: String? = source,
+        pageWrapped: Boolean = false,
         successMarks: Int = 1,
         successTakes: String = source,
         fallback: Boolean = true,
@@ -496,6 +621,8 @@ class HidePaidPartnershipReelsHookTest {
         fetchMarked: Boolean = true,
         fetchMakes: Boolean = true,
         fetchNamed: Boolean = true,
+        fetchThroughProvider: Boolean = false,
+        providerKeepsName: Boolean = true,
         moduleKeptTwice: Boolean = false,
         moduleWrittenElsewhere: Boolean = false,
         partnershipField: String = PAID_PARTNERSHIP_FIELD,
@@ -523,12 +650,13 @@ class HidePaidPartnershipReelsHookTest {
         val interfaces = listOf(source, otherSource).map { type ->
             interfaceDef(type, listOf("page", "older", "items").map { abstractMethod(type, it, listOf(session), pageAnswers) })
         }
+        val pageConverts = if (pageWrapped) wrap else convert
         val directSource = classDef(direct, listOf(
             method(direct, "page", listOf(session), pageAnswers, 2, body = """
                 iget-object v0, p0, $direct->items:$pageAnswers
                 if-nez v0, :done
                 const/4 v1, 0x0
-                invoke-static { v1, p1 }, $convert
+                invoke-static { v1, p1 }, $pageConverts
                 move-result-object v1
                 new-instance v0, Ljava/util/ArrayList;
                 invoke-direct { v0 }, Ljava/util/ArrayList;-><init>()V
@@ -540,12 +668,17 @@ class HidePaidPartnershipReelsHookTest {
                 return-object v0
             """),
         ), fields = listOf("items" to pageAnswers), interfaces = listOf(source))
-        val helperClass = classDef(helpers, listOf(
+        val helperClass = classDef(helpers, listOfNotNull(
             method(helpers, "fill", listOf(session, "Ljava/util/AbstractCollection;", "Ljava/util/Iterator;"), "V", 1, static = true, body = """
                 const/4 v0, 0x0
-                invoke-static { v0, p0 }, $convert
+                invoke-static { v0, p0 }, $pageConverts
                 return-void
             """),
+            if (pageWrapped) method(helpers, "wrap", listOf("Lfixture/ServerItem;", session), item, 0, static = true, body = """
+                invoke-static { p0, p1 }, $convert
+                move-result-object p0
+                return-object p0
+            """) else null,
         ))
         val helpedSource = classDef(helped, listOf(
             method(helped, helpedName, listOf(session), pageAnswers, 2, body = """
@@ -569,7 +702,7 @@ class HidePaidPartnershipReelsHookTest {
         // v0 the marker and the check, v1 the session, v3 the source, v4 this's copy, the page in [listRegister].
         val page = "v$listRegister"
         val successBody = buildString {
-            if (successMarks > 0) appendLine("const-string v0, \"android_purge_26_q2_$REELS_PAGE_ARRIVED\"")
+            if (successMarks > 0) appendLine("const-string v0, \"$REELS_PAGE_ARRIVED\"")
             appendLine("move-object/from16 v4, p0")
             appendLine("iget-object v1, v4, $callback->session:$session")
             appendLine("move-object/from16 v3, p1")
@@ -610,12 +743,12 @@ class HidePaidPartnershipReelsHookTest {
         )
         val otherCallback = if (successMarks > 1) listOf(classDef("Lfixture/OtherCallback;", listOf(
             method("Lfixture/OtherCallback;", "success", listOf(source), "V", 1, body = """
-                const-string v0, "android_purge_26_q2_$REELS_PAGE_ARRIVED"
+                const-string v0, "$REELS_PAGE_ARRIVED"
                 return-void
             """),
         ))) else emptyList()
         val fetchBody = buildString {
-            if (fetchMarked) appendLine("const-string v0, \"android_purge_26_q2_$REELS_FETCH\"")
+            if (fetchMarked) appendLine("const-string v0, \"$REELS_FETCH\"")
             appendLine("iget-object v1, p0, $fetcher->viewer:$viewer")
             if (fetchNamed) {
                 appendLine("invoke-interface { v1 }, $viewer->getModuleName()$string")
@@ -625,7 +758,11 @@ class HidePaidPartnershipReelsHookTest {
             }
             appendLine("const-string v3, \"clips/discover/\"")
             appendLine("iget-object v4, p0, $fetcher->session:$session")
-            if (fetchMakes) {
+            if (fetchMakes && fetchThroughProvider) {
+                appendLine("iget-object v0, p0, $fetcher->provider:$provider")
+                appendLine("invoke-virtual { v0, v4, v2 }, $provider->make($session$string)$callback")
+                appendLine("move-result-object v0")
+            } else if (fetchMakes) {
                 appendLine("new-instance v0, $callback")
                 appendLine("invoke-direct { v0, v4, v3, v2 }, $callback-><init>($session$string$string)V")
             }
@@ -633,10 +770,20 @@ class HidePaidPartnershipReelsHookTest {
         }
         val fetcherClass = classDef(
             fetcher, listOf(method(fetcher, "fetch", emptyList(), "V", 5, body = fetchBody)),
-            fields = listOf("viewer" to viewer, "session" to session),
+            fields = listOf("viewer" to viewer, "session" to session, "provider" to provider),
+        )
+        // 455's provider makes the callback with the module name the fetcher hands it.
+        val providerClasses = if (!fetchThroughProvider) emptyList() else listOf(
+            classDef(provider, listOf(method(provider, "make", listOf(session, string), callback, 3, body = """
+                new-instance v0, $callback
+                const-string v1, "clips/discover/"
+                ${if (providerKeepsName) "move-object v2, p2" else "const/4 v2, 0x0"}
+                invoke-direct { v0, p1, v1, v2 }, $callback-><init>($session$string$string)V
+                return-object v0
+            """))),
         )
         return converterClasses + itemClass + mediaClass + interfaces + directSource + helperClass + helpedSource + otherClass +
-            callbackClass + otherCallback + fetcherClass +
+            callbackClass + otherCallback + fetcherClass + providerClasses +
             if (extension) listOf(ExtensionDex.classDef(PAID_PARTNERSHIP_REELS)) else emptyList()
     }
 
@@ -739,14 +886,19 @@ class HidePaidPartnershipReelsHookTest {
     private fun Method.loads(value: Int): Boolean = code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == value }
 
     private companion object {
-        /** The marker of the lane enum's answer for which viewer source a lane of the Reels tab shows. */
-        const val LANE_SOURCE = "ClipsContentLaneEnum_getContentSource"
+        /**
+         * A lane's name, which only the lane enum's static setup loads exactly. 458 dropped the
+         * FRIENDLY_COMMENTS lane this used to name; the closed captions lane is in 457 and 458 (088m on 386421780).
+         */
+        const val LANE_NAME = "TRANSLATED_CLOSED_CAPTIONS"
 
-        /** The marker of the Reels tab's container module name, For you's under the homecoming test or not. */
-        const val TAB_CONTAINER_MODULE = "ClipsViewerSource_getClipsTabContainerModule"
+        /** The connected tab's module name, which the Reels tab's container getter answers among For you's. */
+        const val CONNECTED_MODULE = "clips_viewer_clips_connected"
 
-        /** The marker of the mapper making a profile's Reels source from its GraphQL answer. */
-        const val PROFILE_MAPPER = "ClipsProfileApiUtil_mapGraphQLResponseToREST"
+        /** The error the mapper making a profile's Reels source from its GraphQL answer throws when none come back. */
+        const val PROFILE_CLIPS_MISSING = "Expected profile clips to be available"
+
+        const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
         const val VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;"
         const val SEARCH_CONTEXT = "Lcom/instagram/search/common/analytics/SearchContext;"

@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -30,6 +31,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -37,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val PATCH = "Back leaves Home"
 internal const val BACK_LEAVES_HOME = "$EXTENSION_PACKAGE/feed/BackLeavesHome;"
 internal const val LEAVE = "$BACK_LEAVES_HOME->leave()I"
+internal const val SKIP_TAP_AGAIN = "$BACK_LEAVES_HOME->skipTapAgain()I"
 
 /**
  * The title Instagram's own tracing gives Home's scroll-to-the-top method (MainFeedFragment is a
@@ -47,18 +50,21 @@ internal const val SCROLL_TITLE = "MainFeedFragment.scrollToTopWithReason."
 /** The name of the reason Home's Back handler gives that scroll, as the reason enum spells it. */
 internal const val BACK_PRESS = "BACK_BUTTON_PRESS"
 
+/** The name of the reason Home's handler for Back at the top of the feed gives that scroll. */
+internal const val BACK_PRESS_AT_TOP = "BACK_BUTTON_PRESS_AT_TOP"
+
 private const val ENUM = "Ljava/lang/Enum;"
 
 /**
  * Lets Back on Home leave as it is. Instagram's Home answers Back by scrolling the feed to the top
- * and reloading it, and only a second Back leaves. Included in the default selection with its
- * switch off.
+ * and reloading it, or at the top by saying "Tap again to exit", and only a second Back leaves.
+ * Included in the default selection with its switch off.
  */
 @Suppress("unused")
 val backLeavesHomePatch = bytecodePatch(
     name = "Back leaves Home",
     description = "Makes Back on Home leave Instagram at once, instead of first scrolling the feed to the top and " +
-        "reloading it. Starts off. Turn it on in HushGram settings > Feed.",
+        "reloading it or saying \"Tap again to exit\". Starts off. Turn it on in HushGram settings > Feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, instagramExtensionPatch)
@@ -74,21 +80,25 @@ val backLeavesHomePatch = bytecodePatch(
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
 /**
- * Where the hook goes in Home's Back handler: the handler itself, the index of the call that
- * scrolls to the top, and a free local to hold the hook's answer.
+ * Where the hooks go: Home's Back handler, the index of its call that scrolls to the top and a free
+ * local to hold the hook's answer, then the handler for Back at the top of the feed and a free local
+ * at its start.
  */
-internal class BackOnHomeSite(val handler: Method, val scroll: Int, val free: Int)
+internal class BackOnHomeSite(val handler: Method, val scroll: Int, val free: Int, val root: Method, val rootFree: Int)
 
 /**
- * Finds the one place Home's Back handler scrolls the feed to the top, and checks it before
- * anything changes:
+ * Finds the one place Home's Back handler scrolls the feed to the top and the handler the navigation
+ * controller asks next, and checks them before anything changes:
  * - One class loads [SCROLL_TITLE]: Home's feed fragment.
  * - It has one instance `scroll(reason)V` taking a reason enum and loading that title.
  * - It has one `onBackPressed()Z`, which calls that scroll once, right after reading a static
  *   field of the reason enum into the register it hands over, and the enum's field is the one built
- *   as [BACK_PRESS]. Back at the top of the feed gives another reason and another call.
+ *   as [BACK_PRESS].
  * - Nothing jumps to the call, so the hook goes in front of it and every path still passes through
  *   it, `this` is intact at the call, and a local up to v15 is free there.
+ * - It has one instance `(Z)Z` calling that scroll, which is the handler for Back at the top of the
+ *   feed: it says "Tap again to exit" and scrolls once with the constant built as
+ *   [BACK_PRESS_AT_TOP], and a local up to v15 is free at its start.
  */
 internal fun BytecodePatchContext.findBackOnHome(): BackOnHomeSite {
     val holders = classesLoadingString(SCROLL_TITLE)
@@ -126,23 +136,65 @@ internal fun BytecodePatchContext.findBackOnHome(): BackOnHomeSite {
     ) {
         refuse("${home.type}->onBackPressed doesn't read a $reasonType constant right before scrolling")
     }
-    val named = enumConstantName(classDefByOrNull(reasonType) ?: refuse("$reasonType isn't in this build"), field)
+    val reasonClass = classDefByOrNull(reasonType) ?: refuse("$reasonType isn't in this build")
+    val named = enumConstantName(reasonClass, field)
     if (named != BACK_PRESS) refuse("Back scrolls with the reason ${named ?: "of no name"}, not $BACK_PRESS")
 
     val targets = handler.jumpTargets()
     if (call in targets) refuse("something in ${home.type}->onBackPressed jumps to the scroll call")
     handler.requireThisIntact(PATCH, listOf(call))
     val free = handler.freeLocalsAt(PATCH, call, 1).single()
-    return BackOnHomeSite(handler, call, free)
+
+    val roots = home.methods.filter { root ->
+        !AccessFlags.STATIC.isSet(root.accessFlags) && root.isBackAtTheTop() &&
+            root.instructions().any { it.methodReference()?.sameMethodAs(scroll) == true }
+    }
+    val root = roots.singleOrNull() ?: refuse("expected one (Z)Z in ${home.type} that scrolls to the top, found ${roots.size}")
+    val rootCode = root.instructions()
+    val rootCalls = rootCode.indices.filter { rootCode[it].methodReference()?.sameMethodAs(scroll) == true }
+    val rootCall = rootCalls.singleOrNull()
+        ?: refuse("expected ${home.type}->${root.name} to scroll to the top once, found ${rootCalls.size}")
+    val handedOver = rootCode[rootCall].argumentRegisters().getOrNull(1)
+    val rootRead = (rootCall - 1 downTo 0).firstOrNull { index ->
+        rootCode[index].opcode.setsRegister() && (rootCode[index] as? OneRegisterInstruction)?.registerA == handedOver
+    }?.let(rootCode::get)
+    val rootField = rootRead?.fieldReference()
+    if (rootRead?.opcode != Opcode.SGET_OBJECT || rootField?.definingClass != reasonType) {
+        refuse("${home.type}->${root.name} doesn't scroll with a $reasonType constant")
+    }
+    val rootNamed = enumConstantName(reasonClass, rootField)
+    if (rootNamed != BACK_PRESS_AT_TOP) {
+        refuse("Back at the top scrolls with the reason ${rootNamed ?: "of no name"}, not $BACK_PRESS_AT_TOP")
+    }
+    val rootFree = root.freeLocalsAt(PATCH, 0, 1).single()
+    return BackOnHomeSite(handler, call, free, root, rootFree)
 }
+
+private fun Method.isBackAtTheTop(): Boolean =
+    returnType == "Z" && parameterTypes.map(CharSequence::toString) == listOf("Z")
 
 /**
  * In front of Home's scroll to the top, the hook is asked whether to leave Back alone. On a 1 the
- * handler answers false, "not handled", the answer it already gives at the top of the feed, and
- * the activity does the rest. On a 0 the scroll goes ahead as before.
+ * handler answers false, "not handled", and the navigation controller goes on. On a 0 the scroll goes
+ * ahead as before. The handler the controller asks next gets the same at its start, so on a 1 there's
+ * no "Tap again to exit" and no reload, and the activity does the rest.
  */
 internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
-    val handler = mutableClassDefBy(site.handler.definingClass).methods.single {
+    val methods = mutableClassDefBy(site.handler.definingClass).methods
+    val root = methods.single { it.name == site.root.name && it.isBackAtTheTop() }
+    root.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $SKIP_TAP_AGAIN
+            move-result v${site.rootFree}
+            if-eqz v${site.rootFree}, :root
+            const/4 v${site.rootFree}, 0x0
+            return v${site.rootFree}
+        """,
+        ExternalLabel("root", root.getInstruction(0)),
+    )
+
+    val handler = methods.single {
         it.name == site.handler.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
     }
     val scroll = handler.getInstruction(site.scroll)
@@ -162,8 +214,9 @@ internal fun BytecodePatchContext.backLeavesHome(site: BackOnHomeSite) {
 /**
  * The name [field], one of [enum]'s constants, is built with: its static initializer makes each
  * constant as `new-instance`, a call of the constructor with the name's register second, and a store
- * of the new object into the field, and the name is the string loaded into that register. Null when
- * the initializer doesn't build it that way.
+ * of the new object into the field, and the name is the string loaded into that register. 459 makes
+ * some enums' constants through a static factory of the enum's own instead ([factoryNameAt]). Null
+ * when the initializer doesn't build it either way.
  */
 internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
     val code = enum.methods.singleOrNull { it.name == "<clinit>" }?.instructions() ?: return null
@@ -173,9 +226,19 @@ internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
     }
     val store = stores.singleOrNull() ?: return null
     val constant = (code[store] as OneRegisterInstruction).registerA
+    factoryNameAt(enum, code, store, constant)?.let { named ->
+        val load = (named.first - 1 downTo 0).firstOrNull { index ->
+            val instruction = code[index]
+            instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == named.second
+        } ?: return null
+        return code[load].stringLoaded()
+    }
+    // Instagram 456 builds some constants in a high register and calls the constructor on a low copy of it.
     val construct = (store - 1 downTo 0).firstOrNull { index ->
         val called = code[index].methodReference()
-        called?.name == "<init>" && called.definingClass == enum.type && code[index].argumentRegisters().firstOrNull() == constant
+        val receiver = code[index].argumentRegisters().firstOrNull()
+        called?.name == "<init>" && called.definingClass == enum.type && receiver != null &&
+            (receiver == constant || code.copiedInto(index, receiver) == constant)
     } ?: return null
     if ((construct until store).any { code[it].opcode == Opcode.SPUT_OBJECT }) return null
     val arguments = code[construct].argumentRegisters()
@@ -188,7 +251,50 @@ internal fun enumConstantName(enum: ClassDef, field: FieldReference): String? {
     return code[load].stringLoaded()
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+/**
+ * When the store at [store] keeps, from [constant], the answer of a static factory of [enum]'s own
+ * that only makes a constant with its first parameter as the name (`LX/0UMp;->A00(String, I)` on
+ * 459's 386513489: new-instance, the constructor handed p0 second, return), the factory call's index
+ * and the register it's handed the name in. Null for anything else.
+ */
+private fun factoryNameAt(enum: ClassDef, code: List<Instruction>, store: Int, constant: Int): Pair<Int, Int>? {
+    val made = code.getOrNull(store - 1)
+    if (made?.opcode != Opcode.MOVE_RESULT_OBJECT || (made as OneRegisterInstruction).registerA != constant) return null
+    val callAt = store - 2
+    val call = code.getOrNull(callAt) ?: return null
+    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) return null
+    val called = call.methodReference() ?: return null
+    if (called.definingClass != enum.type || called.returnType != enum.type ||
+        called.parameterTypes.firstOrNull()?.toString() != "Ljava/lang/String;"
+    ) return null
+    val factory = enum.methods.singleOrNull {
+        it.name == called.name && it.returnType == called.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+    } ?: return null
+    val body = factory.instructions()
+    val registers = factory.implementation?.registerCount ?: return null
+    val first = registers - factory.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    if (body.size != 3 || body[0].opcode != Opcode.NEW_INSTANCE || body[2].opcode != Opcode.RETURN_OBJECT) return null
+    val instance = (body[0] as OneRegisterInstruction).registerA
+    val constructor = body[1].methodReference()
+    val arguments = body[1].argumentRegisters()
+    if (constructor?.name != "<init>" || constructor.definingClass != enum.type || arguments.getOrNull(0) != instance ||
+        arguments.getOrNull(1) != first || (body[2] as OneRegisterInstruction).registerA != instance
+    ) return null
+    return callAt to (call.argumentRegisters().firstOrNull() ?: return null)
+}
+
+/** The register a move-object copied into [register], when that copy is its last write before [index]. */
+private fun List<Instruction>.copiedInto(index: Int, register: Int): Int? {
+    val write = (index - 1 downTo 0).firstOrNull { at ->
+        this[at].opcode.setsRegister() && (this[at] as? OneRegisterInstruction)?.registerA == register
+    } ?: return null
+    val move = this[write]
+    val copies = move.opcode == Opcode.MOVE_OBJECT || move.opcode == Opcode.MOVE_OBJECT_FROM16 || move.opcode == Opcode.MOVE_OBJECT_16
+    return if (copies) (move as TwoRegisterInstruction).registerB else null
+}
+
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.stringLoaded(): String? =
     if (opcode != Opcode.CONST_STRING && opcode != Opcode.CONST_STRING_JUMBO) null

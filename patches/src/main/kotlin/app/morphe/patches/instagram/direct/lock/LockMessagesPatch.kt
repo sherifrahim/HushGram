@@ -81,7 +81,7 @@ val lockMessagesPatch = bytecodePatch(
         "Turn it on in HushGram settings > Messages.",
     default = true,
 ) {
-    category("Messages")
+    category("Privacy")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
@@ -92,18 +92,28 @@ val lockMessagesPatch = bytecodePatch(
         val chats = findChatLockTargets()
         val accounts = findChatAccountTargets()
         val hidden = findHiddenChatTargets()
+        val pager = findInboxPagerOrSkip()
         val search = findSearchTargets()
         val recents = findRecentTargets()
         val touch = findHiddenChatsTouch()
+        val menu = findHiddenChatMenuOrSkip()
+        val opener = findShortcutChatOpenerOrSkip()
+        val tiles = findCollectionTilesOrSkip()
+        val grid = findLockedGridOrSkip()
         hideNotificationText(targets.notify)
         hideDirectPosts(posts)
         holdBanner(targets.banner)
         hookChatLocks(chats)
         hookChatAccounts(accounts)
         hideChatsFromInbox(hidden)
+        pager?.let(::pageHiddenChats)
         hideChatsFromSearch(search)
         hideChatsFromRecents(recents)
         hookHiddenChatsTouch(touch)
+        menu?.let(::hookHiddenChatMenu)
+        opener?.let { writeShortcutChatOpener(it) }
+        hookCollectionTiles(tiles)
+        grid?.let(::hookLockedGrid)
         enableStatus("messagesLock")
     }
 }

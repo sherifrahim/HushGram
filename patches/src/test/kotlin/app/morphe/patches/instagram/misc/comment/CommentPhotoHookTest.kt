@@ -13,19 +13,25 @@ import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.IMAGE_URL
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.download.PANDO_IMAGE_INFO
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
+import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -70,6 +76,55 @@ class CommentPhotoHookTest {
             val copyRows = patch.mutableClassDefBy(COMMENT_NATIVE).methods.single { it.name == "callback" }
             assertTrue("Copy reads only its own rows", copyRows.code().any { (it.reference() as? TypeReference)?.type == COPY_ROW })
             assertTrue(copyRows.code().none { (it.reference() as? TypeReference)?.type == PHOTO_ROW })
+        }
+    }
+
+    /**
+     * A selected comment keeping no raw comment of its own (455's) gets it from the patch: the
+     * conversion's answer carries the raw comment it was handed, each copy's carries its source's, and
+     * the photo's raw read takes it from there. A second pass finds it in place and adds nothing.
+     */
+    @Test fun aSelectedCommentKeepingNoRawCommentGetsItFromTheConversionAndItsCopies() {
+        for (copyFirst in listOf(true, false)) {
+            val native = CommentWorld.nativeClasses("Flat", photo = PhotoWorld(), keepsRaw = false)
+            val patch = PatchContexts.of(native + extension())
+            if (copyFirst) patch.applyCommentMenu(patch.findCommentMenu())
+            val plan = patch.findCommentPhoto()
+            val keeping = plan.surface.keeping ?: error("the patch doesn't keep the raw comment")
+            assertEquals("Ltest/FlatConverter;->convert(Ltest/FlatRaw;)Ltest/FlatView;" to 0, keeping.conversion.toString() to keeping.rawAt)
+            assertEquals(listOf("Ltest/FlatView;->copy(Ltest/FlatView;Ljava/lang/String;)Ltest/FlatView;" to 0),
+                keeping.copies.map { (copy, from) -> copy.toString() to from })
+            assertEquals(ImmutableFieldReference("Ltest/FlatView;", KEPT_RAW, "Ltest/FlatRaw;").toString(), plan.surface.rawField.toString())
+            patch.applyCommentPhoto(plan)
+            if (!copyFirst) patch.applyCommentMenu(patch.findCommentMenu())
+            patch.keepRawComment(plan.surface)
+            assertPhotoWiring(patch, plan)
+            CommentWorld.assertKeptRaw(patch, plan.surface, native, "copy first $copyFirst")
+        }
+    }
+
+    @Test fun aSelectedCommentThatCantKeepTheRawCommentRefusesBeforeAnyMutation() {
+        val view = "Ltest/RefusedView;"
+        val outside = CommentWorld.clazz("Ltest/RefusedOutside;", methods = listOf(CommentWorld.method("Ltest/RefusedOutside;", "again",
+            listOf(view), view, 3, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, """
+                new-instance v0, $view
+                const/4 v1, 0x0
+                invoke-direct { v0, v1, v1, v1 }, $view-><init>(Ltest/RefusedRaw;$STRING$STRING)V
+                return-object v0
+            """)))
+        val cases = mapOf(
+            "an instance copy" to CommentWorld.nativeClasses("Refused", photo = PhotoWorld(), keepsRaw = false,
+                copyFlags = AccessFlags.PUBLIC.value),
+            "a copy outside it" to CommentWorld.nativeClasses("Refused", photo = PhotoWorld(), keepsRaw = false) + outside,
+        )
+        for ((case, native) in cases) {
+            val classes = native + extension()
+            val patch = PatchContexts.of(classes)
+            val before = CommentWorld.snapshot(patch, classes.map { it.type })
+            val failure = runCatching { patch.applyCommentPhoto(patch.findCommentPhoto()) }.exceptionOrNull()
+            assertTrue("$case: $failure", failure?.message?.startsWith("Save comment photo: ") == true)
+            assertEquals(case, before, CommentWorld.snapshot(patch, classes.map { it.type }))
+            assertTrue(case, patch.mutableClassDefBy(view).fields.none { it.name == KEPT_RAW })
         }
     }
 
@@ -189,12 +244,49 @@ class CommentPhotoHookTest {
                 INTEGER, INTEGER), keys.map { it.second.returnType })
             for ((key, getter) in keys) {
                 val tree = classes.values.single { getter.definingClass in it.interfaces && treeBacked(it, classes) }
-                assertTrue("$label: $key", tree.methods.single { it.matches(getter) }.code()
-                    .any { it is NarrowLiteralInstruction && it.narrowLiteral == key.hashCode() })
+                assertTrue("$label: $key", readsKey(tree.methods.single { it.matches(getter) }, classes, key.hashCode()))
             }
             checked += label
         }
         assertEquals(Fixtures.BUILDS, checked.distinct().size)
+    }
+
+    /**
+     * #402: every build has the gallery pick Send saved GIFs as GIFs hooks, Unit return included, even
+     * where Redex renamed kotlin.Unit (454's armeabi-v7a and x86 builds did). Only the comment screen and
+     * the comment_image_ lambda are read from each build.
+     */
+    @Test fun everyBuildHasTheGalleryPickTheGifHookProves() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
+            Fixtures.otherBuilds()
+        assertEquals("every 455 build", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = if (bundle.extension == "apk") bundle.parentFile.name else bundle.name
+            val native = (FixtureDex.classesHolding(bundle, COMMENT_SELECT) + FixtureDex.classesLoading(bundle, "comment_image_"))
+                .associateBy { it.type }.values
+            val select = native.flatMap { it.methods }.single { COMMENT_SELECT in it.strings() &&
+                it.parameters() == listOf(STRING, STRING, "F", "Z") && it.returnType == "V" }
+            val patch = PatchContexts.of(native + extension())
+            var found: GifPickPlan? = null
+            val warnings = PatchLogCapture.warnings {
+                found = discovering(PHOTO_PATCH) { patch.gifPickOrNull(pickReply(select), patch.classPool()) }
+            }
+            assertEquals(label, emptyList<String>(), warnings)
+            val pick = found ?: error("$label: the comment box's gallery pick wasn't found")
+            assertEquals(label, select.definingClass, pick.pick.definingClass)
+            discovering(PHOTO_PATCH) { patch.applyGifPick(pick) }
+            assertGifPickWiring(patch, pick)
+        }
+    }
+
+    /** A GIF reply on [select]'s screen. The gallery pick reads only that screen from it. */
+    private fun pickReply(select: MethodReference): GifReplyPlan {
+        val screen = select.definingClass
+        fun call(name: String) = ImmutableMethodReference(screen, name, emptyList(), "V")
+        return GifReplyPlan(ImmutableMethodReference.of(select), 0, emptyList(), emptyList(), call("reply"),
+            ImmutableFieldReference(screen, "composer", OBJECT), call("target"), call("toHelper"), call("toInfo"), false,
+            call("send"), 0, 0)
     }
 
     /**
@@ -216,14 +308,33 @@ class CommentPhotoHookTest {
             var parent = type.superclass
             while (parent != null && chain.add(parent)) parent = parents[parent]
         }
-        pool.putAll(FixtureDex.classes(bundle, chain - pool.keys))
+        // And the static helpers Redex outlined a getter's read into.
+        val helpers = pool.values.flatMap { it.methods }.map { it.code() }.filter { it.size == 3 }
+            .mapNotNull { code -> code[0].takeIf { it.opcode == Opcode.INVOKE_STATIC }?.call()?.definingClass }.toSet()
+        pool.putAll(FixtureDex.classes(bundle, chain + helpers - pool.keys))
         return pool
+    }
+
+    /** Whether [method], or the static helper its whole body hands itself to, holds [literal]. */
+    private fun readsKey(method: Method, classes: Map<String, ClassDef>, literal: Int): Boolean {
+        fun holds(body: Method) = body.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == literal }
+        if (holds(method)) return true
+        val code = method.code()
+        val helper = code.singleOrNull { it.opcode == Opcode.INVOKE_STATIC }?.call()?.takeIf { code.size == 3 } ?: return false
+        return classes[helper.definingClass]?.methods?.singleOrNull { it.matches(helper) }?.let(::holds) == true
     }
 
     @Test fun everyDeclaredFixtureSuppliesTheCommentsOwnPhotoAndInstagramsSaveAction() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
-        for (version in versions) for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+        // The declared build, then the version's other builds: 459's 32-bit comment parsers read
+        // media_comment_info in a helper (LX/0014;->A09 on 386513438). Their GIF button isn't pinned.
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.map { it to version } } +
+            Fixtures.otherBuilds().map { it to null }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+        for ((bundle, version) in bundles) {
+            val MEDIA = FixtureDex.models(bundle).media
+            val USER = FixtureDex.models(bundle).user
             val classes = fixtureClasses(bundle)
             val legacy = classes.filter { type -> type.methods.any { COMMENT_LEGACY in it.strings() } }.map { it.type }
             assertTrue("fixture lost the separate legacy surface", legacy.isNotEmpty())
@@ -237,10 +348,11 @@ class CommentPhotoHookTest {
                 assertEquals("media_type 1 is a photo", 1, plan.photo)
                 assertEquals(MEDIA, plan.kind.definingClass)
                 // A video is told apart by these when media_type is missing: each getter names its own field.
-                val media = classes.single { it.type == MEDIA }
+                // 458 keeps both in Media's holder, so the patch writes a getter named for each.
+                val media = patch.mutableClassDefBy(MEDIA)
                 for ((getter, field) in listOf(plan.videoVersions to "video_versions", plan.videoDuration to "video_duration")) {
                     val body = media.methods.single { it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType }
-                    assertTrue("${bundle.name}: $field getter", field in body.strings() &&
+                    assertTrue("${bundle.name}: $field getter", (field in body.strings() || body.name == HELD_GETTER_PREFIX + field) &&
                         body.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == field.hashCode() })
                 }
                 assertEquals(listOf("Ljava/util/List;", "Ljava/lang/Double;"), listOf(plan.videoVersions, plan.videoDuration).map { it.returnType })
@@ -249,6 +361,16 @@ class CommentPhotoHookTest {
                 assertEquals(plan.surface.raw, plan.gif.definingClass)
                 assertNotNull("${bundle.name}: the comment GIF's model wasn't read", plan.gifModel)
                 assertNotEquals(plan.icon, plan.label)
+                // #502: a comment GIF's name, the one String getter that answers the tree's "title" read.
+                val gifName = plan.gifName ?: error("${bundle.name}: the comment GIF's title wasn't found")
+                assertEquals(listOf(GIPHY, "Ljava/lang/String;"), listOf(gifName.definingClass, gifName.returnType))
+                assertTrue("${bundle.name}: a GIF's title getter is a plain getter", gifName.parameterTypes.isEmpty())
+                // #402: Reply with a comment's GIF, labelled with the quick reply bar's own GIF button.
+                val gifReply = plan.gifReply ?: error("${bundle.name}: the comment screen's Reply or GIF send wasn't found")
+                version?.let { GIF_BUTTONS[it] }?.let { assertEquals("${bundle.name}: GIF button's icon and label", it, gifReply.icon to gifReply.label) }
+                // #402: the comment box's gallery pick, on the same screen the GIF reply sends from.
+                val gifPick = plan.gifPick ?: error("${bundle.name}: the comment box's gallery pick wasn't found")
+                assertEquals(gifReply.select.definingClass, gifPick.pick.definingClass)
                 // Who wrote the comment and when, for the save's name: read through the raw comment's
                 // interface, each proved on its tree-backed class by the key it reads.
                 val author = plan.author ?: error("${bundle.name}: the comment's author and time weren't found")
@@ -264,19 +386,25 @@ class CommentPhotoHookTest {
                     read >= 0 && code.drop(read).firstOrNull { it.opcode == Opcode.IPUT_OBJECT && it.field()?.type == USER }
                         ?.field().toString() == userField.toString()
                 })
+                // 455's selected comment keeps no raw comment of its own, so the patch keeps it there.
+                val model = classes.single { it.type == plan.surface.selectedType }
+                assertEquals("${bundle.name}: the patch keeps the raw comment", model.fields.none { it.type == plan.surface.raw },
+                    plan.surface.keeping != null)
                 patch.applyCommentPhoto(plan)
                 if (families == "photo+copy") patch.applyCommentMenu(patch.findCommentMenu())
-                assertPhotoWiring(patch, plan)
+                assertPhotoWiring(patch, plan, MEDIA)
+                CommentWorld.assertKeptRaw(patch, plan.surface, classes, "${bundle.name} $families")
                 val hook = stockRenderer.code().indexOfFirst { it.call()?.toString() == COMMENT_HOOK }
                 original.assertPreserved("${bundle.name} $families", stockRenderer, (hook - 3..hook + 1).toSet())
                 assertEquals("legacy surface must not be reported as patched", unchanged, CommentWorld.snapshot(patch, legacy))
             }
-            checked += version
+            version?.let { checked += it }
         }
         assertEquals("declared build has no fixture", versions, checked)
     }
 
-    private fun assertPhotoWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan) {
+    /** [media] is the build's Media, renamed on 458. */
+    private fun assertPhotoWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan, media: String = MEDIA) {
         val surface = plan.surface
         val renderer = renderer(patch, surface).code()
         assertEquals(1, renderer.count { it.call()?.toString() == COMMENT_HOOK })
@@ -298,12 +426,12 @@ class CommentPhotoHookTest {
                 "kind" to plan.kind, "mediaGif" to plan.mediaGif, "videoVersions" to plan.videoVersions,
                 "videoDuration" to plan.videoDuration)) {
             val code = read(name)
-            val invoke = if (getter.definingClass == MEDIA) Opcode.INVOKE_VIRTUAL else Opcode.INVOKE_INTERFACE
+            val invoke = if (getter.definingClass == media) Opcode.INVOKE_VIRTUAL else Opcode.INVOKE_INTERFACE
             assertEquals(name, listOf(Opcode.CHECK_CAST, invoke, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), code.map { it.opcode })
             assertEquals(name, getter.definingClass, (code[0].reference() as TypeReference).type)
             assertEquals(name, getter.toString(), code[1].call().toString())
         }
-        assertEquals(listOf(surface.raw, surface.raw, plan.media.definingClass, MEDIA, MEDIA, MEDIA, MEDIA),
+        assertEquals(listOf(surface.raw, surface.raw, plan.media.definingClass, media, media, media, media),
             listOf(plan.gif, plan.info, plan.media, plan.kind, plan.mediaGif, plan.videoVersions, plan.videoDuration)
                 .map { it.definingClass })
         // The author and time read only once they were found; otherwise the stubs answer null.
@@ -342,6 +470,17 @@ class CommentPhotoHookTest {
             assertEquals(name, getter.toString(), code[1].call().toString())
             assertEquals("$getter is read once", 1, native.sumOf { method -> method.code().count { it.call()?.toString() == getter.toString() } })
         }
+        // A GIF's name goes in on its own getter, whatever the rest of the model did; otherwise it answers null.
+        val titleBridge = read(GIF_NAME_READ)
+        val title = plan.gifName
+        if (title == null) {
+            assertTrue(GIF_NAME_READ, titleBridge.none { it.call() != null })
+        } else {
+            assertEquals(GIF_NAME_READ, listOf(Opcode.CHECK_CAST, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                titleBridge.map { it.opcode })
+            assertEquals(GIF_NAME_READ, title.definingClass, (titleBridge[0].reference() as TypeReference).type)
+            assertEquals(GIF_NAME_READ, title.toString(), titleBridge[1].call().toString())
+        }
         assertTrue("the old all-in-one bridge is gone", native.none { it.name == "photoMedia" })
         val factory = native.single { it.name == "newRow" }.code()
         assertTrue(factory.any { it.field()?.toString() == surface.style.toString() })
@@ -359,6 +498,42 @@ class CommentPhotoHookTest {
         for (name in listOf("imageVersions", "imageCandidates", "candidateUrl", "candidateWidth", "candidateHeight")) {
             assertEquals(name, Opcode.CHECK_CAST, images.single { it.name == name }.code().first().opcode)
         }
+        assertGifReplyWiring(patch, plan)
+        assertGifPickWiring(patch, plan.gifPick)
+    }
+
+    /**
+     * #402: the gallery pick hands over the picked path and the screen right after reading the path,
+     * leaves through its Unit return on a 1, and clearPick attaches nothing to that screen.
+     */
+    private fun assertGifPickWiring(patch: BytecodePatchContext, pick: GifPickPlan?) {
+        val clear = patch.mutableClassDefBy(GIF_REPLY_NATIVE).methods.single { it.name == "clearPick" }.code()
+        if (pick == null) {
+            assertTrue("clearPick stays a stub without the pick", clear.none { it.call() != null })
+            return
+        }
+        val code = patch.mutableClassDefBy(pick.method.definingClass).methods.single { it.matches(pick.method) }.code()
+        val hook = code.indices.single { code[it].call()?.toString() == GIF_PICKED }
+        assertEquals(pick.hookAt + 2, hook)
+        assertEquals(Opcode.IGET_OBJECT, code[pick.hookAt - 1].opcode)
+        assertEquals(STRING, code[pick.hookAt - 1].field()?.type)
+        val copies = code.subList(pick.hookAt, hook)
+        assertEquals(List(2) { Opcode.MOVE_OBJECT_FROM16 }, copies.map { it.opcode })
+        assertEquals(listOf(pick.path, pick.screen), copies.map { (it as TwoRegisterInstruction).registerB })
+        assertEquals(pick.spares, copies.map { (it as TwoRegisterInstruction).registerA })
+        assertEquals(pick.spares, code[hook].arguments())
+        assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ), code.subList(hook + 1, hook + 3).map { it.opcode })
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        val exit = addresses.indexOf(addresses[hook + 2] + (code[hook + 2] as OffsetInstruction).codeOffset)
+        // kotlin.Unit, or what Redex renamed it to on this build: a static holding its own class.
+        assertEquals(Opcode.SGET_OBJECT, code[exit].opcode)
+        val unit = code[exit].field() ?: error("a sent GIF leaves through the Unit return")
+        assertEquals("a sent GIF leaves through the Unit return", unit.definingClass, unit.type)
+        assertEquals(Opcode.RETURN_OBJECT, code[exit + 1].opcode)
+        assertEquals(listOf("Lcom/instagram/common/gallery/Medium;"), pick.pick.parameters())
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), clear.map { it.opcode })
+        assertEquals(pick.pick.definingClass, (clear[0].reference() as TypeReference).type)
+        assertEquals(pick.pick.toString(), clear[2].call().toString())
     }
 
     private fun renderer(patch: BytecodePatchContext, surface: CommentSurface) =
@@ -366,8 +541,72 @@ class CommentPhotoHookTest {
 
     private fun stubs(patch: BytecodePatchContext, type: String) = CommentWorld.snapshot(patch, listOf(type))
 
+    /**
+     * The GIF reply goes in whole or not at all: the selection hands over the screen, the comment it
+     * resolved and both IDs right after resolving it, and every bridge calls what discovery proved.
+     */
+    private fun assertGifReplyWiring(patch: BytecodePatchContext, plan: CommentPhotoPlan) {
+        val bridges = patch.mutableClassDefBy(GIF_REPLY_NATIVE).methods
+        fun read(name: String) = bridges.single { it.name == name }.code()
+        val reply = plan.gifReply
+        if (reply == null) {
+            val select = patch.commentSelect()
+            val code = patch.mutableClassDefBy(select.definingClass).methods.single { it.matches(select) }.code()
+            assertTrue("no selection hook without the GIF reply", code.none { it.call()?.toString() == GIF_REPLY_SELECTING })
+            assertEquals("the GIF reply's bridges stay stubs", stubs(PatchContexts.of(extension()), GIF_REPLY_NATIVE),
+                stubs(patch, GIF_REPLY_NATIVE))
+            return
+        }
+        val select = patch.mutableClassDefBy(reply.select.definingClass).methods.single { it.matches(reply.select) }.code()
+        val hook = select.indices.single { select[it].call()?.toString() == GIF_REPLY_SELECTING }
+        assertEquals("the hook follows the comment the selection resolved", reply.hookAt + 4, hook)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, select[reply.hookAt - 1].opcode)
+        val copies = select.subList(reply.hookAt, hook)
+        assertEquals(List(4) { Opcode.MOVE_OBJECT_FROM16 }, copies.map { it.opcode })
+        assertEquals(reply.registers, copies.map { (it as TwoRegisterInstruction).registerB })
+        assertEquals(reply.spares, copies.map { (it as TwoRegisterInstruction).registerA })
+        assertEquals(reply.spares, select[hook].arguments())
+        val screen = reply.select.definingClass
+        assertEquals(listOf(screen, screen), listOf(reply.reply, reply.send).map { it.definingClass })
+        val replies = read("reply")
+        assertEquals(listOf(Opcode.CONST_4, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), replies.map { it.opcode })
+        assertEquals(reply.reply.toString(), replies[2].call().toString())
+        val target = read("target")
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.RETURN_OBJECT), target.map { it.opcode })
+        assertEquals(reply.composer.toString(), target[1].field().toString())
+        assertEquals(reply.target.toString(), target[3].call().toString())
+        assertEquals(reply.composer.type, reply.target.definingClass)
+        // Only a comment's GIF is converted; anything else answers null before a call is made.
+        val info = read("info")
+        assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST), info.take(3).map { it.opcode })
+        assertEquals(GIPHY, (info[0].reference() as TypeReference).type)
+        val toInfo = reply.toInfo
+        if (toInfo == null) {
+            // 457's send takes the GIF's interface itself: the bridge hands it over as it is.
+            assertEquals(null, reply.toHelper)
+            assertEquals(emptyList<String>(), info.mapNotNull { it.call()?.toString() })
+            assertEquals(GIPHY, reply.send.parameters()[1])
+        } else {
+            assertEquals(listOf(reply.toHelper, toInfo).map { it.toString() }, info.mapNotNull { it.call()?.toString() })
+            assertEquals(reply.send.parameters()[1], toInfo.returnType)
+        }
+        val send = read("send")
+        assertEquals(listOf(Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
+            send.map { it.opcode })
+        assertEquals(reply.send.toString(), send[3].call().toString())
+        assertEquals(plan.surface.rowConstructor.definingClass, patch.mutableClassDefBy(GIF_REPLY_ROW).superclass)
+        assertEquals(listOf(reply.icon, reply.label),
+            read("newRow").filter { it.opcode == Opcode.CONST }.map { (it as NarrowLiteralInstruction).narrowLiteral })
+        assertTrue(read("callback").any { it.opcode == Opcode.INSTANCE_OF && (it.reference() as? TypeReference)?.type == GIF_REPLY_ROW })
+        assertNotEquals("its own label, not Save's", plan.label, reply.label)
+        assertNotEquals("its own icon, not Save's", plan.icon, reply.icon)
+    }
+
     private fun extension() = listOf(COMMENT_NATIVE, COPY_ROW, COMMENT_COPY, COMMENT_ACTIONS,
-        PHOTO_NATIVE, PHOTO_ROW, COMMENT_PHOTO, INSTAGRAM_MEDIA).map(ExtensionDex::classDef)
+        PHOTO_NATIVE, PHOTO_ROW, COMMENT_PHOTO, INSTAGRAM_MEDIA, GIF_REPLY_NATIVE, GIF_REPLY_ROW, COMMENT_GIF_REPLY,
+        COMMENT_GIF_PICK)
+        .map(ExtensionDex::classDef)
 
     /**
      * The fixture classes both families read, without holding a whole APK: the classes holding each
@@ -375,6 +614,7 @@ class CommentPhotoHookTest {
      * and the nested comment media, its parser, the media kind and the native actions beside Copy.
      */
     private fun fixtureClasses(bundle: File): List<ClassDef> {
+        val MEDIA = FixtureDex.models(bundle).media
         val pool = linkedMapOf<String, ClassDef>()
         fun add(types: Collection<ClassDef>) = types.forEach { pool.putIfAbsent(it.type, it) }
         fun load(types: Collection<String>) = add(FixtureDex.classes(bundle, types.toSet() - pool.keys).values)
@@ -404,14 +644,20 @@ class CommentPhotoHookTest {
         val selected = selectionType(select)
         load(listOf(selected))
         load(pool.getValue(selected).fields.map { it.type })
+        // The raw comment is a field of the selected comment, or on 455 only what its conversion is handed.
+        val makers = FixtureDex.classesCreating(bundle, setOf(selected))
+        add(makers)
+        val handed = makers.flatMap { it.methods }.filter { it.returnType == selected }.flatMap { it.parameters() }.toSet()
+        load(handed.filter { it.startsWith("L") })
         val raw = pool.values.single { type -> AccessFlags.INTERFACE.isSet(type.accessFlags) &&
-            type.type in pool.getValue(selected).fields.map { it.type } && type.methods.any { it.returnType == GIPHY } }.type
+            type.type in pool.getValue(selected).fields.map { it.type } + handed && type.methods.any { it.returnType == GIPHY } }.type
         scan { type -> raw in type.interfaces || type.methods.any { method -> method.returnType == selected ||
             method.parameters().let { it.size == 5 && it[1] == selected && it[3] == LIST && it[4] == "F" } } }
         val parsed = pool.values.filter { raw in it.interfaces }.map { it.type }.toSet()
         scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" &&
             method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass in parsed } == true } } }
         load(references(pool.values.toList()))
+        load(CommentWorld.rowConversionTypes(pool.values))
         // The comment's own media: its interface, both of its classes and the parser of the parsed one.
         val info = pool.values.filter { raw in it.interfaces }.flatMap { it.methods }
             .filter { method -> method.parameterTypes.isEmpty() && method.returnType.startsWith("L") &&
@@ -419,8 +665,9 @@ class CommentPhotoHookTest {
             .map { it.returnType }.distinct().single()
         scan { info in it.interfaces }
         val infoModels = pool.values.filter { info in it.interfaces }.map { it.type }.toSet()
-        scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" &&
-            method.code().any { it.call()?.let { call -> call.name == "<init>" && call.definingClass in infoModels } == true } } }
+        // 458 inlines the parsed model's constructor into its parser, which keeps only the allocation.
+        scan { type -> type.methods.any { method -> method.name == "unsafeParseFromJson" && method.code().any {
+            it.opcode == Opcode.NEW_INSTANCE && (it.reference() as? TypeReference)?.type in infoModels } } }
         // Instagram's native actions beside Copy, and the pool their names come from.
         val family = pool.values.single { type -> type.methods.any { it.name == "toString" && "CopyText" in it.strings() } }.superclass!!
         scan { it.superclass == family }
@@ -429,13 +676,46 @@ class CommentPhotoHookTest {
             it.methods.any { method -> method.name == "unsafeParseFromJson" &&
                 method.code().any { instruction -> instruction.call()?.definingClass in infoModels } } }
         load(references(focus))
-        // The media itself references most of the app, so only the kinds its media_type reads map through.
-        load(pool.getValue(MEDIA).methods.filter { method ->
+        // The media itself references most of the app, so only the kinds its media_type reads map through,
+        // by a static (Integer) call or, on 454, by a get on a static Map the kind keeps.
+        val kindReads = pool.getValue(MEDIA).methods.filter { method ->
             method.code().any { it is NarrowLiteralInstruction && it.narrowLiteral == "media_type".hashCode() }
-        }.flatMap { method -> method.code().mapNotNull { it.call() }.filter { it.parameters() == listOf(INTEGER) } }
-            .map { it.returnType })
+        }
+        load(kindReads.flatMap { method -> method.code().mapNotNull { it.call() }.filter { it.parameters() == listOf(INTEGER) } }
+            .map { it.returnType } +
+            kindReads.flatMap { method -> method.code().mapNotNull { it.field() }.filter { it.type == "Ljava/util/Map;" } }
+                .map { it.definingClass })
+        // 457 maps it in the media's helpers (MediaExtKt;->A0a(Integer, boolean) on 386314341, LX/09bt;->A0F on 386614099).
+        val extensions = FixtureDex.models(bundle).mediaHelpers
+        load(listOf(extensions))
+        load(pool[extensions]?.methods?.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.parameters().firstOrNull() == INTEGER
+        }?.map { it.returnType }.orEmpty())
         // A comment GIF's model: its interfaces, the classes implementing them, and the trees' superclasses.
         gifFixture(bundle).forEach { (type, classDef) -> pool.putIfAbsent(type, classDef) }
+        // The GIF reply: the quick reply bar its label and icon come from, the comment screen's Reply
+        // target and GIF send, and what a comment's GIF is converted through before it's sent.
+        scan { type -> type.methods.any { method -> startsReplyBarTrace(method) || method.strings().any { it.startsWith(REPLY_BAR) } } }
+        val screen = pool.getValue(select.definingClass)
+        load((screen.methods.flatMap { it.parameters() } + screen.fields.map { it.type }).filter { it.startsWith("L") })
+        load(pool.getValue(GIPHY).methods.map { it.returnType }.filter { it.startsWith("L") })
+        load(references(listOf(screen)))
+        // #402: the comment box's gallery pick, the lambda that makes its comment_image_ still.
+        add(FixtureDex.classesLoading(bundle, "comment_image_"))
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = pool.values.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }
+            .mapNotNull { it.parameters().singleOrNull() }.toSet()
+        scan { it.superclass in inputs }
         return pool.values.toList()
+    }
+
+    private companion object {
+        /**
+         * Instagram's GIF icon and its GIF label on the quick reply bar, read from the declared build's resources:
+         * instagram_gif_outline_24 (0x7f082660 in 456.1, 0x7f0810e1 in 459, 0x7f08113f in 460) and the label
+         * loaded beside it in the bar (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1, 0x7f137575 in 458,
+         * 0x7f1376a5 in 459, 0x7f13776d in 460, where LX/0VIy;->A00 on 386614099 draws it).
+         */
+        val GIF_BUTTONS = mapOf("460.0.0.45.74" to (0x7f08113f to 0x7f13776d))
     }
 }

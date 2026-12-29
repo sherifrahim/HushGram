@@ -64,6 +64,7 @@ public class StoryFontsSettingsTest {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         Settings.STORY_FONTS.resetToDefault();
         Settings.STORY_EMOJI.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
         SettingsLock.clocks = phone;
@@ -72,7 +73,7 @@ public class StoryFontsSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -80,6 +81,7 @@ public class StoryFontsSettingsTest {
         PatchFamily.inBuildForTests = null;
         Settings.STORY_FONTS.resetToDefault();
         Settings.STORY_EMOJI.resetToDefault();
+        Settings.STORY_FONT_STICKERS.resetToDefault();
         Settings.SETTINGS_LOCK_HOURS.resetToDefault();
         Settings.SETTINGS_LOCK_ASKED.resetToDefault();
         SettingsLock.clocks = SettingsLock.PHONE;
@@ -87,7 +89,7 @@ public class StoryFontsSettingsTest {
         FontsForTests.reset();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -108,12 +110,20 @@ public class StoryFontsSettingsTest {
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.STORY_FONTS.key);
-        assertEquals(Arrays.toString(keys), Settings.UPLOAD_STORIES_AT_FULL_QUALITY.key, keys[at - 1]);
+        // Upload quality's own rows (#37) sit between it and the fonts.
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_STORIES_AT_FULL_QUALITY.key, keys[at - 7]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_QUALITY_APPLIES_TO.key, keys[at - 6]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_VIDEO_BITRATE.key, keys[at - 5]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_VIDEO_RESOLUTION.key, keys[at - 4]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_FRAME_RATE.key, keys[at - 3]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_PHOTO_QUALITY.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.UPLOAD_PHOTO_SIZE.key, keys[at - 1]);
         assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at + 1]);
         Preference list = stories.getPreference(at + 1);
         assertEquals("Your story fonts", list.getTitle().toString());
         assertEquals("Story text fonts", PatchFamily.STORY_FONTS.patchName);
-        assertEquals(Arrays.asList(Settings.STORY_FONTS, Settings.STORY_EMOJI), PatchFamily.STORY_FONTS.switches);
+        assertEquals(Arrays.asList(Settings.STORY_FONTS, Settings.STORY_EMOJI, Settings.STORY_FONT_STICKERS),
+                PatchFamily.STORY_FONTS.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_FONTS.key));
     }
     @Test public void theEmojiSwitchFollowsTheFontsAndAsksForAFileFirst() throws Exception {
@@ -126,7 +136,8 @@ public class StoryFontsSettingsTest {
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
         int at = Arrays.asList(keys).indexOf(Settings.STORY_EMOJI.key);
-        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONT_STICKERS.key, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 2]);
         assertFalse("turning it on waits for a file", row.getOnPreferenceChangeListener().onPreferenceChange(row, true));
         assertFalse(Settings.STORY_EMOJI.get());
         Intent picker = Shadows.shadowOf(controller.get()).getNextStartedActivityForResult().intent;
@@ -134,11 +145,33 @@ public class StoryFontsSettingsTest {
         assertTrue("turning it off needs nothing", row.getOnPreferenceChangeListener().onPreferenceChange(row, false));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_EMOJI.key));
     }
+    /** #275: right under Your story fonts, off to start, and saying viewers see the font because the phone draws it. */
+    @Test public void theStickerSwitchSitsUnderYourStoryFontsAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.STORY_UPLOAD_QUALITY, PatchFamily.STORY_FONTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.STORY_FONT_STICKERS.key);
+        assertNotNull(row);
+        assertEquals("Your font on stickers", row.getTitle().toString());
+        assertEquals("Location, mention and hashtag stickers you add use the first font in Your story fonts. "
+                + "Your phone draws them into the story, so viewers see that font too.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertFalse(Settings.STORY_FONT_STICKERS.get());
+        PreferenceGroup stories = row.getParent();
+        String[] keys = new String[stories.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
+        int at = Arrays.asList(keys).indexOf(Settings.STORY_FONT_STICKERS.key);
+        assertEquals(Arrays.toString(keys), HushgramPreferenceFragment.STORY_FONTS_ROW, keys[at - 1]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_FONTS.key, keys[at - 2]);
+        assertEquals(Arrays.toString(keys), Settings.STORY_EMOJI.key, keys[at + 1]);
+        assertTrue("turning it on needs no file", row.getOnPreferenceChangeListener() == null
+                || row.getOnPreferenceChangeListener().onPreferenceChange(row, true));
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_FONT_STICKERS.key));
+    }
     @Test public void missingPatchHasNoRows() throws Exception {
         open(EnumSet.of(PatchFamily.STORY_UPLOAD_QUALITY));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_FONTS.key));
         assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.STORY_FONTS_ROW));
         assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_EMOJI.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.STORY_FONT_STICKERS.key));
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.UPLOAD_STORIES_AT_FULL_QUALITY.key));
     }
 
@@ -151,7 +184,7 @@ public class StoryFontsSettingsTest {
         finish();
         assertEquals(List.of(existing), StoryFonts.names(RuntimeEnvironment.getApplication()));
         assertFalse(Settings.STORY_FONTS.savedValue());
-        assertEquals("That file isn't a font HushGram can use. Nothing was added.", ShadowToast.getTextOfLatestToast());
+        assertEquals("That file isn't a usable font. Nothing was added.", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void anEmojiFontCloseFailureKeepsThePreviousFile() throws Exception {
@@ -162,7 +195,7 @@ public class StoryFontsSettingsTest {
         finish();
         assertArrayEquals(FONT, Files.readAllBytes(emojiFile().toPath()));
         assertFalse(Settings.STORY_EMOJI.savedValue());
-        assertEquals("That file isn't a font HushGram can use. Story emoji haven't changed.", ShadowToast.getTextOfLatestToast());
+        assertEquals("That file isn't a usable font. Emoji didn't change.", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void aStoryFontResultAfterTheSettingsRelockAddsNothing() throws Exception {
@@ -218,7 +251,7 @@ public class StoryFontsSettingsTest {
             File[] added = directory.listFiles((parent, name) -> !name.endsWith(".tmp") && !name.equals(existing));
             assertNotNull(added);
             assertEquals(accept ? 1 : 0, added.length);
-            if (!accept) assertEquals("The setting couldn't finish updating. Its saved value is shown.", ShadowToast.getTextOfLatestToast());
+            if (!accept) assertEquals("Couldn't finish that change. Showing what's saved.", ShadowToast.getTextOfLatestToast());
             else assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Added "));
         }
     }
@@ -246,7 +279,7 @@ public class StoryFontsSettingsTest {
             assertEquals(accept, ((SwitchPreference) page.findPreference(Settings.STORY_EMOJI.key)).isChecked());
             assertArrayEquals(accept ? font(2) : FONT, Files.readAllBytes(emojiFile().toPath()));
             assertEquals(accept ? "Emoji font saved. Emoji in story text draw in it."
-                    : "The setting couldn't finish updating. Its saved value is shown.", ShadowToast.getTextOfLatestToast());
+                    : "Couldn't finish that change. Showing what's saved.", ShadowToast.getTextOfLatestToast());
         }
     }
 

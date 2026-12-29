@@ -9,11 +9,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
 import app.morphe.patches.instagram.misc.extension.jumpTargets
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -30,10 +29,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import java.util.BitSet
 
 internal const val AUTOSCROLL_EXPIRATION = "preference_clips_auto_scroll_expiration_timestamp"
 internal const val AUTOSCROLL_EXPIRATION_GETTER = "getClipsAutoscrollExpirationTimestampMs(Lcom/instagram/preferences/user/UserPreferences;)J"
-internal const val AUTOSCROLL_DURATION_TAP = "ClipsOptInAutoscrollPluginImpl_logDurationTap"
 internal const val AUTO_SCROLL_TIMER_SET = "$REEL_AUTO_SCROLL->timerSet(J)V"
 
 internal class TimerChoices(val method: MethodSite, val keeps: List<Kept>)
@@ -46,21 +45,9 @@ private fun refuseTimer(detail: String): Nothing = throw PatchException("Keep Re
  * through its boxing helper before any hook is written. The setter and zero-reset paths stay stock.
  */
 internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method, prefs: String): TimerChoices {
-    val timers = mutableListOf<ClassDef>()
-    val callbacks = mutableListOf<Pair<ClassDef, Method>>()
-    val holders = typesMarked(AUTOSCROLL_DURATION_TAP) + classesHolding(AUTOSCROLL_EXPIRATION).map { it.type }
-    classDefForEach { type ->
-        if (type.type !in holders || type.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        if (type.methods.any { it.name == "<clinit>" && it.timerCode().any { code -> code.timerString() == AUTOSCROLL_EXPIRATION } }) timers += type
-        type.methods.filter { AUTOSCROLL_DURATION_TAP in it.markers() }.forEach { callbacks += type to it }
-    }
-    // 451 moved the marker out of the callbacks into a static log helper both call (on 385713073
-    // LX/0FiQ->A00), so the callbacks are the methods calling a marked static method too.
-    callbacks.filter { (_, method) -> AccessFlags.STATIC.isSet(method.accessFlags) }.forEach { (_, helper) ->
-        classesCalling(helper.definingClass, helper.name).forEach { caller ->
-            caller.methods.filter { method -> method.timerCode().any { it.timerMethod()?.toString() == helper.toString() } }
-                .forEach { callbacks += caller to it }
-        }
+    val timers = classesHolding(AUTOSCROLL_EXPIRATION).filter { type ->
+        !type.type.startsWith(EXTENSION_ROOT) &&
+            type.methods.any { it.name == "<clinit>" && it.timerCode().any { code -> code.timerString() == AUTOSCROLL_EXPIRATION } }
     }
     val timer = timers.singleOrNull() ?: refuseTimer("expected one expiration preference class, found ${timers.size}")
     if (timer.methods.none { it.name == "<clinit>" && it.timerCode().any { code -> code.timerString() == AUTOSCROLL_EXPIRATION_GETTER } }) {
@@ -70,9 +57,13 @@ internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method,
         ?: refuseTimer("${timer.type} has no single static expiration setter taking ($prefs" + "J)V")
     val saved = proveExpirationSetter(setter, check)
     if (saved != null) proveBoxedTimestamp(saved)
-    // The cancellation callback holds the same log marker on 449, but never saves an expiration.
-    val savingCallbacks = callbacks.distinctBy { (_, method) -> method.toString() }
-        .filter { (_, method) -> method.timerCode().any { it.timerMethod()?.toString() == setter.toString() } }
+    // The duration choices are the Function0 classes the menu's click makes whose invoke saves an
+    // expiration; the cancellation choice, made there too, never saves one.
+    val made = click.timerCode().filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }.toSet()
+    val savingCallbacks = classesCalling(setter.definingClass, setter.name)
+        .filter { it.type in made && "Lkotlin/jvm/functions/Function0;" in it.interfaces }
+        .flatMap { type -> type.methods.filter { method -> method.timerCode().any { it.timerMethod()?.toString() == setter.toString() } }.map { type to it } }
+        .distinctBy { (_, method) -> method.toString() }
     val (type, callback) = savingCallbacks.singleOrNull() ?: refuseTimer("expected one saving duration callback, found ${savingCallbacks.size}")
     if (callback.name != "invoke" || callback.timerParameters().isNotEmpty() || callback.returnType != "Ljava/lang/Object;" ||
         !callback.concreteTimer() || AccessFlags.STATIC.isSet(callback.accessFlags) || "Lkotlin/jvm/functions/Function0;" !in type.interfaces
@@ -126,11 +117,11 @@ internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method,
         }
         val value = args[1]
         val max = code.getOrNull(at - 1)
-        val readAt = if (max?.opcode == Opcode.CONST_WIDE && (max as WideLiteralInstruction).wideLiteral == Long.MAX_VALUE &&
+        val valueAt = if (max?.opcode == Opcode.CONST_WIDE && (max as WideLiteralInstruction).wideLiteral == Long.MAX_VALUE &&
             (max as OneRegisterInstruction).registerA == value
         ) {
             kinds += Long.MAX_VALUE
-            at - 3
+            at - 1
         } else {
             val add = code.getOrNull(at - 1) as? TwoRegisterInstruction
             val duration = code.getOrNull(at - 2)
@@ -144,15 +135,22 @@ internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method,
                 clock.timerArguments().isNotEmpty() || setOf(args[0], value, value + 1, add.registerB, add.registerB + 1).size != 5
             ) refuseTimer("${type.type}'s duration callback doesn't save a proved future time at $at")
             kinds += amount!!
-            at - 6
+            at - 4
         }
+        // The timestamp is worked out in one straight run into the save, with nothing jumping past it.
+        if ((valueAt + 1..at).any { it in targets || flow.normal[it - 1] != listOf(it) }) {
+            refuseTimer("${type.type}'s duration callback doesn't save a proved future time at $at")
+        }
+        // 455 reads and casts the preferences right before each save; 456 does it once, first thing, for all three.
+        val castAt = callback.writesReaching(args[0], at, flow).singleOrNull() ?: -1
+        val readAt = castAt - 1
         val read = code.getOrNull(readAt)
-        val cast = code.getOrNull(readAt + 1)
+        val cast = code.getOrNull(castAt)
         if (read?.opcode != Opcode.IGET_OBJECT || read.timerField()?.toString() != captured.toString() ||
-            (read as TwoRegisterInstruction).registerA != args[0] || read.registerB != callback.implementation!!.registerCount - 1 ||
+            (read as TwoRegisterInstruction).registerA != args[0] || !callback.receiverAt(read.registerB, readAt) ||
             cast?.opcode != Opcode.CHECK_CAST || (cast as OneRegisterInstruction).registerA != args[0] ||
             (cast as ReferenceInstruction).reference.toString() != prefs || args[0] in value..value + 1 ||
-            (readAt + 1..at).any { it in targets || flow.normal[it - 1] != listOf(it) }
+            castAt in targets || flow.normal[readAt] != listOf(castAt) || flow.exceptional[readAt].isNotEmpty()
         ) refuseTimer("${type.type}'s duration callback doesn't save its captured preferences' timestamp at $at")
         Kept(at + 1, value)
     }
@@ -168,13 +166,12 @@ internal fun BytecodePatchContext.findTimerChoices(check: Method, click: Method,
  * after this prove each save reads that field and casts it, or the patch fails.
  */
 private fun castCapture(type: ClassDef, constructor: Method, constructorCode: List<Instruction>, callback: Method, prefs: String): Int? {
-    val self = callback.implementation!!.registerCount - 1
     val code = callback.timerCode()
     val fields = code.indices.mapNotNull { at ->
         val read = code[at]
         val cast = code.getOrNull(at + 1)
         val field = read.timerField()
-        if (read.opcode == Opcode.IGET_OBJECT && field?.definingClass == type.type && (read as TwoRegisterInstruction).registerB == self &&
+        if (read.opcode == Opcode.IGET_OBJECT && field?.definingClass == type.type && callback.receiverAt((read as TwoRegisterInstruction).registerB, at) &&
             cast?.opcode == Opcode.CHECK_CAST && (cast as OneRegisterInstruction).registerA == read.registerA &&
             (cast as ReferenceInstruction).reference.toString() == prefs
         ) field.toString() else null
@@ -273,10 +270,70 @@ private fun BytecodePatchContext.proveBoxedTimestamp(call: MethodReference) {
     ) refuseTimer("$call doesn't save the boxed timestamp parameter")
 }
 
+/**
+ * Whether [register] holds this callback's receiver at [at]: it's the receiver's own register, or the
+ * one the callback copies it into first thing when no other write of that register reaches [at].
+ * 455 makes that copy (LX/0wls;->invoke on 386113969 starts with move-object/from16 v1, v16), since
+ * its seventeen registers put the receiver past v15, out of an iget's reach.
+ */
+private fun Method.receiverAt(register: Int, at: Int): Boolean {
+    val self = implementation!!.registerCount - 1
+    if (register == self) return true
+    val code = timerCode()
+    val copy = code.firstOrNull()
+    if (copy?.opcode !in RECEIVER_COPIES || (copy as TwoRegisterInstruction).registerA != register || copy.registerB != self) return false
+    val flow = ControlFlow.of(this)
+    val writes = code.indices.filter { it > 0 && code[it].writesTimerRegister(register) }.toSet()
+    val reached = BitSet()
+    val pending = ArrayDeque<Int>()
+    fun visit(next: List<Int>) = next.forEach { if (!reached[it]) { reached.set(it); pending += it } }
+    writes.forEach { visit(flow.normal[it]) }
+    while (pending.isNotEmpty()) {
+        val index = pending.removeFirst()
+        if (index == at) return false
+        if (index != 0 && index !in writes) visit(flow.normal[index])
+        visit(flow.exceptional[index])
+    }
+    return true
+}
+
+/**
+ * Every instruction that last wrote [register] on some path into instruction [at], walking back from it;
+ * -1 among them when a path reaches the method's start without a write.
+ */
+private fun Method.writesReaching(register: Int, at: Int, flow: ControlFlow): Set<Int> {
+    val code = timerCode()
+    val before = code.indices.associateWith { mutableListOf<Int>() }
+    code.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { to -> before[to]?.add(from) } }
+    val writes = mutableSetOf<Int>()
+    val seen = BitSet()
+    val pending = ArrayDeque(listOf(at))
+    if (at == 0) writes += -1
+    while (pending.isNotEmpty()) {
+        before.getValue(pending.removeFirst()).forEach { from ->
+            if (seen[from]) return@forEach
+            seen.set(from)
+            when {
+                code[from].writesTimerRegister(register) -> writes += from
+                from == 0 -> writes += -1
+                else -> pending += from
+            }
+        }
+    }
+    return writes
+}
+
+private fun Instruction.writesTimerRegister(register: Int): Boolean {
+    if (!opcode.setsRegister()) return false
+    val written = (this as OneRegisterInstruction).registerA
+    return written == register || (opcode.setsWideRegister() && written + 1 == register)
+}
+
+private val RECEIVER_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 private fun Method.concreteTimer() = implementation != null && !AccessFlags.NATIVE.isSet(accessFlags) && !AccessFlags.ABSTRACT.isSet(accessFlags)
-private fun Method.timerCode() = implementation?.instructions?.toList().orEmpty()
+private fun Method.timerCode() = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Method.timerParameters() = parameterTypes.map(CharSequence::toString)
 private fun Instruction.timerString() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.timerMethod() = (this as? ReferenceInstruction)?.reference as? MethodReference

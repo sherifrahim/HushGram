@@ -47,21 +47,29 @@ public class ReelPostTimeSettingsTest {
         Settings.SHOW_REEL_POST_TIME.resetToDefault();
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
+        Settings.OPEN_REEL_LINKS_FIRST.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
+        Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.REEL_ABOVE_SHEETS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
+        PatchFamily.reelHoldSlideForTests = null;
         Settings.SHOW_REEL_POST_TIME.resetToDefault();
         Settings.REEL_POST_TIME_SECONDS.resetToDefault();
         Settings.REEL_POST_TIME_AGO.resetToDefault();
+        Settings.REEL_ABOVE_COMMENTS.resetToDefault();
+        Settings.REEL_ABOVE_SHEETS.resetToDefault();
+        Settings.HIDE_LINK_SHARER.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -77,6 +85,180 @@ public class ReelPostTimeSettingsTest {
         assertNotNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REEL_SPEED.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SHOW_REEL_POST_TIME.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_POST_TIME_SECONDS.key));
+    }
+    /** Slide to change the hold speed (#990) sits on Reels right after Keep the reel speed, off to start, in the speed patch's family. */
+    @Test public void slideHoldSpeedSwitchStartsOffRightAfterKeepTheReelSpeed() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key);
+        assertNotNull(row);
+        assertEquals("Slide to change the hold speed", row.getTitle().toString());
+        assertEquals("While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back down to play slower, "
+                + "down to 1.25x. Slide down first to lock 2x as before. Let go for normal speed.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertTrue("it has its own switch", row.isEnabled());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        assertTrue(Arrays.toString(keys), speed >= 0);
+        assertEquals("right after Keep the reel speed", Settings.SLIDE_HOLD_SPEED.key, keys[speed + 1]);
+        assertEquals(Arrays.asList(Settings.KEEP_REEL_SPEED, Settings.SLIDE_HOLD_SPEED), PatchFamily.KEEP_REEL_SPEED.switches);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SLIDE_HOLD_SPEED.key));
+        row.setChecked(true);
+        try {
+            assertTrue("the switch saves", Settings.SLIDE_HOLD_SPEED.get());
+        } finally {
+            Settings.SLIDE_HOLD_SPEED.resetToDefault();
+        }
+        for (String line : PatchFamily.reportLines(EnumSet.of(PatchFamily.KEEP_REEL_SPEED), false)) {
+            assertFalse(line, line.contains("not in this build ("));
+        }
+        controller.close();
+        open(EnumSet.of(PatchFamily.REEL_LINKS));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SLIDE_HOLD_SPEED.key));
+    }
+    /** A build whose reel hold didn't match keeps Keep the reel speed, offers no slide switch that does nothing, and says so. */
+    @Test public void aBuildWithoutTheSlideHooksHasNoSlideSwitchAndSaysSo() throws Exception {
+        PatchFamily.reelHoldSlideForTests = false;
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
+        assertNotNull(page.getPreferenceScreen().findPreference(Settings.KEEP_REEL_SPEED.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SLIDE_HOLD_SPEED.key));
+        java.util.List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.KEEP_REEL_SPEED), false);
+        assertTrue(report.toString(), report.contains(
+                "  Slide to change the hold speed: not in this build (the reel hold's handler didn't match)"));
+    }
+    /** Open reel links on that reel (#606) sits on Reels right after the speed, on to start, and only in a build with it. */
+    @Test public void reelLinksSwitchStartsOnUnderReelsAfterTheSpeed() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.OPEN_REEL_LINKS_FIRST.key);
+        assertNotNull(row);
+        assertEquals("Open reel links on that reel", row.getTitle().toString());
+        assertTrue(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
+        assertTrue(Arrays.toString(keys), speed >= 0);
+        assertEquals("right after the speed rows", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 1]);
+        assertEquals(Arrays.asList(Settings.OPEN_REEL_LINKS_FIRST, Settings.HIDE_LINK_SHARER), PatchFamily.REEL_LINKS.switches);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.OPEN_REEL_LINKS_FIRST.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.OPEN_REEL_LINKS_FIRST.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.OPEN_REEL_LINKS_FIRST.key));
+    }
+    /** Hide who shared a link (#935) sits on Reels right under Open reel links on that reel, off to start, and only in a build with that patch. */
+    @Test public void linkSharerSwitchStartsOffUnderOpenReelLinks() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_LINKS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.HIDE_LINK_SHARER.key);
+        assertNotNull(row);
+        assertEquals("Hide who shared a link", row.getTitle().toString());
+        assertEquals("A reel someone sent you as a link opens without the card naming them with a Follow button. "
+                + "Instagram isn't asked who shared it.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int links = Arrays.asList(keys).indexOf(Settings.OPEN_REEL_LINKS_FIRST.key);
+        assertTrue(Arrays.toString(keys), links >= 0);
+        assertEquals("right under Open reel links on that reel", Settings.HIDE_LINK_SHARER.key, keys[links + 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_LINK_SHARER.key));
+        row.setChecked(true);
+        assertTrue("the switch saves", Settings.HIDE_LINK_SHARER.get());
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.HIDE_LINK_SHARER.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.HIDE_LINK_SHARER.key));
+    }
+    /** Control the reel above comments (#665) sits on Reels right after the speed, off to start, and only in a build with it. */
+    @Test public void reelAboveCommentsSwitchStartsOffUnderReelsAfterTheSpeed() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.REEL_LINKS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_COMMENTS.key);
+        assertNotNull(row);
+        assertEquals("Control the reel above comments", row.getTitle().toString());
+        assertEquals("With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. "
+                + "The comments stay open.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
+        assertTrue(Arrays.toString(keys), speed >= 0);
+        assertEquals("right after the speed rows", Settings.REEL_ABOVE_COMMENTS.key, keys[speed + 1]);
+        assertEquals("then the sound button", Settings.SOUND_BUTTON_ON_REEL.key, keys[speed + 2]);
+        assertEquals("then the comments under the reel", Settings.COMMENTS_UNDER_REEL.key, keys[speed + 3]);
+        assertEquals("then the reel above other sheets", Settings.REEL_ABOVE_SHEETS.key, keys[speed + 4]);
+        assertEquals("then Open reel links", Settings.OPEN_REEL_LINKS_FIRST.key, keys[speed + 5]);
+        assertEquals(Arrays.asList(Settings.REEL_ABOVE_COMMENTS, Settings.SOUND_BUTTON_ON_REEL, Settings.COMMENTS_UNDER_REEL,
+                        Settings.REEL_ABOVE_SHEETS),
+                PatchFamily.REEL_ABOVE_COMMENTS.switches);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_COMMENTS.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_COMMENTS.key));
+    }
+    /** Put the sound button on the reel (#928) sits on Reels under the tap's switch, off to start, and only in a build with the patch. */
+    @Test public void soundButtonOnReelSwitchStartsOffUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_REEL.key);
+        assertNotNull(row);
+        assertEquals("Put the sound button on the reel", row.getTitle().toString());
+        assertEquals("With a reel's comments open, the sound button sits in the reel's bottom right corner, "
+                + "like on feed videos, instead of on top of the comments.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertEquals("Reels", row.getParent().getTitle().toString());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_REEL.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SOUND_BUTTON_ON_REEL.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.SOUND_BUTTON_ON_REEL.key));
+    }
+    /** Move comments up to the reel (#928) sits on Reels under the sound button's switch, off to start, and only in a build with the patch. */
+    @Test public void commentsUnderReelSwitchStartsOffUnderReels() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.COMMENTS_UNDER_REEL.key);
+        assertNotNull(row);
+        assertEquals("Move comments up to the reel", row.getTitle().toString());
+        assertEquals("With comments open on a landscape reel, the comments move up to meet the video, "
+                + "leaving no gap between them.", row.getSummary().toString());
+        assertFalse(row.isChecked());
+        assertEquals("Reels", row.getParent().getTitle().toString());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENTS_UNDER_REEL.key));
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.COMMENTS_UNDER_REEL.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.COMMENTS_UNDER_REEL.key));
+    }
+    /** Keep the reel above other sheets (#939) sits on Reels under Move comments up to the reel, off to start, and only in a build with the patch. */
+    @Test public void reelAboveSheetsSwitchStartsOffUnderTheCommentsUnderTheReel() throws Exception {
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED, PatchFamily.REEL_ABOVE_COMMENTS));
+        SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_SHEETS.key);
+        assertNotNull(row);
+        assertEquals("Keep the reel above other sheets", row.getTitle().toString());
+        assertEquals("Likes and plays, Share and the More menu open part way up on a reel, like its comments, "
+                + "with the reel above them. With Likes and plays or Share open, the reel keeps playing.",
+                row.getSummary().toString());
+        assertFalse(row.isChecked());
+        PreferenceGroup reels = row.getParent();
+        assertEquals("Reels", reels.getTitle().toString());
+        String[] keys = new String[reels.getPreferenceCount()];
+        for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
+        int under = Arrays.asList(keys).indexOf(Settings.COMMENTS_UNDER_REEL.key);
+        assertTrue(Arrays.toString(keys), under >= 0);
+        assertEquals("right under Move comments up to the reel", Settings.REEL_ABOVE_SHEETS.key, keys[under + 1]);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_SHEETS.key));
+        row.setChecked(true);
+        assertTrue("the switch saves", Settings.REEL_ABOVE_SHEETS.get());
+        controller.close();
+        open(EnumSet.of(PatchFamily.KEEP_REEL_SPEED));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.REEL_ABOVE_SHEETS.key));
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.REEL_ABOVE_SHEETS.key));
     }
     /** Without the other Reels patches, Reels still opens for these two rows alone. */
     @Test public void reelTimeAloneStillGetsReels() throws Exception {
@@ -101,9 +283,9 @@ public class ReelPostTimeSettingsTest {
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
-        int speed = Arrays.asList(keys).indexOf(Settings.KEEP_REEL_SPEED.key);
+        int speed = Arrays.asList(keys).indexOf(Settings.SLIDE_HOLD_SPEED.key);
         assertTrue(Arrays.toString(keys), speed >= 0);
-        assertEquals("right after Keep the reel speed", Settings.SHOW_REEL_POST_TIME.key, keys[speed + 1]);
+        assertEquals("right after the speed rows", Settings.SHOW_REEL_POST_TIME.key, keys[speed + 1]);
         assertEquals("then its seconds", Settings.REEL_POST_TIME_SECONDS.key, keys[speed + 2]);
         assertEquals("then how long ago", Settings.REEL_POST_TIME_AGO.key, keys[speed + 3]);
         assertEquals("then the seek bar", Settings.REEL_SEEK_BAR.key, keys[speed + 4]);

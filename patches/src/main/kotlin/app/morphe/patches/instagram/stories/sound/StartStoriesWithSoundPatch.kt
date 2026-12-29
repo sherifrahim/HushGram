@@ -16,24 +16,20 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.freeLocalsAt
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.patches.instagram.misc.settings.settingsPatch
-import app.morphe.patches.instagram.reels.tapvolume.TOGGLE_AUDIO
+import app.morphe.patches.instagram.reels.tapvolume.reelsAudioToggle
+import app.morphe.patches.instagram.reels.tapvolume.soundFlipAt
 import app.morphe.patches.instagram.stories.autoadvance.STORY_VIEWER
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
@@ -74,9 +70,10 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 val startStoriesWithSoundPatch = bytecodePatch(
     name = "Start stories with sound",
     description = "Opens stories with their sound on, the same as tapping Instagram's speaker. Your phone's ringer " +
-        "and volume still count. Starts off. Turn it on in HushGram settings > Stories.",
+        "and volume still count, unless `Even on silent` under it is on. Starts off. Turn it on in HushGram " +
+        "settings > Stories.",
 ) {
-    category("Stories")
+    category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
@@ -108,7 +105,7 @@ internal class StorySoundSite(
 )
 
 /**
- * Instagram's account audio state is the object the Reels audio toggle ([TOGGLE_AUDIO]) takes from
+ * Instagram's account audio state is the object the Reels audio toggle ([reelsAudioToggle]) takes from
  * the user session with a public static, asks whether sound is on, and sets to the opposite with a
  * public boolean setter. The story viewer's sound check, the one `(Integer, boolean, boolean)`
  * boolean it asks of an object it holds, reads that same object through the same static, which this
@@ -208,44 +205,18 @@ private fun BytecodePatchContext.findSessionGetter(start: String?): MethodRefere
 }
 
 /**
- * The Reels audio toggle ([TOGGLE_AUDIO]) takes the audio state from the session (a static taking
+ * The Reels audio toggle ([reelsAudioToggle]) takes the audio state from the session (a static taking
  * the session), asks it whether sound is on (a no-argument boolean), flips that with an xor and
  * hands the result to a boolean setter on the same object. Found once, or the patch stops.
  * `Start reels with sound` sets the same state.
  */
 internal fun BytecodePatchContext.findAudioState(): Triple<MethodReference, MethodReference, MethodReference> {
-    val toggles = mutableListOf<Method>()
-    val marked = typesMarked(TOGGLE_AUDIO)
-    classDefForEach { classDef ->
-        if (classDef.type !in marked) return@classDefForEach
-        classDef.methods.forEach { method -> if (TOGGLE_AUDIO in method.markers()) toggles += method }
-    }
-    val toggle = toggles.singleOrNull() ?: refuse("the Reels audio toggle: expected one method marked $TOGGLE_AUDIO, found ${toggles.size}")
+    val toggle = reelsAudioToggle(::refuse)
     val code = toggle.code()
     val found = mutableListOf<Triple<MethodReference, MethodReference, MethodReference>>()
     for (at in code.indices) {
-        val factory = code[at].methodReference() ?: continue
-        if (code[at].opcode != Opcode.INVOKE_STATIC || factory.parameterTypes.map(Any::toString) != listOf(USER_SESSION)) continue
-        val stateType = factory.returnType
-        val state = code.getOrNull(at + 1) as? OneRegisterInstruction
-        val asks = code.getOrNull(at + 2)?.methodReference()
-        val answer = code.getOrNull(at + 3) as? OneRegisterInstruction
-        val flip = code.getOrNull(at + 4)
-        val sets = code.getOrNull(at + 5)?.methodReference()
-        val setsCall = code.getOrNull(at + 5) as? FiveRegisterInstruction
-        if (code[at + 1].opcode != Opcode.MOVE_RESULT_OBJECT || code.getOrNull(at + 2)?.opcode != Opcode.INVOKE_VIRTUAL ||
-            asks?.definingClass != stateType || asks.returnType != "Z" || asks.parameterTypes.isNotEmpty() ||
-            answer == null || code[at + 3].opcode != Opcode.MOVE_RESULT ||
-            flip?.opcode != Opcode.XOR_INT_LIT8 || (flip as NarrowLiteralInstruction).narrowLiteral != 1 ||
-            (flip as TwoRegisterInstruction).registerB != answer.registerA ||
-            code.getOrNull(at + 5)?.opcode != Opcode.INVOKE_VIRTUAL || sets?.definingClass != stateType || sets.returnType != "V" ||
-            sets.parameterTypes.map(Any::toString).let { it != listOf("Z") && it != listOf("Z", "Z") } ||
-            setsCall == null || setsCall.registerCount !in 2..3 || state == null || setsCall.registerC != state.registerA ||
-            setsCall.registerD != (flip as TwoRegisterInstruction).registerA
-        ) {
-            continue
-        }
-        found += Triple(factory, asks, sets)
+        val flip = soundFlipAt(code, at) ?: continue
+        found += Triple(flip.factory, flip.ask, flip.set)
     }
     return found.distinctBy { "${it.first}${it.second}${it.third}" }.singleOrNull()
         ?: refuse("expected the audio toggle to flip the account's audio state once, found ${found.size}")
@@ -359,6 +330,6 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

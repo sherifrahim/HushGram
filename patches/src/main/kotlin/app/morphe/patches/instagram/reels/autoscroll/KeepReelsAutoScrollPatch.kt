@@ -12,20 +12,21 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesHolding
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.filterEveryBooleanReturn
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -50,14 +51,20 @@ internal const val AUTO_SCROLL_CHOSEN = "$REEL_AUTO_SCROLL->chosen(I)V"
 internal const val AUTO_SCROLL_STORED = "$REEL_AUTO_SCROLL->stored(I)V"
 
 /**
- * The markers, after Instagram's release prefix, of the Reels auto scroll plugin's check of whether
- * auto scroll is on and of its handler for the switches that turn it on or off.
+ * The MobileConfig flag the Reels auto scroll plugin's check of whether auto scroll is on reads
+ * (0D6m.A01 on 456's 386214574), loaded as a wide constant. The plugin's handler for its switches,
+ * a static copy of the check and the Reels viewer's item builder load it too, and none of them is
+ * an instance method taking the session and answering a boolean.
  */
-internal const val IS_AUTOSCROLL_ACTIVE = "ClipsOptInAutoscrollPluginImpl_isDurationAutoscrollActive"
-internal const val AUTOSCROLL_MODE_CLICK = "ClipsOptInAutoscrollPluginImpl_handleAutoscrollModeClick"
+// 460 moved it from 459's 0x8108c0000a320f.
+internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108a3000a31a9L
 
-/** The marker, after Instagram's release prefix, of the getter of the class keeping auto scroll in memory. */
-internal const val AUTOSCROLL_MEMORY = "ClipsSessionAutoscrollManager_getInstance"
+/** What the plugin's handler for the switches that turn auto scroll on or off logs (0D6m.A00 on 456's 386214574). */
+internal const val AUTOSCROLL_TAP = "instagram_clips_viewer_autoplay_tap"
+
+/** The kept name of the lifecycle listener the class keeping auto scroll in memory holds in a field of its own. */
+internal const val AUTOSCROLL_MEMORY_CALLBACKS =
+    "Linstagram/features/clips/viewer/controller/autoscroll/ClipsSessionAutoscrollManager\$lifecycleCallbacks\$1;"
 
 /** The saved auto scroll preference's key, and Kotlin's name for its getter. Its class's initializer loads both. */
 internal const val AUTOSCROLL_PREFERENCE = "preference_clips_auto_scroll_enabled"
@@ -93,7 +100,12 @@ private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
  * scroller, which asks the plugin the extension already answers. See [findScrollerInstall]. Asked
  * for in #175.
  *
- * Every method is found by Instagram's own markers, strings and kept class names, and everything is
+ * Where a scroller exists, a server setting decides whether it moves on just before a reel ends or
+ * only once the reel has started over, which plays its first second again during the move. The
+ * extension answers the scroller's constructor that it moves on just before. See
+ * [findScrollerLead]. Reported in #473.
+ *
+ * Every method is found by Instagram's own flags, strings and kept class names, and everything is
  * found and checked before anything changes, so a build that differs stops the patch naming what
  * it couldn't find, and nothing is half done.
  */
@@ -127,6 +139,8 @@ internal class MethodSite(val definingClass: String, val name: String, val param
 internal class ReelAutoScrollSites(
     /** The plugin's check of whether auto scroll is on: every return is answered. */
     val isActive: MethodSite,
+    /** Static copies of the check Redex put beside it (09FH.A02 on 454's 386014758): every return is answered too. */
+    val checkCopies: List<MethodSite>,
     /** The saved preference's getter: every return goes through [AUTO_SCROLL_SAVED]. */
     val getter: MethodSite,
     /** The plugin's handler for its switches, and the register of its choice, read first thing. */
@@ -156,9 +170,10 @@ internal class Kept(val after: Int, val register: Int)
 internal class MemoryRead(val method: MethodSite, val index: Int, val register: Int)
 
 /**
- * Finds the plugin's two methods by their markers, both in one class: the check, an instance
- * method taking the [USER_SESSION] and answering a boolean, and the handler, an instance method
- * taking the choice last as a boolean. The saved preference's class is the one whose initializer
+ * Finds the plugin's two methods, both in one class: the check, the one instance method taking the
+ * [USER_SESSION] and answering a boolean that loads [AUTOSCROLL_ACTIVE_FLAG], and the handler, the
+ * one method loading [AUTOSCROLL_TAP], an instance method taking the choice last as a boolean. The
+ * saved preference's class is the one whose initializer
  * loads [AUTOSCROLL_PREFERENCE] and [AUTOSCROLL_GETTER_NAME]; its one static getter answering a
  * boolean has to be read by the check, and its one static setter, taking what the getter takes and
  * a boolean, has to be called by the handler, saving the choice it was handed (see
@@ -167,12 +182,15 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  * The setter has three callers on 449: the handler, the Reels viewer's onPause, which loads
  * [AUTO_SCROLL_SURFACE] and clears the preference, and the Reels tab's long-press action, an
  * instance method taking nothing in a class keeping a [MAIN_ACTIVITY]. That last one, which calls
- * the setter once with no jump landing right after the call, is where its choice is read.
+ * the setter once with no jump landing right after the call, is where its choice is read. From 459
+ * that class is a merged lambda keeping the activity as an Object, which the action casts to
+ * [MAIN_ACTIVITY] right as it reads it (see [keepsMainActivity]).
  *
  * The completed duration callback hands over the actual expiration timestamp after each native
  * save. [findTimerChoices] proves its captured preferences and the wide value through the setter.
- * The memory is the one boolean field the check reads. Its class has a static method marked
- * [AUTOSCROLL_MEMORY] answering it, and keeps no other instance boolean. The handler writes it once,
+ * The memory is the one boolean field the check reads. Its class has a static method answering it
+ * (or from 457 a constructor taking the session, `LX/0Fev;` on 386314341), holds an
+ * [AUTOSCROLL_MEMORY_CALLBACKS] and keeps no other instance boolean. The handler writes it once,
  * with the choice it was handed (see [requireKeepsChoice]). Every other read of it anywhere in the
  * app is found here, so none is left reading Instagram's own value.
  *
@@ -182,33 +200,23 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  * hasn't seen.
  */
 internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
-    val marked = mutableMapOf<String, MutableList<Method>>()
-    val preferenceClasses = mutableListOf<ClassDef>()
-    val holders = typesMarked(IS_AUTOSCROLL_ACTIVE, AUTOSCROLL_MODE_CLICK) + classesHolding(AUTOSCROLL_PREFERENCE).map { it.type }
-    classDefForEach { classDef ->
-        if (classDef.type !in holders) return@classDefForEach
-        classDef.methods.forEach { method ->
-            method.markers().filter { it == IS_AUTOSCROLL_ACTIVE || it == AUTOSCROLL_MODE_CLICK }.distinct()
-                .forEach { marked.getOrPut(it) { mutableListOf() } += method }
-        }
-        if (classDef.methods.any { it.name == "<clinit>" && it.holdsString(AUTOSCROLL_PREFERENCE) }) preferenceClasses += classDef
+    val checks = methodsLoadingWide(AUTOSCROLL_ACTIVE_FLAG).filter {
+        !it.isStatic() && it.returnType == "Z" && it.parameters() == listOf(USER_SESSION)
     }
-    fun single(marker: String): Method {
-        val found = marked[marker].orEmpty()
-        return found.singleOrNull() ?: refuse("expected one method marked $marker, found ${found.size}")
-    }
-
-    val isActive = single(IS_AUTOSCROLL_ACTIVE)
-    if (isActive.isStatic() || isActive.returnType != "Z" || isActive.parameters() != listOf(USER_SESSION)) {
-        refuse("${isActive.text()}, marked $IS_AUTOSCROLL_ACTIVE, isn't an instance ($USER_SESSION) method answering a boolean")
-    }
-    val click = single(AUTOSCROLL_MODE_CLICK)
-    if (click.definingClass != isActive.definingClass) refuse("$AUTOSCROLL_MODE_CLICK isn't in ${isActive.definingClass}")
+    val isActive = checks.singleOrNull() ?: refuse(
+        "expected one instance ($USER_SESSION) method answering a boolean to load flag 0x${AUTOSCROLL_ACTIVE_FLAG.toString(16)}, found ${checks.size}",
+    )
+    val clicks = classesLoadingString(AUTOSCROLL_TAP).flatMap { type -> type.methods.filter { loadsString(it, AUTOSCROLL_TAP) } }
+    val click = clicks.singleOrNull() ?: refuse("expected one method loading \"$AUTOSCROLL_TAP\", found ${clicks.size}")
+    if (click.definingClass != isActive.definingClass) refuse("${click.text()}, which loads \"$AUTOSCROLL_TAP\", isn't in ${isActive.definingClass}")
     if (click.isStatic() || click.returnType != "V" || click.parameters().lastOrNull() != "Z") {
-        refuse("${click.text()}, marked $AUTOSCROLL_MODE_CLICK, isn't an instance method taking the choice last and returning nothing")
+        refuse("${click.text()}, which loads \"$AUTOSCROLL_TAP\", isn't an instance method taking the choice last and returning nothing")
     }
     if (0 in click.jumpTargets()) refuse("something in ${click.text()} jumps back to its first instruction")
 
+    val preferenceClasses = classesHolding(AUTOSCROLL_PREFERENCE).filter { classDef ->
+        classDef.methods.any { it.name == "<clinit>" && it.holdsString(AUTOSCROLL_PREFERENCE) }
+    }
     val preference = preferenceClasses.singleOrNull()
         ?: refuse("expected one class whose initializer loads \"$AUTOSCROLL_PREFERENCE\", found ${preferenceClasses.size}")
     if (preference.methods.none { it.name == "<clinit>" && it.holdsString(AUTOSCROLL_GETTER_NAME) }) {
@@ -250,8 +258,15 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
         }
     }
     val memoryClass = memoryClasses.singleOrNull() ?: refuse("${memory.definingClass}, whose boolean ${isActive.text()} reads, isn't in the app")
-    if (memoryClass.methods.none { it.isStatic() && it.returnType == memoryClass.type && AUTOSCROLL_MEMORY in it.markers() }) {
-        refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, has no static method marked $AUTOSCROLL_MEMORY answering it")
+    // Through 456 a static answers the session's one; from 457 the session makes it through its constructor.
+    if (memoryClass.methods.none {
+            it.isStatic() && it.returnType == memoryClass.type || it.name == "<init>" && it.parameters() == listOf(USER_SESSION)
+        }
+    ) {
+        refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, has no static method answering it and no constructor taking the session")
+    }
+    if (memoryClass.fields.none { it.type == AUTOSCROLL_MEMORY_CALLBACKS && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
+        refuse("${memoryClass.type}, whose boolean ${isActive.text()} reads, keeps no $AUTOSCROLL_MEMORY_CALLBACKS")
     }
     val flags = memoryClass.fields.filter { it.type == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.name }
     if (flags != listOf(memory.name)) refuse("expected ${memoryClass.type} to keep one instance boolean, ${memory.name}, found $flags")
@@ -261,6 +276,15 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
             refuse("${method.text()} reads ${memory.text()} with ${read.opcode.name.lowercase()} at instruction $index, not iget-boolean")
         }
         MemoryRead(method.site(), index, (read as TwoRegisterInstruction).registerA)
+    }
+    // A copy answers what the check does from the memory, the timer and the getter; 454's reads the timer
+    // too, so its memory read alone isn't enough and every return goes through the check's answer.
+    val checkCopies = reads.map { it.first }.distinctBy { it.text() }.filter { method ->
+        method.text() != isActive.text() && method.isStatic() && method.returnType == "Z" &&
+            method.parameters() == listOf(USER_SESSION) && method.code().any { it.calls(getter) }
+    }
+    if (checkCopies.any { copy -> copy.code().none { it.opcode == Opcode.RETURN } }) {
+        refuse("a copy of ${isActive.text()} in ${checkCopies.map { it.text() }} has no return to answer at")
     }
     val others = callers.filter { (_, method) -> method.text() != click.text() }
     val pauses = others.filter { (_, method) ->
@@ -278,7 +302,7 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
     if (toggle.isStatic() || toggle.returnType != "V" || toggle.parameters().isNotEmpty()) {
         refuse("${toggle.text()}, which saves to ${setter.text()}, isn't an instance method taking and returning nothing")
     }
-    if (toggleClass.fields.none { it.type == MAIN_ACTIVITY && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
+    if (!toggleClass.keepsMainActivity(toggle)) {
         refuse("${toggleClass.type}, which saves to ${setter.text()}, keeps no $MAIN_ACTIVITY")
     }
     val code = toggle.code()
@@ -297,13 +321,17 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
     val timer = findTimerChoices(isActive, click, getter.parameters().single())
     val install = findScrollerInstall(isActive)
     // Every index here was read off Instagram's own code, so no method may be changed in two places.
-    val changed = listOf(isActive.site(), getter.site(), click.site(), toggle.site(), timer.method) + memoryReads.map { it.method }
+    val changed = listOf(isActive.site(), getter.site(), click.site(), toggle.site(), timer.method) + memoryReads.map { it.method } +
+        checkCopies.map { it.site() }
     if (changed.any { it.toString() == install.builder.toString() }) {
         refuse("${install.builder} builds the Reels auto scroller and is changed for something else too")
     }
+    if ((changed + install.builder).any { it.toString() == install.lead.constructor.toString() }) {
+        refuse("${install.lead.constructor} sets up the Reels auto scroller and is changed for something else too")
+    }
 
     return ReelAutoScrollSites(
-        isActive.site(), getter.site(), click.site(), click.parameterRegisterNumber(click.parameterTypes.lastIndex), clickKeeps,
+        isActive.site(), checkCopies.map { it.site() }, getter.site(), click.site(), click.parameterRegisterNumber(click.parameterTypes.lastIndex), clickKeeps,
         toggle.site(), toggleAt, toggleChoice, memoryReads, timer, install,
     )
 }
@@ -316,9 +344,11 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
  * jump to the instruction that followed it, which keeps its label: that jump didn't come through the
  * read or the keeping. The Reels viewer's read of whether auto scroll is offered passes through
  * [AUTO_SCROLL_INSTALL] right after it, in front of the branch that goes by it, which nothing jumps
- * to. Then every return of the check passes its answer through [AUTO_SCROLL_ANSWER], and every
- * return of the getter through [AUTO_SCROLL_SAVED], at the return's own label, so a branch straight
- * to a return passes through it too.
+ * to. In the scroller's constructor, whether it moves on before a reel ends passes through
+ * [AUTO_SCROLL_LEAD] and how long before through [AUTO_SCROLL_LEAD_TIME], each right before the
+ * write that keeps it, at its label. Then every return of the check passes its answer through
+ * [AUTO_SCROLL_ANSWER], and every return of the getter through [AUTO_SCROLL_SAVED], at the return's
+ * own label, so a branch straight to a return passes through it too.
  */
 internal fun BytecodePatchContext.keepReelAutoScroll(sites: ReelAutoScrollSites) {
     val duration = mutable(sites.timer.method)
@@ -356,7 +386,27 @@ internal fun BytecodePatchContext.keepReelAutoScroll(sites: ReelAutoScrollSites)
             move-result v${sites.install.register}
         """,
     )
+    val lead = sites.install.lead
+    mutable(lead.constructor).apply {
+        // The time's write comes after the switch's, so it goes in first and the switch's index holds.
+        addInstructionsAtControlFlowLabel(
+            lead.timeAt,
+            """
+                invoke-static/range { v${lead.timeRegister} .. v${lead.timeRegister} }, $AUTO_SCROLL_LEAD_TIME
+                move-result v${lead.timeRegister}
+            """,
+        )
+        addInstructionsAtControlFlowLabel(
+            lead.switchAt,
+            """
+                invoke-static/range { v${lead.switchRegister} .. v${lead.switchRegister} }, $AUTO_SCROLL_LEAD
+                move-result v${lead.switchRegister}
+            """,
+        )
+    }
     mutable(sites.isActive).filterEveryBooleanReturn(PATCH, AUTO_SCROLL_ANSWER)
+    // A copy's memory read is answered above already; the answer gives the same back for what it gave.
+    sites.checkCopies.forEach { mutable(it).filterEveryBooleanReturn(PATCH, AUTO_SCROLL_ANSWER) }
     mutable(sites.getter).filterEveryBooleanReturn(PATCH, AUTO_SCROLL_SAVED)
 }
 
@@ -439,7 +489,7 @@ private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
 private fun Method.text() = "$definingClass->$name(${parameters().joinToString("")})$returnType"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.holdsString(value: String) = code().any {
     (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
@@ -461,6 +511,25 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
 }
 
 private fun Instruction.field(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
+
+/**
+ * Whether this class, whose [action] saves the auto scroll choice, keeps a [MAIN_ACTIVITY]: through
+ * 458 as an instance field of that type; from 459, where the class is a merged lambda (`LX/0Qzn` on
+ * 386513489), as one of its own instance fields that [action] reads and casts to it straight away.
+ */
+internal fun ClassDef.keepsMainActivity(action: Method): Boolean {
+    val own = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    if (own.any { it.type == MAIN_ACTIVITY }) return true
+    val code = action.code()
+    return code.indices.any { index ->
+        val read = code[index]
+        val cast = code.getOrNull(index + 1)
+        read.opcode == Opcode.IGET_OBJECT && cast?.opcode == Opcode.CHECK_CAST &&
+            (cast as ReferenceInstruction).reference.toString() == MAIN_ACTIVITY &&
+            (cast as OneRegisterInstruction).registerA == (read as TwoRegisterInstruction).registerA &&
+            read.field().let { field -> field.definingClass == type && own.any { it.name == field.name && it.type == field.type } }
+    }
+}
 
 private fun FieldReference.text() = "$definingClass->$name:$type"
 

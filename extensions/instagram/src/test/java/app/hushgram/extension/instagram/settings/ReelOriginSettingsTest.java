@@ -45,7 +45,7 @@ public class ReelOriginSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -55,7 +55,7 @@ public class ReelOriginSettingsTest {
         Settings.FIND_REEL_ORIGIN_ON_TAP.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -84,7 +84,8 @@ public class ReelOriginSettingsTest {
         assertNotNull(row);
         assertEquals("Find the reel you came from", row.getTitle().toString());
         assertEquals("Open a creator's profile from a reel, then their Reels tab, and it scrolls to that reel and "
-                + "outlines it for a moment. A photo reel is found in their posts. Stop looking ends the search where it is.",
+                + "labels it You just watched for a few seconds. A photo reel is found in their posts. Stop looking ends "
+                + "the search where it is.",
                 row.getSummary().toString());
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
@@ -92,10 +93,13 @@ public class ReelOriginSettingsTest {
         for (int i = 0; i < keys.length; i++) keys[i] = reels.getPreference(i).getKey();
         int cap = Arrays.asList(keys).indexOf(Settings.REEL_CAP.key);
         assertTrue(Arrays.toString(keys), cap >= 0);
-        assertEquals("Take a scroll break follows Stop after 20 reels", Settings.SCROLL_BREAK.key, keys[cap + 1]);
-        assertEquals("then this switch", Settings.FIND_REEL_ORIGIN.key, keys[cap + 2]);
-        assertEquals("then Wait for a tap, last", Settings.FIND_REEL_ORIGIN_ON_TAP.key, keys[cap + 3]);
-        assertEquals(keys.length - 1, cap + 3);
+        assertEquals("its two sliders follow Stop after a set number of reels", Settings.REEL_CAP_COUNT.key, keys[cap + 1]);
+        assertEquals(Settings.REEL_CAP_BREAK.key, keys[cap + 2]);
+        assertEquals("then Take a scroll break", Settings.SCROLL_BREAK.key, keys[cap + 3]);
+        assertEquals("and its Break length slider (#297)", Settings.SCROLL_BREAK_LENGTH.key, keys[cap + 4]);
+        assertEquals("then this switch", Settings.FIND_REEL_ORIGIN.key, keys[cap + 5]);
+        assertEquals("then Wait for a tap, last", Settings.FIND_REEL_ORIGIN_ON_TAP.key, keys[cap + 6]);
+        assertEquals(keys.length - 1, cap + 6);
         assertFalse(row.isChecked());
         assertFalse(Settings.FIND_REEL_ORIGIN.get());
         assertFalse("each profile opened from a reel reads the switch, so no restart prompt", Settings.FIND_REEL_ORIGIN.rebootApp);

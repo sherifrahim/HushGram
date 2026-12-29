@@ -17,6 +17,7 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
 import app.morphe.util.readsAfter
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -48,6 +49,7 @@ internal const val FALLBACK_SECTION = "FRIENDING_UNIT_FALLBACK"
 private const val STRING = "Ljava/lang/String;"
 private const val IS_EMPTY = "Ljava/util/List;->isEmpty()Z"
 private const val HASH_CODE = "Ljava/lang/String;->hashCode()I"
+private const val EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 
 /** How far past the type's hashCode its switch may compare it with FOLLOW_BACK's hash. */
 private const val SWITCH_REACH = 12
@@ -64,7 +66,15 @@ private const val LIST = "Ljava/util/List;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 
 /** The parser's write of the accounts: its method, the iput-object, the register it writes and the field. */
-internal class FollowBacksSite(val type: String, val parameters: List<String>, val store: Int, val register: Int, val field: String)
+internal class FollowBacksSite(
+    val type: String,
+    val name: String,
+    val parameters: List<String>,
+    val returnType: String,
+    val store: Int,
+    val register: Int,
+    val field: String,
+)
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -72,13 +82,17 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * Finds where the notifications' parser (`LX/081e` on 385611438) keeps the accounts it reads under
  * [FOLLOW_BACKS_KEY]: the one [PARSE] answering an object that loads the key, and after the key the
  * new ArrayList it fills and the iput-object writing that list into a [LIST] field, before the next
- * key loads. Nothing after the write may read the list's register, since the hook can swap what it
- * holds. Fails before anything changes when there isn't exactly one such write, since that's an
- * update this patch hasn't seen.
+ * key loads. 459's armeabi-v7a 386513438 and x86 386513440 read each key in a static of the parser's
+ * own class answering whether it took the key (`LX/03V9;->A01(LX/0Fnr;LX/0Mns;Ljava/lang/String;)I`,
+ * called from the class's dispatcher), so a static answering an int and taking the key's name last,
+ * in a class with its [PARSE], counts the same. Nothing after the write may read the list's register,
+ * since the hook can swap what it holds. Fails before anything changes when there isn't exactly one
+ * such write, since that's an update this patch hasn't seen.
  */
 internal fun BytecodePatchContext.findFollowBacks(): FollowBacksSite {
     val loads = classesLoadingString(FOLLOW_BACKS_KEY).flatMap { classDef ->
-        classDef.methods.filter { it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1 }
+        val parses = classDef.methods.any { it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1 }
+        classDef.methods.filter { (it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.size == 1) || (parses && it.readsAKey()) }
             .flatMap { method ->
                 val code = method.implementation?.instructions?.toList().orEmpty()
                 code.indices.filter { stringLoadedAt(code, it) == FOLLOW_BACKS_KEY }.map { method to it }
@@ -86,7 +100,7 @@ internal fun BytecodePatchContext.findFollowBacks(): FollowBacksSite {
     }
     val (parser, at) = loads.singleOrNull()
         ?: refuse("expected one parser loading \"$FOLLOW_BACKS_KEY\" once, found ${loads.size} loads")
-    val where = "${parser.definingClass}->$PARSE"
+    val where = "${parser.definingClass}->${parser.name}"
     val code = parser.implementation!!.instructions.toList()
     val end = (at + 1 until code.size).firstOrNull { stringLoadedAt(code, it) != null } ?: code.size
 
@@ -103,10 +117,14 @@ internal fun BytecodePatchContext.findFollowBacks(): FollowBacksSite {
     if (parser.readsAfter(store, register).isNotEmpty()) refuse("$where reads v$register after keeping \"$FOLLOW_BACKS_KEY\"")
     val field = (code[store] as ReferenceInstruction).reference as FieldReference
     return FollowBacksSite(
-        parser.definingClass, parser.parameterTypes.map(CharSequence::toString), store, register,
+        parser.definingClass, parser.name, parser.parameterTypes.map(CharSequence::toString), parser.returnType, store, register,
         "${field.definingClass}->${field.name}:${field.type}",
     )
 }
+
+/** A static of the parser's class reading one key on its own: it answers an int and takes the key's name last. */
+private fun Method.readsAKey(): Boolean =
+    AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" && parameterTypes.lastOrNull()?.toString() == STRING
 
 /**
  * Hands the list to [FOLLOW_BACKS] right before the parser keeps it, on the write's own label, since
@@ -116,12 +134,12 @@ internal fun BytecodePatchContext.findFollowBacks(): FollowBacksSite {
  */
 internal fun BytecodePatchContext.hideFollowBacks(site: FollowBacksSite) {
     val method = mutableClassDefBy(site.type).methods.single {
-        it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == site.parameters
+        it.name == site.name && it.returnType == site.returnType && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
     val store = method.getInstruction(site.store)
     val field = (store as? ReferenceInstruction)?.reference as? FieldReference
     if (store.opcode != Opcode.IPUT_OBJECT || "${field?.definingClass}->${field?.name}:${field?.type}" != site.field) {
-        refuse("${site.type}->$PARSE changed before its \"$FOLLOW_BACKS_KEY\" list could be hooked")
+        refuse("${site.type}->${site.name} changed before its \"$FOLLOW_BACKS_KEY\" list could be hooked")
     }
     method.addInstructionsAtControlFlowLabel(
         site.store,
@@ -154,7 +172,8 @@ internal class FollowBackSectionSite(
  * has checked the section has rows: List.isEmpty, its answer, and an if-nez past the section when
  * there are none. Nothing else jumps to the load, so it runs only for a section with rows. After it
  * the builder switches on the section's type, a String.hashCode compared with FOLLOW_BACK's hash, to
- * pick the header, and that hashCode's register is the one the hook hands over.
+ * pick the header, and that hashCode's register is the one the hook hands over. 454 has a chain of
+ * String.equals instead, and the type is what the loaded FOLLOW_BACK is first compared with.
  *
  * The hook reads that register at the load, so it has to hold a String there on every path, or ART
  * rejects the whole builder class and the notifications screen crashes. A straight line from the load
@@ -188,12 +207,24 @@ internal fun BytecodePatchContext.findFollowBackSection(): FollowBackSectionSite
     val skip = flow.normal[at - 1].first()
 
     val hash = (at + 1 until code.size).firstOrNull { code[it].methodText() == HASH_CODE }
-        ?: refuse("$where doesn't switch on the section's type after loading \"$FOLLOW_BACK_TYPE\"")
-    val literal = FOLLOW_BACK_TYPE.hashCode()
-    if ((hash + 1 until minOf(code.size, hash + SWITCH_REACH)).none { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == literal }) {
-        refuse("$where's switch on the section's type doesn't compare it with \"$FOLLOW_BACK_TYPE\"")
+    val section = if (hash != null) {
+        val literal = FOLLOW_BACK_TYPE.hashCode()
+        if ((hash + 1 until minOf(code.size, hash + SWITCH_REACH)).none { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == literal }) {
+            refuse("$where's switch on the section's type doesn't compare it with \"$FOLLOW_BACK_TYPE\"")
+        }
+        code[hash].namedRegisters().single()
+    } else {
+        // 454 has no switch, just a chain of equals, and the one asking the loaded FOLLOW_BACK names the type.
+        val loaded = loadedRegister(code, at)
+        val compare = (at + 1 until code.size).firstOrNull {
+            code[it].methodText() == EQUALS && code[it].namedRegisters().firstOrNull() == loaded
+        } ?: refuse("$where doesn't switch on the section's type after loading \"$FOLLOW_BACK_TYPE\"")
+        val type = code[compare].namedRegisters()[1]
+        if ((at + 1 until compare).any { code[it].writes(loaded!!) || code[it].writes(type) }) {
+            refuse("$where writes over \"$FOLLOW_BACK_TYPE\" or the section's type before comparing them")
+        }
+        type
     }
-    val section = code[hash].namedRegisters().single()
     if (!builder.holdsStringOnEveryPath(flow, at, section)) {
         refuse("$where's v$section doesn't hold a String on every path into its \"$FOLLOW_BACK_TYPE\" load")
     }
@@ -312,3 +343,11 @@ internal fun BytecodePatchContext.hideFollowBackSection(site: FollowBackSectionS
 }
 
 private fun Instruction?.methodText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
+
+/** The register the string load at [at] fills: a const-string's own, or a pool call's move-result-object. */
+private fun loadedRegister(code: List<Instruction>, at: Int): Int? {
+    val load = code[at]
+    if (load.opcode == Opcode.CONST_STRING || load.opcode == Opcode.CONST_STRING_JUMBO) return (load as OneRegisterInstruction).registerA
+    val result = code.getOrNull(at + 1)
+    return if (result?.opcode == Opcode.MOVE_RESULT_OBJECT) (result as OneRegisterInstruction).registerA else null
+}

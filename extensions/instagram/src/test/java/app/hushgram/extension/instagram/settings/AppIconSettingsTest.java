@@ -11,9 +11,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
+import android.widget.ListView;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -52,7 +54,7 @@ public class AppIconSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
 
     @After public void close() throws Exception {
@@ -61,7 +63,7 @@ public class AppIconSettingsTest {
         PatchFamily.inBuildForTests = null;
         PauseForTests.resume();
         Settings.APP_ICON.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
 
     private void open(EnumSet<PatchFamily> build) throws Exception {
@@ -80,14 +82,18 @@ public class AppIconSettingsTest {
         assertEquals("App icon", row.getTitle().toString());
         PreferenceGroup layout = (PreferenceGroup) row.getParent();
         assertEquals("Layout", layout.getTitle().toString());
-        assertEquals("after the launch screen, last", Settings.APP_ICON.key,
+        assertEquals("the custom icon row follows it", HushgramPreferenceFragment.CUSTOM_ICON_KEY,
                 layout.getPreference(layout.getPreferenceCount() - 1).getKey());
-        assertEquals(Settings.LAUNCH_SCREEN.key, layout.getPreference(layout.getPreferenceCount() - 2).getKey());
+        assertEquals("Custom app icon", layout.getPreference(layout.getPreferenceCount() - 1).getTitle().toString());
+        assertEquals("after the launch screen", Settings.APP_ICON.key,
+                layout.getPreference(layout.getPreferenceCount() - 2).getKey());
+        assertEquals(Settings.LAUNCH_SCREEN_ACCENT.key, layout.getPreference(layout.getPreferenceCount() - 3).getKey());
+        assertEquals(Settings.LAUNCH_SCREEN.key, layout.getPreference(layout.getPreferenceCount() - 4).getKey());
 
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());
         assertEquals(Arrays.asList("Instagram's own", "HushGram", "Instagram on black", "Instagram on plum",
-                "Instagram in black on white"), entries);
+                "Instagram in black on white", "Hand-drawn Instagram", "Instagram gradient on dark", "Retro Instagram", "Instagram in pink", "Instagram in glass"), entries);
         assertEquals(AppIconChoice.INSTAGRAM, Settings.APP_ICON.get());
         assertEquals("INSTAGRAM", row.getValue());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram's own. "));
@@ -101,8 +107,43 @@ public class AppIconSettingsTest {
         ShadowLooper.idleMainLooper();
         assertEquals(AppIconChoice.LIGHT, Settings.APP_ICON.savedValue());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram in black on white. "));
+        row.setValue("SKETCH");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.SKETCH, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Hand-drawn Instagram. "));
+        row.setValue("GRADIENT");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.GRADIENT, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram gradient on dark. "));
+        row.setValue("RETRO");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.RETRO, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Retro Instagram. "));
+        row.setValue("PINK");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.PINK, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram in pink. "));
+        row.setValue("GLASS");
+        ShadowLooper.idleMainLooper();
+        assertEquals(AppIconChoice.GLASS, Settings.APP_ICON.savedValue());
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Instagram in glass. "));
 
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.APP_ICON.key));
+    }
+
+    /** Swapping in the icon list used to clear the list's checks, so no row showed the icon in use (#321). */
+    @Test public void theListOpensWithTheIconInUseChecked() throws Exception {
+        Settings.APP_ICON.save(AppIconChoice.PLUM);
+        open(EnumSet.of(PatchFamily.APP_ICON));
+        HushgramPreferenceFragment.AppIconRow row = (HushgramPreferenceFragment.AppIconRow)
+                page.getPreferenceScreen().findPreference(Settings.APP_ICON.key);
+        assertEquals("PLUM", row.getValue());
+        row.showDialog(null);
+        AlertDialog dialog = (AlertDialog) row.getDialog();
+        ListView list = dialog.getListView();
+        assertTrue(list.getAdapter() instanceof DialogChoices);
+        assertEquals(row.findIndexOfValue("PLUM"), list.getCheckedItemPosition());
+        dialog.dismiss();
     }
 
     @Test public void onlyItsOwnPatchBringsTheLayoutCategory() throws Exception {
@@ -135,6 +176,7 @@ public class AppIconSettingsTest {
     @Test public void withoutThePatchThereIsNoRowAndNothingToBackUp() throws Exception {
         open(EnumSet.noneOf(PatchFamily.class));
         assertNull(page.getPreferenceScreen().findPreference(Settings.APP_ICON.key));
+        assertNull(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.CUSTOM_ICON_KEY));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.APP_ICON.key));
     }
 }

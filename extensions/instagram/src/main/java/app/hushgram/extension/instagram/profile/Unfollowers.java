@@ -43,12 +43,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>Nothing is asked of Instagram for it. Each time Instagram builds the rows of a follow list from
  * the accounts it has loaded so far, the patch hands that list here ({@link FollowingList#ordered}).
  * It's only taken when it's your own Followers list, Instagram has no more of it to load, and it holds
- * exactly as many distinct accounts as your profile's follower count says ({@link #full}). A list cut short,
+ * as many distinct accounts as your profile's follower count says, give or take the few it never lists ({@link #full}). A list cut short,
  * still loading, filtered by a search or stopped by a failed page, is never taken, so it can't make
  * anyone look like they left. A list taken is compared with the last one taken for your account:
  * anyone missing from the new one is kept as a recent unfollower, with when it was first seen
  * missing, and anyone who follows you again drops off. Accounts are told apart by their ID, so a new
- * username isn't an unfollow.
+ * username isn't an unfollow. A list a few short of the count may have left out someone who still
+ * follows you, so anyone missing from one of those waits until a later list misses them too
+ * ({@link #settle}, #1240).
  *
  * <p>Each account keeps its own file in Instagram's own storage on the phone, named by a hash of its
  * ID ({@link #file}), written off the main thread. Clear unfollower list deletes them all.
@@ -73,6 +75,8 @@ public final class Unfollowers {
     /** The last list taken this run, by account, so a rebuild of the same rows isn't taken again. */
     private static final Map<String, String> taken = new HashMap<>();
     private static final Map<String, Long> generations = new HashMap<>();
+    /** When the list in {@link #taken} was taken. */
+    private static final Map<String, Long> takenAt = new HashMap<>();
     private static long nextGeneration;
 
     private Unfollowers() {
@@ -93,18 +97,21 @@ public final class Unfollowers {
 
     /** An account's last full Followers list, by ID to username, when it was taken, and who has left. */
     public static final class Record {
-        public static final Record NONE = new Record(Collections.emptyMap(), 0, Collections.emptyList());
+        public static final Record NONE = new Record(Collections.emptyMap(), 0, Collections.emptyList(), Collections.emptyMap());
 
         public final Map<String, String> followers;
         /** When the list was taken, or 0 when no full list has been seen yet. */
         public final long checked;
         /** Newest first. */
         public final List<Left> left;
+        /** Followers a short list left out, still counted in {@link #followers}, by ID to when they were first missed. */
+        final Map<String, Long> missing;
 
-        Record(Map<String, String> followers, long checked, List<Left> left) {
+        Record(Map<String, String> followers, long checked, List<Left> left, Map<String, Long> missing) {
             this.followers = Collections.unmodifiableMap(followers);
             this.checked = checked;
             this.left = Collections.unmodifiableList(left);
+            this.missing = Collections.unmodifiableMap(missing);
         }
     }
 
@@ -190,19 +197,34 @@ public final class Unfollowers {
 
     /** What a list taken is handed to: written off the main thread on the phone, at once in tests. */
     interface Keeper {
-        void keep(String viewer, Map<String, String> followers, long when, long generation);
+        /** [whole] is whether the list holds as many accounts as the count, with none left out. */
+        void keep(String viewer, Map<String, String> followers, boolean whole, long when, long generation);
     }
 
-    static final Keeper STORED = (viewer, followers, when, generation) -> {
+    /** How long a whole list must stand unchanged before it is kept. A list that keeps changing is still loading. */
+    static final long SETTLE_MS = 2500;
+
+    /** Runs a task on the main thread after a delay. Tests hand in their own clock. */
+    interface Later {
+        void after(Runnable task, long delayMillis);
+    }
+
+    static volatile Later later = Utils::runOnMainThreadDelayed;
+
+    static final Keeper STORED = (viewer, followers, whole, when, generation) -> {
         Context context = Utils.getContext();
         if (context == null) {
             forgetTaken(viewer, generation);
             return;
         }
         Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-        if (!Utils.runOnBackgroundThread(() -> take(application, viewer, followers, when, generation))) {
-            forgetTaken(viewer, generation);
-        }
+        later.after(() -> {
+            // A newer list for the account took over the generation while this one waited.
+            if (!current(viewer, generation)) return;
+            if (!Utils.runOnBackgroundThread(() -> take(application, viewer, followers, whole, when, generation))) {
+                forgetTaken(viewer, generation);
+            }
+        }, SETTLE_MS);
     };
 
     /**
@@ -244,10 +266,10 @@ public final class Unfollowers {
             if (!viewer.equals(parts.viewer(binder)) || !viewer.equals(parts.owner(binder))
                     || !Boolean.FALSE.equals(parts.hasMore(list))
                     || !count.equals(parts.followerCount(account))) return false;
-            long generation = firstTake(viewer, followers);
+            long generation = firstTake(viewer, followers, now);
             if (generation == 0) return false;
             try {
-                keeper.keep(viewer, Collections.unmodifiableMap(followers), now, generation);
+                keeper.keep(viewer, Collections.unmodifiableMap(followers), followers.size() == count, now, generation);
             } catch (Throwable failure) {
                 forgetTaken(viewer, generation);
                 throw failure;
@@ -260,16 +282,30 @@ public final class Unfollowers {
     }
 
     /**
-     * Whether [loaded] accounts are your whole Followers list by your profile's [count] of them. It
-     * may lag or count accounts Instagram doesn't list. In either case, wait for the counts to agree
-     * rather than treating the discrepancy as departures. No followers is a whole list of none.
+     * Whether [loaded] accounts are your whole Followers list by your profile's [count] of them. The
+     * count also counts accounts Instagram never lists, and it can stay put after someone leaves, so a
+     * list may stay a few short for good, by a gap that moves (#624: 548 of 550, then 547 of 550). Up
+     * to one in {@link #UNLISTED_PER} may be missing. Below that many followers the counts must agree,
+     * so a search is never taken for the whole list. A list Instagram calls finished a moment before
+     * its last page is in (#624: 525, then 547 3 ms later) is replaced by the whole one while it
+     * settles ({@link #SETTLE_MS}). More than the count means it lags, so wait for it. No followers is
+     * a whole list of none.
      */
     static boolean full(int loaded, int count) {
-        return count >= 0 && loaded == count;
+        return count >= 0 && loaded <= count && count - loaded <= count / UNLISTED_PER;
     }
 
-    /** Whether [followers] isn't the list last taken for [viewer] in this run, and marks it taken. */
-    private static long firstTake(String viewer, Map<String, String> followers) throws Exception {
+    /** How many followers it takes for one to be missing from a whole list. */
+    static final int UNLISTED_PER = 50;
+
+    /** How long after a short list first misses someone another one has to miss them too. */
+    static final long AGAIN_MS = 60 * 60 * 1000L;
+
+    /**
+     * Whether [followers] isn't the list last taken for [viewer] in this run, and marks it taken. The same list
+     * counts again after {@link #AGAIN_MS}, since it can settle who it was missing.
+     */
+    private static long firstTake(String viewer, Map<String, String> followers, long now) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         for (String id : new TreeSet<>(followers.keySet())) {
             for (String value : new String[]{id, followers.get(id)}) {
@@ -284,8 +320,10 @@ public final class Unfollowers {
         }
         String signature = hex.toString();
         synchronized (taken) {
-            if (signature.equals(taken.get(viewer))) return 0;
+            Long before = takenAt.get(viewer);
+            if (signature.equals(taken.get(viewer)) && before != null && now - before < AGAIN_MS) return 0;
             taken.put(viewer, signature);
+            takenAt.put(viewer, now);
             long generation = ++nextGeneration;
             generations.put(viewer, generation);
             return generation;
@@ -303,6 +341,7 @@ public final class Unfollowers {
         synchronized (taken) {
             if (generation == 0 || current(viewer, generation)) {
                 taken.remove(viewer);
+                takenAt.remove(viewer);
                 generations.remove(viewer);
             }
         }
@@ -312,8 +351,28 @@ public final class Unfollowers {
     static void forgetTaken() {
         synchronized (taken) {
             taken.clear();
+            takenAt.clear();
             generations.clear();
         }
+    }
+
+    /**
+     * The list [followers] taken at [when], plus everyone it may only have left out. A list that isn't [whole] can
+     * skip a few people who still follow you, and not the same ones each time, so someone missing from it stays a
+     * follower, noted in [missing], until a list at least {@link #AGAIN_MS} later misses them too (#1240). A whole
+     * list settles everyone at once.
+     */
+    static Map<String, String> settle(Record before, Map<String, String> followers, boolean whole, long when, Map<String, Long> missing) {
+        if (whole) return followers;
+        Map<String, String> settled = new LinkedHashMap<>(followers);
+        for (Map.Entry<String, String> was : before.followers.entrySet()) {
+            if (followers.containsKey(was.getKey())) continue;
+            Long first = before.missing.get(was.getKey());
+            if (first != null && when - first >= AGAIN_MS) continue;
+            settled.put(was.getKey(), was.getValue());
+            missing.put(was.getKey(), first != null ? first : when);
+        }
+        return settled;
     }
 
     /**
@@ -322,6 +381,10 @@ public final class Unfollowers {
      * you again is no longer listed. The first list taken has nothing to be compared with.
      */
     static Record compare(Record before, Map<String, String> followers, long when) {
+        return compare(before, followers, when, Collections.emptyMap());
+    }
+
+    private static Record compare(Record before, Map<String, String> followers, long when, Map<String, Long> missing) {
         List<Left> left = new ArrayList<>();
         if (before.checked > 0) {
             for (Map.Entry<String, String> was : before.followers.entrySet()) {
@@ -336,15 +399,15 @@ public final class Unfollowers {
             if (!listed) left.add(earlier);
         }
         if (left.size() > MAX_KEPT) left = new ArrayList<>(left.subList(0, MAX_KEPT));
-        return new Record(new LinkedHashMap<>(followers), when, left);
+        return new Record(new LinkedHashMap<>(followers), when, left, missing);
     }
 
-    /** Compares the list taken with the one kept for [viewer], and keeps the result. Never throws. */
+    /** Compares the whole list taken with the one kept for [viewer], and keeps the result. Never throws. */
     public static void take(Context application, String viewer, Map<String, String> followers, long when) {
-        take(application, viewer, followers, when, 0);
+        take(application, viewer, followers, true, when, 0);
     }
 
-    private static void take(Context application, String viewer, Map<String, String> followers, long when, long generation) {
+    static void take(Context application, String viewer, Map<String, String> loaded, boolean whole, long when, long generation) {
         synchronized (LOCK) {
             if (generation != 0) {
                 if (!current(viewer, generation)) return;
@@ -355,11 +418,21 @@ public final class Unfollowers {
             }
             try {
                 Record before = read(file(application, hash(viewer)));
-                Record after = compare(before, followers, when);
+                Map<String, Long> missing = new LinkedHashMap<>();
+                Map<String, String> followers = settle(before, loaded, whole, when, missing);
+                Record after = compare(before, followers, when, missing);
                 write(file(application, hash(viewer)), after);
                 writeLast(application, hash(viewer));
+                try {
+                    List<FollowerHistory.Change> changes = FollowerHistory.changes(before, followers, when);
+                    FollowerHistory.add(historyFile(application, hash(viewer)), changes);
+                    FollowerAlert.raise(application, changes);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, SAVE, failure);
+                }
                 int listed = after.left.size();
-                Logger.printDebug(() -> "Recent unfollowers: took " + followers.size() + " followers, " + listed + " listed as gone");
+                Logger.printDebug(() -> "Recent unfollowers: took " + loaded.size() + " followers, " + missing.size()
+                        + " missing but not settled, " + listed + " listed as gone");
             } catch (Throwable failure) {
                 forgetTaken(viewer, generation);
                 HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, SAVE, failure);
@@ -388,6 +461,23 @@ public final class Unfollowers {
         }
     }
 
+    /** The follower and unfollower changes logged for the account to show, newest first. Never throws. */
+    public static List<FollowerHistory.Change> history(Context context) {
+        if (context == null) return Collections.emptyList();
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            try {
+                String signedIn = HiddenAccounts.signedInAccount();
+                String hash = signedIn != null && !signedIn.isEmpty() ? hash(signedIn) : readLast(application);
+                if (hash == null || hash.isEmpty()) return Collections.emptyList();
+                return FollowerHistory.read(historyFile(application, hash));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.FRIENDSHIP_STATUS, READ, failure);
+                return Collections.emptyList();
+            }
+        }
+    }
+
     /** Deletes every account's kept list and unfollowers. Answers whether they're gone. Never throws. */
     public static boolean clear(Context context) {
         if (context == null) return false;
@@ -395,6 +485,8 @@ public final class Unfollowers {
         synchronized (LOCK) {
             try {
                 forgetTaken();
+                // Follow dates keep their files in the same folder.
+                FollowDates.forget();
                 File folder = new File(application.getFilesDir(), DIRECTORY);
                 File[] files = folder.listFiles();
                 boolean cleared = true;
@@ -424,15 +516,21 @@ public final class Unfollowers {
         return new File(new File(application.getFilesDir(), DIRECTORY), hash + ".tsv");
     }
 
+    static File historyFile(Context application, String hash) {
+        return new File(new File(application.getFilesDir(), DIRECTORY), hash + ".history.tsv");
+    }
+
     /**
      * Reads a kept record: a {@code checked} line with when the list was taken, an {@code f} line
-     * per follower with its ID and username, and a {@code u} line per unfollower with when. A file
-     * that isn't there is {@link Record#NONE}.
+     * per follower with its ID and username, an {@code m} line per follower a short list left out with
+     * when it was first missed, and a {@code u} line per unfollower with when. A file that isn't there
+     * is {@link Record#NONE}.
      */
     static Record read(File file) throws IOException {
         if (!file.isFile()) return Record.NONE;
         Map<String, String> followers = new LinkedHashMap<>();
         List<Left> left = new ArrayList<>();
+        Map<String, Long> missing = new LinkedHashMap<>();
         long checked = 0;
         try (BufferedReader in = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
             String line;
@@ -443,6 +541,8 @@ public final class Unfollowers {
                         checked = Long.parseLong(fields[1]);
                     } else if (fields.length == 3 && fields[0].equals("f") && !fields[1].isEmpty()) {
                         followers.put(fields[1], fields[2]);
+                    } else if (fields.length == 3 && fields[0].equals("m") && !fields[1].isEmpty()) {
+                        missing.put(fields[1], Long.parseLong(fields[2]));
                     } else if (fields.length == 4 && fields[0].equals("u") && !fields[1].isEmpty() && left.size() < MAX_KEPT) {
                         left.add(new Left(fields[1], fields[2], Long.parseLong(fields[3])));
                     }
@@ -451,7 +551,7 @@ public final class Unfollowers {
                 }
             }
         }
-        return new Record(followers, checked, left);
+        return new Record(followers, checked, left, missing);
     }
 
     /** Writes [record] beside [file], then puts it in its place, so a cut-off write leaves the old one. */
@@ -466,6 +566,9 @@ public final class Unfollowers {
             out.write("checked\t" + record.checked + "\n");
             for (Map.Entry<String, String> each : record.followers.entrySet()) {
                 out.write("f\t" + clean(each.getKey()) + "\t" + clean(each.getValue()) + "\n");
+            }
+            for (Map.Entry<String, Long> each : record.missing.entrySet()) {
+                out.write("m\t" + clean(each.getKey()) + "\t" + each.getValue() + "\n");
             }
             for (Left each : record.left) {
                 out.write("u\t" + clean(each.id) + "\t" + clean(each.username) + "\t" + each.when + "\n");
@@ -531,6 +634,18 @@ public final class Unfollowers {
     /** Filled in by the patch: [user]'s username, or null. */
     @Nullable
     public static String username(Object user) {
+        return null;
+    }
+
+    /** Filled in by the patch: how many accounts [user] follows, or null. */
+    @Nullable
+    public static Integer followingCount(Object user) {
+        return null;
+    }
+
+    /** Filled in by the patch: whether [user]'s account is private, or null when Instagram hasn't said. */
+    @Nullable
+    public static Boolean isPrivate(Object user) {
         return null;
     }
 }

@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -48,6 +48,15 @@ class CopyCommentHookTest {
         }
     }
 
+    /** 459's v7a build merges the stock callback with others; it dismisses for every tag but the one it compares. */
+    @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
+        val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
+        val patch = PatchContexts.of(native + extension())
+        val menu = patch.findCommentMenu()
+        patch.applyCommentMenu(menu)
+        assertWiring(patch, menu)
+    }
+
     @Test fun missingAmbiguousPrivateOrChangedBoundariesRefuseBeforeAnyMutation() {
         val valid = CommentWorld.nativeClasses("First")
         val select = valid.single { it.type.endsWith("Controller;") }
@@ -62,10 +71,14 @@ class CopyCommentHookTest {
             "private resource wrapper" to CommentWorld.nativeClasses("First", labelFlags = AccessFlags.PRIVATE.value),
             "private style base" to CommentWorld.nativeClasses("First", styleTypeFlags = AccessFlags.ABSTRACT.value),
             "non-dismissing callback" to CommentWorld.nativeClasses("First", dismiss = 0),
+            // The stock rows are made with tag 0, which this merged callback keeps open.
+            "merged callback keeping the stock tag open" to CommentWorld.nativeClasses("First", mergedTagKept = 0),
             "missing popup guards" to CommentWorld.nativeClasses("First", guards = false),
             // The selected comment's register is counted back from the list, so a wide value between them moves it.
             "wide renderer parameter" to CommentWorld.nativeClasses("First", wideState = true),
             "missing bridge" to valid + extension().filter { it.type != COMMENT_NATIVE },
+            // One keeping no raw comment, whose copy the patch can't wrap.
+            "instance copy" to CommentWorld.nativeClasses("First", keepsRaw = false, copyFlags = public),
         )
         for ((case, native) in cases) {
             val classes = if (native.any { it.type == COPY_ROW }) native else native + extension()
@@ -77,6 +90,17 @@ class CopyCommentHookTest {
             assertTrue("$case: $failure", failure?.message?.startsWith("Copy comment: ") == true)
             assertEquals(case, before, CommentWorld.snapshot(patch, actual.map { it.type }))
         }
+    }
+
+    /** 455's selected comment keeps no raw comment; Copy reads only its text, so it goes in as before. */
+    @Test fun aSelectedCommentKeepingNoRawCommentStillCopiesItsText() {
+        val native = CommentWorld.nativeClasses("Flat", keepsRaw = false)
+        val patch = PatchContexts.of(native + extension())
+        val menu = patch.findCommentMenu()
+        assertNotNull("the patch keeps the raw comment", menu.surface.keeping)
+        assertEquals("originalFlat", menu.text.name)
+        patch.applyCommentMenu(menu)
+        assertWiring(patch, menu)
     }
 
     @Test fun wideWriteToTheOriginalParametersHighHalfRefusesBeforeMutation() {
@@ -197,6 +221,7 @@ class CopyCommentHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val anchors = (FixtureDex.classesHolding(bundle, COMMENT_SELECT) +
             FixtureDex.classesHolding(bundle, JSON_ROOT_FIELD) +
             FixtureDex.classesHolding(bundle, "CopyText") + FixtureDex.classesHolding(bundle, COMMENT_LEGACY))
@@ -208,14 +233,19 @@ class CopyCommentHookTest {
         val selected = selectionType(select)
         val model = FixtureDex.classes(bundle, setOf(selected)).getValue(selected)
         val interfaces = FixtureDex.classes(bundle, model.fields.map { it.type }.toSet()).values
-        val raws = interfaces.filter { type -> type.methods.any {
-            it.parameterTypes.isEmpty() && it.returnType == giphy
-        } && AccessFlags.INTERFACE.isSet(type.accessFlags) }
+        // The raw comment is a field of the selected comment, or on 455 only what its conversion is handed.
+        val makers = FixtureDex.classesCreating(bundle, setOf(selected))
+        val handed = makers.flatMap { it.methods }.filter { it.returnType == selected }.flatMap { it.parameters() }.toSet()
+        val raws = (interfaces + FixtureDex.classes(bundle, handed - interfaces.map { it.type }.toSet()).values).filter { type ->
+            type.methods.any { it.parameterTypes.isEmpty() && it.returnType == giphy } && AccessFlags.INTERFACE.isSet(type.accessFlags)
+        }
         assertEquals("fixture raw interfaces: ${raws.map { it.type }}", 1, raws.size)
         val raw = raws.single().type
         val parts = mutableListOf<ClassDef>()
+        val parents = mutableMapOf<String, String>()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
+                type.superclass?.let { parents[type.type] = it }
                 if (raw in type.interfaces || type.methods.any { method ->
                         method.returnType == selected || method.parameters().let {
                             it.size == 5 && it[1] == selected && it[3] == LIST && it[4] == "F"
@@ -223,7 +253,9 @@ class CopyCommentHookTest {
                     }) parts += ImmutableClassDef.of(type)
             }
         }
-        val values = parts.filter { raw in it.interfaces && it.superclass != "Lcom/facebook/pando/TreeJNI;" }.map { it.type }.toSet()
+        // The tree class's superclasses up to Pando's tree: four of them on 458 (LX/01QW; on 386421780).
+        fun chain(type: ClassDef) = generateSequence(type.superclass) { parents[it] }.take(16).toList()
+        val values = parts.filter { raw in it.interfaces && "Lcom/facebook/pando/TreeJNI;" !in chain(it) }.map { it.type }.toSet()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
                 if (type.methods.any { method -> method.name == "unsafeParseFromJson" && "text" in method.strings() &&
@@ -232,8 +264,9 @@ class CopyCommentHookTest {
                 }
             }
         }
-        val core = (anchors + model + interfaces + parts).distinctBy { it.type }
+        val core = (anchors + model + interfaces + raws + makers + parts).distinctBy { it.type }
         val dependencies = core.mapNotNull { it.superclass }.toMutableSet()
+        parts.filter { raw in it.interfaces }.forEach { dependencies += chain(it) }
         for (type in core) for (method in type.methods) for (instruction in method.code()) {
             when (val reference = instruction.reference()) {
                 is MethodReference -> {
@@ -245,7 +278,13 @@ class CopyCommentHookTest {
                 is TypeReference -> dependencies += reference.type
             }
         }
-        val classes = (core + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = core.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }.mapNotNull { it.parameters().singleOrNull() }.toSet()
+        val bases = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { if (it.superclass in inputs) bases += ImmutableClassDef.of(it) } }
+        val loaded = (core + bases + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
+        val classes = (loaded + FixtureDex.classes(bundle, CommentWorld.rowConversionTypes(loaded) - loaded.map { it.type }.toSet()).values)
+            .distinctBy { it.type }
         val patch = PatchContexts.of(classes + extension())
         val legacy = classes.filter { type -> type.methods.any { COMMENT_LEGACY in it.strings() } }.map { it.type }
         assertTrue("fixture lost the separate legacy surface", legacy.isNotEmpty())
@@ -258,29 +297,34 @@ class CopyCommentHookTest {
         val author = menu.author ?: error("${label}: Copy username's boundaries weren't found")
         assertEquals(menu.surface.raw, author.user.definingClass)
         assertEquals(USER, author.user.returnType)
-        val stockLabel = labelSite(renderer, author.label)
-        assertEquals(GET_STRING, renderer.code()[stockLabel.at + 2].call().toString())
+        // 457 reads the label in the renderer's row helper (LX/0hPd;->A01 on 386314341).
+        val holder = patch.mutableClassDefBy(author.labelIn.definingClass).methods.single { it.matches(author.labelIn) }
+        val inRenderer = holder.matches(menu.surface.renderer)
+        val stockLabel = labelSite(holder, author.label)
+        assertEquals(GET_STRING, holder.code()[stockLabel.at + 2].call().toString())
+        assertEquals("$label: the patch keeps the raw comment", model.fields.none { it.type == raw }, menu.surface.keeping != null)
         copyCommentPatch.execute(patch)
         assertWiring(patch, menu)
+        CommentWorld.assertKeptRaw(patch, menu.surface, classes, label)
         assertEquals("${label}: Copy's status", 1, status(patch, "commentCopy"))
         assertEquals("${label}: Copy username's status", 1, status(patch, COMMENT_AUTHOR_STATUS))
         val hook = renderer.code().indexOfFirst { it.call()?.toString() == COMMENT_HOOK }
-        val labelAt = renderer.code().indexOfFirst { it.call()?.toString() == AUTHOR_LABEL }
-        assertEquals("one label read goes through Copy username", 1, renderer.code().count { it.call()?.toString() == AUTHOR_LABEL })
-        assertEquals("the label read keeps its place", Opcode.IGET, renderer.code()[labelAt - 1].opcode)
-        assertEquals(author.label.idField.toString(), renderer.code()[labelAt - 1].field().toString())
-        assertEquals(Opcode.MOVE_RESULT_OBJECT, renderer.code()[labelAt + 1].opcode)
+        val labelAt = holder.code().indexOfFirst { it.call()?.toString() == AUTHOR_LABEL }
+        assertEquals("one label read goes through Copy username", 1, holder.code().count { it.call()?.toString() == AUTHOR_LABEL })
+        assertEquals("the label read keeps its place", Opcode.IGET, holder.code()[labelAt - 1].opcode)
+        assertEquals(author.label.idField.toString(), holder.code()[labelAt - 1].field().toString())
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, holder.code()[labelAt + 1].opcode)
         assertEquals("the call keeps the row's context and id, and adds the row",
-            renderer.code()[labelAt].arguments(), listOf(stockLabel.context, stockLabel.id, stockLabel.row))
-        assertTrue("no row label is read past Copy username", renderer.code().none { it.call()?.toString() == GET_STRING &&
-            renderer.code().getOrNull(renderer.code().indexOf(it) - 1)?.field()?.toString() == author.label.idField.toString() })
+            holder.code()[labelAt].arguments(), listOf(stockLabel.context, stockLabel.id, stockLabel.row))
+        assertTrue("no row label is read past Copy username", holder.code().none { it.call()?.toString() == GET_STRING &&
+            holder.code().getOrNull(holder.code().indexOf(it) - 1)?.field()?.toString() == author.label.idField.toString() })
         val reader = patch.mutableClassDefBy(AUTHOR_NATIVE).methods.single { it.name == "author" }.code()
         assertTrue(reader.any { it.field()?.toString() == menu.surface.rawField.toString() })
         assertTrue(reader.any { it.call()?.toString() == author.user.toString() })
         assertEquals(menu.surface.rowConstructor.definingClass, patch.mutableClassDefBy(AUTHOR_ROW).superclass)
         val username = patch.mutableClassDefBy(INSTAGRAM_MEDIA).methods.single { it.name == "username" }.code()
         assertTrue("User's username bridge is written", username.any { it.call()?.definingClass == USER })
-        original.assertPreserved(label, renderer, (hook - 3..hook + 1).toSet(), setOf(labelAt))
+        original.assertPreserved(label, renderer, (hook - 3..hook + 1).toSet(), if (inRenderer) setOf(labelAt) else emptySet())
         assertEquals("legacy surface must not be reported as patched", unchanged, CommentWorld.snapshot(patch, legacy))
     }
 

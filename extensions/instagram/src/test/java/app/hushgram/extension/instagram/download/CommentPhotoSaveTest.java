@@ -108,6 +108,8 @@ public class CommentPhotoSaveTest {
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
         Settings.SAVE_FOLDER.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         NativePhoto.selected = null;
         NativePhoto.photo = null;
         NativePhoto.typed = true;
@@ -254,6 +256,41 @@ public class CommentPhotoSaveTest {
         clean();
     }
 
+    /**
+     * #959: with Comment media folder set, the comment's photo saves in that folder under Pictures
+     * rather than in the save folder, and with Folder per account on, in its author's folder there.
+     */
+    @Test public void aCommentPhotoGoesToTheCommentMediaFolder() throws Exception {
+        Settings.COMMENT_SAVE_FOLDER.save("From comments");
+        Settings.SAVE_FOLDER_PER_ACCOUNT.save(true);
+        NativePhoto.author = "stevi.ous";
+        NativePhoto.written = 1_788_000_000L;
+        File comments = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "From comments");
+        File author = new File(comments, "stevi.ous");
+        try {
+            Row row = menu();
+            assertNull(row.callback.invoke());
+            waitForSave();
+            assertEquals(1, server.hits("/large.jpg"));
+            if (Build.VERSION.SDK_INT == 28) {
+                List<File> saved = savedIn(author);
+                assertEquals(1, saved.size());
+                assertEquals(body().length, saved.get(0).length());
+                assertTrue("it went to the save folder", savedIn(legacy).isEmpty());
+            } else {
+                assertEquals(1, gallery.rows.size());
+                assertEquals("Pictures/From comments/stevi.ous", gallery.rows.values().iterator().next()
+                        .getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+                assertArrayEquals(body(), published.toByteArray());
+            }
+            clean();
+        } finally {
+            File[] files = author.listFiles();
+            if (files != null) for (File file : files) assertTrue(file.delete());
+            for (File folder : new File[]{author, comments}) if (folder.isDirectory()) assertTrue(folder.delete());
+        }
+    }
+
     private List<String> savedNames() {
         List<String> names = new ArrayList<>();
         if (Build.VERSION.SDK_INT == 28) {
@@ -390,25 +427,47 @@ public class CommentPhotoSaveTest {
         clean();
     }
 
-    /** A GIF sticker, and a GIF with no file on Meta's servers, get no Save row and fetch nothing. */
-    @Test public void aGifStickerAndAGiphyOnlyGifGetNoRow() {
-        List<?> stock = Collections.singletonList(new Object());
-        NativePhoto.selected = new Object();
-        NativePhoto.gifOnComment = true;
+    /**
+     * #623: a comment's GIF sticker gets Save too, and saves like a GIF: a .gif from Instagram's own
+     * copy in the pictures folder, with Giphy's copy never fetched.
+     */
+    @Test public void aCommentGifStickerSavesInstagramsOwnCopyAsAGif() throws Exception {
+        server.serve("/sticker.gif", "image/gif", gifBody());
         NativePhoto.gifFile = server.origin() + "/sticker.gif";
         NativePhoto.sticker = true;
-        HookStatus.clear();
-        assertSame(stock, CommentPhoto.rows(stock, NativePhoto.selected, context));
-        assertEquals(Collections.singletonList(FamilyNames.COMMENT_PHOTO
-                + ": invoked 1, 0 found, 0 missing. Counted: comment GIF 1, GIF sticker 1"), HookStatus.report());
+        Row row = gifMenu("comment GIF 1, GIF sticker 1, GIF found 1");
+        assertNull(row.callback.invoke());
+        waitForSave();
+        assertEquals(1, server.hits("/sticker.gif"));
+        if (Build.VERSION.SDK_INT == 28) {
+            List<File> saved = savedIn(legacy);
+            assertEquals(1, saved.size());
+            assertTrue(saved.get(0).getName(), saved.get(0).getName().endsWith(".gif"));
+            assertArrayEquals(gifBody(), java.nio.file.Files.readAllBytes(saved.get(0).toPath()));
+        } else {
+            assertEquals(1, gallery.rows.size());
+            ContentValues values = gallery.rows.values().iterator().next();
+            assertEquals("image/gif", values.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+            assertTrue(values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME).endsWith(".gif"));
+            assertArrayEquals(gifBody(), published.toByteArray());
+        }
+        clean();
+    }
 
-        NativePhoto.sticker = false;
-        NativePhoto.gifFile = null;
-        HookStatus.clear();
-        assertSame(stock, CommentPhoto.rows(stock, NativePhoto.selected, context));
-        assertEquals(Collections.singletonList(FamilyNames.COMMENT_PHOTO + ": invoked 1, 0 found, 0 missing. Counted: "
-                + "comment GIF 1, GIF refused (its host is not one of Meta's media servers) 1"), HookStatus.report());
-        assertEquals(0, server.hits("/sticker.gif"));
+    /** A GIF or a sticker with no file on Meta's servers gets no Save row and fetches nothing. */
+    @Test public void aGiphyOnlyGifOrStickerGetsNoRow() {
+        List<?> stock = Collections.singletonList(new Object());
+        for (Boolean sticker : Arrays.asList(false, true)) {
+            NativePhoto.selected = new Object();
+            NativePhoto.gifOnComment = true;
+            NativePhoto.gifFile = null;
+            NativePhoto.sticker = sticker;
+            HookStatus.clear();
+            assertSame(stock, CommentPhoto.rows(stock, NativePhoto.selected, context));
+            assertEquals(Collections.singletonList(FamilyNames.COMMENT_PHOTO + ": invoked 1, 0 found, 0 missing. Counted: "
+                    + "comment GIF 1, " + (sticker ? "GIF sticker 1, " : "")
+                    + "GIF refused (its host is not one of Meta's media servers) 1"), HookStatus.report());
+        }
         assertEquals(0, MediaSave.savesInFlight());
     }
 

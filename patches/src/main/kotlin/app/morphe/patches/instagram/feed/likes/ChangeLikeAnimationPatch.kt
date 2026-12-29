@@ -14,12 +14,15 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesCallingInto
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -33,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -48,6 +52,12 @@ private const val OBJECT = "Ljava/lang/Object;"
 
 /** How many instructions after reading the plain heart's value an eligibility check may come and still be about the heart. */
 private const val CHECK_REACH = 10
+
+/**
+ * The MobileConfig flag the reels' eligibility check reads. Up to 459 that check was the second static of the
+ * view's check's class (LX/0Poz;->A01 on 386513489); 460 writes the read into each place that asked it.
+ */
+internal const val REELS_HEART_FLAG = 0x810b2d00004011L
 
 internal const val LIKE_ANIMATION = "$EXTENSION_PACKAGE/feed/LikeAnimation;"
 internal const val PICK_LIKE_ANIMATION = "$LIKE_ANIMATION->pick(Ljava/lang/Object;)Ljava/lang/Object;"
@@ -67,6 +77,25 @@ internal const val NO_ANIMATION_STUB = "noAnimation"
 internal const val HEART_STUB = "heart"
 internal const val PLAY_STUB = "play"
 
+/**
+ * Grow the heart (#461): the extension's hooks. The call that starts a keyframes drawable playing tells it, the
+ * heart's own draw is wrapped in begin and end, and a stub answers whether a drawable is the heart's kind.
+ */
+internal const val LIKE_HEART_GROWTH = "$EXTENSION_PACKAGE/feed/LikeHeartGrowth;"
+internal const val HEART_PLAYED = "$LIKE_HEART_GROWTH->played(Ljava/lang/Object;)V"
+internal const val HEART_BEGIN = "$LIKE_HEART_GROWTH->begin(Ljava/lang/Object;Landroid/graphics/Canvas;)V"
+internal const val HEART_END = "$LIKE_HEART_GROWTH->end()V"
+internal const val IS_HEART_STUB = "isHeart"
+private const val CANVAS = "Landroid/graphics/Canvas;"
+
+/**
+ * #937: a picture of your own in the heart's place. Each heart the factory builds is handed to the extension on its
+ * way out, so the picture covers those and no other drawable of the heart's kind, and a stub says the hooks are in.
+ */
+internal const val LIKE_PICTURE = "$EXTENSION_PACKAGE/feed/LikePicture;"
+internal const val HEART_MADE = "$LIKE_PICTURE->made(Ljava/lang/Object;)V"
+internal const val HOOKED_STUB = "hooked"
+
 /** How many instructions after the view reads its heart out of a field the call that plays it may come. */
 private const val PLAY_REACH = 3
 
@@ -79,7 +108,8 @@ private const val PLAY_REACH = 3
 val changeLikeAnimationPatch = bytecodePatch(
     name = "Change the like animation",
     description = "Lets you pick the animation that plays when you double tap a post to like it. The choices are " +
-        "animations Instagram made for its Rings creators. Starts off. Turn it on in HushGram settings > Reels.",
+        "animations Instagram made for its Rings creators, or a picture or GIF from your phone. Starts off. " +
+        "Turn it on in HushGram settings > Reels.",
     default = true,
 ) {
     category("Interaction")
@@ -115,17 +145,23 @@ internal class LikeAnimationAnchors(
     val checks: List<LikeAnimationSite>,
     val factory: String? = null,
     val play: String? = null,
+    val growth: HeartGrowth? = null,
+    val made: Method? = null,
 )
+
+/** Grow the heart (#461): the [heart] drawable's type, its [draw] method, and the [play] method that starts it. */
+internal class HeartGrowth(val heart: String, val draw: Method, val play: Method)
 
 /** One instruction of [method] the patch hooks, at index [at]. */
 internal class LikeAnimationSite(val method: Method, val at: Int)
 
-/** What [findHearts] answers, [factory] null when the extension can't call it. */
+/** What [findHearts] answers, [factory] null when the extension can't call it, and [built] the factory's own method when it's in the app. */
 private class Hearts(
     val returned: LikeAnimationSite,
     val kept: List<LikeAnimationSite>,
     val checks: List<LikeAnimationSite>,
     val factory: String?,
+    val built: Method? = null,
 )
 
 /**
@@ -205,7 +241,57 @@ internal fun BytecodePatchContext.findLikeAnimation(): LikeAnimationAnchors {
         ?: refuse("$LIKE_ANIMATION has no static Object $HEART_STUB(Context, Object)")
     extension.stub(PLAY_STUB, "V", listOf(OBJECT), locals = 0) ?: refuse("$LIKE_ANIMATION has no static void $PLAY_STUB(Object)")
     val play = hearts.factory?.let { findPlay(view, it.substringAfterLast(')')) }
-    return LikeAnimationAnchors(configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play)
+    val growth = hearts.factory?.let { findGrowth(it.substringAfterLast(')'), play) }
+    if (growth != null) {
+        val grower = classDefByOrNull(LIKE_HEART_GROWTH) ?: refuse("the extension has no $LIKE_HEART_GROWTH")
+        for (hook in listOf(HEART_PLAYED, HEART_BEGIN, HEART_END)) {
+            grower.methods.singleOrNull {
+                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
+                    AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+            } ?: refuse("the extension has no $hook")
+        }
+        grower.stub(IS_HEART_STUB, "Z", listOf(OBJECT), locals = 0) ?: refuse("$LIKE_HEART_GROWTH has no static boolean $IS_HEART_STUB(Object)")
+        val picture = classDefByOrNull(LIKE_PICTURE) ?: refuse("the extension has no $LIKE_PICTURE")
+        picture.methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == HEART_MADE &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        } ?: refuse("the extension has no $HEART_MADE")
+        picture.stub(HOOKED_STUB, "Z") ?: refuse("$LIKE_PICTURE has no static boolean $HOOKED_STUB()")
+    }
+    // #937: the picture covers only the hearts the factory builds, so it needs the factory's code: no try
+    // block a call before its returns could sit in, and a heart returned somewhere.
+    val made = growth?.let {
+        hearts.built?.takeIf { factory ->
+            factory.implementation?.tryBlocks.isNullOrEmpty() && factory.code().any { it.opcode == Opcode.RETURN_OBJECT }
+        }
+    }
+    return LikeAnimationAnchors(
+        configure, animation, none, gate, hearts.returned, hearts.kept, hearts.checks, hearts.factory, play, growth, made,
+    )
+}
+
+/**
+ * #461: what the grown heart hooks. The heart drawable declares one public draw taking a canvas that ends in its one
+ * return, and the method that starts it playing (the call [findPlay] found) is in a class of the app. Nothing may
+ * branch to the first instruction of either or to the draw's return, so both hooks run on every path. Null when any
+ * of it isn't so, which only takes the growing away.
+ */
+private fun BytecodePatchContext.findGrowth(heart: String, play: String?): HeartGrowth? {
+    if (play == null) return null
+    val heartClass = classDefByOrNull(heart) ?: return null
+    val owner = classDefByOrNull(play.substringBefore("->")) ?: return null
+    val name = play.substringAfter("->").substringBefore('(')
+    val player = owner.methods.singleOrNull { it.name == name && it.parameterTypes.isEmpty() && it.returnType == "V" } ?: return null
+    val draw = heartClass.methods.singleOrNull {
+        it.name == "draw" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS) &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+    } ?: return null
+    val code = draw.code()
+    if (code.lastOrNull()?.opcode != Opcode.RETURN_VOID || code.count { it.opcode == Opcode.RETURN_VOID } != 1) return null
+    val landings = draw.landings()
+    if (landings[0] != null || landings[code.size - 1] != null) return null
+    if (player.implementation == null || player.code().isEmpty() || player.landings()[0] != null) return null
+    return HeartGrowth(heart, draw, player)
 }
 
 /**
@@ -244,8 +330,8 @@ private fun BytecodePatchContext.findPlay(view: ClassDef, heart: String): String
  * animation comes from the one static method of the factory's class that answers the animation
  * type, which reads the post's config. The double tap's handler, each component and the heart's
  * spring then check the session again, with the view's eligibility check or another static check of
- * its class, right after comparing the animation with the plain heart [none], and play the plain
- * heart when it says no. The view's own set-up is left to [findLikeAnimation].
+ * its class (or, for reels on 460, a read of [REELS_HEART_FLAG] in its place), right after comparing
+ * the animation with the plain heart [none], and play the plain heart when it says no. The view's own set-up is left to [findLikeAnimation].
  *
  * Fails when the set-up calls no such factory or more than one, when the factory's class has no one
  * static method answering the animation from one argument with one return, when anything but the
@@ -278,7 +364,8 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
     // make a check, so the patcher's call index names the classes to read (#173). Its answer leaves
     // the extension out, so the extension is read as before, and the walk keeps the app's order.
     val factoryName = factory.substringAfter("->").substringBefore('(')
-    val callers = (classesCalling(factoryClass, factoryName) + classesCallingInto(checks)).mapTo(HashSet()) { it.type }
+    val callers = (classesCalling(factoryClass, factoryName) + classesCallingInto(checks) + classesLoading(REELS_HEART_FLAG))
+        .mapTo(HashSet()) { it.type }
     val fields = linkedSetOf<String>()
     val found = mutableListOf<LikeAnimationSite>()
     classDefForEach { classDef ->
@@ -303,8 +390,8 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
                         refuse("${method.text()} hands the factory an animation it didn't just read out of a field")
                     }
                     fields += field.text()
-                } else if (called.definingClass == checks && called.returnType == "Z" &&
-                    called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION) && at - noneAt <= CHECK_REACH
+                } else if (called.returnType == "Z" && at - noneAt <= CHECK_REACH && (code.readsReelsFlagAt(at) ||
+                        called.definingClass == checks && called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION))
                 ) {
                     if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT) refuse("${method.text()} doesn't keep its check's answer")
                     found += LikeAnimationSite(method, at + 1)
@@ -333,7 +420,7 @@ private fun BytecodePatchContext.findHearts(setUp: Method, animation: String, no
             }
         }
     }
-    return Hearts(returned, kept, found, factory.takeIf { callable })
+    return Hearts(returned, kept, found, factory.takeIf { callable }, built.takeIf { callable })
 }
 
 /**
@@ -368,6 +455,12 @@ internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAncho
     )
 
     applyHearts(anchors)
+    anchors.growth?.let { applyGrowth(it) }
+    anchors.made?.let { factory ->
+        applyMade(factory)
+        mutableClassDefBy(LIKE_PICTURE).methods.single { it.name == HOOKED_STUB && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .returnEarly(true)
+    }
 
     val extension = mutableClassDefBy(LIKE_ANIMATION)
     fun stub(name: String): MutableMethod = extension.methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -378,6 +471,16 @@ internal fun BytecodePatchContext.applyLikeAnimation(anchors: LikeAnimationAncho
             return-object v0
         """,
     )
+    anchors.growth?.let { growth ->
+        mutableClassDefBy(LIKE_HEART_GROWTH).methods.single { it.name == IS_HEART_STUB && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .addInstructions(
+                0,
+                """
+                    instance-of p0, p0, ${growth.heart}
+                    return p0
+                """,
+            )
+    }
     val factory = anchors.factory ?: return
     stub(HEART_STUB).addInstructions(
         0,
@@ -441,6 +544,37 @@ private fun BytecodePatchContext.applyHearts(anchors: LikeAnimationAnchors) {
     }
 }
 
+/**
+ * #461: the call that starts the drawable playing tells the extension first thing, and the heart's draw is wrapped:
+ * the extension scales the canvas first thing and gives it back right before the one return.
+ */
+private fun BytecodePatchContext.applyGrowth(growth: HeartGrowth) {
+    val player = mutable(growth.play)
+    val self = player.implementation!!.registerCount - 1
+    player.addInstructions(0, "invoke-static/range { v$self .. v$self }, $HEART_PLAYED")
+    val draw = mutable(growth.draw)
+    val registers = draw.implementation!!.registerCount
+    draw.addInstructions(0, "invoke-static/range { v${registers - 2} .. v${registers - 1} }, $HEART_BEGIN")
+    draw.addInstructions(draw.implementation!!.instructions.size - 1, "invoke-static { }, $HEART_END")
+}
+
+/**
+ * #937: each heart the like factory builds goes to [HEART_MADE] on its way out. The call takes each return's place and
+ * the return follows it, so a branch that landed on a return lands on the call. The factory has no try block, so
+ * nothing the call throws can land in a handler. Its returns go in from the last up, so each index still points where
+ * it did.
+ */
+private fun BytecodePatchContext.applyMade(factory: Method) {
+    val method = mutable(factory)
+    val returns = method.implementation!!.instructions.withIndex()
+        .filter { (_, it) -> it.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (at in returns.sortedDescending()) {
+        val register = (method.getInstruction(at) as OneRegisterInstruction).registerA
+        method.replaceInstruction(at, "invoke-static/range { v$register .. v$register }, $HEART_MADE")
+        method.addInstructions(at + 1, "return-object v$register")
+    }
+}
+
 /** The register of the set-up's animation: the last parameter, after the view and the session. */
 private fun Method.animationRegister(): Int = implementation!!.registerCount - 1
 
@@ -490,13 +624,18 @@ private fun Method.landings(): Map<Int, List<Int>> {
     return landings
 }
 
+/** Whether the call at [at] takes a flag's id last and [REELS_HEART_FLAG] is what was loaded for it. */
+private fun List<Instruction>.readsReelsFlagAt(at: Int): Boolean =
+    (this[at].reference() as? MethodReference)?.parameterTypes?.lastOrNull()?.toString() == "J" &&
+        (subList(maxOf(0, at - 2), at).lastOrNull { it is WideLiteralInstruction } as? WideLiteralInstruction)?.wideLiteral == REELS_HEART_FLAG
+
 /** The extension's static stub [name] taking [parameters] (none of them wide) with at least [locals] registers of its own. */
 private fun ClassDef.stub(name: String, answer: String, parameters: List<String> = emptyList(), locals: Int = 1): Method? = methods.singleOrNull {
     it.name == name && it.returnType == answer && it.parameterTypes.map(CharSequence::toString) == parameters &&
         AccessFlags.STATIC.isSet(it.accessFlags) && (it.implementation?.registerCount ?: 0) >= parameters.size + locals
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 

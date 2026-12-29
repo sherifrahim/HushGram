@@ -11,7 +11,9 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -110,6 +112,9 @@ private val CALLER_SOURCES = setOf(
     "Landroid/app/Activity;->getCallingPackage()$STRING",
 )
 private const val PROCESS_NAME_FIELD = "processName"
+
+/** The names Instagram's own release or debug check compares with. */
+private val RELEASE_AND_DEBUG_NAMES = setOf(INSTAGRAM, "$INSTAGRAM.debug", "com.instagram.app")
 
 /** Dextricks' native helper that reports a class loader chain to the system on the loading app's behalf. */
 private const val DEX_REPORT_ARROW = "Lcom/facebook/common/dextricks/achilles/Achilles\$Arrow;"
@@ -267,14 +272,14 @@ private class Sorter(private val pools: Pools, private val authorities: Collecti
         return null
     }
 
-    fun sort(code: List<Instruction>, at: Int, register: Int): Verdict {
+    fun sort(method: Method, code: List<Instruction>, at: Int, register: Int): Verdict {
         // Redex replaced the call with its answer and left the call behind, unread.
         for (near in maxOf(0, at - 4)..minOf(code.lastIndex, at + 4)) {
             if (isPackageNameCall(code[near]) && code.getOrNull(near + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
                 return Verdict(SelfUse.INLINED, SelfUse.INLINED.what)
             }
         }
-        val verdicts = readers(code, at, register).map { use(code, it, register) }
+        val verdicts = readers(code, at, register).map { use(method, code, it, register) }
         if (verdicts.isEmpty()) return Verdict(null, "nothing reads it")
         val self = verdicts.firstOrNull { it.use != null }
         val elsewhere = verdicts.firstOrNull { it.comparedElsewhere }
@@ -285,7 +290,27 @@ private class Sorter(private val pools: Pools, private val authorities: Collecti
         }
     }
 
-    private fun use(code: List<Instruction>, at: Int, register: Int): Verdict {
+    /**
+     * Whether [method] only tells if the package name its caller hands it, in register [value], is the
+     * running app's release or debug name. Up to 459 the shared helper looked the name up in a list of the
+     * two (LX/08m3;->A0e on 386513489). 460 compares it with each in turn (LX/08Tk;->A0g on 386614099), and
+     * with com.instagram.app when the caller asks for that one too, for the same callers. A method that
+     * compares the name with any other app's, or does anything else with it, isn't that check.
+     */
+    private fun tellsReleaseOrDebug(method: Method, code: List<Instruction>, value: Int): Boolean {
+        val parameters = method.parameterTypes.map(Any::toString)
+        if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Z" || parameters != listOf(STRING, "Z")) return false
+        val name = method.implementation!!.registerCount - 2
+        if (value != name || code.any { it.writes(name) }) return false
+        val compared = code.indices.filter { code[it].reads(name) }.map { at ->
+            val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+            if (called?.definingClass != STRING || called.name != "equals") return false
+            stringIn(code, at, arguments(code[at]).firstOrNull { it != name } ?: return false)
+        }
+        return compared.containsAll(listOf(INSTAGRAM, "$INSTAGRAM.debug")) && compared.all { it in RELEASE_AND_DEBUG_NAMES }
+    }
+
+    private fun use(method: Method, code: List<Instruction>, at: Int, register: Int): Verdict {
         val instruction = code[at]
         val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         if (called == null) {
@@ -329,6 +354,7 @@ private class Sorter(private val pools: Pools, private val authorities: Collecti
                 source == PROCESS_NAME_FIELD || source != null && source.substringAfter("->").substringBefore('(') in NAME_SOURCES &&
                     source.endsWith("()$STRING") -> Verdict(SelfUse.NAME_CHECK, SelfUse.NAME_CHECK.what)
                 source != null && source in CALLER_SOURCES -> Verdict(SelfUse.CALLER_CHECK, SelfUse.CALLER_CHECK.what)
+                tellsReleaseOrDebug(method, code, arguments[1 - position]) -> Verdict(SelfUse.RELEASE_AND_DEBUG, SelfUse.RELEASE_AND_DEBUG.what)
                 else -> Verdict(null, "compared with ${source ?: "a value this can't trace"}", comparedElsewhere = true)
             }
         }
@@ -382,7 +408,7 @@ internal fun BytecodePatchContext.planClone(clone: String, authorities: Collecti
                 authority != null -> site(movedAuthority(load.text, authority, clone), "a provider authority")
                 load.text != INSTAGRAM -> continue
                 pool && !load.pooled -> site(null, "a string pool's answer, which each caller sorts on its own")
-                else -> sorter.sort(code, at, load.register).let { site(it.use?.let { clone }, it.why, it.use) }
+                else -> sorter.sort(method, code, at, load.register).let { site(it.use?.let { clone }, it.why, it.use) }
             }
         }
     }
@@ -421,7 +447,55 @@ internal fun BytecodePatchContext.applyClone(plan: ClonePlan) {
             method to site
         }
     }
+    keepLanguagePackReturnInTask()
     for ((method, site) in targets) {
         method.replaceInstruction(site.index, BuilderInstruction21c(Opcode.CONST_STRING, site.register, ImmutableStringReference(site.to!!)))
     }
+}
+
+internal const val WAITING_FOR_STRINGS = "Lcom/instagram/common/resources/downloadable/impl/WaitingForStringsActivity;"
+
+/** Keep the return launch in the waiting activity's task instead of adding NEW_TASK via an application context. */
+internal fun BytecodePatchContext.keepLanguagePackReturnInTask() {
+    val context = "Landroid/content/Context;"
+    val intent = "Landroid/content/Intent;"
+    val method = mutableClassDefBy(WAITING_FOR_STRINGS).methods.singleOrNull { candidate ->
+        AccessFlags.STATIC.isSet(candidate.accessFlags) && candidate.parameterTypes == listOf(WAITING_FOR_STRINGS) &&
+            candidate.returnType == "V" && candidate.implementation?.instructions?.any {
+                val called = (it as? ReferenceInstruction)?.reference as? MethodReference
+                called?.definingClass == intent && called.name == "setPackage"
+            } == true
+    } ?: refuse("could not find the language-pack return method")
+    val implementation = method.implementation!!
+    val code = implementation.instructions.toList()
+    val activity = implementation.registerCount - 1
+    val found = code.indices.filter { index ->
+        val called = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+        val launch = (code.getOrNull(index + 2) as? ReferenceInstruction)?.reference as? MethodReference
+        val result = code.getOrNull(index + 1) as? OneRegisterInstruction
+        code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+            called?.parameterTypes == listOf(context) && called.returnType == context && arguments(code[index]) == listOf(activity) &&
+            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            launch?.parameterTypes == listOf(context, intent) && launch.returnType == "Z" &&
+            arguments(code[index + 2]).firstOrNull() == result?.registerA
+    }
+    if (found.isEmpty()) {
+        // 457 launches the return from the activity itself (WaitingForStringsActivity;->A01 on
+        // 386314341), so it stays in the activity's task already and nothing changes.
+        val packageAt = code.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { set -> set.definingClass == intent && set.name == "setPackage" } == true
+        }
+        val fromActivity = (packageAt + 1 until code.size).count { index ->
+            val launch = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+            code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+                launch?.parameterTypes?.map(Any::toString) == listOf(context, intent) && launch.returnType == "Z" &&
+                arguments(code[index]).firstOrNull() == activity
+        }
+        if (fromActivity == 1) return
+    }
+    val at = found.singleOrNull() ?: refuse("could not find the language-pack return's application context")
+    val result = (code[at + 1] as OneRegisterInstruction).registerA
+    // Preserve the existing scoped launcher, caller checks, and URI-grant filtering.
+    method.replaceInstruction(at, BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, result, activity))
+    method.replaceInstruction(at + 1, BuilderInstruction10x(Opcode.NOP))
 }

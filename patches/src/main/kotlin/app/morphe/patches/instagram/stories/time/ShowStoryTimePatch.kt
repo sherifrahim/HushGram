@@ -23,6 +23,7 @@ import app.morphe.patches.instagram.misc.flags.answerFlagLoads
 import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -47,8 +48,12 @@ internal const val STORY_ITEM = "Lcom/instagram/model/reels/ReelItem;"
  * instead of asking the story item for its label. Read once on 450, in the header's builder.
  * 452 renumbered it from 451's 0x81148e00016ba5, and 453 from 452's 0x81147a00016b22, and inlined the header into a bigger builder;
  * the read still sits right before the relative formatter, with the label asked when it says no.
+ * 454 renumbered it from 453's 0x81145900016bda, at the same place in the builder (053i.A0I there),
+ * 455 from 454's 0x81140e00016c91 (05R0.A0I on 386113969), and 456 from 455's 0x8113f600016d4f (06Q7.A0J on
+ * 386214574).
  */
-internal const val RELATIVE_HEADER_FLAG = 0x81145900016bdaL
+// 460 moved it from 459's 0x81133200016db1.
+internal const val RELATIVE_HEADER_FLAG = 0x8112f200016d5eL
 
 private const val STRING = "Ljava/lang/String;"
 
@@ -174,7 +179,7 @@ internal fun BytecodePatchContext.showStoryTime(sites: StoryTimeSites) {
     answerFlagLoads(listOf(sites.header to RELATIVE_HEADER))
 }
 
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.instructions(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

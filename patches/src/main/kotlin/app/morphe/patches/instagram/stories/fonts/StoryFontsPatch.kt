@@ -17,6 +17,7 @@ import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegister
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
@@ -24,6 +25,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -44,13 +46,24 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 private const val PATCH = "Story text fonts"
 internal const val STORY_FONTS = "$EXTENSION_PACKAGE/stories/StoryFonts;"
 internal const val FORMATS = "$STORY_FONTS->formats(Ljava/util/List;)V"
-internal const val NAMED = "$STORY_FONTS->named(Ljava/lang/String;)Ljava/lang/Object;"
-internal const val APPLIED = "$STORY_FONTS->applied(Ljava/lang/Object;)V"
+internal const val ROW = "$STORY_FONTS->row(Ljava/lang/Object;Ljava/util/List;)I"
 internal const val STORY_EMOJI = "$EXTENSION_PACKAGE/stories/StoryEmoji;"
 internal const val EMOJI_APPLIED = "$STORY_EMOJI->applied(Landroid/widget/EditText;)V"
 internal const val EMOJI_DRAWING = "$STORY_EMOJI->drawing(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
 internal const val IMPORTED_FONT = "importedFont"
 internal const val NATIVE_PREMIUM = "nativePremium"
+internal const val STICKER_TEXT = "$STORY_FONTS->stickerText(Ljava/lang/Object;)V"
+internal const val STICKER_FACE = "$STORY_FONTS->stickerFace(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
+
+/**
+ * The looks each kind of sticker's maker loads by name, one of them in each maker: the mention's
+ * gradient and its newer default, the hashtag's subtle look and the location's redesign (#275).
+ */
+internal val STICKER_LOOKS = mapOf(
+    "mention" to listOf("mention_sticker_gradient", "mention_sticker_refresh_default"),
+    "hashtag" to listOf("hashtag_sticker_subtle"),
+    "location" to listOf("location_sticker_redesign_default"),
+)
 
 /** Instagram's name for a format that draws its text in a font file, which its own import gives. */
 internal const val IMPORT_FONT = "IMPORT_FONT"
@@ -64,6 +77,10 @@ private const val EDIT_TEXT = "Landroid/widget/EditText;"
 private const val TEXT_VIEW = "Landroid/widget/TextView;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private const val STATIC_LAYOUT = "Landroid/text/StaticLayout;"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val TYPEFACE = "Landroid/graphics/Typeface;"
+private val SET_TYPEFACE = setOf("Landroid/graphics/Paint;", TEXT_PAINT).map { "$it->setTypeface($TYPEFACE)$TYPEFACE" }.toSet()
 internal const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 internal const val LAYOUT_BUILDER = "Landroid/text/StaticLayout\$Builder;->obtain(Ljava/lang/CharSequence;IILandroid/text/TextPaint;I)" +
     "Landroid/text/StaticLayout\$Builder;"
@@ -87,7 +104,10 @@ val storyFontsPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storyFonts")
+        // Both finders run before anything is written.
+        val stickers = findStickerFonts()
         addStoryFonts()
+        addStickerFonts(stickers)
         enableStatus("storyFonts")
     }
 }
@@ -103,8 +123,8 @@ internal class StoryFontTargets(
     val mask: Int,
     /** The editor's private `()ArrayList` of the formats it offers, rebuilt on every ask. */
     val list: MethodReference,
-    /** `(String)` making a format from its name alone. */
-    val byName: MethodReference,
+    /** The static `(format, controller)I` that finds a format's row in [list] by name. */
+    val row: MethodReference,
     /** `(EditText, format)V` that applies a format to the text being edited. */
     val apply: MethodReference,
     /** The story text sticker's private `(CharSequence, Z)StaticLayout` that lays out the text it draws. */
@@ -138,9 +158,9 @@ internal fun BytecodePatchContext.addStoryFonts() {
             it.returnType == "I"
     } ?: refuse("the extension has no $NATIVE_PREMIUM(Object)int")
     val list = method(found.list)
-    val byName = method(found.byName)
+    val row = method(found.row)
     val apply = method(found.apply)
-    byName.requireLocals(PATCH, 1)
+    row.requireLocals(PATCH, 2)
 
     // The stub writes the label fields from another package, so they lose private and final.
     val owner = mutableClassDefBy(found.format)
@@ -153,8 +173,11 @@ internal fun BytecodePatchContext.addStoryFonts() {
 
     // The import's format takes Instagram's default font's name, so the copy gets the picked
     // file's name in its place: no string ids, and the name as both texts. v3 is still null here.
+    // The mask goes last: v8 up to 457, v9 where 458's copy takes an Integer more.
+    val last = found.copy.parameterTypes.size - 1
+    val nulls = (3 until last).joinToString("\n") { "const/4 v$it, 0x0" }
     replace(
-        stub, 11,
+        stub, last + 3,
         """
             check-cast p0, $STRING
             const-string v0, "$IMPORT_FONT"
@@ -162,13 +185,9 @@ internal fun BytecodePatchContext.addStoryFonts() {
             move-result-object v2
             sget-object v1, ${found.kind}
             const/4 v0, 0x0
-            const/4 v3, 0x0
-            const/4 v4, 0x0
-            const/4 v5, 0x0
-            const/4 v6, 0x0
-            const/4 v7, 0x0
-            const v8, ${found.mask}
-            invoke-static/range { v0 .. v8 }, ${found.copy}
+            $nulls
+            const v$last, ${found.mask}
+            invoke-static/range { v0 .. v$last }, ${found.copy}
             move-result-object v0
             if-eqz p1, :done
             check-cast p1, $STRING
@@ -207,29 +226,28 @@ internal fun BytecodePatchContext.addStoryFonts() {
         list.addInstructionsAtControlFlowLabel(index, "invoke-static/range { v$register .. v$register }, $FORMATS")
     }
 
-    val name = byName.parameterRegister(0)
-    byName.addInstructionsWithLabels(
+    // A lookup by name lands every picked font on the first of them, so the row is asked for first.
+    // Nothing has written these locals yet.
+    val rowFormat = row.parameterRegister(0)
+    val rowController = row.parameterRegister(1)
+    row.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { $name .. $name }, $NAMED
+            move-object/from16 v1, $rowFormat
+            move-object/from16 v0, $rowController
+            invoke-direct { v0 }, ${found.list}
             move-result-object v0
-            if-eqz v0, :instagram
-            check-cast v0, ${found.format}
-            return-object v0
+            invoke-static { v1, v0 }, $ROW
+            move-result v0
+            if-ltz v0, :instagram
+            return v0
         """,
-        ExternalLabel("instagram", byName.getInstruction(0)),
+        ExternalLabel("instagram", row.getInstruction(0)),
     )
 
-    // The emoji font goes over the text box's emoji whatever the format, so it's told the text box too.
-    val format = apply.parameterRegister(1)
+    // The emoji font goes over the text box's emoji whatever the format, so it's told the text box.
     val edit = apply.parameterRegister(0)
-    apply.addInstructions(
-        0,
-        """
-            invoke-static/range { $format .. $format }, $APPLIED
-            invoke-static/range { $edit .. $edit }, $EMOJI_APPLIED
-        """,
-    )
+    apply.addInstructions(0, "invoke-static/range { $edit .. $edit }, $EMOJI_APPLIED")
 
     // A finished sticker keeps its own copy of the text without those spans, so the text it lays out
     // to draw, and each line it measures, goes through the emoji font first.
@@ -256,12 +274,135 @@ internal fun BytecodePatchContext.addStoryFonts() {
     }
 }
 
+/** A place in [method] a sticker's font goes in at [at], working on register [register]. */
+internal class StickerSite(val method: MethodReference, val at: Int, val register: Int)
+
+/**
+ * Where location, mention and hashtag stickers get their text's font. [texts] go in right after a
+ * maker has a text drawable with Instagram's font on, and hand it to [STICKER_TEXT]. [faces] go in
+ * front of a paint's setTypeface in the constructor of a sticker that draws its own text, and swap
+ * the Typeface for what [STICKER_FACE] answers.
+ */
+internal class StickerFontSites(val texts: List<StickerSite>, val faces: List<StickerSite>)
+
+/** Adds the hooks [findStickerFonts] found, the last in each method first so the rest keep their places. */
+internal fun BytecodePatchContext.addStickerFonts(found: StickerFontSites) {
+    for (sites in found.texts.groupBy { it.method.toString() }.values) {
+        val maker = method(sites.first().method)
+        for (site in sites.sortedByDescending { it.at }) {
+            maker.addInstructions(site.at, "invoke-static/range { v${site.register} .. v${site.register} }, $STICKER_TEXT")
+        }
+    }
+    for (sites in found.faces.groupBy { it.method.toString() }.values) {
+        val maker = method(sites.first().method)
+        for (site in sites.sortedByDescending { it.at }) {
+            // Every way onto the setTypeface hands it a Typeface, so a jump there takes the swap too.
+            maker.addInstructionsAtControlFlowLabel(
+                site.at,
+                """
+                    invoke-static/range { v${site.register} .. v${site.register} }, $STICKER_FACE
+                    move-result-object v${site.register}
+                """.trimIndent(),
+            )
+        }
+    }
+}
+
+/**
+ * Finds where location, mention and hashtag stickers get their text's font, changing nothing. Each
+ * kind's maker is a method loading one of its [STICKER_LOOKS] and answering a drawable. A text
+ * drawable is a drawable keeping one TextPaint, as the extension finds it. A maker puts Instagram's
+ * font on one through a static `(Context, text drawable, ...)V`, so the hook goes right after that,
+ * or has a builder hand one back from a call with no arguments, so the hook goes right after its
+ * result is moved. A drawable the maker builds that isn't a text drawable, nor the set of stickers
+ * it answers, draws its own text, and its constructors set a paint's Typeface: the hook swaps that.
+ * Each kind needs at least one, and nothing may jump onto an after-call hook's place.
+ */
+internal fun BytecodePatchContext.findStickerFonts(): StickerFontSites {
+    val hooks = classDefByOrNull(STORY_FONTS)?.methods?.toList().orEmpty().filter {
+        AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    }.map { "$STORY_FONTS->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    for (hook in listOf(STICKER_TEXT, STICKER_FACE)) if (hook !in hooks) refuse("the extension has no $hook")
+
+    val chains = HashMap<String, List<ClassDef>?>()
+    fun chain(type: String): List<ClassDef>? = chains.getOrPut(type) {
+        val found = mutableListOf<ClassDef>()
+        var next: String? = type
+        repeat(8) {
+            if (next == DRAWABLE) return@getOrPut found
+            val owner = classDefByOrNull(next ?: return@getOrPut null) ?: return@getOrPut null
+            found += owner
+            next = owner.superclass
+        }
+        null
+    }
+    fun textDrawable(type: String) = chain(type)?.sumOf { owner ->
+        owner.fields.count { it.type == TEXT_PAINT && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    } == 1
+
+    val makers = STICKER_LOOKS.mapValues { (_, looks) ->
+        looks.flatMap { look ->
+            classesLoadingString(look).flatMap { owner ->
+                owner.methods.filter { method ->
+                    val code = method.code()
+                    chain(method.returnType) != null && code.indices.any { stringLoadedAt(code, it) == look }
+                }
+            }
+        }.distinctBy { it.reference().toString() }
+    }
+    val answered = makers.values.flatten().map { it.returnType }.toSet()
+
+    val texts = LinkedHashMap<String, StickerSite>()
+    val faces = LinkedHashMap<String, StickerSite>()
+    for ((kind, kindMakers) in makers) {
+        if (kindMakers.isEmpty()) refuse("expected a $kind sticker maker loading ${STICKER_LOOKS.getValue(kind).joinToString(" or ")}, found 0")
+        var sites = 0
+        for (maker in kindMakers) {
+            val code = maker.code()
+            val jumps = maker.jumpTargets()
+            val built = mutableSetOf<String>()
+            code.forEachIndexed { at, instruction ->
+                val call = instruction.call() ?: return@forEachIndexed
+                val takes = call.parameterTypes.map(CharSequence::toString)
+                val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
+                if (call.name == "<init>" && chain(call.definingClass).orEmpty().isNotEmpty() && !textDrawable(call.definingClass) &&
+                    call.definingClass !in answered
+                ) built += call.definingClass
+                val (place, register) = when {
+                    static && call.returnType == "V" && takes.size >= 2 && takes[0] == CONTEXT && textDrawable(takes[1]) ->
+                        at + 1 to instruction.arguments()[1]
+                    !static && takes.isEmpty() && textDrawable(call.returnType) && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT ->
+                        at + 2 to (code[at + 1] as OneRegisterInstruction).registerA
+                    else -> return@forEachIndexed
+                }
+                if (place in jumps) refuse("something jumps onto ${maker.reference()} at $place, where its $kind sticker's text gets its font")
+                texts["${maker.reference()}@$place"] = StickerSite(maker.reference(), place, register)
+                sites++
+            }
+            for (type in built) {
+                for (constructor in classDefByOrNull(type)!!.methods.filter { it.name == "<init>" }) {
+                    val body = constructor.code()
+                    body.forEachIndexed { at, instruction ->
+                        if (instruction.call()?.toString() !in SET_TYPEFACE) return@forEachIndexed
+                        val typeface = instruction.arguments()[1]
+                        if (typeface > 255) refuse("${constructor.reference()} sets its Typeface from v$typeface, past what a move-result can write")
+                        faces["${constructor.reference()}@$at"] = StickerSite(constructor.reference(), at, typeface)
+                        sites++
+                    }
+                }
+            }
+        }
+        if (sites == 0) refuse("expected the $kind sticker's text to get its font from a call or a Typeface its maker sets, found 0")
+    }
+    return StickerFontSites(texts.values.toList(), faces.values.toList())
+}
+
 /**
  * Finds the targets [addStoryFonts] needs, changing nothing. Instagram's own font import loads
  * [IMPORT_FONT], makes a format by that name for the file's path, then copies it with a file font's
  * kind, and that site has to be the only one. The editor's controller is the class whose current
  * format read logs [TEXT_FORMAT_CONTROLLER]: it reads its list of formats, a private `()ArrayList`,
- * and its re-edit of a sticker names that format and makes it again from its name. The controller
+ * and it finds a format's row in that list through one static `(format, controller)I`. The controller
  * applies a format through one static `(EditText, format)V`, and [findStickerLayouts] finds the
  * finished sticker. Anything else is an update this patch hasn't seen, and it fails before anything
  * is written.
@@ -292,25 +433,12 @@ internal fun BytecodePatchContext.findStoryFontTargets(): StoryFontTargets {
         refuse("$list is not the editor's own private list of formats")
     }
 
-    val byName = controller.methods.flatMap { method ->
-        val code = method.code()
-        code.indices.mapNotNull { at ->
-            val saved = code[at].call() ?: return@mapNotNull null
-            if (code[at].opcode != Opcode.INVOKE_STATIC || saved.returnType != STRING ||
-                saved.parameterTypes.map(CharSequence::toString) != listOf(format, "Z")
-            ) {
-                return@mapNotNull null
-            }
-            val result = code.getOrNull(at + 1) as? OneRegisterInstruction ?: return@mapNotNull null
-            code.subList(at + 2, minOf(code.size, at + 6)).firstOrNull { next ->
-                val made = next.call()
-                next.opcode == Opcode.INVOKE_STATIC && made != null && made.returnType == format &&
-                    made.parameterTypes.map(CharSequence::toString) == listOf(STRING) &&
-                    (next as FiveRegisterInstruction).registerC == result.registerA
-            }?.call()
-        }
-    }.distinctBy { it.toString() }
-    if (byName.size != 1) refuse("expected the editor to make a format from its saved name in one place, found ${byName.size}")
+    val rows = controller.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(format, controller.type) &&
+            method.code().any { it.call()?.toString() == list.toString() }
+    }
+    if (rows.size != 1) refuse("expected the editor to find a format's row in one place, found ${rows.size}")
 
     val applies = controller.methods.flatMap { it.code() }.mapNotNull { instruction ->
         instruction.call()?.takeIf {
@@ -322,9 +450,9 @@ internal fun BytecodePatchContext.findStoryFontTargets(): StoryFontTargets {
 
     val (layout, lines) = findStickerLayouts()
 
-    // The extension calls the import's two and reads its kind from another package, and the hooks
-    // go in the other two, so all of them have to be there and reachable.
-    for (called in listOf(named, copy, byName.single(), applies.single())) {
+    // The extension calls the import's two and reads its kind from another package, and the hook
+    // goes in the other one, so all of them have to be there and reachable.
+    for (called in listOf(named, copy, applies.single())) {
         val target = declared(called)
         if (!AccessFlags.PUBLIC.isSet(target.accessFlags) || !AccessFlags.STATIC.isSet(target.accessFlags)) {
             refuse("$called is not public and static")
@@ -338,7 +466,7 @@ internal fun BytecodePatchContext.findStoryFontTargets(): StoryFontTargets {
         val owner = classDefByOrNull(type) ?: refuse("$type is not in this build")
         if (!AccessFlags.PUBLIC.isSet(owner.accessFlags)) refuse("$type is not public")
     }
-    return StoryFontTargets(named, copy, kind, mask, list, byName.single(), applies.single(), layout, lines,
+    return StoryFontTargets(named, copy, kind, mask, list, rows.single(), applies.single(), layout, lines,
         labelFields(controller, format), findFontPremium(controller, format, list))
 }
 
@@ -368,7 +496,9 @@ private fun BytecodePatchContext.findFontPremium(controller: ClassDef, format: S
         reads.groupBy { it.second.name.toString() to it.second.check.toString() }.values.mapNotNull { group ->
             val badge = group.any { code[it.first + 3].opcode == Opcode.IF_EQZ }
             val boundary = group.any { (at, _) ->
-                val tail = code.subList(at + 4, minOf(code.size, at + 16))
+                // 455 unboxes the index, checks it and adds the header row's offset before boxing it
+                // again, so its field write is 16 instructions past the name's read.
+                val tail = code.subList(at + 4, minOf(code.size, at + 24))
                 code[at + 3].opcode == Opcode.IF_NEZ && tail.any {
                     it.call()?.toString() == "$INTEGER->valueOf(I)$INTEGER"
                 } && tail.any {
@@ -512,8 +642,9 @@ private data class ImportSite(val named: MethodReference, val copy: MethodRefere
 /**
  * Each place [method] loads [IMPORT_FONT], hands it with a path to a static `(String, String)`
  * making a format, then copies that format with a font kind: a static of the format's own class
- * taking two objects, the format, five strings and a mask, answering a format. The mask is the
- * literal last loaded into the copy's last argument.
+ * taking two objects, the format, five strings and a mask, answering a format. 458's copy takes an
+ * Integer after the format too (0AS5.A01 on 386421780). The mask is the literal last loaded into
+ * the copy's last argument.
  */
 private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
     val code = method.code()
@@ -534,19 +665,21 @@ private fun BytecodePatchContext.importSites(method: Method): List<ImportSite> {
         } ?: return@mapNotNull null
         val copy = code[copyAt].call()!!
         val takes = copy.parameterTypes.map(CharSequence::toString)
-        if (takes.size != 9 || takes[2] != format || takes.subList(3, 8).any { it != STRING } || takes[8] != "I" ||
+        val extra = takes.size - 9
+        if (extra !in 0..1 || extra == 1 && takes[3] != "Ljava/lang/Integer;" || takes[2] != format ||
+            takes.subList(3 + extra, 8 + extra).any { it != STRING } || takes.last() != "I" ||
             !takes[0].startsWith("L") || !takes[1].startsWith("L")
         ) {
             return@mapNotNull null
         }
         val arguments = code[copyAt].arguments()
-        if (arguments.size != 9 || arguments[2] != made) return@mapNotNull null
+        if (arguments.size != takes.size || arguments[2] != made) return@mapNotNull null
         val kind = (nameAt + 2 until copyAt).lastOrNull {
             code[it].opcode == Opcode.SGET_OBJECT && (code[it] as OneRegisterInstruction).registerA == arguments[1]
         }?.let { code[it].field() } ?: return@mapNotNull null
         if (!kind.type.startsWith("L")) return@mapNotNull null
         val mask = (nameAt + 2 until copyAt).lastOrNull {
-            code[it] is NarrowLiteralInstruction && (code[it] as OneRegisterInstruction).registerA == arguments[8]
+            code[it] is NarrowLiteralInstruction && (code[it] as OneRegisterInstruction).registerA == arguments.last()
         }?.let { (code[it] as NarrowLiteralInstruction).narrowLiteral } ?: return@mapNotNull null
         // A set bit keeps that field of the format the name made, and the import changes only the kind.
         if (Integer.bitCount(mask.inv() and (Integer.highestOneBit(mask) * 2 - 1)) != 1) return@mapNotNull null
@@ -576,7 +709,8 @@ private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, 
     owner.methods.add(replacement)
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
+private fun Method.reference(): MethodReference = ImmutableMethodReference(definingClass, name, parameterTypes, returnType)
 private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun Instruction.arguments(): List<Int> = when (this) {

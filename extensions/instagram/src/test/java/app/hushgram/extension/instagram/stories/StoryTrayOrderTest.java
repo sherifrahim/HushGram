@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -25,8 +26,10 @@ import java.util.function.BooleanSupplier;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 
 /** Watched stories go to the back of Home's tray only with views held back and the gray ring on (#241). */
 @RunWith(RobolectricTestRunner.class)
@@ -58,6 +61,7 @@ public class StoryTrayOrderTest {
         assertEquals(Arrays.<Object>asList("b", "e", "f", "a", "c", "d"), ordered);
         assertEquals("nothing added or dropped", new HashSet<>(tray), new HashSet<>(ordered));
         assertEquals(tray.size(), ordered.size());
+        assertEquals("460's store casts the answer to an ArrayList", ArrayList.class, ordered.getClass());
     }
 
     @Test
@@ -77,6 +81,40 @@ public class StoryTrayOrderTest {
         });
         assertEquals(Arrays.<Object>asList("Create", "new1", "special", "new2", "own", "watched1", "watched2", null), ordered);
         assertEquals(Arrays.<Object>asList("Create", "watched1", "special", "new1", "own", "watched2", "new2", null), tray);
+    }
+
+    /** The signed-in account's own reel goes first, ahead of the watched ones pushed back, and the rest sort as before (#241). */
+    @Test
+    public void theOwnStoryStaysFirstWhateverItsStateAndWatchedOnesGoBack() {
+        StoryTrayOrder.Seen seen = reel -> {
+            String name = (String) reel;
+            if (name.equals("own")) return StoryTrayOrder.OWN;
+            return name.startsWith("watched") ? 1 : 0;
+        };
+        List<Object> tray = Arrays.<Object>asList("watched1", "new1", "own", "watched2", "new2");
+        List<Object> ordered = StoryTrayOrder.order(tray, ON, seen);
+        assertEquals(Arrays.<Object>asList("own", "new1", "new2", "watched1", "watched2"), ordered);
+        assertEquals("460's store casts the answer to an ArrayList", ArrayList.class, ordered.getClass());
+        assertEquals("nothing added or dropped", new HashSet<>(tray), new HashSet<>(ordered));
+        assertEquals("Instagram's own list is not touched",
+                Arrays.<Object>asList("watched1", "new1", "own", "watched2", "new2"), tray);
+    }
+
+    @Test
+    public void anOwnStoryAlreadyFirstOrAloneChangesNothing() {
+        StoryTrayOrder.Seen seen = reel -> reel.equals("own") ? StoryTrayOrder.OWN : 0;
+        List<Object> first = Arrays.<Object>asList("own", "a", "b");
+        assertSame(first, StoryTrayOrder.order(first, ON, seen));
+        List<Object> behind = Arrays.<Object>asList("a", "own", "b");
+        assertEquals(Arrays.<Object>asList("own", "a", "b"), StoryTrayOrder.order(behind, ON, seen));
+    }
+
+    /** Off, or paused, hands Instagram's order back with the own story where Instagram put it. */
+    @Test
+    public void ownStoryIsOnlyMovedWhileTheTrayIsOrdered() {
+        StoryTrayOrder.Seen seen = reel -> reel.equals("own") ? StoryTrayOrder.OWN : 1;
+        List<Object> tray = Arrays.<Object>asList("a", "own", "b");
+        assertSame(tray, StoryTrayOrder.order(tray, OFF, seen));
     }
 
     @Test
@@ -137,20 +175,162 @@ public class StoryTrayOrderTest {
         assertEquals("the list that went out is never Instagram's own", Arrays.<Object>asList("a", "b", "c"), tray);
     }
 
-    /** A refresh that brings a reel more, fewer, elsewhere or as another object is sorted afresh. */
+    /**
+     * The store moves its own seen reels behind its unseen ones each time it's asked, so what's handed
+     * over when the viewer closes is already the order that strands you. The tray keeps its order
+     * through that, and gives it up when the row starts over (#377).
+     */
     @Test
-    public void aTrayWithOtherReelsOrAnotherOrderIsSortedAfresh() {
+    public void theStoreSortingItselfDoesntMoveTheTrayUntilItRefreshes() {
+        List<Object> tray = Arrays.<Object>asList("own", "a", "b", "c");
+        StoryTrayOrder.Seen watchedA = reel -> reel.equals("a") ? 1 : 0;
+        assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+
+        List<Object> storeSorted = Arrays.<Object>asList("own", "b", "c", "a");
+        assertEquals(tray, StoryTrayOrder.order(storeSorted, ON, watchedA));
+        String counted = String.join("\n", HookStatus.report());
+        assertTrue(counted, counted.contains(StoryTrayOrder.KEPT));
+
+        StoryTrayOrder.refreshed();
+        assertSame(storeSorted, StoryTrayOrder.order(storeSorted, ON, watchedA));
+    }
+
+    /**
+     * Coming back from a longer watch fetches a new tray, which on the phone ranked the story just
+     * watched behind the others while it was still the same reels. It stays put through that (#377).
+     */
+    @Test
+    public void aTrayFetchedInAnotherOrderDoesntMoveAStoryJustWatched() {
+        List<Object> tray = Arrays.<Object>asList("cbs", "wsj", "nba");
+        assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+        assertEquals(tray, StoryTrayOrder.order(Arrays.<Object>asList("cbs", "nba", "wsj"), ON, seenAre("wsj")));
+        assertEquals("the unseen ones hold their places too", tray,
+                StoryTrayOrder.order(Arrays.<Object>asList("nba", "cbs", "wsj"), ON, seenAre("wsj")));
+    }
+
+    /** A reel new to the row goes where the store has it, at the front, between two reels or at the end. */
+    @Test
+    public void aNewReelLandsWhereTheStorePutIt() {
         List<Object> tray = Arrays.<Object>asList("a", "b", "c");
         assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
-        assertEquals("one more reel", Arrays.<Object>asList("b", "c", "d", "a"),
+        List<Object> between = Arrays.<Object>asList("a", "x", "b", "c");
+        assertSame(between, StoryTrayOrder.order(between, ON, seenAre()));
+        List<Object> ends = Arrays.<Object>asList("y", "a", "x", "b", "z", "c", "w");
+        assertSame(ends, StoryTrayOrder.order(ends, ON, seenAre()));
+    }
+
+    /** A reel with a place keeps it when a shorter list leaves others out, and one that was never placed goes behind. */
+    @Test
+    public void aTrayWithOtherReelsKeepsThePlacesItHas() {
+        List<Object> tray = Arrays.<Object>asList("a", "b", "c");
+        assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+        assertEquals("one more reel", Arrays.<Object>asList("a", "b", "c", "d"),
                 StoryTrayOrder.order(Arrays.<Object>asList("a", "b", "c", "d"), ON, seenAre("a")));
-        assertEquals("one fewer", Arrays.<Object>asList("b", "a"),
+        assertEquals("one fewer", Arrays.<Object>asList("a", "b"),
                 StoryTrayOrder.order(Arrays.<Object>asList("a", "b"), ON, seenAre("a")));
-        assertEquals("the same reels elsewhere", Arrays.<Object>asList("c", "a", "b"),
-                StoryTrayOrder.order(Arrays.<Object>asList("c", "a", "b"), ON, seenAre("a", "b")));
         Object another = new StringBuilder("a").toString();
-        assertEquals("a's slot held by another object that reads the same", Arrays.<Object>asList("b", "c", another),
+        assertEquals("another object that reads the same has no place of its own", Arrays.<Object>asList("b", "c", another),
                 StoryTrayOrder.order(Arrays.<Object>asList(another, "b", "c"), ON, seenAre("a")));
+    }
+
+    /**
+     * Only a tray fetched after a watch, or the row's next page, keeps the row's places, as the
+     * request's own text names the reason. Every other fetch starts the row over, the reloads on
+     * coming back to the app included, and so does a request with no reason to read (#241).
+     */
+    @Test
+    public void onlyATrayAfterAWatchOrTheNextPageKeepsTheRowsPlaces() {
+        List<Object> tray = Arrays.<Object>asList("a", "b", "c");
+        for (String reason : StoryTrayOrder.KEEPS_PLACES) {
+            assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+            StoryTrayOrder.responded("Request{mReason=" + reason + ", mInstanceNumber=3}");
+            assertSame(reason, tray, StoryTrayOrder.order(tray, ON, seenAre("a")));
+            StoryTrayOrder.refreshed();
+        }
+        for (Object request : new Object[] {
+                "Request{mReason=cold_start, mInstanceNumber=3}",
+                "Request{mReason=warm_start_with_feed, mInstanceNumber=3}",
+                "Request{mReason=pull_to_refresh, mInstanceNumber=3}",
+                "Request{mReason=auto_refresh, mInstanceNumber=3}",
+                "Request{mReason=fragment_refresh, mInstanceNumber=3}",
+                "Request{mReason=background_prefetch, mInstanceNumber=3}",
+                "Request{mReason=reset_to_home, mInstanceNumber=3}",
+                "Request{mReason=cross_tab_refresh, mInstanceNumber=3}",
+                "something else",
+                null,
+        }) {
+            assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+            StoryTrayOrder.responded(request);
+            assertEquals(String.valueOf(request), Arrays.<Object>asList("b", "c", "a"),
+                    StoryTrayOrder.order(tray, ON, seenAre("a")));
+            StoryTrayOrder.refreshed();
+        }
+    }
+
+    /**
+     * The row's next page goes after every reel already placed, the watched ones held in place
+     * included. A new reel used to take the place one past the unseen reel ahead of it, level with
+     * a gray ring held there, so the page came out shuffled in among the gray rings (#241).
+     */
+    @Test
+    public void theNextPageGoesAfterTheRowNotAmongWatchedOnes() {
+        List<Object> first = Arrays.<Object>asList("a", "b", "c", "d");
+        assertSame(first, StoryTrayOrder.order(first, ON, seenAre()));
+        StoryTrayOrder.Seen watched = seenAre("c", "d");
+        assertSame("c and d stay where they were", first, StoryTrayOrder.order(first, ON, watched));
+        StoryTrayOrder.responded("Request{mReason=pagination, mInstanceNumber=4}");
+        List<Object> paged = Arrays.<Object>asList("a", "b", "c", "d", "e", "f");
+        assertSame(paged, StoryTrayOrder.order(paged, ON, watched));
+    }
+
+    /**
+     * #991: paused, a tray response is neither read nor logged. The tray keeps Instagram's order,
+     * so the only thing done is forgetting the places kept.
+     */
+    @Test
+    public void pausedATrayResponseIsNotReadOrLogged() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        boolean[] read = new boolean[1];
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        try {
+            StoryTrayOrder.responded(new Object() {
+                @Override
+                public String toString() {
+                    read[0] = true;
+                    return "Request{mReason=cold_start, mInstanceNumber=3}";
+                }
+            });
+        } finally {
+            PauseForTests.resume();
+            BaseSettings.DEBUG.resetToDefault();
+        }
+        assertFalse("a paused start read the tray's request", read[0]);
+        String log = LogBufferManager.buildExportText();
+        assertFalse(log, log.contains("Story tray"));
+    }
+
+    @Test
+    public void aRequestsReasonIsReadFromItsText() {
+        assertEquals("pull_to_refresh", StoryTrayOrder.reason("Request{mReason=pull_to_refresh, mInstanceNumber=3}"));
+        assertEquals("no comma", "cold_start", StoryTrayOrder.reason("mReason=cold_start"));
+        assertEquals("no reason", "", StoryTrayOrder.reason("Request{}"));
+    }
+
+    /** A request that won't even read starts the row over, as Instagram would, and shows in the diagnostics. */
+    @Test
+    public void aRequestThatFailsToReadIsReported() {
+        List<Object> tray = Arrays.<Object>asList("a", "b");
+        assertSame(tray, StoryTrayOrder.order(tray, ON, seenAre()));
+        StoryTrayOrder.responded(new Object() {
+            @Override
+            public String toString() {
+                throw new IllegalStateException("no");
+            }
+        });
+        assertEquals(Arrays.<Object>asList("b", "a"), StoryTrayOrder.order(tray, ON, seenAre("a")));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(StoryTrayOrder.RESPONSE_HOOK));
     }
 
     /** Either switch off forgets the order that went out, so on again sorts afresh. */
@@ -173,24 +353,14 @@ public class StoryTrayOrderTest {
         assertEquals(Arrays.<Object>asList("own", "a", "b", "c"), StoryTrayOrder.order(feed, ON, seenAre("a")));
     }
 
-    /** Only the last few trays are remembered, so an old one that comes round again is sorted afresh. */
-    @Test
-    public void onlyTheLastFewTraysAreRemembered() {
-        List<Object> first = Arrays.<Object>asList("a", "b");
-        assertSame(first, StoryTrayOrder.order(first, ON, seenAre()));
-        for (int index = 0; index < StoryTrayOrder.REMEMBERED; index++) {
-            List<Object> another = Arrays.<Object>asList("a", "b", "x" + index);
-            assertSame(another, StoryTrayOrder.order(another, ON, seenAre()));
-        }
-        assertEquals(Arrays.<Object>asList("b", "a"), StoryTrayOrder.order(first, ON, seenAre("a")));
-    }
-
     @Test
     public void anOrderedOrOneSidedTrayComesBackAsIs() {
         List<Object> sorted = Arrays.<Object>asList("b", "a");
         assertSame(sorted, StoryTrayOrder.order(sorted, ON, seenAre("a")));
+        StoryTrayOrder.refreshed();
         List<Object> allNew = Arrays.<Object>asList("a", "b");
         assertSame(allNew, StoryTrayOrder.order(allNew, ON, seenAre()));
+        StoryTrayOrder.refreshed();
         List<Object> allSeen = Arrays.<Object>asList("a", "b");
         assertSame(allSeen, StoryTrayOrder.order(allSeen, ON, seenAre("a", "b")));
     }

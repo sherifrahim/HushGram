@@ -59,6 +59,11 @@ param(
     [string]$KeyAlias = 'sideload',
     [AllowEmptyString()][string]$KeystorePassword,
     [AllowEmptyString()][string]$KeyPassword,
+    # A BKS key (the Morphe device keys) signs the capture APK only with its store type and the
+    # BouncyCastle provider class and jar, which apksigner needs to open it.
+    [string]$KeystoreType,
+    [string]$ProviderClass,
+    [string]$ProviderJar,
     [string]$Sdk,
     [string]$Java,
     # The checkout whose release bundle is walked, the one holding this script unless given.
@@ -171,6 +176,26 @@ function Test-WalkSettingsVisible {
             $_.GetAttribute('class') -ceq 'android.widget.ListView' }).Count -eq 1
 }
 
+function Test-WalkCategoryPage {
+    param([xml]$Document, [string]$Package, [string]$Title)
+    # With categories on (hushgram_category_pages, the default) a category opens as its own page, and the bar
+    # beside Back carries the category's name where the overview carries HushGram's. Back leaves that page.
+    $nodes = @(Get-WalkVisibleNodes -Document $Document | Where-Object { $_.GetAttribute('package') -ceq $Package })
+    $backs = @($nodes | Where-Object { $_.GetAttribute('content-desc') -ceq 'Back' -and $_.GetAttribute('clickable') -ceq 'true' })
+    if ($backs.Count -ne 1) { return $false }
+    # Since 0.0.24 the bar stays empty on a category's page, which its one selected chip names instead.
+    $chipTitles = @(Get-WalkCategoryChipTitles -Visible $nodes)
+    if ($chipTitles.Count -eq 1 -and $chipTitles[0] -ceq $Title) { return $true }
+    $bar = [regex]::Match($backs[0].GetAttribute('bounds'), '^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$')
+    if (-not $bar.Success) { return $false }
+    $barTop = [int]$bar.Groups[2].Value; $barBottom = [int]$bar.Groups[4].Value
+    @($nodes | Where-Object {
+        $titleBounds = [regex]::Match($_.GetAttribute('bounds'), '^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$')
+        if ($_.GetAttribute('text') -cne $Title -or -not $titleBounds.Success) { return $false }
+        $middle = ([int]$titleBounds.Groups[2].Value + [int]$titleBounds.Groups[4].Value) / 2
+        $middle -ge $barTop -and $middle -le $barBottom }).Count -eq 1
+}
+
 function Get-WalkCaptureActionArea {
     param($Capture, [string]$Package, [string]$ResourceId, [string]$Title, [switch]$Scroll)
     $arguments=@{ Package=$Package; ResourceId=$ResourceId; Title=$Title; Scroll=$Scroll }
@@ -259,11 +284,13 @@ function Invoke-WalkApp {
         function Send-WalkSettingsSwipe($Capture, [string]$Direction) {
             $listBounds = Get-WalkCaptureActionArea -Capture $Capture -Package $Package -Scroll
             if ($null -eq $listBounds) { return $false }
-            $top = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.2)
-            $bottom = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.8)
+            # A quick stroke flings the list more than a screen, past a heading and the row under it.
+            # A slow stroke under half the list keeps about half a screen in view from one look to the next.
+            $top = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.3)
+            $bottom = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.75)
             $from = if ($Direction -ceq 'up') { $top } else { $bottom }
             $to = if ($Direction -ceq 'up') { $bottom } else { $top }
-            [void](Invoke-WalkAdb @('shell','input','swipe',[string]$listBounds.X,[string]$from,[string]$listBounds.X,[string]$to,'300'))
+            [void](Invoke-WalkAdb @('shell','input','swipe',[string]$listBounds.X,[string]$from,[string]$listBounds.X,[string]$to,'1000'))
             Start-Sleep -Milliseconds 400
             return $true
         }
@@ -285,13 +312,32 @@ function Invoke-WalkApp {
             }
             [pscustomobject]@{ Capture=$Capture; Area=$area }
         }
+        function Get-WalkFlatHeadingY($Capture, [string]$Title) {
+            # With categories off a heading is a plain label. Both snapshots must hold it at one place,
+            # so a list still moving is never swiped from.
+            $places = foreach ($document in @($Capture.ParsedXml,$Capture.AfterParsedXml)) {
+                $headings = @(Get-WalkVisibleNodes -Document $document | Where-Object {
+                    $_.GetAttribute('package') -ceq $Package -and $_.GetAttribute('text') -ieq $Title })
+                if ($headings.Count -ne 1) { return $null }
+                $headingBounds = [regex]::Match($headings[0].GetAttribute('bounds'), '^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$')
+                if (-not $headingBounds.Success) { return $null }
+                [int](([int]$headingBounds.Groups[2].Value + [int]$headingBounds.Groups[4].Value) / 2)
+            }
+            if (@($places).Count -ne 2 -or $places[0] -ne $places[1]) { return $null }
+            return $places[0]
+        }
         function Find-WalkSettingsSection($Destination) {
             # Preferences can be reordered. Search both directions using only the verified settings list.
             # A category heading expands its rows in place under it, so it is tapped once, never Back
             # (Back closes settings), and the rows are then looked for further down.
-            foreach ($direction in @('up','down')) {
+            # The long list holds every row, many screens of them, in walk order, so it is searched
+            # downward first and to its foot. The signature check still ends a search at either end.
+            $directions = if ($Destination.page) { @('up','down') } else { @('down','up') }
+            $swipeLimit = if ($Destination.page) { 24 } else { 400 }
+            $flatLifts = 0
+            foreach ($direction in $directions) {
                 $signature = $null
-                for ($scrollIndex=0; $scrollIndex -lt 24; $scrollIndex++) {
+                for ($scrollIndex=0; $scrollIndex -lt $swipeLimit; $scrollIndex++) {
                     $current = Read-WalkSettingsCapture
                     $content = Test-WalkDestinationContent -Destination $Destination -Document $current.ParsedXml -Package $Package
                     if ($content.Valid) { return [pscustomobject]@{ Capture=$current; Expanded=$false } }
@@ -305,6 +351,28 @@ function Invoke-WalkApp {
                             if ($content.Valid) { return [pscustomobject]@{ Capture=$current; Expanded=$false } }
                         }
                         $section = $settled.Area
+                    }
+                    if ($Destination.page -and $null -eq $section -and $flatLifts -lt 3) {
+                        # A flat list's section can run more than a screen below its heading (Profiles in 0.0.20
+                        # on the S22), and rows only count under a visible heading. Lift a visible heading to
+                        # the top of the list slowly, starting no lower than the gesture-safe line.
+                        $headingY = Get-WalkFlatHeadingY $current $Destination.title
+                        $listBounds = Get-WalkCaptureActionArea -Capture $current -Package $Package -Scroll
+                        if ($null -ne $headingY -and $null -ne $listBounds) {
+                            $target = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.06)
+                            $safeLine = [int]($listBounds.Top + ($listBounds.Bottom-$listBounds.Top)*0.8)
+                            if ($headingY -gt $target + 40) {
+                                $flatLifts++
+                                $from = [Math]::Min($headingY, $safeLine)
+                                $to = [Math]::Max([int]$listBounds.Top, $from - ($headingY - $target))
+                                [void](Invoke-WalkAdb @('shell','input','swipe',[string]$listBounds.X,[string]$from,[string]$listBounds.X,[string]$to,'1000'))
+                                Start-Sleep -Milliseconds 400
+                                $current = Read-WalkSettingsCapture
+                                $content = Test-WalkDestinationContent -Destination $Destination -Document $current.ParsedXml -Package $Package
+                                if ($content.Valid) { return [pscustomobject]@{ Capture=$current; Expanded=$false } }
+                                continue
+                            }
+                        }
                     }
                     if ($null -ne $section) {
                         # A heading at the foot of the list can sit in the system's bottom gesture area, where a
@@ -394,6 +462,13 @@ function Invoke-WalkApp {
                     $navigation = Read-WalkCapture
                 }
                 if (Test-WalkSettingsVisible $navigation.ParsedXml) { throw 'Settings still cover the native tabs.' }
+                # Hide the tab bar on Reels slid the bar away while a reel played. Back leaves the Reels
+                # viewer, and the bar returns once the viewer is off screen (GlassScrollHide.java:59-61).
+                if ($null -ne (Get-WalkSlidTabBar -Document $navigation.ParsedXml -Package $Package)) {
+                    [void](Invoke-WalkAdb @('shell','input','keyevent','KEYCODE_BACK'))
+                    Start-Sleep -Seconds $SettleSeconds
+                    $navigation = Read-WalkCapture
+                }
                 Send-WalkTap (Get-WalkCaptureActionArea -Capture $navigation -Package $Package -ResourceId "${Package}:id/$($destination.tab)")
                 Add-WalkObservation $destination (Read-WalkCapture)
             }
@@ -404,14 +479,27 @@ function Invoke-WalkApp {
                 $overview = Read-WalkCapture
                 $rootDestination = @($destinations | Where-Object { $_.kind -ceq 'settings-root' })[0]
                 Add-WalkObservation $rootDestination $overview
-                $pages = @((Get-WalkVisibleNodes $overview.ParsedXml) | Where-Object { $_.GetAttribute('text') -ieq 'Show all settings as a list' }).Count -gt 0
+                # Long-list mode leads with "Show settings by category". Page mode shows "Show all settings as a
+                # list" at the bottom of the category rows, often below the first screen, so its absence alone
+                # doesn't mean long-list mode.
+                $overviewTexts = @((Get-WalkVisibleNodes $overview.ParsedXml) | ForEach-Object { $_.GetAttribute('text') })
+                $pages = @($overviewTexts | Where-Object { $_ -ieq 'Show all settings as a list' }).Count -gt 0 -or
+                    -not @($overviewTexts | Where-Object { $_ -ieq 'Show settings by category' }).Count
                 foreach ($destination in @($destinations | Where-Object { $_.kind -ceq 'settings' })) {
                     # In the saved long-list mode, observe headings and rows without changing its mode.
                     $navigationDestination = [pscustomobject]@{ id=$destination.id; title=$destination.title; kind=$destination.kind
                         page=($pages -and $destination.page); anchors=$destination.anchors; headings=$destination.headings }
                     $found = Find-WalkSettingsSection $navigationDestination
                     Add-WalkObservation $destination $found.Capture
-                    if ($found.Expanded) {
+                    if ($found.Expanded -and (Test-WalkCategoryPage $found.Capture.ParsedXml $Package $destination.title)) {
+                        # The category opened as its own page. Back returns to the category list, as a person leaves it.
+                        [void](Invoke-WalkAdb @('shell','input','keyevent','KEYCODE_BACK'))
+                        Start-Sleep -Milliseconds 600
+                        $left = Read-WalkSettingsCapture
+                        if (Test-WalkCategoryPage $left.ParsedXml $Package $destination.title) {
+                            throw "The settings page '$($destination.title)' stayed open after Back."
+                        }
+                    } elseif ($found.Expanded) {
                         # Fold it again from a verified heading, so a still-open section can't lend its rows to a later one.
                         $heading = (Get-WalkSettledArea $found.Capture $destination.title).Area
                         if ($null -eq $heading) { throw "The settings section '$($destination.title)' could not be folded. Its heading was not steady on screen." }
@@ -479,6 +567,9 @@ if ($MyInvocation.InvocationName -ne '.') {
         if ([string]::IsNullOrEmpty($KeyPassword)) { $KeyPassword = $KeystorePassword }
     }
     $signing = @{ Keystore=$Keystore; KeyAlias=$KeyAlias; KeystorePassword=$KeystorePassword; KeyPassword=$KeyPassword }
+    foreach ($providerField in @('KeystoreType','ProviderClass','ProviderJar')) {
+        if ($PSBoundParameters.ContainsKey($providerField)) { $signing[$providerField] = Get-Variable -Name $providerField -ValueOnly }
+    }
     Invoke-WalkApp -Serial $Serial -ExpectedModel $ExpectedModel -ExpectedAvd $ExpectedAvd -Package $Package `
         -Visit $Visit -SkipPatch:$SkipPatch -SkipSettings:$SkipSettings -SettleSeconds $SettleSeconds `
         -SignedApk $SignedApk -Report $Report -Record $Record `

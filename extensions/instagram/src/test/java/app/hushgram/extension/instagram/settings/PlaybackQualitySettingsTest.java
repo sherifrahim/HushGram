@@ -50,9 +50,13 @@ public class PlaybackQualitySettingsTest {
     @After
     public void restore() {
         PatchFamily.inBuildForTests = null;
+        PatchFamily.replayButtonForTests = null;
         PauseForTests.resume();
+        Settings.STOP_VIDEO_LOOPING.resetToDefault();
+        Settings.REPLAY_BUTTON.resetToDefault();
         Settings.DEFAULT_PLAYBACK_QUALITY.resetToDefault();
         Settings.PLAYBACK_QUALITY.resetToDefault();
+        Settings.PLAYBACK_QUALITY_STEPS_DOWN.resetToDefault();
     }
 
     @Test
@@ -73,9 +77,11 @@ public class PlaybackQualitySettingsTest {
             }
             assertNotNull(section);
             assertEquals("Playback", String.valueOf(section.getTitle()));
-            // Tap to play first with its choice of where and Wait after auto scroll, then the switch, its list and the tab that opens the list.
-            assertEquals(6, section.getPreferenceCount());
-            assertEquals(Settings.QUALITY_TAB_TARGET.key, section.getPreference(5).getKey());
+            // Tap to play first with its choice of where and Wait after auto scroll, then the switch, its list,
+            // Drop quality to keep playing and the tab that opens the list.
+            assertEquals(7, section.getPreferenceCount());
+            assertEquals(Settings.PLAYBACK_QUALITY_STEPS_DOWN.key, section.getPreference(5).getKey());
+            assertEquals(Settings.QUALITY_TAB_TARGET.key, section.getPreference(6).getKey());
             assertEquals(Settings.TAP_TO_PLAY.key, section.getPreference(0).getKey());
             assertEquals(Settings.TAP_TO_PLAY_SCOPE.key, section.getPreference(1).getKey());
             assertEquals(Settings.TAP_TO_PLAY_AUTO_SCROLL_WAITS.key, section.getPreference(2).getKey());
@@ -86,6 +92,26 @@ public class PlaybackQualitySettingsTest {
             assertEquals("Default playback quality", String.valueOf(sw.getTitle()));
             assertEquals("Videos, reels and stories play at the quality below, starting with the next one you open.",
                     String.valueOf(sw.getSummary()));
+
+            // #761: the step-down (#599) is its own switch, on to start, so the picked quality can stay.
+            Preference drop = rows.get(toggle + 2);
+            assertTrue(drop instanceof SwitchPreference);
+            assertEquals(Settings.PLAYBACK_QUALITY_STEPS_DOWN.key, drop.getKey());
+            assertEquals("Drop quality to keep playing", String.valueOf(drop.getTitle()));
+            assertEquals("When your connection can't keep up, a video drops to the next lower quality instead of"
+                    + " stalling. Turn this off to keep the quality you picked.", String.valueOf(drop.getSummary()));
+            assertTrue(((SwitchPreference) drop).isChecked());
+            assertTrue(drop.isEnabled());
+            ((SwitchPreference) drop).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertFalse(Settings.PLAYBACK_QUALITY_STEPS_DOWN.get());
+            ((SwitchPreference) sw).setChecked(false);
+            ShadowLooper.idleMainLooper();
+            assertFalse("waits for Default playback quality", drop.isEnabled());
+            ((SwitchPreference) sw).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(drop.isEnabled());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.PLAYBACK_QUALITY_STEPS_DOWN.key));
             assertTrue(rows.get(toggle + 1) instanceof HushgramPreferenceFragment.PlaybackQualityRow);
             HushgramPreferenceFragment.PlaybackQualityRow quality =
                     (HushgramPreferenceFragment.PlaybackQualityRow) rows.get(toggle + 1);
@@ -145,6 +171,47 @@ public class PlaybackQualitySettingsTest {
             assertNotNull("no playback quality row with only the patch in the build", row);
             List<Preference> rows = rowsOf(page);
             assertEquals(indexOfKey(rows, Settings.DEFAULT_PLAYBACK_QUALITY.key) + 1, indexOfKey(rows, Settings.PLAYBACK_QUALITY.key));
+        }
+    }
+
+    /**
+     * Replay button at the end (#1071) sits right under Stop videos looping in Playback, starting off
+     * and waiting for it, since a looping video never ends, and is kept in a backup.
+     */
+    @Test
+    public void theReplayButtonSwitchSitsUnderStopLoopingAndWaitsForIt() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STOP_LOOPING);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(DownloadSettingsTest.pageIn(controller));
+            int loop = indexOfKey(rows, Settings.STOP_VIDEO_LOOPING.key);
+            assertTrue("no Stop videos looping switch", loop >= 0);
+            Preference replay = rows.get(loop + 1);
+            assertEquals(Settings.REPLAY_BUTTON.key, replay.getKey());
+            assertTrue(replay instanceof SwitchPreference);
+            assertEquals("Replay button at the end", String.valueOf(replay.getTitle()));
+            assertEquals("A feed video or reel that stopped at its last frame shows a round replay button over its middle. "
+                    + "Tap it to watch again from the start.", String.valueOf(replay.getSummary()));
+            assertFalse(((SwitchPreference) replay).isChecked());
+            assertFalse(Settings.REPLAY_BUTTON.get());
+            assertFalse("waits for Stop videos looping", replay.isEnabled());
+
+            ((SwitchPreference) rows.get(loop)).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(replay.isEnabled());
+            assertTrue(PatchFamily.STOP_LOOPING.switches.contains(Settings.REPLAY_BUTTON));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.REPLAY_BUTTON.key));
+        }
+    }
+
+    /** A build whose player moved goes in without the button, and the switch isn't offered. */
+    @Test
+    public void noEndCallbackHasNoReplayRow() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STOP_LOOPING);
+        PatchFamily.replayButtonForTests = false;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(DownloadSettingsTest.pageIn(controller));
+            assertTrue(indexOfKey(rows, Settings.STOP_VIDEO_LOOPING.key) >= 0);
+            assertEquals(-1, indexOfKey(rows, Settings.REPLAY_BUTTON.key));
         }
     }
 

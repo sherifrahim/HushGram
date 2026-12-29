@@ -12,12 +12,16 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.feed.requireOneKindField
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.liveAcrossInjection
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
-import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.patchLog
-import app.morphe.patches.instagram.misc.extension.typesMarked
+import app.morphe.patches.instagram.reels.cleanup.SAVE_BUTTON
+import app.morphe.patches.instagram.reels.cleanup.SAVE_COUNT
+import app.morphe.patches.instagram.reels.cleanup.UFI_ID
+import app.morphe.patches.instagram.reels.cleanup.loadsLiteral
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -44,25 +48,19 @@ internal const val REEL_BUTTON_LITHO = "$REEL_BUTTON_TYPE->litho(Ljava/lang/Obje
 internal const val REEL_BUTTON_LITHO_ABOVE_MORE =
     "$REEL_BUTTON_TYPE->lithoAboveMore(Ljava/lang/Object;Ljava/lang/Object;JJ)Ljava/lang/Object;"
 
-/** The render of the column beside a reel, which collects its buttons in a list. */
-internal const val COLUMN_MARKER = "ClipsUfiComponent_render"
-
-/** The column's builders of Save and of its count, which the render calls one after the other. */
-internal const val SAVE_MARKER = "ClipsUfiComponent_maybeCreateSaveButtonComponent"
-internal const val SAVE_COUNT_MARKER = "ClipsUfiComponent_maybeCreateSaveCountComponent"
-
-/**
- * The column's builders of Share and of More. Save goes either over Share or, past the share count,
- * over More, and More pulls itself up into the margin of what's over it unless the share count shows.
+/*
+ * Instagram 456 dropped the column's purge markers, so the column is found by what it still loads:
+ * its render ([UFI_ID]), Save's count's builder ([SAVE_COUNT]) and More's ([MORE_BUTTON]), and the
+ * renders of the components Save's builder and Share's answer ([SAVE_BUTTON], [SHARE_BUTTON]).
+ * Save goes either over Share or, past the share count, over More, and More pulls itself up into
+ * the margin of what's over it unless the share count shows.
  */
-internal const val SHARE_MARKER = "ClipsUfiComponent_createShareButtonComponent"
-internal const val MORE_MARKER = "ClipsUfiComponent_getMoreButton"
 
-/** The column's color filter for its icons, set only where Instagram skips dark mode there. */
-internal const val TINT_MARKER = "ClipsUfiComponent_maybeGetBypassDarkModeColorFilter"
+/** Share's component, whose render names it with this. */
+internal const val SHARE_BUTTON = "direct_share_button"
 
-/** Save's own render, whose styles the Download icon is made with. */
-internal const val SAVE_ICON_MARKER = "ClipsSaveButtonComponent_render"
+/** More's builder, which names More with this. */
+internal const val MORE_BUTTON = "more_button"
 
 /** The kind of an ordinary reel, which the extension compares the reel's item with. */
 private const val ORGANIC = "ORGANIC"
@@ -97,8 +95,8 @@ internal class ReelSaveSite(val at: Int, val first: Int, val list: Int, val wind
  * The icon is made the way Save's render makes Save: [empty] is the empty style, [width] and
  * [height] take Save's size, [margin] takes the margin the column hands Save as a dimension
  * ([dimen]) in slot [marginSlot] of [marginSlots] (its bottom, the gap under Save), [align] centers it
- * with [alignTo], [description] and [tap] give it a description and a tap, and [image] makes the
- * icon of a drawable and the style.
+ * with [alignTo], [description] and [tap] give it a description and a tap, [hold] a press and hold
+ * (#792), and [image] makes the icon of a drawable and the style.
  *
  * More's builder sets More's top margin, slot [moreTopSlot] of the same margin style, to the
  * dimension resource [moreTop] unless the state's getter [shareCount] answers a [countType], the
@@ -128,6 +126,7 @@ internal class ReelButtonSite(
     val alignTo: FieldReference,
     val description: MethodReference,
     val tap: MethodReference,
+    val hold: MethodReference,
     val image: MethodReference,
     val shareCount: MethodReference,
     val countType: String,
@@ -170,36 +169,54 @@ internal fun BytecodePatchContext.addReelDownloadButtonWhereItFits() {
     addReelDownloadButton(site)
     addNotInterestedButtonWhereItFits(site)
     addSoundButtonWhereItFits(site)
+    addTextButtonWhereItFits(site)
+    addSpeedButtonWhereItFits(site)
+    addFullScreenButtonWhereItFits(site)
+    addMuteButtonWhereItFits(site)
+    addPlayPauseButtonWhereItFits(site)
 }
 
 /**
- * Finds what [addReelDownloadButton] needs: the column's render and builders by their markers, the
+ * Finds what [addReelDownloadButton] needs: the column's render and builders by what they load, the
  * places Save and its count join the column, six registers free at each and the button each goes
  * over, the reel's item and Media, Save's styles in Save's own render and the margin More takes over
  * itself. Fails naming what it didn't find exactly once, before anything changes.
  */
 internal fun BytecodePatchContext.findReelButtonSite(): ReelButtonSite {
-    val names = listOf(COLUMN_MARKER, SAVE_MARKER, SAVE_COUNT_MARKER, TINT_MARKER, SAVE_ICON_MARKER, SHARE_MARKER, MORE_MARKER)
-    val found = names.associateWith { mutableListOf<Method>() }
-    typesMarked(*names.toTypedArray()).forEach { type ->
-        classDefByOrNull(type)?.methods?.forEach { method -> method.markers().forEach { found[it]?.add(method) } }
-    }
-    fun one(name: String): Method = found.getValue(name).distinctBy { "${it.definingClass}->${it.name}${it.types()}" }.singleOrNull()
-        ?: refuse("expected one method holding the $name marker, found ${found.getValue(name).size}")
-    val render = one(COLUMN_MARKER)
-    val save = one(SAVE_MARKER)
-    val count = one(SAVE_COUNT_MARKER)
-    val tint = one(TINT_MARKER)
-    val saveIcon = one(SAVE_ICON_MARKER)
-    val share = one(SHARE_MARKER)
-    val more = one(MORE_MARKER)
+    fun one(what: String, methods: List<Method>): Method = methods.distinctBy { "${it.definingClass}->${it.name}${it.types()}" }
+        .singleOrNull() ?: refuse("expected one $what, found ${methods.joinToString { "${it.definingClass}->${it.name}" }.ifEmpty { "none" }}")
+    val render = one("render loading the column's id", classesLoading(UFI_ID).flatMap { classDef ->
+        classDef.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 && method.returnType.startsWith("L") &&
+                method.loadsLiteral(UFI_ID)
+        }
+    })
     val column = render.definingClass
     val columnClass = classDefBy(column)
     if (!AccessFlags.PUBLIC.isSet(columnClass.accessFlags)) refuse("the column $column isn't public")
-    if (share.definingClass != column || more.definingClass != column) refuse("Share's or More's builder isn't the column's")
-    if (AccessFlags.STATIC.isSet(render.accessFlags) || render.parameterTypes.size != 1 || !render.returnType.startsWith("L")) {
-        refuse("$column->${render.name}, the column's render, isn't an instance method of one parameter")
+    /** The render of the component [type]: its one method of the column render's shape. */
+    fun renderOf(type: String): Method? = classDefByOrNull(type)?.methods?.singleOrNull { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.types() == render.types() &&
+            method.returnType == render.returnType
     }
+    val own = columnClass.methods.filter { it.implementation != null && !(it.name == render.name && it.types() == render.types()) }
+    val builders = own.filter { method ->
+        val takes = method.types()
+        !AccessFlags.STATIC.isSet(method.accessFlags) && takes.size == 3 && takes[1] == "J" && takes[2] == "J" &&
+            method.returnType.startsWith("L")
+    }
+    val save = one("builder of Save in the column", builders.filter { builder ->
+        renderOf(builder.returnType)?.let { loadsString(it, SAVE_BUTTON) } == true
+    })
+    val saveIcon = renderOf(save.returnType)!!
+    val count = one("builder of Save's count in the column", builders.filter { loadsString(it, SAVE_COUNT) })
+    val tint = one("color filter of the column", own.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 && method.returnType == COLOR_FILTER
+    })
+    // Share has a builder for each look of the column; any of them is Share.
+    val shares = own.filter { method -> method.returnType.startsWith("L") && renderOf(method.returnType)?.let { loadsString(it, SHARE_BUTTON) } == true }
+    if (shares.isEmpty()) refuse("no builder of Share in the column")
+    val more = one("builder of More in the column", own.filter { loadsString(it, MORE_BUTTON) })
     val builder = save.types()
     for (method in listOf(save, count)) {
         if (method.definingClass != column || AccessFlags.STATIC.isSet(method.accessFlags) || method.types() != builder ||
@@ -230,7 +247,7 @@ internal fun BytecodePatchContext.findReelButtonSite(): ReelButtonSite {
     /** Whether the first of Share's builder and More's that the render reaches past [from] is More's. */
     fun aboveMore(from: Int): Boolean = (from until code.size).firstNotNullOfOrNull { index ->
         when {
-            code[index].calls(share) -> false
+            shares.any { code[index].calls(it) } -> false
             code[index].called()?.let { it.toString() in makesMore } == true -> true
             else -> null
         }
@@ -283,14 +300,14 @@ internal fun BytecodePatchContext.findReelButtonSite(): ReelButtonSite {
         ReelSaveSite(at, first, list, window, aboveMore(at))
     }.sortedByDescending { it.at }
 
-    val icon = saveIconStyles(saveIcon, addType)
+    val icon = saveIconStyles(saveIcon, more, addType)
     val top = moreTop(more, state, icon)
     if (classDefByOrNull(REEL_BUTTON_TYPE) == null) refuse("$REEL_BUTTON_TYPE is missing")
     return ReelButtonSite(
         column, reference(render), sites, adds, addType, reference(tint), AccessFlags.PRIVATE.isSet(tint.accessFlags),
         state, getter, getter.returnType, media,
         icon.empty, icon.width, icon.height, icon.margin, icon.dimen, icon.slot, icon.slots, icon.align, icon.alignTo,
-        icon.description, icon.tap, icon.image,
+        icon.description, icon.tap, icon.hold, icon.image,
         top.shareCount, top.countType, top.id, top.slot,
     )
 }
@@ -434,6 +451,7 @@ private class IconStyles(
     val alignTo: FieldReference,
     val description: MethodReference,
     val tap: MethodReference,
+    val hold: MethodReference,
     val image: MethodReference,
 )
 
@@ -443,12 +461,15 @@ private class IconStyles(
  * type is its fourth parameter. Of the static calls taking a style first and answering one: the two
  * taking a long are the width and the height, the one taking nothing but dimensions after it is the
  * margin (Save sets one of them, its bottom, to the margin the column hands it, and More's builder
- * sets More's top with the same style), the one taking an enum loaded right before is the alignment, the
+ * sets More's top with the same style). Instagram 454 inlines Save's margin call, so Save builds its
+ * one side in place (a side enum and a long) and the margin comes from [more]'s margin call, at the
+ * slot its body reads that side from. The one taking an enum loaded right before is the alignment, the
  * one taking a CharSequence the description, and of the two taking a Function1 in the class of the
- * one taking an int (the id), the first is the tap. The icon has to reach [addType], what the
+ * one taking an int (the id), the first is the tap and the second the press and hold, which Save
+ * uses for its collections (#792). The icon has to reach [addType], what the
  * column's add takes, and everything the extension calls has to be public.
  */
-private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, addType: String): IconStyles {
+private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, more: Method, addType: String): IconStyles {
     val where = "${saveIcon.definingClass}->${saveIcon.name}"
     val code = saveIcon.implementation?.instructions?.toList() ?: refuse("$where has no body")
     val images = code.mapNotNull { instruction ->
@@ -491,17 +512,25 @@ private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, addType: Strin
 
     val sizes = distinct { it.types() == listOf(style, "J") }
     if (sizes.size != 2) refuse("expected a width and a height style in $where, found ${sizes.size}")
-    val margins = distinct { it.types().size >= 3 && it.types().drop(1).toSet().size == 1 && it.types()[1] != style && it.types()[1].startsWith("L") }
-    val margin = margins.singleOrNull() ?: refuse("expected one margin style in $where, found ${margins.size}")
+    // More's builder calls the margin style too. 460's Save builds its margin in place again and pads
+    // itself with a style of the same shape (07hO.A0M on 386614099, where More calls 07iG.A0t).
+    val moreStyles = more.implementation?.instructions?.mapNotNull { it.called()?.toString() }.orEmpty().toSet()
+    val margins = distinct { isMarginStyle(it, style) && it.toString() in moreStyles }
+    val (margin, slot) = if (margins.isEmpty()) {
+        inlinedMargin(code, where, style, more)
+    } else {
+        val margin = margins.singleOrNull() ?: refuse("expected one margin style in $where, found ${margins.size}")
+        val count = margin.types().size - 1
+        val marginCalls = styled.filter { it.second.toString() == margin.toString() }.map { it.first }
+        margin to (marginCalls.map { at ->
+            val call = code[at] as? RegisterRangeInstruction ?: refuse("$where hands its margin over without a range")
+            val set = (1..count).filter { !holdsNull(code, at, call.startRegister + it) }
+            set.singleOrNull() ?: refuse("$where sets ${set.size} of Save's margin dimensions, not one")
+        }.distinct().singleOrNull() ?: refuse("$where sets Save's margin in more than one way"))
+    }
     val dimen = margin.types()[1]
     val slots = margin.types().size - 1
     if (slots > 13) refuse("$margin takes $slots dimensions, more than the icon bridge has registers for")
-    val marginCalls = styled.filter { it.second.toString() == margin.toString() }.map { it.first }
-    val slot = marginCalls.map { at ->
-        val call = code[at] as? RegisterRangeInstruction ?: refuse("$where hands its margin over without a range")
-        val set = (1..slots).filter { !holdsNull(code, at, call.startRegister + it) }
-        set.singleOrNull() ?: refuse("$where sets ${set.size} of Save's margin dimensions, not one")
-    }.distinct().singleOrNull() ?: refuse("$where sets Save's margin in more than one way")
     val dimenClass = classDefByOrNull(dimen) ?: refuse("the dimension $dimen is missing")
     val dimenConstructor = dimenClass.methods.singleOrNull { it.name == "<init>" && it.types() == listOf("J") }
     if (!AccessFlags.PUBLIC.isSet(dimenClass.accessFlags) || dimenConstructor == null || !AccessFlags.PUBLIC.isSet(dimenConstructor.accessFlags)) {
@@ -530,13 +559,70 @@ private fun BytecodePatchContext.saveIconStyles(saveIcon: Method, addType: Strin
     val taps = distinct { it.definingClass == id.definingClass && it.types() == listOf(style, FUNCTION1) }
     if (taps.size != 2) refuse("expected a tap and a long press style next to the id style in $where, found ${taps.size}")
     val tap = taps[0]
+    val hold = taps[1]
 
-    listOf(sizes[0], sizes[1], margin, align, description, tap).forEach { requirePublic(it) }
+    listOf(sizes[0], sizes[1], margin, align, description, tap, hold).forEach { requirePublic(it) }
     return IconStyles(
         ImmutableFieldReference(empty.definingClass, empty.name, empty.type),
         sizes[0], sizes[1], margin, dimen, slot, slots, align,
-        ImmutableFieldReference(alignTo.definingClass, alignTo.name, alignTo.type), description, tap, image,
+        ImmutableFieldReference(alignTo.definingClass, alignTo.name, alignTo.type), description, tap, hold, image,
     )
+}
+
+/** A static style taking the style and then three or more dimensions of one type: the margin, one dimension a side. */
+private fun isMarginStyle(called: MethodReference, style: String): Boolean {
+    val types = called.types()
+    return called.returnType == style && types.size >= 3 && types[0] == style && types.drop(1).toSet().size == 1 &&
+        types[1] != style && types[1].startsWith("L")
+}
+
+/** Where [code] builds a margin side: the constructor taking a side enum and a long, the side loaded just before. */
+private class SideBuild(val at: Int, val side: FieldReference, val value: Int)
+
+private fun BytecodePatchContext.sideBuilds(code: List<Instruction>): List<SideBuild> = code.indices.mapNotNull { at ->
+    val made = code[at].called()?.takeIf { code[at].opcode == Opcode.INVOKE_DIRECT && it.name == "<init>" } ?: return@mapNotNull null
+    val types = made.types()
+    if (types.size != 2 || types[1] != "J" || classDefByOrNull(types[0])?.superclass != ENUM) return@mapNotNull null
+    val call = code[at] as FiveRegisterInstruction
+    val loaded = lastWrite(code, at, call.registerD)?.takeIf { code[it].opcode == Opcode.SGET_OBJECT } ?: return@mapNotNull null
+    val side = code[loaded].field()?.takeIf { it.type == types[0] } ?: return@mapNotNull null
+    SideBuild(at, side, call.registerE)
+}
+
+/**
+ * Save's margin when Save's render builds it in place, as 454's Redex has it: one side made of a
+ * side enum and the margin's long, wrapped onto the style. The margin style is then the one More's
+ * builder [more] calls, and Save's slot is the one whose dimension that style makes the same side of.
+ */
+private fun BytecodePatchContext.inlinedMargin(code: List<Instruction>, where: String, style: String, more: Method): Pair<MethodReference, Int> {
+    val moreWhere = "${more.definingClass}->${more.name}"
+    val margins = more.implementation?.instructions?.mapNotNull { instruction ->
+        instruction.called()?.takeIf {
+            (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) && isMarginStyle(it, style)
+        }
+    }.orEmpty().distinctBy { it.toString() }
+    val margin = margins.singleOrNull()
+        ?: refuse("$where builds its margin in place and $moreWhere calls ${margins.size} margin styles, not one")
+    val declared = classDefByOrNull(margin.definingClass)?.methods?.singleOrNull {
+        it.name == margin.name && it.types() == margin.types() && it.returnType == margin.returnType
+    }
+    val body = declared?.implementation ?: refuse("the margin style $margin has no body")
+    val marginCode = body.instructions.toList()
+    val firstParameter = body.registerCount - margin.types().size
+    // Each slot's dimension, read as a long right before the style makes it into its side.
+    val sideOf = sideBuilds(marginCode).mapNotNull { build ->
+        val read = lastWrite(marginCode, build.at, build.value, wide = true)?.takeIf { marginCode[it].opcode == Opcode.IGET_WIDE }
+            ?: return@mapNotNull null
+        val slot = (marginCode[read] as TwoRegisterInstruction).registerB - firstParameter
+        if (slot in 1 until margin.types().size) slot to build.side.toString() else null
+    }.toMap()
+    if (sideOf.size != margin.types().size - 1) refuse("$margin makes ${sideOf.size} of its ${margin.types().size - 1} dimensions into sides")
+    val sideType = sideOf.values.first().substringAfterLast(':')
+    val saved = sideBuilds(code).map { it.side }.filter { it.type == sideType }.distinctBy { it.toString() }
+    val side = saved.singleOrNull() ?: refuse("$where builds ${saved.size} margin sides in place, not one")
+    val slot = sideOf.entries.singleOrNull { it.value == side.toString() }?.key
+        ?: refuse("$margin has no slot for Save's side $side")
+    return margin to slot
 }
 
 /** Throws unless [method] and its class are public, so the extension may call it. */
@@ -610,6 +696,7 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
     val mediaOf = stub("itemMedia", OBJECT, OBJECT)
     val moreTopOf = stub("moreTop", "I", OBJECT)
     val iconOf = stub("lithoIcon", OBJECT, OBJECT, CHAR_SEQUENCE, OBJECT, "J", "J")
+    val heldIconOf = stub("lithoHeldIcon", OBJECT, OBJECT, CHAR_SEQUENCE, OBJECT, OBJECT, "J", "J")
 
     rewriteStub(
         bridges, itemOf, 0,
@@ -653,16 +740,24 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
     val dimensions = (1..slots).joinToString("\n") { slot ->
         if (slot == site.marginSlot) "move-object/from16 v$slot, v${slots + 1}" else "const/4 v$slot, 0x0"
     }
-    rewriteStub(
-        bridges, iconOf, maxOf(9, slots + 2),
-        """
+    // The icon with a press and hold too (#792): the same body, the hold the fourth parameter, so the
+    // size and the margin come one register later.
+    fun iconBody(held: Boolean): String {
+        val size = if (held) "p4" else "p3"
+        val margin = if (held) "p6" else "p5"
+        val hold = if (!held) "" else """
+            move-object/from16 v1, p3
+            check-cast v1, $FUNCTION1
+            invoke-static { v0, v1 }, ${site.hold}
+            move-result-object v0"""
+        return """
             sget-object v0, ${site.empty}
-            move-wide/from16 v1, p3
+            move-wide/from16 v1, $size
             invoke-static { v0, v1, v2 }, ${site.width}
             move-result-object v0
             invoke-static { v0, v1, v2 }, ${site.height}
             move-result-object v0
-            move-wide/from16 v1, p5
+            move-wide/from16 v1, $margin
             new-instance v3, ${site.dimen}
             invoke-direct { v3, v1, v2 }, ${site.dimen}-><init>(J)V
             move-object/from16 v${slots + 1}, v3
@@ -678,7 +773,7 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
             move-object/from16 v1, p2
             check-cast v1, $FUNCTION1
             invoke-static { v0, v1 }, ${site.tap}
-            move-result-object v0
+            move-result-object v0$hold
             new-instance v1, ${site.image.definingClass}
             const/4 v2, 0x0
             move-object/from16 v3, p0
@@ -690,6 +785,8 @@ internal fun BytecodePatchContext.addReelDownloadButton(site: ReelButtonSite) {
             const/4 v8, 0x0
             invoke-direct/range { v1 .. v8 }, ${site.image}
             return-object v1
-        """,
-    )
+        """
+    }
+    rewriteStub(bridges, iconOf, maxOf(9, slots + 2), iconBody(held = false))
+    rewriteStub(bridges, heldIconOf, maxOf(9, slots + 2), iconBody(held = true))
 }

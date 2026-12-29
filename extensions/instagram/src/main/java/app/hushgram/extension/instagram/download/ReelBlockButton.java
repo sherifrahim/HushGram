@@ -7,8 +7,6 @@ package app.hushgram.extension.instagram.download;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.ColorFilter;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.Nullable;
@@ -48,7 +46,6 @@ public final class ReelBlockButton {
     static final String[] ICON_NAMES = {"instagram_circle_block_outline_24", "instagram_circle_block_filled_24"};
     /** The Reels tab's module name, which Instagram's own block sheet is opened with. */
     static final String MODULE = "clips_viewer_clips_tab";
-    private static final int ON_MEDIA = 0xFFFFFFFF;
 
     /** Instagram's glyph, looked up once: 0 until then, -1 when this build has none. */
     static volatile int glyph;
@@ -153,9 +150,9 @@ public final class ReelBlockButton {
             Object icon = null;
             if (drawable != null) {
                 // The last icon over More is the one that makes up the margin More takes back.
-                long under = aboveMore && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
+                long under = aboveMore && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column) && !ReelDownloadButton.shows(column)
                         ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
-                icon = ReelDownloadButton.bridge.icon(drawable, L10n.t(context, "Block"), new Click(column), size, under);
+                icon = ReelColumnFit.icon(drawable, L10n.t(context, "Block"), new Click(column), size, under);
             }
             if (icon == null) {
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_REFUSED);
@@ -190,7 +187,7 @@ public final class ReelBlockButton {
     }
 
     /** Whether [ownerId] is the account in front, whose own reels get no Block icon. */
-    private static boolean yours(String ownerId) {
+    static boolean yours(String ownerId) {
         String mine = DownloadHistory.accounts.get();
         return mine != null && ownerId.equals(mine.trim());
     }
@@ -209,7 +206,7 @@ public final class ReelBlockButton {
         Resources resources = context.getResources();
         int known = glyph;
         if (known == 0) {
-            known = ReelNotInterestedButton.glyphId(resources, context.getPackageName(), ICON_NAMES);
+            known = ReelNotInterestedButton.glyphId(resources, Utils.resourcePackage(context), ICON_NAMES);
             glyph = known;
         }
         if (known <= 0) return null;
@@ -221,7 +218,7 @@ public final class ReelBlockButton {
             return null;
         }
         if (drawable == null) return null;
-        drawable.setColorFilter(filter != null ? filter : new PorterDuffColorFilter(ON_MEDIA, PorterDuff.Mode.SRC_IN));
+        ReelNotInterestedButton.tint(drawable, filter);
         return ReelNotInterestedButton.centered(resources, drawable);
     }
 

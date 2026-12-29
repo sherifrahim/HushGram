@@ -7,8 +7,6 @@ package app.hushgram.extension.instagram.download;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.ColorFilter;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.Nullable;
@@ -43,7 +41,6 @@ public final class ReelSoundButton {
     static final String COUNT_NO_SOUND = "reel sound button skipped, the reel's sound not found";
     /** Instagram's music glyphs, by name since the numbers change from build to build. */
     static final String[] ICON_NAMES = {"instagram_music_outline_24", "instagram_music_pano_outline_24", "instagram_music_filled_24"};
-    private static final int ON_MEDIA = 0xFFFFFFFF;
 
     /** Instagram's glyph, looked up once: 0 until then, -1 when this build has none. */
     static volatile int glyph;
@@ -109,9 +106,9 @@ public final class ReelSoundButton {
             Object icon = null;
             if (drawable != null) {
                 // The last icon over More is the one that makes up the margin More takes back.
-                long under = aboveMore && !ReelBlockButton.shows(column) && !ReelNotInterestedButton.shows(column)
+                long under = aboveMore && !ReelBlockButton.shows(column) && !ReelInterestedButton.shows(column) && !ReelNotInterestedButton.shows(column)
                         && !ReelDownloadButton.shows(column) ? ReelDownloadButton.underAboveMore(column, context, margin) : margin;
-                icon = ReelDownloadButton.bridge.icon(drawable, L10n.t(context, "Hide this sound"), new Click(column), size, under);
+                icon = ReelColumnFit.icon(drawable, L10n.t(context, "Hide this sound"), new Click(column), size, under);
             }
             if (icon == null) {
                 HookStatus.counted(FamilyNames.REEL_DOWNLOAD, COUNT_REFUSED);
@@ -125,6 +122,22 @@ public final class ReelSoundButton {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel sound button", failure);
             return null;
+        }
+    }
+
+    /**
+     * Whether {@link #litho} would add the icon to [column] now: the switch, an ordinary reel, its
+     * sound and the glyph. The Copy text icon (#303) goes in before this one and asks, since only the
+     * last icon over More needs the margin More takes back. Never throws.
+     */
+    static boolean shows(@Nullable Object column) {
+        try {
+            if (column == null || !enabled() || glyph < 0) return false;
+            Object item = ReelDownloadButton.bridge.item(column);
+            if (item == null || !ReelDownloadButton.ORGANIC.equals(ReelDownloadButton.bridge.kind(item))) return false;
+            return bridge.sound(item) != null;
+        } catch (Throwable failure) {
+            return false;
         }
     }
 
@@ -142,7 +155,7 @@ public final class ReelSoundButton {
         Resources resources = context.getResources();
         int known = glyph;
         if (known == 0) {
-            known = ReelNotInterestedButton.glyphId(resources, context.getPackageName(), ICON_NAMES);
+            known = ReelNotInterestedButton.glyphId(resources, Utils.resourcePackage(context), ICON_NAMES);
             glyph = known;
         }
         if (known <= 0) return null;
@@ -154,7 +167,7 @@ public final class ReelSoundButton {
             return null;
         }
         if (drawable == null) return null;
-        drawable.setColorFilter(filter != null ? filter : new PorterDuffColorFilter(ON_MEDIA, PorterDuff.Mode.SRC_IN));
+        ReelNotInterestedButton.tint(drawable, filter);
         return ReelNotInterestedButton.centered(resources, drawable);
     }
 

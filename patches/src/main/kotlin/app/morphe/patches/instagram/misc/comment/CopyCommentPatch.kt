@@ -16,10 +16,11 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 val copyCommentPatch = bytecodePatch(
     name = "Copy comment",
     description = "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the " +
-        "commenter's username. Starts off. Turn it on in HushGram settings > Comments.",
+        "commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. " +
+        "Turn it on in HushGram settings > Comments.",
     default = true,
 ) {
-    category("Interaction")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
     execute {

@@ -13,6 +13,7 @@ import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewStub;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -27,6 +28,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -101,6 +103,33 @@ public class ViewHiderTest {
 
     private void layout() {
         root.getViewTreeObserver().dispatchOnGlobalLayout();
+    }
+
+    /** Tells the window something in it scrolled, as Android does while it draws the frame after a scroll. */
+    private void scrolled() throws Exception {
+        Method dispatch = ViewTreeObserver.class.getDeclaredMethod("dispatchOnScrollChanged");
+        dispatch.setAccessible(true);
+        dispatch.invoke(root.getViewTreeObserver());
+    }
+
+    @Test
+    public void aRowAListScrollsInIsLookedAtThoughTheWindowWasNotLaidOut() throws Exception {
+        LinearLayout column = new LinearLayout(activity);
+        root.addView(column);
+        show();
+        hider(null).watch(activity);
+        frame();
+
+        // A list binds and lays out a row it scrolls in by itself, so the window hears of no layout.
+        TextView target = view(targetId, "follow");
+        column.addView(target);
+        assertFalse("with no layout and no scroll, nothing is looked for", frame());
+        assertEquals(View.VISIBLE, target.getVisibility());
+
+        scrolled();
+
+        assertTrue("the frame after the scroll is drawn again", frame());
+        assertEquals(View.GONE, target.getVisibility());
     }
 
     @Test
@@ -347,5 +376,70 @@ public class ViewHiderTest {
         assertFalse("a frame whose check throws goes ahead", frame());
         assertEquals("and the view is as Instagram set it", View.VISIBLE, target.getVisibility());
         hider.watch(activity);
+    }
+
+    /** Where Instagram's own view ids start: far past the few small numbers Java keeps boxed. */
+    private static final int INSTAGRAM_IDS = 0x7f0b1000;
+    private static final int ROWS = 1500;
+    private static final int SCROLL_FRAMES = 20;
+    /**
+     * The most bytes a look at one view may cost on average: half of one boxed id. Sets of boxed ids
+     * cost 34 a look; the test JVM's own bookkeeping comes to about 2.
+     */
+    private static final int BYTES_PER_LOOK = 8;
+
+    /**
+     * A scroll looks through the whole window on every frame it draws, and a feed's views carry
+     * Instagram's own ids. Looking at one must make no object, or a long scroll through posts feeds
+     * the collector on every frame for as long as it lasts (#911, #972). Measured against the same
+     * window with no ids, so whatever else a frame costs cancels out.
+     */
+    @Test
+    public void aScrollFrameMakesNoObjectForEachViewItLooksAt() throws Exception {
+        // The JVM's own count of the bytes a thread made. Android's classes, which these tests compile
+        // against, have no java.lang.management, so it's reached the way a running JVM offers it.
+        Object threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null);
+        Class<?> counting = Class.forName("com.sun.management.ThreadMXBean");
+        org.junit.Assume.assumeTrue(counting.isInstance(threads));
+        org.junit.Assume.assumeTrue((Boolean) counting.getMethod("isThreadAllocatedMemorySupported").invoke(threads));
+        counting.getMethod("setThreadAllocatedMemoryEnabled", boolean.class).invoke(threads, true);
+        Method allocated = counting.getMethod("getThreadAllocatedBytes", long.class);
+        LinearLayout column = new LinearLayout(activity);
+        View[] rows = new View[ROWS];
+        for (int i = 0; i < ROWS; i++) {
+            rows[i] = new View(activity);
+            column.addView(rows[i]);
+        }
+        root.addView(column);
+        show();
+        hider(null).watch(activity);
+        frame();
+        scrollFrames(threads, allocated);
+
+        // The window without ids is measured before and after, since what a frame costs besides the
+        // views creeps up as the test's frames pile up undrawn.
+        long before = scrollFrames(threads, allocated);
+        for (int i = 0; i < ROWS; i++) rows[i].setId(INSTAGRAM_IDS + i);
+        long named = scrollFrames(threads, allocated);
+        for (int i = 0; i < ROWS; i++) rows[i].setId(View.NO_ID);
+        long after = scrollFrames(threads, allocated);
+
+        long bare = Math.max(before, after);
+        long perLook = (named - bare) / ((long) ROWS * SCROLL_FRAMES);
+        assertTrue("bytes made for each view a scroll frame looks at: " + perLook + " (" + named + " with ids, "
+                        + before + " and " + after + " without)",
+                named - bare < (long) ROWS * SCROLL_FRAMES * BYTES_PER_LOOK);
+        for (View row : rows) assertEquals(View.VISIBLE, row.getVisibility());
+    }
+
+    /** The bytes this thread made over {@link #SCROLL_FRAMES} frames, each after a scroll. */
+    private long scrollFrames(Object threads, Method allocated) throws Exception {
+        long thread = Thread.currentThread().getId();
+        long before = (Long) allocated.invoke(threads, thread);
+        for (int i = 0; i < SCROLL_FRAMES; i++) {
+            scrolled();
+            frame();
+        }
+        return (Long) allocated.invoke(threads, thread) - before;
     }
 }

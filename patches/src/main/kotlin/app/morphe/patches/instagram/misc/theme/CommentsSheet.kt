@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.originalName
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -64,10 +65,15 @@ internal fun BytecodePatchContext.blackenCommentsSheet(hooks: BottomSheetHooks) 
     host.methods.single { it.same(hooks.dragged) }.hookReturns("invoke-static { p0 }, $REPAINT_COMMENTS_SHEET")
 }
 
-private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.hookReturns(call: String) {
+/**
+ * Puts [call] before each return-void on the return's own label, so the paths that branch onto
+ * the return run it too. The 454 set-up method jumps onto its last return from seven places,
+ * three of them after the sheet is fully set up.
+ */
+internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.hookReturns(call: String, patch: String = PATCH_NAME) {
     val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
-    if (returns.isEmpty()) throw PatchException("$PATCH_NAME: $name returns nowhere")
-    returns.asReversed().forEach { addInstructions(it, call) }
+    if (returns.isEmpty()) throw PatchException("$patch: $name returns nowhere")
+    returns.asReversed().forEach { addInstructionsAtControlFlowLabel(it, call) }
 }
 
 /**
@@ -77,17 +83,17 @@ private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.hookReturns
  * creation is reached every time the sheet shows, from Reels, the feed and a post's page alike.
  * Fails when there are none.
  */
-internal fun BytecodePatchContext.findCommentsScreens(): List<String> {
+internal fun BytecodePatchContext.findCommentsScreens(patch: String = PATCH_NAME): List<String> {
     val screens = mutableListOf<String>()
     classDefForEach { classDef ->
         if (classDef.originalName()?.startsWith(COMMENTS_SCREEN_PREFIX) != true) return@classDefForEach
         if (classDef.methods.any { it.isViewCreated() }) screens += classDef.type
     }
-    if (screens.isEmpty()) throw PatchException("$PATCH_NAME: no comments sheet screen with an onViewCreated")
+    if (screens.isEmpty()) throw PatchException("$patch: no comments sheet screen with an onViewCreated")
     return screens
 }
 
-private fun Method.isViewCreated() = name == "onViewCreated" && returnType == "V" &&
+internal fun Method.isViewCreated() = name == "onViewCreated" && returnType == "V" &&
     parameters() == listOf("Landroid/view/View;", "Landroid/os/Bundle;") && !AccessFlags.STATIC.isSet(accessFlags)
 
 /**

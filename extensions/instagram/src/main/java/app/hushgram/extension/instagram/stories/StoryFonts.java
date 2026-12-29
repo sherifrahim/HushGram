@@ -5,11 +5,15 @@
 package app.hushgram.extension.instagram.stories;
 
 import android.content.Context;
+import android.graphics.Typeface;
+import android.text.TextPaint;
 
 import androidx.annotation.Nullable;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -39,12 +43,20 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * the text and the finished sticker in that file, the way Instagram's own import does. The editor
  * labels it with the file's name, since the import's own label is Instagram's default font's.
  *
- * <p>Instagram sometimes rebuilds a format from its name alone (opening a sticker to edit it again,
- * a draft), and a name doesn't carry the path, so IMPORT_FONT would come back with no file and draw
- * in Instagram's default. {@link #applied} keeps the last of these formats the editor applied and
- * {@link #named} answers it for that name, so the text keeps its font. Two stickers in two different
- * picked fonts both come back in the last one picked, and after a restart the name rebuild draws in
- * Instagram's default again, never anything broken.
+ * <p>A sticker keeps its own format, and a saved draft keeps it too, so its text stays in its font.
+ * Opening one to edit it again finds that format's row in the editor by name, though, and every
+ * picked font is named IMPORT_FONT, so it would land on the first of them and Done would keep that
+ * font. {@link #row} answers the picked font's own row first. A sticker whose file was taken out has
+ * no row, and the editor opens it on its first row, the way it does for Instagram's own import.
+ *
+ * <p>With "Your font on stickers" on too, the location, mention and hashtag stickers the composer
+ * makes draw their text in the first of these fonts (#275). Mention and hashtag stickers keep their
+ * text in a text drawable with one TextPaint, which the patch hands to {@link #stickerText} each time
+ * Instagram has given it a font; it gets this font at the same weight, through the drawable's own
+ * font setter so the text is laid out again. The location sticker and the newer mention styles draw
+ * from paints they make in their constructors, and the patch hands each font they set there to
+ * {@link #stickerFace} first. The phone draws the stickers into the story it posts, and Instagram's
+ * servers keep only where each one sits, so viewers see the same font.
  *
  * <p>Every hook fails open: with the switch off, HushGram paused, the settings not read yet, no
  * fonts picked or anything thrown, Instagram's own list and formats go through.
@@ -56,14 +68,37 @@ public final class StoryFonts {
     /** Instagram's name for a format that draws its text in a font file. */
     static final String IMPORT_FONT = "IMPORT_FONT";
 
-    /** What's counted for each editor list that got the picked fonts, and each rebuilt format kept. */
+    /** What's counted for each editor list that got the picked fonts, and each row found for one. */
     static final String ADDED = "picked fonts added to the story text editor";
-    static final String KEPT = "picked font kept for a format rebuilt by name";
+    static final String FOUND = "picked font's own row found";
 
     /** Where the hooks are counted when one throws. */
     static final String LIST = "story font list";
-    static final String NAME = "story font by name";
-    static final String APPLY = "story font applied";
+    static final String ROW = "story font row";
+
+    /** What's counted for each sticker text given the first story font, and where a sticker hook is counted when it throws. */
+    static final String STICKER = "sticker text in your first story font";
+    static final String STICKERS = "story font stickers";
+
+    /** The first kept font as loaded, with the path, size and time it was read at. */
+    private static final class Loaded {
+        final String mark;
+        final Typeface face;
+
+        Loaded(String mark, Typeface face) {
+            this.mark = mark;
+            this.face = face;
+        }
+    }
+
+    @Nullable
+    private static volatile Loaded stickerFont;
+
+    /** Stands in for a text drawable class with no font setter of its own, in {@link #SETTERS}. */
+    private static final Object NO_SETTER = new Object();
+
+    /** Each text drawable class's one public (Typeface) setter, which lays its text out again, or {@link #NO_SETTER}. */
+    private static final Map<Class<?>, Object> SETTERS = new ConcurrentHashMap<>();
 
     /** The longest name a kept file gets, before any " (2)". */
     static final int LONGEST_NAME = 80;
@@ -80,10 +115,6 @@ public final class StoryFonts {
     /** The kept files' paths, sorted by name, or null until listed again. */
     @Nullable
     private static volatile List<String> paths;
-
-    /** The last of this class's formats the editor applied, for {@link #named}. */
-    @Nullable
-    private static volatile Object lastApplied;
 
     private StoryFonts() {
     }
@@ -124,36 +155,113 @@ public final class StoryFonts {
     }
 
     /**
-     * Injected first where Instagram makes a format from its name alone. Answers the last picked
-     * font's format the editor applied for IMPORT_FONT while its file is still kept, or null, and
-     * Instagram makes the format as before. Never throws.
+     * Injected first where the story text editor finds a format's row, which it does by name. Answers
+     * the row of the picked font equal to [format] in the editor's [list], or -1, and Instagram looks
+     * it up as before. Never throws.
      */
-    @Nullable
-    public static Object named(String name) {
+    public static int row(Object format, List<?> list) {
         try {
             HookStatus.invoked(FamilyNames.STORY_FONTS);
-            if (!IMPORT_FONT.equals(name) || !on()) return null;
-            Object last = lastApplied;
-            if (last == null || !ours(last)) return null;
-            HookStatus.counted(FamilyNames.STORY_FONTS, KEPT);
-            return last;
+            if (format == null || list == null || !on()) return -1;
+            for (int index = 0; index < list.size(); index++) {
+                Object entry = list.get(index);
+                if (ours(entry) && entry.equals(format)) {
+                    HookStatus.counted(FamilyNames.STORY_FONTS, FOUND);
+                    return index;
+                }
+            }
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.STORY_FONTS, NAME, failure);
-            return null;
+            HookStatus.threw(FamilyNames.STORY_FONTS, ROW, failure);
+        }
+        return -1;
+    }
+
+    /**
+     * Injected where the story composer has made a mention or hashtag sticker's text drawable and
+     * given it Instagram's font. With "Your font on stickers" on, the drawable's text takes the first
+     * story font at the weight and slant Instagram gave it, through the drawable's own font setter so
+     * it's laid out again, or on its paint when it has none. Never throws.
+     */
+    public static void stickerText(Object drawable) {
+        try {
+            HookStatus.invoked(FamilyNames.STORY_FONTS);
+            if (drawable == null || !stickersOn()) return;
+            TextPaint paint = Fonts.textPaint(drawable);
+            if (paint == null) return;
+            Typeface face = stickerFont(paint.getTypeface());
+            if (face == null) return;
+            Method setter = setter(drawable.getClass());
+            if (setter != null) {
+                setter.invoke(drawable, face);
+            } else {
+                paint.setTypeface(face);
+            }
+            HookStatus.counted(FamilyNames.STORY_FONTS, STICKER);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_FONTS, STICKERS, failure);
         }
     }
 
     /**
-     * Injected first where the story text editor applies a format to the text. Remembers [format]
-     * when it's one of this class's, for {@link #named}. Never throws.
+     * Injected where a location sticker, or one of the newer mention styles, sets a font on a paint it
+     * draws its text with. Answers the font to set in place of [face]: the first story font at
+     * [face]'s weight and slant with "Your font on stickers" on, [face] otherwise. Never throws.
      */
-    public static void applied(Object format) {
+    public static Typeface stickerFace(Typeface face) {
         try {
-            if (format == null || !ours(format)) return;
-            lastApplied = format;
+            HookStatus.invoked(FamilyNames.STORY_FONTS);
+            if (!stickersOn()) return face;
+            Typeface ours = stickerFont(face);
+            if (ours == null) return face;
+            HookStatus.counted(FamilyNames.STORY_FONTS, STICKER);
+            return ours;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.STORY_FONTS, APPLY, failure);
+            HookStatus.threw(FamilyNames.STORY_FONTS, STICKERS, failure);
+            return face;
         }
+    }
+
+    /** The first kept story font at [like]'s weight and slant, or null with none kept or none that loads. */
+    @Nullable
+    static Typeface stickerFont(@Nullable Typeface like) {
+        Context context = Utils.getContext();
+        if (context == null) return null;
+        List<String> kept = paths(context);
+        if (kept.isEmpty()) return null;
+        File file = new File(kept.get(0));
+        String mark = file.getPath() + '\n' + file.length() + '\n' + file.lastModified();
+        Loaded known = stickerFont;
+        if (known == null || !known.mark.equals(mark)) {
+            Typeface loaded = Fonts.load(file);
+            if (loaded == null) return null;
+            known = new Loaded(mark, loaded);
+            stickerFont = known;
+        }
+        return Fonts.styled(known.face, like);
+    }
+
+    /** [type]'s one public (Typeface) setter answering nothing, its superclasses' included, or null with none or several. */
+    @Nullable
+    private static Method setter(Class<?> type) {
+        Object known = SETTERS.get(type);
+        if (known == null) {
+            Method found = null;
+            int count = 0;
+            for (Method method : type.getMethods()) {
+                Class<?>[] takes = method.getParameterTypes();
+                if (Modifier.isStatic(method.getModifiers()) || method.getReturnType() != void.class
+                        || takes.length != 1 || takes[0] != Typeface.class) continue;
+                found = method;
+                count++;
+            }
+            known = count == 1 ? found : NO_SETTER;
+            SETTERS.put(type, known);
+        }
+        return known instanceof Method ? (Method) known : null;
+    }
+
+    private static boolean stickersOn() {
+        return on() && Settings.STORY_FONT_STICKERS.get();
     }
 
     /**
@@ -276,8 +384,7 @@ public final class StoryFonts {
         String path = file.getAbsolutePath();
         boolean gone = !file.exists() || file.delete();
         if (gone) {
-            Object format = FORMATS.remove(path);
-            if (format != null && format == lastApplied) lastApplied = null;
+            FORMATS.remove(path);
         } else {
             Logger.printInfo(() -> "Story fonts: couldn't remove " + name);
         }
@@ -321,7 +428,8 @@ public final class StoryFonts {
     static void resetForTests() {
         FORMATS.clear();
         paths = null;
-        lastApplied = null;
+        stickerFont = null;
+        SETTERS.clear();
         formatFor = path -> importedFont(path, label(path));
         premiumOf = StoryFonts::nativePremium;
     }

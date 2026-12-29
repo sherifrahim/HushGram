@@ -36,23 +36,25 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
  * Instagram's boolean option read asks HdrBoost first, with the specifier and the table indexes of
- * "SDR super white on HDR content" and "Ultra HDR always on", and answers no when HdrBoost says so (#85).
+ * "SDR super white on HDR content", the reel super white option 452 and later read and "Ultra HDR
+ * always on", and answers no when HdrBoost says so (#85).
  */
 class TurnOffHdrOptionsHookTest {
     private val params = "Lfixture/Params;"
     private val reader = "Lfixture/OptionReader;"
+    private val options = HDR_OPTIONS.toIntArray()
 
     /**
-     * An option table of 1200 ids in two arrays, the super white option at 7 and Ultra HDR always on
-     * at 1100, the second array's hundredth.
+     * An option table of 1200 ids in two arrays, the super white option at 7, the reel super white
+     * option at 600 and Ultra HDR always on at 1100, the second array's hundredth.
      */
     private fun table(type: String = "Lfixture/Options;"): ClassDef {
         val ids = tableIds()
@@ -62,6 +64,7 @@ class TurnOffHdrOptionsHookTest {
     private fun tableIds(): List<Int> {
         val ids = (0 until 1200).map { 200000 + it }.toMutableList()
         ids[7] = SUPER_WHITE_OPTION
+        ids[600] = REEL_SUPER_WHITE_OPTION
         ids[1100] = ULTRA_HDR_OPTION
         return ids
     }
@@ -118,9 +121,9 @@ class TurnOffHdrOptionsHookTest {
         ),
     )
 
-    private fun method(name: String, parameters: List<String>, returnType: String, registers: Int, code: List<Instruction>) =
+    private fun method(name: String, parameters: List<String>, returnType: String, registers: Int, code: List<Instruction>, owner: String = reader) =
         ImmutableMethod(
-            reader, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, AccessFlags.PUBLIC.value, null, null,
+            owner, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returnType, AccessFlags.PUBLIC.value, null, null,
             ImmutableMethodImplementation(registers, code, null, null),
         )
 
@@ -129,34 +132,70 @@ class TurnOffHdrOptionsHookTest {
      * and the boolean read taking that type, the specifier in v4 and v5 and the default in v6, which
      * it answers. A boolean read of another first type sits beside it and stays.
      */
-    private fun optionReader(): ClassDef = ImmutableClassDef(
-        reader, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+    private fun optionReader(type: String = reader): ClassDef = ImmutableClassDef(
+        type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
         listOf(
-            method(
-                "name", listOf(params, "Ljava/lang/String;", "J"), "Ljava/lang/String;", 6,
-                listOf(
-                    ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(OPTION_READER_MARKER)),
-                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
-                ),
-            ),
-            method("read", listOf(params, "J", "Z"), "Z", 7, readBody()),
-            method("readOther", listOf("Lfixture/Other;", "J", "Z"), "Z", 7, readBody()),
+            markerRead(type),
+            method("read", listOf(params, "J", "Z"), "Z", 7, readBody(), type),
+            method("readOther", listOf("Lfixture/Other;", "J", "Z"), "Z", 7, readBody(), type),
         ),
+    )
+
+    private fun markerRead(owner: String) = method(
+        "name", listOf(params, "Ljava/lang/String;", "J"), "Ljava/lang/String;", 6,
+        listOf(
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(OPTION_READER_MARKER)),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+        ),
+        owner,
     )
 
     private fun readBody() = listOf(ImmutableInstruction12x(Opcode.MOVE, 0, 6), ImmutableInstruction11x(Opcode.RETURN, 0))
 
+    private val wrapper = "Lfixture/WrappingReader;"
+
+    /**
+     * 458's second reader by the marker, wrapped around the first: a String read of its own holds
+     * the marker, and its boolean read hands the read on through the readers' shared interface.
+     */
+    private fun wrappingReader(): ClassDef = ImmutableClassDef(
+        wrapper, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
+        listOf(
+            markerRead(wrapper),
+            method(
+                "read", listOf(params, "J", "Z"), "Z", 7,
+                listOf(
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_INTERFACE, 5, 2, 3, 4, 5, 6,
+                        ImmutableMethodReference("Lfixture/Readers;", "read", listOf(params, "J", "Z"), "Z"),
+                    ),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                    ImmutableInstruction11x(Opcode.RETURN, 0),
+                ),
+                wrapper,
+            ),
+        ),
+    )
+
     @Test
     fun theTableGivesEachOptionsPlace() {
-        val context = PatchContexts.of(listOf(initializerListing("Lfixture/Short;", listOf(ULTRA_HDR_OPTION, SUPER_WHITE_OPTION)), table()))
-        assertEquals("a short list of the same ids isn't the table", listOf(7, 1100), context.optionIndexes(SUPER_WHITE_OPTION, ULTRA_HDR_OPTION))
+        val context = PatchContexts.of(listOf(initializerListing("Lfixture/Short;", HDR_OPTIONS.reversed()), table()))
+        assertEquals("a short list of the same ids isn't the table", listOf(7, 600, 1100), context.optionIndexes(*options))
         assertEquals(listOf(-1), PatchContexts.of(listOf(table())).optionIndexes(68886))
     }
 
     /** On the ARMv7 builds the helper's ids come first, then the ones the initializer fills. */
     @Test
     fun aHelpersIdsComeFirst() {
-        assertEquals(listOf(7, 1100), PatchContexts.of(listOf(helperTable())).optionIndexes(SUPER_WHITE_OPTION, ULTRA_HDR_OPTION))
+        assertEquals(listOf(7, 600, 1100), PatchContexts.of(listOf(helperTable())).optionIndexes(*options))
+    }
+
+    /** Each index takes 16 bits from the low end, and a missing index or an unused slot is empty. */
+    @Test
+    fun theIndexesPackIntoOneLong() {
+        assertEquals(7L or (600L shl 16) or (1100L shl 32) or (0xffffL shl 48), heldOptions(listOf(7, 600, 1100)))
+        assertEquals(0xffffL or (4914L shl 16) or (0xffffL shl 32) or (0xffffL shl 48), heldOptions(listOf(-1, 4914)))
+        assertThrows(IllegalArgumentException::class.java) { heldOptions(listOf(1, 2, 3, 4, 5)) }
     }
 
     @Test
@@ -168,16 +207,43 @@ class TurnOffHdrOptionsHookTest {
         assertEquals("read", read?.name)
         val code = context.mutableClassDefBy(reader).methods.single { it.name == "read" }.instructions()
         assertEquals(
-            listOf(Opcode.CONST, Opcode.CONST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN, Opcode.MOVE, Opcode.RETURN),
+            listOf(Opcode.CONST_WIDE, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN, Opcode.MOVE, Opcode.RETURN),
             code.map { it.opcode },
         )
-        assertEquals(7, (code[0] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals(1100, (code[1] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals(OPTION_OFF, (code[2] as ReferenceInstruction).reference.toString())
-        assertEquals("the specifier, then the two indexes", listOf(4, 5, 0, 1), code[2].registers())
-        assertEquals("answers no", 0, (code[5] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(heldOptions(listOf(7, 600, 1100)), (code[0] as WideLiteralInstruction).wideLiteral)
+        assertEquals(OPTION_OFF, (code[1] as ReferenceInstruction).reference.toString())
+        assertEquals("the specifier, then the held indexes", listOf(4, 5, 0, 1), code[1].registers())
+        assertEquals("answers no", 0, (code[4] as NarrowLiteralInstruction).narrowLiteral)
         val other = context.mutableClassDefBy(reader).methods.single { it.name == "readOther" }.instructions()
         assertEquals("a read of another type stays", listOf(Opcode.MOVE, Opcode.RETURN), other.map { it.opcode })
+    }
+
+    /** A reader wrapped around the first hands its read on, so the hook goes into the read every read ends in, and only there. */
+    @Test
+    fun aWrappingReadersReadIsLeftAlone() {
+        val context = PatchContexts.of(listOf(table(), wrappingReader(), optionReader()))
+
+        val read = context.holdHdrOptionsOff()
+
+        assertEquals(reader, read?.definingClass)
+        assertEquals("read", read?.name)
+        val hooked = context.mutableClassDefBy(reader).methods.single { it.name == "read" }.instructions()
+        assertEquals(OPTION_OFF, (hooked[1] as ReferenceInstruction).reference.toString())
+        val wrapped = context.mutableClassDefBy(wrapper).methods.single { it.name == "read" }.instructions()
+        assertEquals("the wrapper's read stays", listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN), wrapped.map { it.opcode })
+    }
+
+    /** Two reads that each answer for themselves can't be told apart, so neither changes. */
+    @Test
+    fun twoReadsAnsweringForThemselvesChangeNothing() {
+        val second = "Lfixture/SecondReader;"
+        val context = PatchContexts.of(listOf(table(), optionReader(), optionReader(second)))
+
+        assertNull(context.holdHdrOptionsOff())
+
+        for (type in listOf(reader, second)) {
+            assertEquals(listOf(Opcode.MOVE, Opcode.RETURN), context.mutableClassDefBy(type).methods.single { it.name == "read" }.instructions().map { it.opcode })
+        }
     }
 
     /** Without the table or the read the rest of the patch still works, so the hold steps aside. */
@@ -200,12 +266,13 @@ class TurnOffHdrOptionsHookTest {
     }
 
     /**
-     * On each declared build, ARMv7 ones too, the table lists both options, a boolean specifier in the build names
-     * Ultra HDR always on's index, which shows the index is the one specifiers carry, and the hook
-     * goes into the one boolean read, the one at least two of its class's other boolean reads end in.
+     * On each declared build, ARMv7 ones too, the table lists every option, boolean specifiers in the
+     * build name Ultra HDR always on's index and the reel super white option's, which shows the index
+     * is the one specifiers carry, and the hook goes into the one boolean read, the one at least two
+     * of its class's other boolean reads end in.
      */
     @Test
-    fun theDeclaredBuildHoldsBothOptions() {
+    fun theDeclaredBuildHoldsEveryOption() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -244,11 +311,12 @@ class TurnOffHdrOptionsHookTest {
         }
 
         val context = PatchContexts.of(kept)
-        val (superWhite, ultraHdr) = context.optionIndexes(SUPER_WHITE_OPTION, ULTRA_HDR_OPTION)
-        assertTrue("$label: the table lists $SUPER_WHITE_OPTION", superWhite >= 0)
-        assertTrue("$label: the table lists $ULTRA_HDR_OPTION", ultraHdr >= 0)
-        assertNotEquals(superWhite, ultraHdr)
+        val indexes = context.optionIndexes(*options)
+        HDR_OPTIONS.zip(indexes).forEach { (id, index) -> assertTrue("$label: the table lists $id", index >= 0) }
+        assertEquals("$label: three places", 3, indexes.toSet().size)
+        val (_, reelSuperWhite, ultraHdr) = indexes
         assertTrue("$label: a boolean specifier names index $ultraHdr", ultraHdr in booleanSpecifiers)
+        assertTrue("$label: a boolean specifier names index $reelSuperWhite", reelSuperWhite in booleanSpecifiers)
 
         val read = context.holdHdrOptionsOff() ?: throw AssertionError("$label: the hook didn't go in")
         val owner = kept.single { it.type == read.definingClass }
@@ -259,9 +327,8 @@ class TurnOffHdrOptionsHookTest {
         }
         assertTrue("$label: ${read.definingClass}->${read.name} is called by ${callers.size} boolean reads", callers.size >= 2)
         val code = read.instructions()
-        assertEquals("$label: the hook", OPTION_OFF, (code[2] as ReferenceInstruction).reference.toString())
-        assertEquals("$label: super white index", superWhite, (code[0] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals("$label: Ultra HDR index", ultraHdr, (code[1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$label: the hook", OPTION_OFF, (code[1] as ReferenceInstruction).reference.toString())
+        assertEquals("$label: the held indexes", heldOptions(indexes), (code[0] as WideLiteralInstruction).wideLiteral)
     }
 
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()

@@ -242,6 +242,140 @@ public class FileNameTemplateTest {
     }
 
     /**
+     * #961: {caption} is the post's caption on one line, cleaned the way a folder name is, and
+     * {caption_no_hashtags} the same without its hashtags. A caption the save doesn't know is left
+     * out, a caption alone doesn't keep saves apart, and nothing a caption says is read as a token.
+     */
+    @Test
+    public void aCaptionIsATemplateTokenCleanedForAFileName() {
+        assertEquals("{caption}", FileNameTemplate.sanitize("{caption}"));
+        assertEquals("{owner}_{caption_no_hashtags}", FileNameTemplate.sanitize("{owner}_{caption_no_hashtags}"));
+        assertTrue(FileNameTemplate.isImportable("{caption}"));
+        assertTrue(FileNameTemplate.isImportable("{posted} {caption_no_hashtags}"));
+        assertTrue(FileNameTemplate.namesPhotos("{caption}"));
+        assertTrue(FileNameTemplate.namesPhotos("{caption_no_hashtags}"));
+        assertFalse(FileNameTemplate.namesPhotos("{owner}_{posted}"));
+
+        PostDetails details = full().withCaption("Sunset at the pier\nwith: friends / family?  #travel #sun_set");
+        String name = FileNameTemplate.videoName("{owner}_{caption}", when(), details);
+        assertEquals("Stevi Ous_Sunset at the pier with_ friends _ family_ #travel #sun_set", name);
+        assertEquals("Stevi Ous_Sunset at the pier with_ friends _ family_",
+                FileNameTemplate.videoName("{owner}_{caption_no_hashtags}", when(), details));
+        assertEquals(DAY + " Sunset at the pier with_ friends _ family_ #travel #sun_set_143005",
+                FileNameTemplate.takenVideoName("{posted} {caption}", when(), details));
+        assertEquals("Sunset at the pier with_ friends _ family_ #travel #sun_set_" + STAMP,
+                FileNameTemplate.photoName("{caption}", when(), details, false));
+
+        // What a save doesn't know is left out, and a caption alone gets the date and time on the end.
+        assertEquals("Stevi Ous_", FileNameTemplate.videoName("{owner}_{caption}", when(), full()));
+        assertEquals("IG_VID_" + STAMP, FileNameTemplate.videoName("{caption}", when(), full()));
+        assertEquals("IG_IMG_" + STAMP, FileNameTemplate.photoName("{caption}", when(), full(), false));
+        assertEquals("IG_VID_" + STAMP, FileNameTemplate.videoName("{caption_no_hashtags}", when(),
+                full().withCaption("#only #tags")));
+        assertEquals("Pier_" + STAMP, FileNameTemplate.videoName("{caption}", when(), PostDetails.NONE.withCaption("Pier")));
+        assertFalse(FileNameTemplate.keepsApart("{caption}", true, true, true, true));
+
+        // A caption's own braces are only text.
+        assertEquals("Stevi Ous {owner} {date} {caption_no_hashtags}", FileNameTemplate.videoName("{owner} {caption}",
+                when(), full().withCaption("{owner} {date} {caption_no_hashtags}")));
+
+        // Hashtags go with the word they start, letters with marks included; a # on its own stays.
+        assertEquals("Back again", FileNameTemplate.withoutHashtags("Back #home again"));
+        assertEquals("Room # 5", FileNameTemplate.withoutHashtags("Room # 5"));
+        assertEquals("", FileNameTemplate.withoutHashtags("#only #tags"));
+        assertEquals("Fin", FileNameTemplate.withoutHashtags("Fin #" + u(0x0E2A, 0x0E27, 0x0E31, 0x0E2A, 0x0E14, 0x0E35)));
+
+        // A report never shows the caption.
+        assertFalse(details.toString(), details.toString().contains("Sunset"));
+    }
+
+    /**
+     * A name's 255 bytes are bytes, and captions carry emoji and every script: the caption is cut
+     * by UTF-8 bytes to what the rest of the name leaves, never inside a character, after its first
+     * {@link FileNameTemplate#MAX_CAPTION_CODE_POINTS}, and the poster and the date stay whole.
+     */
+    @Test
+    public void aCaptionIsCutByBytesSoTheWholeNameFits() {
+        String sunrise = new String(Character.toChars(0x1F305));
+        String shore = u(0x6D77, 0x8FB9);
+        String caption = repeat(sunrise + shore + " ", 120);
+        PostDetails details = full().withCaption(caption);
+        for (String template : new String[]{"{owner}_{caption}_{posted}", "{caption}{owner}{posted}",
+                "{owner}_{caption} {caption_no_hashtags}_{posted}"}) {
+            for (boolean taken : new boolean[]{false, true}) {
+                String name = taken ? FileNameTemplate.takenVideoName(template, when(), details)
+                        : FileNameTemplate.videoName(template, when(), details);
+                int bytes = name.getBytes(StandardCharsets.UTF_8).length;
+                assertTrue(name, bytes <= FileNameTemplate.MAX_NAME_BYTES);
+                // The extension and MediaStore's (31) still fit inside a file name's 255 bytes.
+                assertTrue(name, bytes + ".jpeg".length() + " (31)".length() <= 255);
+                assertTrue(name, name.contains("Stevi Ous"));
+                assertTrue(name, name.contains(DAY));
+                assertTrue(name, name.contains(sunrise + shore));
+                // Cut tight: the room left over is less than one more character.
+                assertTrue(name + " " + bytes, bytes > FileNameTemplate.MAX_NAME_BYTES - 8);
+                if (taken) assertTrue(name, name.endsWith("_143005"));
+                // Never half a character: a lone surrogate would be its own code point here.
+                assertTrue(name, name.codePoints().noneMatch(
+                        codePoint -> codePoint >= Character.MIN_SURROGATE && codePoint <= Character.MAX_SURROGATE));
+            }
+        }
+
+        // Short of the byte bound, a token takes the caption's first 80 code points.
+        assertEquals(DAY + " " + repeat("ab ", 26) + "ab",
+                FileNameTemplate.videoName("{posted} {caption}", when(), full().withCaption(repeat("ab ", 100))));
+        // The poster's longest name, all four-byte characters, still leaves the date whole.
+        PostDetails longest = new PostDetails(ID, repeat(sunrise, 80), posted()).withCaption(caption);
+        String name = FileNameTemplate.videoName("{owner}_{caption}_{posted}", when(), longest);
+        assertTrue(name, name.endsWith("_" + DAY));
+        assertTrue(name, name.getBytes(StandardCharsets.UTF_8).length <= FileNameTemplate.MAX_NAME_BYTES);
+    }
+
+    /** A caption rides along with every copy of the details: a page, the parent post's id and the worker's snapshot. */
+    @Test
+    public void aCaptionSurvivesPageAndWorkerCopies() {
+        PostDetails page = full().withPostId("3549837394260045367").withCaption("Pier").onPage(2);
+        assertEquals("Pier", page.caption);
+        assertEquals("DFDjk1fRK43", page.shortcode);
+        PostDetails copy = new MediaSave.Item(false, null, null, page).details;
+        assertEquals("Pier", copy.caption);
+        assertEquals(2, copy.page);
+        assertEquals("Pier", page.withPostId("908540701891980503").caption);
+        assertEquals("Pier", page.onPage(3).caption);
+        assertEquals("Pier", new MediaSave.Item(false, null, null, PostDetails.NONE.withCaption("Pier")).details.caption);
+        assertSame(page, page.withCaption("Pier"));
+        assertFalse(full().withCaption(" \n\t ").hasCaption());
+        assertFalse(full().withCaption(null).hasCaption());
+        assertFalse(PostDetails.profilePicture("someone").withCaption("Pier").hasCaption());
+        assertSame(PostDetails.NONE, PostDetails.NONE.withCaption(null));
+        // Instagram's longest caption is kept whole, and a name uses only its start.
+        String longest = repeat("a", 3000);
+        assertEquals(2200, full().withCaption(longest).caption.length());
+    }
+
+    /**
+     * A caption template names photos as well as videos, through the writer, and a save without a
+     * caption says so in the report without naming the post.
+     */
+    @Test
+    public void aCaptionTemplateNamesPhotosAndSaysWhenACaptionIsMissing() throws Exception {
+        Settings.FILENAME_TEMPLATE.save("{owner}_{caption_no_hashtags}");
+        FolderGallery gallery = folderGallery();
+        writableBoth(1, 2, 3);
+        PostDetails known = full().withCaption("Pier at dusk #travel");
+        savePhoto(new MediaStoreWriter(context, false, known));
+        save(new MediaStoreWriter(context, true, known));
+        savePhoto(new MediaStoreWriter(context, false, full()));
+
+        assertEquals("Stevi Ous_Pier at dusk.jpg", nameOf(gallery.rows.get(1L)));
+        assertEquals("Stevi Ous_Pier at dusk.mp4", nameOf(gallery.rows.get(2L)));
+        assertEquals("Stevi Ous_.jpg", nameOf(gallery.rows.get(3L)));
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("the file name asks for the caption and this save has none, so it's left out"));
+        assertFalse(report, report.contains("Pier") || report.contains("Stevi"));
+    }
+
+    /**
      * MediaStore numbers a name that's taken, (1) to (31), and then refuses the save. So no two
      * saves a second apart may get one name: a template without any token gets the date, and one
      * that counts on something the save doesn't know, the id, the poster or the post day, gets the
@@ -761,23 +895,58 @@ public class FileNameTemplateTest {
         assertTrue(second, second.matches("HF_" + ID + "_\\d{6}\\.mp4"));
     }
 
-    /**
-     * Only a published video of that name in the same folder takes it. Not one in another folder,
-     * not one still pending, whose file has another name until it's published, and not a picture.
-     */
+    /** Only a published video of that name in the same folder takes it. Not one in another folder, and not a picture. */
     @Test
     public void onlyAPublishedVideoInTheSameFolderTakesAName() throws Exception {
         Settings.FILENAME_TEMPLATE.save("{owner}_{posted}");
         FolderGallery gallery = folderGallery();
         String name = "Stevi Ous_" + DAY + ".mp4";
         gallery.put(VIDEOS, "Movies/Other", name, false);
-        gallery.put(VIDEOS, "Movies/Instagram", name, true);
         gallery.put(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Movies/Instagram", name, false);
-        writableVideos(4);
+        writableVideos(3);
         save(new MediaStoreWriter(context, true, full()));
 
-        assertEquals(name, nameOf(gallery.rows.get(4L)));
+        assertEquals(name, nameOf(gallery.rows.get(3L)));
         assertEquals(Collections.singletonList(name), gallery.lookedUp);
+        assertFalse(LogBufferManager.buildExportText().contains(TIME_WENT_ON));
+    }
+
+    /**
+     * #715: two saves of one name started together. MediaStore gives two pending entries of one
+     * name made in the same second one file, so the second save wrote over the first. The second
+     * now takes the next number while the first is still being written, the number MediaStore
+     * gives it on publish, and no time goes on since nothing of that name is published. An
+     * abandoned save gives its number back, and a pending one in another folder or a pending
+     * picture moves nothing.
+     */
+    @Test
+    public void aSaveStartedWhileOneOfItsNameIsPendingTakesTheNextNumber() throws Exception {
+        Settings.FILENAME_TEMPLATE.save("{owner}_{posted}");
+        FolderGallery gallery = folderGallery();
+        String name = "Stevi Ous_" + DAY + ".mp4";
+        String numbered = "Stevi Ous_" + DAY + " (1).mp4";
+        gallery.put(VIDEOS, "Movies/Other", name, true);
+        gallery.put(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Movies/Instagram", name, true);
+        writableVideos(3, 4, 5);
+        byte[] start = {0, 0, 0, 0x18};
+
+        MediaStoreWriter first = new MediaStoreWriter(context, true, full());
+        first.open("video/mp4").write(start);
+        MediaStoreWriter second = new MediaStoreWriter(context, true, full());
+        second.open("video/mp4").write(start);
+        assertEquals(name, nameOf(gallery.rows.get(3L)));
+        assertEquals(numbered, nameOf(gallery.rows.get(4L)));
+
+        second.abandon();
+        MediaStoreWriter third = new MediaStoreWriter(context, true, full());
+        third.open("video/mp4").write(start);
+        assertEquals(numbered, nameOf(gallery.rows.get(5L)));
+
+        first.commit();
+        third.commit();
+        assertEquals(name, nameOf(gallery.rows.get(3L)));
+        assertEquals(numbered, nameOf(gallery.rows.get(5L)));
+        assertEquals(Arrays.asList(name, name, name), gallery.lookedUp);
         assertFalse(LogBufferManager.buildExportText().contains(TIME_WENT_ON));
     }
 
@@ -876,17 +1045,26 @@ public class FileNameTemplateTest {
         }
 
         private boolean published(Uri table, String folder, String name) {
+            return has(table, folder, name, false);
+        }
+
+        /** A row of [table] in [folder] named [name], still pending or published. */
+        private boolean has(Uri table, String folder, String name, boolean pending) {
             for (Map.Entry<Long, ContentValues> entry : rows.entrySet()) {
                 ContentValues row = entry.getValue();
                 if (table.equals(tables.get(entry.getKey()))
                         && folder.equals(row.getAsString(MediaStore.MediaColumns.RELATIVE_PATH))
                         && name.equals(row.getAsString(MediaStore.MediaColumns.DISPLAY_NAME))
-                        && !Integer.valueOf(1).equals(row.getAsInteger(MediaStore.MediaColumns.IS_PENDING))) {
+                        && pending == Integer.valueOf(1).equals(row.getAsInteger(MediaStore.MediaColumns.IS_PENDING))) {
                     return true;
                 }
             }
             return false;
         }
+
+        /** The writer's lookup among its own unfinished entries, which MediaStore answers only when asked to include them. */
+        private static final String PENDING_LOOKUP = MediaStoreWriter.SAME_NAME_IN_FOLDER + " AND "
+                + MediaStore.MediaColumns.IS_PENDING + " = 1";
 
         @Override public boolean onCreate() {
             return true;
@@ -911,6 +1089,12 @@ public class FileNameTemplateTest {
         @Override public Cursor query(Uri uri, String[] projection, String selection,
                 String[] selectionArgs, String sortOrder) {
             MatrixCursor cursor = new MatrixCursor(projection == null ? new String[0] : projection);
+            if (PENDING_LOOKUP.equals(selection)) {
+                if (has(uri, selectionArgs[1], selectionArgs[0], true) || has(uri, selectionArgs[2], selectionArgs[0], true)) {
+                    cursor.addRow(new Object[] {1L});
+                }
+                return cursor;
+            }
             if (!MediaStoreWriter.SAME_NAME_IN_FOLDER.equals(selection)) return cursor;
             if (refuseLookups) throw new IllegalArgumentException("Invalid token");
             lookedUp.add(selectionArgs[0]);

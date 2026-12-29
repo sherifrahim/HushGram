@@ -12,6 +12,7 @@ import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -20,6 +21,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -49,8 +52,15 @@ internal const val TOASTING_BADGE = "Lcom/instagram/notifications/badging/ui/com
 /** The header's title view, holding the logo and the feed's name: a class Instagram's layouts name, so every build keeps it. */
 internal const val TITLE_VIEW = "Lcom/instagram/actionbar/ActionBarTitleViewSwitcher;"
 
+/**
+ * Called with the room the title view keeps for the logo's chevron as it pads the start of the views
+ * holding the logo, answering the room to keep (#602).
+ */
+internal const val CHEVRON_ROOM = "$EXTENSION_PACKAGE/reels/HomeLogo;->chevronRoom(I)I"
+
 private const val OBJECT = "Ljava/lang/Object;"
 private const val INTEGER = "Ljava/lang/Integer;"
+private const val ENUM = "Ljava/lang/Enum;"
 private const val IMAGE_VIEW = "Landroid/widget/ImageView;"
 private const val LINEAR_LAYOUT = "Landroid/widget/LinearLayout;"
 private const val VIEW_GROUP = "Landroid/view/ViewGroup;"
@@ -84,23 +94,26 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *  - the method that draws the header from a state takes the session and the state, and reads the
  *    state's list of buttons, which the state's constructor keeps from its first parameter;
  *  - the one private method taking an ImageView and a button wires an image button's click, so its
- *    second parameter is the image button type, whose constructor takes the kind, the label and the
- *    icon, and stores that icon in an int field;
+ *    second parameter is the image button type, whose constructor takes the kind (an Integer up to
+ *    459, an enum constant in 460), the label and the icon, and stores that icon in an int field;
  *  - the drawing method asks, by type, whether each button is the image button or the notifications
- *    heart, which extends the same class as the image button and is the only other type it asks about
- *    that does;
+ *    heart, which is the only other type it asks about of the same kind: both extend one class up to
+ *    459, and 460 made that class an interface both implement;
  *  - the drawing method adds the heart's view, cast to [TOASTING_BADGE], to one of the header's
- *    LinearLayout fields through a static (ViewGroup, View) helper, and that field is the end row;
+ *    LinearLayout fields (through a static (ViewGroup, View) helper up to 458, ViewGroup.addView in
+ *    459), and that field is the end row;
  *  - where Instagram's newer header centers its logo, the drawing method gives two of the header's
  *    LinearLayout fields the same minimum width: the end row and the start row;
  *  - the header has one field of [TITLE_VIEW], the view between the two rows.
  */
 internal fun BytecodePatchContext.findHomeHeader(): HomeHeaderHook {
     val bar = classDefByOrNull(MAIN_FEED_ACTION_BAR) ?: refuse("this Instagram build has no $MAIN_FEED_ACTION_BAR")
+    // 459 added a trailing boolean (whether the floating header may take over), so flags may follow the state.
     val draws = bar.methods.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 3 &&
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size >= 3 &&
             method.parameterTypes[1].toString() == SESSION && method.parameterTypes[2].toString().startsWith("L") &&
-            !method.parameterTypes[2].toString().startsWith("Landroid/")
+            !method.parameterTypes[2].toString().startsWith("Landroid/") &&
+            method.parameterTypes.drop(3).all { it.toString().length == 1 }
     }
     val draw = draws.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found ${draws.size}")
     val stateType = draw.parameterTypes[2].toString()
@@ -137,12 +150,19 @@ internal fun BytecodePatchContext.findHomeHeader(): HomeHeaderHook {
         .mapNotNull { (it as ReferenceInstruction).reference as? TypeReference }.map { it.type }.toSet()
     if (image !in asked) refuse("the header doesn't ask whether a button is its image button $image, it asked about $asked")
     val imageClass = classDefByOrNull(image) ?: refuse("the image button type $image isn't in the app")
-    // The other kind of button extends the same class as the image button; the other types it asks about don't.
-    val siblings = (asked - image).filter { classDefByOrNull(it)?.superclass == imageClass.superclass }
+    // The other kind of button extends the same class as the image button, or implements the same interface; the
+    // other types it asks about don't.
+    val base = imageClass.superclass.takeIf { it != OBJECT }
+    val siblings = (asked - image).filter { type ->
+        val other = classDefByOrNull(type) ?: return@filter false
+        if (base != null) other.superclass == base else other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
+    }
     val badge = siblings.singleOrNull()
         ?: refuse("expected the header to ask about one button type besides $image, found $siblings among $asked")
     val builders = imageClass.methods.filter { method ->
-        method.name == "<init>" && method.parameterTypes.map(CharSequence::toString) == listOf(INTEGER, INTEGER, "I")
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        method.name == "<init>" && parameters.size == 3 && parameters.drop(1) == listOf(INTEGER, "I") &&
+            (parameters[0] == INTEGER || classDefByOrNull(parameters[0])?.superclass == ENUM)
     }
     val builder = builders.singleOrNull() ?: refuse("expected one constructor of $image taking a kind, a label and an icon, found ${builders.size}")
     val iconRegister = builder.parameterRegisterNumber(2)
@@ -231,24 +251,31 @@ internal fun widenedRows(code: List<Instruction>): List<FieldReference> = code.i
 }.distinctBy { it.name }
 
 /**
- * The header's LinearLayout fields the draw method adds the heart's view to: a read of the field
- * straight before a static (ViewGroup, View)V call handed it with a view the last write to was a cast
- * to [TOASTING_BADGE]. Image buttons go to the start or the end row by a server flag; the heart
- * always goes to the end row.
+ * The header's LinearLayout fields the draw method adds the heart's view to: an add of a view the last
+ * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field.
+ * Up to 458 the add is a static (ViewGroup, View)V helper straight after the read; 459 calls
+ * ViewGroup.addView(View) on a row it read at the top of the method. Image buttons go to the start or
+ * the end row by a server flag; the heart always goes to the end row.
  */
-private fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
-    val read = code[index]
-    val add = code.getOrNull(index + 1) ?: return@mapNotNull null
+internal fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
+    val add = code[index]
+    val method = (add as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    val adds = when (add.opcode) {
+        Opcode.INVOKE_STATIC -> method.returnType == "V" && parameters == listOf(VIEW_GROUP, VIEW)
+        Opcode.INVOKE_VIRTUAL -> method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) && method.name == "addView" &&
+            method.returnType == "V" && parameters == listOf(VIEW)
+        else -> false
+    }
+    if (!adds) return@mapNotNull null
+    val registers = add as FiveRegisterInstruction
+    fun lastWrite(register: Int) =
+        code.subList(0, index).lastOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+    val read = lastWrite(registers.registerC) ?: return@mapNotNull null
     val field = read.fieldReference()?.takeIf {
         read.opcode == Opcode.IGET_OBJECT && it.definingClass == MAIN_FEED_ACTION_BAR && it.type == LINEAR_LAYOUT
     } ?: return@mapNotNull null
-    ((add as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
-        add.opcode == Opcode.INVOKE_STATIC && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(VIEW_GROUP, VIEW)
-    } ?: return@mapNotNull null
-    val registers = add as FiveRegisterInstruction
-    if (registers.registerC != (read as OneRegisterInstruction).registerA) return@mapNotNull null
-    val view = registers.registerD
-    val written = code.subList(0, index).lastOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == view }
+    val written = lastWrite(registers.registerD)
     field.takeIf { written?.opcode == Opcode.CHECK_CAST && ((written as ReferenceInstruction).reference as? TypeReference)?.type == TOASTING_BADGE }
 }.distinctBy { it.name }
 
@@ -312,6 +339,92 @@ private fun BytecodePatchContext.readFromHeader(stub: String, field: String) {
     """)
 }
 
+/**
+ * Where [TITLE_VIEW]'s onMeasure works out the start padding it gives the views holding the logo, so a
+ * logo in the middle stays there once its chevron shows: the method, the index of the add that puts
+ * the room the chevron takes on top of those views' end padding, and the register holding that room.
+ */
+internal class ChevronRoomHook(val method: Method, val index: Int, val room: Int)
+
+/**
+ * Finds [ChevronRoomHook], failing before anything changes when it isn't there exactly once. In
+ * [TITLE_VIEW]'s onMeasure(II)V, View.getPaddingEnd()'s answer is moved into a register one add then
+ * puts the chevron's room on, and the sum is the start padding the next View.setPaddingRelative call
+ * gets. With the logo at the start that padding pushes the logo off it once the feed scrolls and the
+ * chevron shows (#602).
+ */
+internal fun BytecodePatchContext.findChevronRoom(): ChevronRoomHook {
+    val title = classDefByOrNull(TITLE_VIEW) ?: refuse("this Instagram build has no $TITLE_VIEW")
+    val measures = title.methods.filter { method ->
+        method.name == "onMeasure" && method.parameterTypes.map(CharSequence::toString) == listOf("I", "I") && method.returnType == "V"
+    }
+    val measure = measures.singleOrNull() ?: refuse("expected one onMeasure(II)V in $TITLE_VIEW, found ${measures.size}")
+    val code = measure.code()
+    val adds = code.indices.mapNotNull { index -> roomAdded(code, index)?.let { index to it } }
+    val (index, room) = adds.singleOrNull()
+        ?: refuse("expected $TITLE_VIEW's onMeasure to add one room to the end padding it pads the logo's start with, found ${adds.size}")
+    if (measure.jumpTargets().contains(index)) refuse("something jumps to the add of the chevron's room in $TITLE_VIEW's onMeasure")
+    // move-result names its register in eight bits.
+    if (room > 255) refuse("$TITLE_VIEW's onMeasure keeps the chevron's room in v$room, past v255")
+    val logo = classDefByOrNull(CHEVRON_ROOM.substringBefore("->")) ?: refuse("the extension has no ${CHEVRON_ROOM.substringBefore("->")}")
+    if (logo.methods.none { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == CHEVRON_ROOM.substringAfter("->") && it.isPublicStatic() }) {
+        refuse("the extension has no public static $CHEVRON_ROOM")
+    }
+    return ChevronRoomHook(measure, index, room)
+}
+
+/**
+ * The register holding the room added at [index] of [code], when that instruction adds it to the end
+ * padding View.getPaddingEnd() just answered, and the sum is the start padding the next
+ * View.setPaddingRelative call gets, with nothing writing it in between. Otherwise null.
+ */
+internal fun roomAdded(code: List<Instruction>, index: Int): Int? {
+    if (index < 2) return null
+    val read = (code[index - 2] as? ReferenceInstruction)?.reference as? MethodReference
+    if (read == null || read.definingClass != VIEW || read.name != "getPaddingEnd" || read.parameterTypes.isNotEmpty() || read.returnType != "I") return null
+    val moved = code[index - 1]
+    if (moved.opcode != Opcode.MOVE_RESULT) return null
+    val padding = (moved as OneRegisterInstruction).registerA
+    val add = code[index]
+    val (sum, room) = when (add.opcode) {
+        Opcode.ADD_INT_2ADDR -> (add as TwoRegisterInstruction).takeIf { it.registerA == padding }?.let { it.registerA to it.registerB }
+        Opcode.ADD_INT -> (add as ThreeRegisterInstruction).let {
+            when (padding) {
+                it.registerB -> it.registerA to it.registerC
+                it.registerC -> it.registerA to it.registerB
+                else -> null
+            }
+        }
+        else -> null
+    } ?: return null
+    if (room == padding) return null
+    for (next in code.subList(index + 1, code.size)) {
+        val method = (next as? ReferenceInstruction)?.reference as? MethodReference
+        if (method != null && method.definingClass == VIEW && method.name == "setPaddingRelative" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf("I", "I", "I", "I")
+        ) {
+            return room.takeIf { next.opcode == Opcode.INVOKE_VIRTUAL && (next as FiveRegisterInstruction).registerD == sum }
+        }
+        if (next.opcode.setsRegister() && (next as? OneRegisterInstruction)?.registerA == sum) return null
+    }
+    return null
+}
+
+/**
+ * Hands the room [hook] found to [CHEVRON_ROOM] right before the add, keeping the answer in the same
+ * register, so the start padding the title view sets is the end padding plus what the extension
+ * answers. Only called once [findChevronRoom] found everything.
+ */
+internal fun BytecodePatchContext.keepChevronRoom(hook: ChevronRoomHook) {
+    mutableClassDefBy(TITLE_VIEW).methods.single { it.sameShape(hook.method) }.addInstructions(
+        hook.index,
+        """
+            invoke-static/range { v${hook.room} .. v${hook.room} }, $CHEVRON_ROOM
+            move-result v${hook.room}
+        """,
+    )
+}
+
 private fun Method.isPublicStatic() = AccessFlags.PUBLIC.isSet(accessFlags) && AccessFlags.STATIC.isSet(accessFlags)
 
 private fun Method.isStub(name: String) =
@@ -324,6 +437,6 @@ private fun MutableMethod.sameShape(other: Method) =
     name == other.name && returnType == other.returnType &&
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.fieldReference(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference

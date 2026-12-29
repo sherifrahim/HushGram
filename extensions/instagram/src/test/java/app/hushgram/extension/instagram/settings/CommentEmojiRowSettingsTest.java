@@ -42,7 +42,7 @@ public class CommentEmojiRowSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -51,7 +51,7 @@ public class CommentEmojiRowSettingsTest {
         Settings.HIDE_COMMENT_EMOJI_ROW.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -96,7 +96,7 @@ public class CommentEmojiRowSettingsTest {
                 row.getSummary().toString());
         PreferenceGroup comments = row.getParent();
         assertEquals("Comments", comments.getTitle().toString());
-        assertEquals("right after Hide comments", Settings.HIDE_COMMENTS.key,
+        assertEquals("right after Hide comments and its comment box switches", Settings.HIDE_COMMENT_GIFT_BUTTON.key,
                 comments.getPreference(indexOf(comments, row) - 1).getKey());
         assertFalse(row.isChecked());
         assertFalse(Settings.HIDE_COMMENT_EMOJI_ROW.get());

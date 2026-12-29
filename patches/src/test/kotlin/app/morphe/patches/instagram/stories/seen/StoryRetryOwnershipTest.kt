@@ -11,6 +11,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.MethodHandleType
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -85,9 +86,9 @@ class StoryRetryOwnershipTest {
     private fun aCountThatErasesPendingItemsRefusesBeforeMutationCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    val count = run.call(2)
-    val pending = owner.methods.single { it.toString() == run.call(17).toString() }.reference(4)
+    val queue = found.queue!!
+    val count = owner.sweep(queue).call(queue.sweepAt(2))
+    val pending = owner.claim(queue).reference(4)
     val changed = storyQueueMethod(owner.type, count.name, emptyList(), "I", 2, """
         iget-object v0, p0, $pending
         invoke-virtual { v0 }, Ljava/util/AbstractMap;->clear()V
@@ -103,8 +104,7 @@ class StoryRetryOwnershipTest {
     private fun anAccountGetterThatErasesPendingItemsRefusesBeforeMutationCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    val pending = owner.methods.single { it.toString() == run.call(17).toString() }.reference(4)
+    val pending = owner.claim(found.queue!!).reference(4)
     val getter = owner.methods.single { it.name == found.sessionGetter && it.returnType == USER_SESSION }
     val changed = storyQueueMethod(owner.type, getter.name, emptyList(), USER_SESSION, 2, """
         iget-object v0, p0, $pending
@@ -118,8 +118,8 @@ class StoryRetryOwnershipTest {
     private fun aCountCannotHideANativeOrAbstractBodyCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    val count = owner.methods.single { it.toString() == run.call(2).toString() }
+    val queue = found.queue!!
+    val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
     for (flag in listOf(AccessFlags.NATIVE, AccessFlags.ABSTRACT)) refused(flags(classes, count, count.accessFlags or flag.value))
     }
 
@@ -191,8 +191,8 @@ class StoryRetryOwnershipTest {
     private fun aCountCannotAliasItsTwoAccumulatedSizesCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    val count = owner.methods.single { it.toString() == run.call(2).toString() }
+    val queue = found.queue!!
+    val count = owner.methods.single { it.toString() == owner.sweep(queue).call(queue.sweepAt(2)).toString() }
     val accumulator = count.implementation!!.instructions.toList()[4].namedRegisters().single()
     refused(changed(classes, count, 8, "add-int/2addr v$accumulator, v$accumulator"))
     }
@@ -200,15 +200,24 @@ class StoryRetryOwnershipTest {
     private fun thePreselectionAssertionMustUseTheSnapshotIteratorCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    refused(changed(classes, run, 7, "invoke-static { p0 }, ${run.call(7)}"))
+    val run = owner.sweep(found.queue!!)
+    if (run.copiesItsKeys()) {
+        // 458 asserts the iterator inline: the assertion's own call, handed the owner with the marker.
+        val marker = run.implementation!!.instructions.toList()[13].namedRegisters().single()
+        refused(changed(classes, run, 14, "invoke-static { p0, v$marker }, ${run.call(14)}"))
+        return
+    }
+    val at = found.queue!!.sweepAt(7)
+    refused(changed(classes, run, at, "invoke-static { p0 }, ${run.call(at)}"))
     }
 
     private fun assertionInitializationCannotRunBeforeSelectionCheck(classes: List<ClassDef>) {
     val found = PatchContexts.of(classes).findStorySeen()
     val owner = classes.single { it.type == found.queue!!.owner }
-    val run = owner.methods.single { it.name == found.queue!!.run }
-    val assertions = classes.single { it.type == run.call(7).definingClass }
+    val run = owner.sweep(found.queue!!)
+    // The iterator's assertion, or on 458, which inlines it, the key check whose calls it copies.
+    val check = if (run.copiesItsKeys()) run.call(23) else run.call(found.queue!!.sweepAt(7))
+    val assertions = classes.single { it.type == check.definingClass }
     val initialize = storyQueueMethod(assertions.type, "<clinit>", emptyList(), "V", 0, """
         invoke-static { }, Lfixture/QueueState;->clearPending()V
         return-void
@@ -218,15 +227,18 @@ class StoryRetryOwnershipTest {
 
     private fun forInputs(check: (List<ClassDef>) -> Unit) {
         check(StorySeenHookTest().standIns())
-        for (classes in declaredNative) check(classes)
+        check(StorySeenHookTest().standIns(splitQueue = true))
+        for (bundle in Fixtures.files { it.name == "instagram-460.0.0.45.74-386614099.apks" }) {
+            check(StorySeenHookTest().keptFixtureClasses(bundle))
+        }
     }
 
     private fun forOtherInputs(check: (List<ClassDef>) -> Unit) {
-        for ((label, classes) in otherNative) {
+        for (base in Fixtures.otherBuilds()) {
             try {
-                check(classes)
+                check(StorySeenHookTest().keptFixtureClasses(base))
             } catch (failure: Throwable) {
-                throw AssertionError("$label: ${failure.message}", failure)
+                throw AssertionError("${base.parentFile.name}: ${failure.message}", failure)
             }
         }
     }
@@ -257,18 +269,23 @@ class StoryRetryOwnershipTest {
         return replace(classes, owner, owner.methods.map { if (it == method) changed else it })
     }
     private fun Method.reference(at: Int) = (implementation!!.instructions.toList()[at] as ReferenceInstruction).reference
+
+    /** The synchronized loop the queue runs, the hooked method itself through 455. */
+    private fun ClassDef.sweep(queue: StoryRetryQueue) = methods.single { it.name == queue.sweep && it.parameterTypes.isEmpty() }
+
+    /** [index] of the whole loop through 455, one earlier in 456's loop, which locks its receiver without a copy. */
+    private fun StoryRetryQueue.sweepAt(index: Int) = if (parameters.isEmpty()) index else index - 1
+
+    /** 458's loop (018M.A0O on 386421780) copies the keys itself, the patch's own test: a field read at 2. */
+    private fun Method.copiesItsKeys() = implementation!!.instructions.toList().getOrNull(2)?.opcode == Opcode.IGET_OBJECT
+
+    /** The claim the hook goes before, in the loop or in 456's outlined step. */
+    private fun ClassDef.claim(queue: StoryRetryQueue): Method {
+        val hooked = methods.single { it.name == queue.run && it.parameterTypes.map(Any::toString) == queue.parameters }
+        return methods.single { it.toString() == hooked.call(queue.beforeClaim).toString() }
+    }
     private fun Method.call(at: Int) = reference(at) as MethodReference
     private fun Method.proof() = implementation?.instructions?.toList()?.map { listOf(it.opcode,
         (it as? ReferenceInstruction)?.reference?.toString(), it.namedRegisters(),
         (it as? NarrowLiteralInstruction)?.narrowLiteral, (it as? OffsetInstruction)?.codeOffset) }
-
-    companion object {
-        private val declaredNative by lazy {
-            Fixtures.files { it.name == "instagram-453.0.0.57.79-385914557.apks" }
-                .map { StorySeenHookTest().fixtureClasses(it) }
-        }
-        private val otherNative by lazy {
-            Fixtures.otherBuilds().map { it.parentFile.name to StorySeenHookTest().fixtureClasses(it) }
-        }
-    }
 }

@@ -15,8 +15,9 @@ forked ReVanced. Its fix for re-signed builds and its Open links in external
 browser patch are rewritten from Andrew Liang's patches, by way of
 Hushfacebook. A few settings screen helpers (the way back to the page Restart
 now was tapped on and Report a problem) come from HushPinterest,
-the Pinterest member of the family, which is built on Hushfeed as well. The
-notices below are reproduced from those projects. Morphe requires its text to
+the Pinterest member of the family, which is built on Hushfeed as well. Its
+GmsCore support patch comes from HushPinterest too, which forked it from
+Morphe's. The notices below are reproduced from those projects. Morphe requires its text to
 be carried in derivative works and shown to the person using the software, so
 it is also reachable in the app itself: long-press Instagram's launcher icon,
 open HushGram settings, then Licenses.
@@ -42,8 +43,39 @@ JhouHank contributed the Traditional Chinese (Taiwan) translation in PR #313.
 The table was imported from commit
 95b2fd99e642f8f1d0a8563ba36fe7af1c21f933, under GPL-3.0-only.
 Font placement hints were adjusted here. Privacy descriptions and notification counts are also maintained here.
+The Simplified Chinese table is converted from it with OpenCC.
 https://github.com/SysAdminDoc/HushGram/pull/313
 https://github.com/JhouHank/HushGram
+
+Arabic translation
+------------------
+
+hamedhani1998 contributed the Arabic translation in PR #817.
+The table was imported from commit
+1503f20f58f59b1efc2a36609227be19a8441abd, under GPL-3.0-only.
+Rows for strings added after that pull request are maintained here.
+https://github.com/SysAdminDoc/HushGram/pull/817
+https://github.com/hamedhani1998/HushGram
+
+Russian and Ukrainian translations
+----------------------------------
+
+MANCrimSon contributed the Russian and Ukrainian translations in PR #978.
+The tables were imported from commit
+0696b0aff2c77f91042b63c3d68ada08a895cae9, under GPL-3.0-only.
+Rows for strings added after that pull request are maintained here.
+https://github.com/SysAdminDoc/HushGram/pull/978
+https://github.com/MANCrimSon/HushGram
+
+Thai translation
+----------------
+
+MangaThatsFine (Nuttapong Sessee) contributed the Thai translation in PR #593.
+The table was imported from commit
+302a414fca5ff81bb626e67e08ff6261069559c4, under GPL-3.0-only.
+Rows for strings added after that pull request are maintained here.
+https://github.com/SysAdminDoc/HushGram/pull/593
+https://github.com/MangaThatsFine/HushGram
 
 The contributor credits their Piko translations as a terminology reference.
 The table retains that reference, and Piko's notice is reproduced below.
@@ -59,6 +91,51 @@ https://github.com/crimera/piko
 
 This NOTICE file must be preserved and retained in all distributions
 of the Source Code and any Derivative Works.
+
+Settings redesign
+-----------------
+
+StarDust-rs designed the grouped settings screen in PR #970: the cards, the
+category pages and the colored category tiles. HushGram's settings were
+rebuilt from that design, and the tile colors were sampled from it. The
+design's tiles (the rounded tile, its gradient and the chevron) are drawn
+after the settings menu in southstar21dev's southstar21-patches, under
+GPL-3.0.
+https://github.com/SysAdminDoc/HushGram/pull/970
+https://github.com/StarDust-rs
+https://github.com/southstar21dev/southstar21-patches
+
+Glass pill on Instagram's newer tab bar
+---------------------------------------
+
+southstar21dev fixed the glass pill on Instagram's newer tab bar in PR #1020.
+The pill wraps the tabs again and leaves out the room Instagram keeps above
+and under them, and the tabs keep only the part of Instagram's side padding
+that clears the screen's edges.
+https://github.com/SysAdminDoc/HushGram/pull/1020
+https://github.com/southstar21dev
+
+Save chat photos and videos
+---------------------------
+
+jizzy002 added Save to the menu you get by holding a photo or video in a
+chat in PR #1040, saved through Instagram's own chat media saver, and moved
+the voice message menu hook onto a check both patches share.
+https://github.com/SysAdminDoc/HushGram/pull/1040
+https://github.com/jizzy002
+
+Download quality on DASH saves
+------------------------------
+
+Hiiva reworked how a video save picks its tracks in PR #1058: a manifest's
+pictures are ranked (HDR, frame rate, bitrate, then the more efficient
+codec), a failed join tries the next picture before the single file, the
+single file is tried where it ranks, and an AV1 pair the phone's own writer
+can't join is joined by the MP4 writer. An ordinary save keeps AAC-LC or
+HE-AAC sound first and takes the single file's sound when the manifest
+offers only xHE-AAC, as it did before the pull request.
+https://github.com/SysAdminDoc/HushGram/pull/1058
+https://github.com/Hiiva
 
 Carried third-party libraries
 ----------------------------

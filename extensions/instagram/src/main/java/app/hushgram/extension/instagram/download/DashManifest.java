@@ -5,12 +5,16 @@
  *
  * Modified for Hushfacebook (Facebook), 2026.
  * Modified for HushGram (Instagram), 2026.
+ * The ranking of a manifest's pictures, the walk down them when a join fails and the AV1 join retry
+ * are Hiiva's, from PR #1058: https://github.com/SysAdminDoc/HushGram/pull/1058
  */
 package app.hushgram.extension.instagram.download;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -48,11 +52,30 @@ final class DashManifest {
          */
         final int label;
 
+        /**
+         * Whether the picture is HDR, or 10-bit, which Meta streams only for HDR: PQ or HLG in the
+         * codecs string or the manifest's cicp properties, BT.2020 primaries there, or a 10-bit
+         * profile. An app that plays it as SDR gives it a yellow or green cast (#352).
+         */
+        final boolean hdr;
+
+        /** Frames a second, rounded so 30000/1001 reads as 30, or 0 when the manifest doesn't say. */
+        final int frameRate;
+
         Track(String mime, String codecs, int width, int height, long bandwidth, String url) {
             this(mime, codecs, width, height, bandwidth, url, 0);
         }
 
         Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label) {
+            this(mime, codecs, width, height, bandwidth, url, label, hdrCodecs(codecs));
+        }
+
+        Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr) {
+            this(mime, codecs, width, height, bandwidth, url, label, hdr, 0);
+        }
+
+        Track(String mime, String codecs, int width, int height, long bandwidth, String url, int label, boolean hdr,
+                int frameRate) {
             this.mime = mime;
             this.codecs = codecs;
             this.width = width;
@@ -60,6 +83,8 @@ final class DashManifest {
             this.bandwidth = bandwidth;
             this.url = url;
             this.label = label;
+            this.hdr = hdr;
+            this.frameRate = frameRate;
         }
 
         boolean isVideo() {
@@ -83,8 +108,56 @@ final class DashManifest {
         @Override
         public String toString() {
             return mime + " " + codecs + " " + width + "x" + height + " " + (bandwidth / 1000) + "kbps"
-                + (label > 0 ? " " + label + "p" : "");
+                + (label > 0 ? " " + label + "p" : "") + (hdr ? " HDR" : "")
+                + (frameRate > 0 ? " " + frameRate + "fps" : "");
         }
+    }
+
+    /**
+     * Whether [codecs] names an HDR picture, or a 10-bit one, which Meta encodes only for HDR: PQ
+     * or HLG (16 or 18) in the transfer field, AV1's eighth and VP9's seventh, 10 or 12 in the bit
+     * depth field, AV1's and VP9's fourth, or H.265's Main 10 profile (2). A file can leave its
+     * colour out of its own boxes, so the manifest's word is taken before a byte is fetched.
+     */
+    static boolean hdrCodecs(String codecs) {
+        String[] fields = codecs.split("\\.");
+        if (codecs.startsWith("av01")) {
+            return (fields.length > 3 && number(fields[3]) > 8) || (fields.length > 7 && pqOrHlg(fields[7]));
+        }
+        if (codecs.startsWith("vp09")) {
+            return (fields.length > 3 && number(fields[3]) > 8) || (fields.length > 6 && pqOrHlg(fields[6]));
+        }
+        if (codecs.startsWith("hvc1") || codecs.startsWith("hev1")) {
+            // The profile may carry a general profile space letter in front, "A2".
+            return fields.length > 1 && fields[1].replaceAll("[a-cA-C]", "").equals("2");
+        }
+        return false;
+    }
+
+    private static boolean pqOrHlg(String transfer) {
+        return transfer.equals("16") || transfer.equals("18");
+    }
+
+    private static final Pattern PROPERTY = Pattern.compile("<(?:Supplemental|Essential)Property\\b([^>]*?)/?>");
+
+    /**
+     * Whether [body], the inside of an adaptation set with its representations taken out, or of one
+     * representation, carries a cicp property that names HDR: TransferCharacteristics 16 (PQ) or 18
+     * (HLG), or ColourPrimaries 9 (BT.2020). Meta writes all three cicp properties on every set,
+     * value 1 for its SDR pictures.
+     */
+    static boolean hdrSignalled(String body) {
+        if (body == null) return false;
+        Matcher properties = PROPERTY.matcher(body);
+        while (properties.find()) {
+            String scheme = attribute(properties.group(1), "schemeIdUri");
+            String value = attribute(properties.group(1), "value");
+            if (scheme == null || value == null) continue;
+            value = value.trim();
+            if (scheme.endsWith(":cicp:TransferCharacteristics") && pqOrHlg(value)) return true;
+            if (scheme.endsWith(":cicp:ColourPrimaries") && value.equals("9")) return true;
+        }
+        return false;
     }
 
     private static final Pattern ADAPTATION_SET =
@@ -139,10 +212,12 @@ final class DashManifest {
             Matcher sets = ADAPTATION_SET.matcher(manifest);
             while (sets.find()) {
                 String setAttributes = sets.group(1);
+                // A set's own colour properties speak for every track in it (#352).
+                boolean setHdr = hdrSignalled(REPRESENTATION.matcher(sets.group(2)).replaceAll(""));
                 Matcher representations = REPRESENTATION.matcher(sets.group(2));
 
                 while (representations.find()) {
-                    Track track = track(setAttributes, representations.group(1), representations.group(2));
+                    Track track = track(setAttributes, setHdr, representations.group(1), representations.group(2));
                     if (track != null) tracks.add(track);
                 }
             }
@@ -153,106 +228,151 @@ final class DashManifest {
         return tracks;
     }
 
-    /**
-     * The best video track a save can write into an MP4, or {@code null}.
-     *
-     * <p>H.264 and H.265 are always permitted. AV1 is permitted only when [allowAv1] is true: a
-     * story often lists only AV1 tracks, but a device with no AV1 decoder cannot play the file. VP9
-     * in an MP4 is always permitted. {@code MediaMuxer} refuses it, also on Android 17, so
-     * {@link Mp4Join} writes it, and every Android phone decodes VP9. At the same size, H.264 is
-     * the first choice, because all players can play it, and VP9 the last, the one format no
-     * Android muxer writes.
-     */
+    /** The best supported video track, using the same ranking as retries. */
     static Track bestVideo(List<Track> tracks, boolean allowAv1) {
-        Track best = null;
-
-        for (Track track : tracks) {
-            if (!track.isVideo()) continue;
-
-            int family = videoFamily(track, allowAv1);
-            if (family == 0) continue;
-
-            if (best == null) {
-                best = track;
-                continue;
-            }
-
-            if (track.shortSide() != best.shortSide()) {
-                if (track.shortSide() > best.shortSide()) best = track;
-                continue;
-            }
-
-            int bestFamily = videoFamily(best, allowAv1);
-            if (family != bestFamily) {
-                if (family > bestFamily) best = track;
-                continue;
-            }
-
-            if (track.bandwidth > best.bandwidth) best = track;
-        }
-
-        return best;
+        return pickVideo(tracks, allowAv1, DownloadQuality.BEST);
     }
 
     /**
-     * The video track that suits [quality] best, or {@code null}. The best quality is
-     * {@link #bestVideo}, as it always was. Below it, the tracks are held to their labels: the
-     * best one at or under the ceiling, else the nearest above it, and for the smallest file the
-     * lowest. At one quality H.264 still goes first, then the higher bitrate, or the lower one for
-     * the smallest file. A track the phone can't write is never picked, whatever it's labelled.
+     * A ceiling is held to the manifest's labels, while Best uses actual dimensions.
+     * A codec must be supported. Only similarly rated pictures with similar bitrates
+     * are ranked by codec efficiency.
      */
     static Track pickVideo(List<Track> tracks, boolean allowAv1, DownloadQuality quality) {
-        if (quality == null || quality == DownloadQuality.BEST) return bestVideo(tracks, allowAv1);
+        List<Track> ranked = rankedVideos(tracks, allowAv1, quality, false);
+        return ranked.isEmpty() ? null : ranked.get(0);
+    }
 
-        Track best = null;
-
+    /** The candidates in selection order, without repeating a URL on retry. */
+    static List<Track> rankedVideos(List<Track> tracks, boolean allowAv1, DownloadQuality quality,
+            boolean compatible) {
+        DownloadQuality wanted = quality == null ? DownloadQuality.BEST : quality;
+        List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
-            if (!track.isVideo()) continue;
-
-            int family = videoFamily(track, allowAv1);
-            if (family == 0) continue;
-
-            if (best == null) {
-                best = track;
-                continue;
-            }
-
-            int order = quality.compare(track.quality(), best.quality());
-            if (order != 0) {
-                if (order < 0) best = track;
-                continue;
-            }
-
-            int bestFamily = videoFamily(best, allowAv1);
-            if (family != bestFamily) {
-                if (family > bestFamily) best = track;
-                continue;
-            }
-
-            boolean smaller = quality == DownloadQuality.SMALLEST;
-            if (smaller ? track.bandwidth < best.bandwidth : track.bandwidth > best.bandwidth) best = track;
+            if (track.isVideo() && supportsVideo(track, allowAv1)
+                    && (!compatible || isCompatibleVideo(track))) ranked.add(track);
         }
-
-        return best;
+        ranked.sort((a, b) -> {
+            int order = comparePicture(a, b, wanted);
+            if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, wanted == DownloadQuality.SMALLEST);
+            return order != 0 ? order : a.url.compareTo(b.url);
+        });
+        if (wanted != DownloadQuality.SMALLEST && !compatible) {
+            preferEfficientCodecs(ranked, wanted);
+        }
+        Set<String> seen = new HashSet<>();
+        ranked.removeIf(track -> !seen.add(track.url));
+        return ranked;
     }
 
     /**
-     * Prefer AAC-LC or HE-AAC sound that gallery players can open, without lowering the video's
-     * resolution. Use another AAC profile only when neither is offered. Stories can list only
-     * xHE-AAC ({@code mp4a.40.42}), so discarding it would lose their sound.
+     * Negative when [a]'s picture is preferred, before comparing bitrates or codecs.
+     */
+    private static int comparePicture(Track a, Track b, DownloadQuality wanted) {
+        int order = wanted.compare(wanted == DownloadQuality.BEST ? a.shortSide() : a.quality(),
+                wanted == DownloadQuality.BEST ? b.shortSide() : b.quality());
+        if (order != 0) return order;
+        if (wanted == DownloadQuality.SMALLEST) return 0;
+
+        order = Integer.compare(b.shortSide(), a.shortSide());
+        if (order != 0) return order;
+        order = Long.compare((long) b.width * b.height, (long) a.width * a.height);
+        if (order != 0) return order;
+        order = Integer.compare(b.frameRate, a.frameRate);
+        if (order != 0) return order;
+        order = Boolean.compare(b.hdr, a.hdr);
+        if (order != 0) return order;
+        return Integer.compare(b.quality(), a.quality());
+    }
+
+    /**
+     * For otherwise equal pictures, treat bitrates within 10% of the highest as close.
+     * Prefer the more efficient codec within that window, without claiming that a bitrate
+     * ratio measures visual quality. Anchor each band to its highest bitrate, not to the
+     * pair being compared: a pairwise tolerance would make sorting non-transitive.
+     * After a band, apply the same rule to the remaining candidates for retries.
+     * Unknown bitrates stay last; Smallest does not use this preference.
+     */
+    private static void preferEfficientCodecs(List<Track> ranked, DownloadQuality quality) {
+        for (int first = 0; first < ranked.size();) {
+            Track highest = ranked.get(first);
+            if (highest.bandwidth <= 0) {
+                first++;
+                continue;
+            }
+            long minimum = highest.bandwidth - highest.bandwidth / 10;
+            int end = first + 1;
+            while (end < ranked.size()
+                    && comparePicture(highest, ranked.get(end), quality) == 0
+                    && ranked.get(end).bandwidth >= minimum) {
+                end++;
+            }
+            ranked.subList(first, end).sort((a, b) -> {
+                int order = Integer.compare(codecPreference(b), codecPreference(a));
+                if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
+                return order != 0 ? order : a.url.compareTo(b.url);
+            });
+            first = end;
+        }
+    }
+
+    /** A tie-break for close bitrates, not a fixed codec hierarchy for all tracks. */
+    private static int codecPreference(Track track) {
+        if (track.codecs.startsWith("av01")) return 2;
+        if (track.codecs.startsWith("vp09") || track.codecs.startsWith("hvc1")
+                || track.codecs.startsWith("hev1")) return 1;
+        return 0;
+    }
+
+    /** Whether a retry kept an equally ranked picture, irrespective of its URL. */
+    static boolean sameVideoQuality(Track a, Track b, DownloadQuality quality) {
+        DownloadQuality wanted = quality == null ? DownloadQuality.BEST : quality;
+        return comparePicture(a, b, wanted) == 0
+                && compareBandwidth(a.bandwidth, b.bandwidth, wanted == DownloadQuality.SMALLEST) == 0
+                && (wanted == DownloadQuality.SMALLEST || a.bandwidth <= 0
+                    || codecPreference(a) == codecPreference(b));
+    }
+
+    /** A missing bitrate is unknown, not a zero-byte track. */
+    static int compareBandwidth(long a, long b, boolean smallest) {
+        if ((a > 0) != (b > 0)) return a > 0 ? -1 : 1;
+        return smallest ? Long.compare(a, b) : Long.compare(b, a);
+    }
+
+    /**
+     * The sound an ordinary save joins: AAC-LC or HE-AAC that gallery players and chat apps open,
+     * without lowering the video's resolution, and another AAC profile only when neither is
+     * offered. Stories can list only xHE-AAC ({@code mp4a.40.42}), so discarding it would lose
+     * their sound (#14).
      */
     static Track bestAudio(List<Track> tracks) {
-        Track compatible = bestCompatibleAudio(tracks);
-        if (compatible != null) return compatible;
-        Track best = null;
+        List<Track> ranked = rankedAudio(tracks, false);
+        return ranked.isEmpty() ? null : ranked.get(0);
+    }
 
+    static boolean isXheAac(String codecs) {
+        return "mp4a.40.42".equals(codecs);
+    }
+
+    /**
+     * The sound tracks in the order a save tries them: AAC-LC, then HE-AAC, then any other AAC
+     * profile, the higher bitrate first within each. [compatible] leaves out the profiles other
+     * apps refuse.
+     */
+    static List<Track> rankedAudio(List<Track> tracks, boolean compatible) {
+        List<Track> ranked = new ArrayList<>();
         for (Track track : tracks) {
-            if (!track.isAudio()) continue;
-            if (!track.codecs.startsWith("mp4a")) continue;
-            if (best == null || track.bandwidth > best.bandwidth) best = track;
+            if (!track.isAudio() || !track.codecs.startsWith("mp4a")) continue;
+            if (!compatible || compatibleAudioRank(track) > 0) ranked.add(track);
         }
-
-        return best;
+        ranked.sort((a, b) -> {
+            int order = Integer.compare(compatibleAudioRank(b), compatibleAudioRank(a));
+            if (order == 0) order = compareBandwidth(a.bandwidth, b.bandwidth, false);
+            return order != 0 ? order : a.url.compareTo(b.url);
+        });
+        Set<String> seen = new HashSet<>();
+        ranked.removeIf(track -> !seen.add(track.url));
+        return ranked;
     }
 
     // ---------------------------------------------------------------- files other apps can open
@@ -394,19 +514,18 @@ final class DashManifest {
     // ---------------------------------------------------------------- internals
 
     /**
-     * A higher number is a better choice: 4 for H.264, 3 for H.265, 2 for AV1, 1 for VP9, 0 for not
-     * used. VP9 counts only in an MP4, the container {@link Mp4Join} copies it from.
+     * Formats the MP4 join can write. VP9 counts only in an MP4, the container
+     * {@link Mp4Join} copies it from.
      */
-    private static int videoFamily(Track track, boolean allowAv1) {
+    private static boolean supportsVideo(Track track, boolean allowAv1) {
         String codecs = track.codecs;
-        if (codecs.startsWith("avc1") || codecs.startsWith("avc3")) return 4;
-        if (codecs.startsWith("hvc1") || codecs.startsWith("hev1")) return 3;
-        if (allowAv1 && codecs.startsWith("av01")) return 2;
-        if (codecs.startsWith("vp09") && track.mime.equals("video/mp4")) return 1;
-        return 0;
+        return codecs.startsWith("avc1") || codecs.startsWith("avc3")
+                || codecs.startsWith("hvc1") || codecs.startsWith("hev1")
+                || (allowAv1 && codecs.startsWith("av01"))
+                || (codecs.startsWith("vp09") && track.mime.equals("video/mp4"));
     }
 
-    private static Track track(String setAttributes, String attributes, String body) {
+    private static Track track(String setAttributes, boolean setHdr, String attributes, String body) {
         if (body == null) return null;
 
         Matcher base = BASE_URL.matcher(body);
@@ -426,16 +545,34 @@ final class DashManifest {
 
         String codecs = attribute(attributes, "codecs");
         if (codecs == null) codecs = attribute(setAttributes, "codecs");
+        codecs = codecs == null ? "" : codecs.toLowerCase(Locale.US);
+        String rate = attribute(attributes, "frameRate");
 
         return new Track(
             mime.toLowerCase(Locale.US),
-            codecs == null ? "" : codecs.toLowerCase(Locale.US),
+            codecs,
             number(attribute(attributes, "width")),
             number(attribute(attributes, "height")),
             number(attribute(attributes, "bandwidth")),
             url,
-            qualityLabel(attribute(attributes, "FBQualityLabel"))
+            qualityLabel(attribute(attributes, "FBQualityLabel")),
+            setHdr || hdrSignalled(body) || hdrCodecs(codecs),
+            frameRate(rate == null ? attribute(setAttributes, "frameRate") : rate)
         );
+    }
+
+    /** A DASH frame rate, {@code 30} or {@code 30000/1001}, rounded to whole frames, or 0 for anything else. */
+    static int frameRate(String text) {
+        if (text == null) return 0;
+        try {
+            int slash = text.indexOf('/');
+            double value = slash < 0
+                ? Double.parseDouble(text.trim())
+                : Double.parseDouble(text.substring(0, slash).trim()) / Double.parseDouble(text.substring(slash + 1).trim());
+            return value > 0 && value < 1000 ? (int) Math.round(value) : 0;
+        } catch (NumberFormatException notARate) {
+            return 0;
+        }
     }
 
     /** The number in a label such as {@code 720p}, or 0 for anything else. */

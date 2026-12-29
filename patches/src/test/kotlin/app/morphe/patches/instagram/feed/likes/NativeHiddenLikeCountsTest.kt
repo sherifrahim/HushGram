@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureCache
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertBoxedRowHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertCountHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertDecisionHook
 import app.morphe.patches.instagram.feed.likes.ShowHiddenLikeCountsHookTest.Companion.assertRowHook
@@ -29,6 +30,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
 
 /**
  * Both hooks on each of 450's seven builds: the one method every like row asks, which tests the
@@ -46,9 +48,12 @@ class NativeHiddenLikeCountsTest {
 
             assertTrue("$name: the decider takes the session, then the poster's id and the flag (452 adds a surface before them)", isDecide(anchors.decider.parameterTypes.map(Any::toString)))
             assertEquals(name, "Z", anchors.decider.returnType)
-            assertEquals("$name: the flag is the decider's last register", anchors.decider.implementation!!.registerCount - 1, anchors.flag)
+            // The flag is the boolean right after the id; 455 adds one more after it (LX/02Le;->A07 on 386113969).
+            val types = anchors.decider.parameterTypes.map(Any::toString)
+            val id = types.lastIndexOf("Ljava/lang/String;")
+            assertTrue("$name: only booleans follow the id", types.drop(id + 1) in listOf(listOf("Z"), listOf("Z", "Z")))
+            assertEquals("$name: the flag is the register after the id's", anchors.decider.implementation!!.registerCount - (types.size - id - 1), anchors.flag)
             assertEquals("$name: the poster's id is the register before it", anchors.flag - 1, anchors.poster)
-            assertEquals("$name: the decider's second to last parameter is the id", "Ljava/lang/String;", anchors.decider.parameterTypes[anchors.decider.parameterTypes.size - 2].toString())
             assertEquals("$name: the poster is read with the interface the flag is", anchors.treeFlagRead.definingClass,
                 anchors.childRead.definingClass)
             assertEquals("$name: a poster's data is the same interface", anchors.treeFlagRead.definingClass, anchors.childRead.returnType)
@@ -66,12 +71,35 @@ class NativeHiddenLikeCountsTest {
                 anchors.countRead.definingClass)
             for (row in anchors.rows) {
                 val rowCode = row.method.code()
+                if (row.box != null) {
+                    // 457's armeabi-v7a banner row and 458's like count model read through a static helper answering a boolean.
+                    assertEquals("$name: ${row.method} keeps the boolean", Opcode.MOVE_RESULT, rowCode[row.at].opcode)
+                    val helper = rowCode[row.at - 1].methodReference()
+                    assertEquals("$name: ${row.method} asks a static helper", Opcode.INVOKE_STATIC, rowCode[row.at - 1].opcode)
+                    assertTrue("$name: $helper takes the tree, then an object and the key or the key and a boolean",
+                        helper.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS)
+                    assertTrue("$name: ${row.method}'s box is a local", row.box!! < row.method.implementation!!.registerCount - row.method.parameterTypes.size)
+                    continue
+                }
                 assertEquals("$name: ${row.method} keeps the flag", Opcode.MOVE_RESULT_OBJECT, rowCode[row.at].opcode)
                 assertEquals("$name: ${row.method} reads the flag the way the reader does", anchors.treeFlagRead.toString(),
                     rowCode[row.at - 1].methodReference().toString())
             }
 
             val rowMethods = anchors.rows.map { it.method.toString() }.toSet()
+            val build = BUILD_ROWS.keys.firstOrNull { name.contains("-$it") }
+            if (build != null) {
+                // Every method loading the flag's key and asking the decider somewhere after it is a row,
+                // however far after the read it asks (74 instructions in 458's 03Ok.A01) and however it reads.
+                val asking = classes.values.filter { it.type != context.POST_MODEL }.flatMap { it.methods }.filter { method ->
+                    val body = method.code()
+                    val load = body.indexOfFirst { it.opcode in CONSTS && (it as NarrowLiteralInstruction).narrowLiteral == LIKES_HIDDEN_KEY }
+                    load >= 0 && body.drop(load + 1).any { (it as? ReferenceInstruction)?.reference?.toString() == anchors.decider.toString() }
+                }.map { it.toString() }.toSet()
+                assertTrue("$name: ${OWN_READS - asking} no longer read the flag and ask the decider", asking.containsAll(OWN_READS))
+                assertEquals("$name: the rows are the methods reading the flag and asking the decider", asking - OWN_READS, rowMethods)
+                assertEquals("$name: rows", BUILD_ROWS.getValue(build), rowMethods.size)
+            }
             val hooked = setOf(anchors.decider.toString(), anchors.counter.toString()) + rowMethods
             val decider = anchors.decider.code()
             val counter = anchors.counter.code()
@@ -79,7 +107,7 @@ class NativeHiddenLikeCountsTest {
             val before = classes.values.associate { it.type to snapshot(it.methods.filter { method -> method.toString() !in hooked }) }
             context.applyHiddenLikeCounts(anchors)
 
-            assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider)
+            assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider, anchors.flag)
             assertCountHook(context.mutableClassDefBy(anchors.counter.definingClass).methods.single { it.toString() == anchors.counter.toString() },
                 counter, anchors.countAt, anchors.tree, anchors.count)
             assertStub(context.mutableClassDefBy(HIDDEN_LIKE_COUNTS).methods.single { it.name == TREE_FLAG_STUB },
@@ -95,12 +123,23 @@ class NativeHiddenLikeCountsTest {
                     val here = rows.filter { it.method.toString() == method.toString() }.sortedBy { it.at }
                     val hookCode = method.code()
                     assertEquals("$name: $method hooked once per read", here.size, hookCode.count { it.reference() == ROW_READ })
-                    if (here.size == 1) assertRowHook(method, originalRows.getValue(method.toString()), here[0].at, here[0].tree, here[0].flag)
+                    val row = here.singleOrNull() ?: continue
+                    val box = row.box
+                    if (box == null) {
+                        assertRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, row.treeField)
+                    } else {
+                        assertBoxedRowHook(method, originalRows.getValue(method.toString()), row.at, row.tree, row.flag, box)
+                    }
                 }
             }
+            // 458 keeps the two fields in a holder object, so the patch adds a getter for each to the post model.
+            val written = context.mutableClassDefBy(context.POST_MODEL).methods.filter { it.name.startsWith(HELD_GETTER_PREFIX) }
+            assertTrue("$name: only the two fields' getters are written, ${written.map { it.name }}",
+                written.map { it.name }.toSet() - setOf(HELD_GETTER_PREFIX + LIKES_HIDDEN_FIELD, HELD_GETTER_PREFIX + LIKE_COUNT_FIELD) ==
+                    emptySet<String>())
             for (type in classes.keys) {
                 assertEquals("$name: $type changed past the two hooks", before[type],
-                    snapshot(context.mutableClassDefBy(type).methods.filter { it.toString() !in hooked }))
+                    snapshot(context.mutableClassDefBy(type).methods.filter { it.toString() !in hooked && it !in written }))
             }
             checked += name
         }
@@ -123,17 +162,41 @@ class NativeHiddenLikeCountsTest {
             val counter = anchors.counter.code()
             assertEquals(copied.rows.map { it.method.toString() to it.at }, anchors.rows.map { it.method.toString() to it.at })
             context.applyHiddenLikeCounts(anchors)
-            assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider)
+            assertDecisionHook(context.mutableClassDefBy(anchors.decider.definingClass).methods.single { it.toString() == anchors.decider.toString() }, decider, anchors.flag)
             assertCountHook(context.mutableClassDefBy(anchors.counter.definingClass).methods.single { it.toString() == anchors.counter.toString() },
                 counter, anchors.countAt, anchors.tree, anchors.count)
         }
     }
 
     private companion object {
-        val BUILDS = listOf(385914557, 385914503, 385914510, 385914517, 385914518, 385914546, 385914556, 385914558)
+        val BUILDS = listOf(386614099)
+
+        /**
+         * How many methods load the flag's key and ask the decider after it, by build, counted in the
+         * build's own dex: on 386614099, 0087.A00, 00gK.A02, 01Vx.HVn (the like buttons row), 01hM.A0J,
+         * 036k.A02, 06pS.A09, 06qG.A00, 06qG.A02, 095q.A01 and 0OAP.A00, less [OWN_READS].
+         */
+        val BUILD_ROWS = mapOf(386614099 to 10)
+
+        /**
+         * Methods that load the flag's key and ask the decider after it, but whose read isn't what the
+         * decider is asked about. 386614099's long video header (0eO7.A00) reads the flag through
+         * 0103.A1G only to drop its view count itself, and asks the decider much later about the flag
+         * kept in 0jCt.A03, out of reach of its own read
+         * (ShowHiddenLikeCountsHookTest.aDeciderCallOutOfReachIsNoRow).
+         */
+        val OWN_READS = setOf(
+            "LX/0eO7;->A00(LX/0YOx;LX/0eO7;LX/0qdb;LX/0mAt;LX/0mTp;)LX/0jGy;",
+        )
+
+        /** What an outlined flag read takes after the tree: 457's (Object, int) or 458's (int, boolean). */
+        val OUTLINED_TAILS = listOf(listOf("Ljava/lang/Object;", "I"), listOf("I", "Z"))
         const val SESSION = "Lcom/instagram/common/session/UserSession;"
         fun isDecide(types: List<String>) =
-            types.size in 3..4 && types.first() == SESSION && types[types.size - 2] == "Ljava/lang/String;" && types.last() == "Z"
+            types.size in 3..5 && types.first() == SESSION && (
+                types[types.size - 2] == "Ljava/lang/String;" && types.last() == "Z" ||
+                    types.size >= 4 && types[types.size - 3] == "Ljava/lang/String;" && types.takeLast(2) == listOf("Z", "Z")
+                )
         val CONSTS = setOf(Opcode.CONST, Opcode.CONST_16, Opcode.CONST_HIGH16, Opcode.CONST_4)
         val cached = FixtureCache<Map<String, ClassDef>>()
 
@@ -150,15 +213,23 @@ class NativeHiddenLikeCountsTest {
         fun nativeClasses(bundle: File): Map<String, ClassDef> = cached.get(bundle) {
             val found = mutableMapOf<String, ClassDef>()
             val asked = mutableSetOf<String>()
+            val post = FixtureDex.models(bundle).media
             FixtureDex.forEach(bundle) { dex ->
                 for (classDef in dex.classes) {
                     if (classDef.type in found) continue
-                    if (classDef.type != POST_MODEL && classDef.methods.none { it.loadsAKey() }) continue
+                    if (classDef.type != post && classDef.methods.none { it.loadsAKey() }) continue
                     found[classDef.type] = ImmutableClassDef.of(classDef)
                     for (method in classDef.methods) {
                         for (instruction in method.code()) {
                             val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                             if (called.returnType == "Z" && isDecide(called.parameterTypes.map(Any::toString))) asked += called.definingClass
+                            // 457's armeabi-v7a reads the banner row's flag through a static (tree, Object, int)Z
+                            // helper, 458 the like count model's through a (tree, int, boolean)Z one.
+                            if (instruction.opcode == Opcode.INVOKE_STATIC && called.returnType == "Z" &&
+                                called.parameterTypes.size == 3 && called.parameterTypes.drop(1).map(Any::toString) in OUTLINED_TAILS
+                            ) {
+                                asked += called.definingClass
+                            }
                         }
                     }
                 }

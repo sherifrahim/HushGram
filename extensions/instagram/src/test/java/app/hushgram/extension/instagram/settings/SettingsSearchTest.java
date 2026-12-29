@@ -65,7 +65,7 @@ public class SettingsSearchTest {
 
     @Before public void host() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
@@ -79,7 +79,9 @@ public class SettingsSearchTest {
         Utils.awaitBackgroundTasksForTests();
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
+        Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
@@ -206,6 +208,92 @@ public class SettingsSearchTest {
         assertNotNull(visible("hushgram_settings_search_empty"));
     }
 
+    /** #642: the words people type find what the page calls something else, and only that. */
+    @Test public void everydayWordsFindWhatTheSettingsCallSomethingElse() throws Exception {
+        open(PatchFamily.REELS_TAB, PatchFamily.THREAD_SEEN, PatchFamily.ACCENT_COLOR, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"navigation bar", "nav bar", "Navig"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_HOME_TAB.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+        for (String query : new String[]{"dm", "DMs", "inbox"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.READ_WITHOUT_SEEN_RECEIPT.key));
+            assertNull(query, visible(Settings.ACCENT_COLOR.key));
+        }
+        page.searchSettings("accent colour");
+        assertNotNull(visible(Settings.ACCENT_COLOR.key));
+        assertNull(visible(Settings.HIDE_HOME_TAB.key));
+        page.searchSettings("colours");
+        assertNotNull(visible(Settings.ACCENT_COLOR.key));
+        page.searchSettings("navigation xyzzy");
+        assertNull(visible(Settings.HIDE_HOME_TAB.key));
+        assertNotNull(visible("hushgram_settings_search_empty"));
+    }
+
+    /** #928: Put the sound button on the reel is found by the words for what the button does. */
+    @Test public void muteFindsTheSoundButtonOnTheReel() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"mute", "audio", "volume"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.SOUND_BUTTON_ON_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** #928: Move comments up to the reel is found by the gap it closes. */
+    @Test public void aGapFindsTheCommentsUnderTheReel() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"gap", "horizontal", "landscape"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.COMMENTS_UNDER_REEL.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** #771: the line under names and its picks are found by what's on that line, the hashtag switches by tags. */
+    @Test public void whatsUnderANameAndTagsFindTheirRows() throws Exception {
+        open(PatchFamily.FEED_HEADER_LINE, PatchFamily.EXPAND_CAPTIONS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"music", "suggested"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HEADER_LINE.key));
+            assertNotNull(query, visible(Settings.FEED_HEADER_LINE_HIDDEN.key));
+            assertNotNull(query, visible(Settings.REEL_HEADER_LINE_HIDDEN.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+            assertNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+        }
+        for (String query : new String[]{"hashtag", "tags"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.HIDE_FEED_HASHTAGS.key));
+            assertNotNull(query, visible(Settings.HIDE_REEL_HASHTAGS.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** #939: Keep the reel above other sheets is found by the sheets' other names. */
+    @Test public void optionsFindsTheReelAboveOtherSheets() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"options", "three dots", "send", "share", "likes"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.REEL_ABOVE_SHEETS.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
+    /** #680: the band Keep the comment bar's space leaves under a reel is found by what it looks like. */
+    @Test public void aBlackBarUnderAReelFindsTheSwitchThatLeavesIt() throws Exception {
+        Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);
+        try {
+            open(PatchFamily.REEL_DECLUTTER);
+            for (String query : new String[]{"black bar", "black band", "explore comment bar"}) {
+                page.searchSettings(query);
+                assertNotNull(query, visible(Settings.KEEP_REEL_COMMENT_BAR_SPACE.key));
+            }
+        } finally {
+            Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.resetToDefault();
+        }
+    }
+
     @Test @Config(qualifiers = "es-rES-w320dp-h640dp-xhdpi")
     public void localizedTitlesAndSummariesMatchWithoutCaseOrAccentRestrictions() throws Exception {
         open(PatchFamily.SPOOF_LOCATION, PatchFamily.FOLLOWING_FEED);
@@ -327,24 +415,24 @@ public class SettingsSearchTest {
     }
 
     @Test public void hiddenRowsStillSynchronizeStoredChangesAndParentAvailability() throws Exception {
-        Settings.START_ON_FOLLOWING.save(true);
-        open(PatchFamily.FOLLOWING_FEED, PatchFamily.SPOOF_LOCATION);
-        Settings.ONLY_FOLLOWING.save(true);
+        Settings.LONG_PRESS_TO_ZOOM.save(true);
+        open(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.SPOOF_LOCATION);
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.save(true);
         ShadowLooper.idleMainLooper();
-        SwitchPreference parent = (SwitchPreference) visible(Settings.START_ON_FOLLOWING.key);
-        SwitchPreference child = (SwitchPreference) visible(Settings.ONLY_FOLLOWING.key);
+        SwitchPreference parent = (SwitchPreference) visible(Settings.LONG_PRESS_TO_ZOOM.key);
+        SwitchPreference child = (SwitchPreference) visible(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         page.searchSettings("spoof");
-        Settings.START_ON_FOLLOWING.save(false);
+        Settings.LONG_PRESS_TO_ZOOM.save(false);
         ShadowLooper.idleMainLooper();
-        assertSame(parent, page.findPreference(new StringBuilder(Settings.START_ON_FOLLOWING.key)));
-        assertNull(visible(Settings.START_ON_FOLLOWING.key));
+        assertSame(parent, page.findPreference(new StringBuilder(Settings.LONG_PRESS_TO_ZOOM.key)));
+        assertNull(visible(Settings.LONG_PRESS_TO_ZOOM.key));
         page.searchSettings("");
-        assertSame(parent, visible(Settings.START_ON_FOLLOWING.key));
+        assertSame(parent, visible(Settings.LONG_PRESS_TO_ZOOM.key));
         assertFalse(parent.isChecked());
-        assertSame(child, visible(Settings.ONLY_FOLLOWING.key));
+        assertSame(child, visible(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key));
         assertFalse(child.isEnabled());
         assertTrue(child.isChecked());
-        assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
     }
 
     @Test public void noMatchIsLocalizedWhilePauseAndRecoveryStayReachable() throws Exception {

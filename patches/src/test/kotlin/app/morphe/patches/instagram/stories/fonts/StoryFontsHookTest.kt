@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -48,7 +49,7 @@ class StoryFontsHookTest {
     private val named = "$formats->named($string$string)$format"
     private val copy = "$format->copy(Lfixture/Look;Lfixture/Kind;$format$string$string$string$string${string}I)$format"
     private val kind = "$kindType->A00:$kindType"
-    private val byName = "$formats->byName($string)$format"
+    private val rowOf = "$controller->rowOf($format$controller)I"
     private val apply = "$applier->apply(Landroid/widget/EditText;$format)V"
     private val textDrawable = "Lfixture/TextDrawable;"
     private val lineDrawable = "Lfixture/LineDrawable;"
@@ -63,6 +64,18 @@ class StoryFontsHookTest {
     private val descriptionText = "$format->descriptionText:$string"
     private val premiumName = "$format->name:$string"
     private val premiumCheck = "$formats->premium($string)Z"
+    private val textSticker = "Lfixture/TextSticker;"
+    private val stickerSet = "Lfixture/StickerSet;"
+    private val pill = "Lfixture/Pill;"
+    private val builder = "Lfixture/Builder;"
+    private val build = "$builder->build()$textSticker"
+    private val styler = "Lfixture/Styler;->style(Landroid/content/Context;${textSticker}F)V"
+    private val mentionMaker = "Lfixture/Mention;->make(Landroid/content/Context;)$stickerSet"
+    private val hashtagMaker = "Lfixture/Hashtag;->make(Landroid/content/Context;)$stickerSet"
+    private val locationMaker = "Lfixture/Location;->make(Landroid/content/Context;Landroid/graphics/Typeface;)$stickerSet"
+    private val catalog = "Lfixture/Catalog;->looks(Landroid/content/Context;)V"
+    private val pillMade = "$pill-><init>(Landroid/content/Context;Landroid/graphics/Typeface;)V"
+    private val setTypeface = "Landroid/graphics/Paint;->setTypeface(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"
 
     /** The hooks the patch writes and the stub it fills are in the StoryFonts the bundle ships, public and static. */
     @Test
@@ -70,8 +83,8 @@ class StoryFontsHookTest {
         val declared = ExtensionDex.classDef(STORY_FONTS).methods
             .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        for (hook in listOf(FORMATS, NAMED, APPLIED, "$STORY_FONTS->$IMPORTED_FONT(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-            "$STORY_FONTS->$NATIVE_PREMIUM(Ljava/lang/Object;)I")) {
+        for (hook in listOf(FORMATS, ROW, "$STORY_FONTS->$IMPORTED_FONT(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            "$STORY_FONTS->$NATIVE_PREMIUM(Ljava/lang/Object;)I", STICKER_TEXT, STICKER_FACE)) {
             assertTrue("$hook is not in the extension: $declared", hook.substringAfter("->") in declared)
         }
         val emoji = ExtensionDex.classDef(STORY_EMOJI).methods
@@ -84,9 +97,9 @@ class StoryFontsHookTest {
 
     /**
      * The stub makes a format the way the import does and names it after the file, every return of
-     * the editor's list hands it over first, the rebuild by name asks first, the apply says what
-     * it applied and to which text box, and the sticker's layout and its line measure hand over
-     * their text first and lay out what comes back.
+     * the editor's list hands it over first, the editor's row lookup asks first, the apply says
+     * which text box, and the sticker's layout and its line measure hand over their text first and
+     * lay out what comes back.
      */
     @Test
     fun theStubAndTheHooksGoIn() {
@@ -118,20 +131,19 @@ class StoryFontsHookTest {
         }
         assertEquals("the branch to the second return goes through the hook", returns[1] - 1, listed.targetOf(2))
 
-        val rebuilt = context.method(byName).code()
-        assertEquals(NAMED, rebuilt[0].referenceText())
-        assertEquals("the name it's handed", 1, (rebuilt[0] as RegisterRangeInstruction).startRegister)
-        assertEquals(Opcode.IF_EQZ, rebuilt[2].opcode)
-        assertEquals(format, rebuilt[3].referenceText())
-        assertEquals(Opcode.RETURN_OBJECT, rebuilt[4].opcode)
-        assertEquals("Instagram's own body follows", Opcode.CONST_4, rebuilt[5].opcode)
+        val lookup = context.method(rowOf).code()
+        assertEquals("the format it's handed", 3, (lookup[0] as TwoRegisterInstruction).registerB)
+        assertEquals("the controller it's handed", 4, (lookup[1] as TwoRegisterInstruction).registerB)
+        assertEquals(list, lookup[2].referenceText())
+        assertEquals(ROW, lookup[4].referenceText())
+        assertEquals(Opcode.IF_LTZ, lookup[6].opcode)
+        assertEquals(Opcode.RETURN, lookup[7].opcode)
+        assertEquals("Instagram's own body follows", Opcode.INVOKE_DIRECT, lookup[8].opcode)
 
         val applied = context.method(apply).code()
-        assertEquals(APPLIED, applied[0].referenceText())
-        assertEquals("the format it's handed", 2, (applied[0] as RegisterRangeInstruction).startRegister)
-        assertEquals(EMOJI_APPLIED, applied[1].referenceText())
-        assertEquals("the text box it's handed", 1, (applied[1] as RegisterRangeInstruction).startRegister)
-        assertEquals(4, applied.size)
+        assertEquals(EMOJI_APPLIED, applied[0].referenceText())
+        assertEquals("the text box it's handed", 1, (applied[0] as RegisterRangeInstruction).startRegister)
+        assertEquals(3, applied.size)
 
         val laidOut = context.method(layout).code()
         assertEquals(EMOJI_DRAWING, laidOut[0].referenceText())
@@ -156,8 +168,8 @@ class StoryFontsHookTest {
             classes(imports = 2) to "expected Instagram's one font import making an $IMPORT_FONT format, found 2",
             classes(logs = "TextController") to "expected one story text editor reading its formats and logging \"$TEXT_FORMAT_CONTROLLER\", found 0",
             classes(listPrivate = false) to "$list is not the editor's own private list of formats",
-            classes(rebuilds = 0) to "expected the editor to make a format from its saved name in one place, found 0",
-            classes(rebuilds = 2) to "expected the editor to make a format from its saved name in one place, found 2",
+            classes(rows = 0) to "expected the editor to find a format's row in one place, found 0",
+            classes(rows = 2) to "expected the editor to find a format's row in one place, found 2",
             classes(applies = 0) to "expected the editor to apply a format to its text through one call, found 0",
             classes(applies = 2) to "expected the editor to apply a format to its text through one call, found 2",
             classes(stickers = 0) to "expected one story text sticker laying out its text with StaticLayout.Builder, found 0",
@@ -179,7 +191,7 @@ class StoryFontsHookTest {
             val failure = assertThrows(expected, PatchException::class.java) { context.addStoryFonts() }
             assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
             val written = classes.map { it.type }.distinct().filter { it != STORY_FONTS }.flatMap { type -> context.mutableClassDefBy(type).methods }
-                .filter { method -> method.code().any { it.referenceText() in setOf(FORMATS, NAMED, APPLIED, EMOJI_APPLIED, EMOJI_DRAWING) } }
+                .filter { method -> method.code().any { it.referenceText() in setOf(FORMATS, ROW, EMOJI_APPLIED, EMOJI_DRAWING) } }
             assertTrue("$expected: something was written to $written", written.isEmpty())
             val stub = context.mutableClassDefBy(STORY_FONTS).methods.single { it.name == IMPORTED_FONT }.code()
             assertEquals("$expected: the stub was filled", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), stub.map { it.opcode })
@@ -187,8 +199,8 @@ class StoryFontsHookTest {
     }
 
     /**
-     * In each declared build Instagram's one font import, the editor's list, its rebuild by name and
-     * its apply are found, and the mask the import copies with changes the kind and nothing else.
+     * In each declared build Instagram's one font import, the editor's list, its row lookup and its
+     * apply are found, and the mask the import copies with changes the kind and nothing else.
      */
     @Test
     fun eachDeclaredBuildTakesTheFonts() {
@@ -206,6 +218,159 @@ class StoryFontsHookTest {
     @Test
     fun eachOtherBuildTakesTheFontsToo() {
         for (base in Fixtures.otherBuilds()) builds(base, base.parentFile.name)
+    }
+
+    /**
+     * The mention maker's text drawable gets the font right after Instagram styles it, the hashtag
+     * maker's right after its builder hands it back, and the location pill's Typeface is swapped in
+     * front of its setTypeface, a branch onto it included. A method loading a look that answers no
+     * drawable, the sticker set and the text drawables' own constructors are left alone.
+     */
+    @Test
+    fun theStickerHooksGoIn() {
+        val context = PatchContexts.of(stickerClasses())
+        val found = context.findStickerFonts()
+        assertEquals(2, found.texts.size)
+        assertEquals(1, found.faces.size)
+
+        context.addStickerFonts(found)
+
+        val mention = context.method(mentionMaker).code()
+        assertEquals(styler, mention[4].referenceText())
+        assertEquals(STICKER_TEXT, mention[5].referenceText())
+        assertEquals("the text drawable Instagram styled", 1, (mention[5] as RegisterRangeInstruction).startRegister)
+        assertEquals("Instagram's own body follows", Opcode.NEW_INSTANCE, mention[6].opcode)
+
+        val hashtag = context.method(hashtagMaker).code()
+        assertEquals(build, hashtag[3].referenceText())
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, hashtag[4].opcode)
+        assertEquals(STICKER_TEXT, hashtag[5].referenceText())
+        assertEquals("the text drawable the builder handed back", (hashtag[4] as OneRegisterInstruction).registerA,
+            (hashtag[5] as RegisterRangeInstruction).startRegister)
+
+        val made = context.method(pillMade).code()
+        assertEquals(STICKER_FACE, made[5].referenceText())
+        assertEquals("the Typeface handed in", 3, (made[5] as RegisterRangeInstruction).startRegister)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, made[6].opcode)
+        assertEquals("the paint takes what comes back", 3, (made[6] as OneRegisterInstruction).registerA)
+        assertEquals(setTypeface, made[7].referenceText())
+        assertEquals("the branch onto the setTypeface goes through the swap", 5, made.targetOf(3))
+
+        val untouched = listOf(catalog, "$textSticker-><init>()V", "$stickerSet-><init>()V", locationMaker)
+        for (reference in untouched) {
+            assertTrue("$reference was hooked", context.method(reference).code().none { it.referenceText() in setOf(STICKER_TEXT, STICKER_FACE) })
+        }
+    }
+
+    /** A build whose stickers the patch can't read fails at patch time, saying what it found, before anything is written. */
+    @Test
+    fun aBuildWhoseStickersThePatchCantReadFailsBeforeAnythingChanges() {
+        val cases = listOf(
+            stickerClasses(locationLook = "location_sticker_other") to
+                "expected a location sticker maker loading location_sticker_redesign_default, found 0",
+            stickerClasses(mentionLooks = false) to
+                "expected a mention sticker maker loading mention_sticker_gradient or mention_sticker_refresh_default, found 0",
+            stickerClasses(hashtagBuilds = false) to
+                "expected the hashtag sticker's text to get its font from a call or a Typeface its maker sets, found 0",
+            stickerClasses(pillSetsTypeface = false) to
+                "expected the location sticker's text to get its font from a call or a Typeface its maker sets, found 0",
+            stickerClasses(jumpOntoText = true) to "$mentionMaker at 6, where its mention sticker's text gets its font",
+            stickerClasses(wideTypeface = true) to "$pillMade sets its Typeface from v299, past what a move-result can write",
+        )
+        for ((classes, expected) in cases) {
+            val context = PatchContexts.of(classes)
+            val failure = assertThrows(expected, PatchException::class.java) { context.addStickerFonts(context.findStickerFonts()) }
+            assertTrue("$expected: ${failure.message}", failure.message!!.contains(expected))
+            val written = classes.map { it.type }.distinct().filter { it != STORY_FONTS }.flatMap { type -> context.mutableClassDefBy(type).methods }
+                .filter { method -> method.code().any { it.referenceText() in setOf(STICKER_TEXT, STICKER_FACE) } }
+            assertTrue("$expected: something was written to $written", written.isEmpty())
+        }
+    }
+
+    /**
+     * In each build the patch covers, the hooks land where the contracts say: four mention texts the
+     * older maker styles, two the newer one's builder hands back, six hashtag texts (four styled, two
+     * built), the location pill's one Typeface and the newer mention styles' two. What the contracts
+     * pick each Typeface's constructor by is that constructor's alone in the whole build: the highlight
+     * sticker (0H7U on 386314341) has the pill's shape, setTypeface and PorterDuffXfermode, but not the
+     * Locale the pill reads, and isn't hooked.
+     */
+    @Test
+    fun eachBuildPutsThePickedFontOnStickers() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } }
+            .map { it to it.name } + Fixtures.otherBuilds().map { it to it.parentFile.name }
+        assertTrue("no build to check", bundles.isNotEmpty())
+        for ((bundle, label) in bundles) stickers(bundle, label)
+    }
+
+    private fun stickers(bundle: File, label: String) {
+        val holders = STICKER_LOOKS.values.flatten().flatMap { FixtureDex.classesLoading(bundle, it) }.distinctBy { it.type }
+        val drawables = mutableListOf<ClassDef>()
+        val seen = HashSet<String>()
+        var newest = setOf(DRAWABLE)
+        while (newest.isNotEmpty()) {
+            val more = FixtureDex.subclasses(bundle, newest).filter { seen.add(it.type) }
+            drawables += more
+            newest = more.map { it.type }.toSet()
+        }
+        val classes = FixtureDex.withStringPools(bundle, (holders + drawables).distinctBy { it.type })
+        val context = PatchContexts.of(classes + ExtensionDex.classDef(STORY_FONTS))
+
+        val found = context.findStickerFonts()
+        context.addStickerFonts(found)
+
+        val redex = Regex("LX/[^;]+;")
+        val hooked = (found.texts + found.faces).map { it.method.toString() }.distinct().associate { reference ->
+            val code = context.method(reference).code()
+            val texts = code.indices.filter { code[it].referenceText() == STICKER_TEXT }
+            val faces = code.indices.filter { code[it].referenceText() == STICKER_FACE }
+            for (at in texts) {
+                val register = (code[at] as RegisterRangeInstruction).startRegister
+                val before = code[at - 1]
+                val handed = if (before.opcode == Opcode.MOVE_RESULT_OBJECT) (before as OneRegisterInstruction).registerA else before.arguments()[1]
+                assertEquals("$label: $reference at $at hands over the text drawable", handed, register)
+            }
+            for (at in faces) {
+                val register = (code[at] as RegisterRangeInstruction).startRegister
+                assertEquals("$label: $reference at $at takes the answer back", register, (code[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$label: $reference at $at sets it", setTypeface, code[at + 2].referenceText())
+                assertEquals("$label: $reference at $at sets the answer", register, code[at + 2].arguments()[1])
+            }
+            val name = reference.substringAfter("->").substringBefore("(").takeIf { it == "<init>" }.orEmpty()
+            val hook = if (texts.isNotEmpty()) "stickerText" else "stickerFace"
+            "$hook in $name(${reference.substringAfter("(")}".replace(redex, "LX/*;") to texts.size + faces.size
+        }
+        val session = "Lcom/instagram/common/session/UserSession;"
+        val context0 = "Landroid/content/Context;"
+        assertEquals(label, mapOf(
+            "stickerText in ($context0${session}LX/*;)LX/*;" to 4,
+            "stickerText in ($context0${session}LX/*;$string)LX/*;" to 2,
+            // 459's hashtag maker takes one more switch, which it hands its builder (LX/0uqP;->A01 on 386513489).
+            "stickerText in ($context0$session$string${string}FIZ)LX/*;" to 6,
+            "stickerFace in <init>($context0${session}LX/*;[IIIII)V" to 1,
+            // 460's newer mention style takes a real enum where 459 had an Integer, before the User on 386614099 (0Gou.<init>).
+            "stickerFace in <init>(${context0}LX/*;LX/*;$string${string}I)V" to 2,
+        ), hooked)
+
+        val faced = found.faces.map { it.method.toString() }.distinct()
+        val xfermode = "Landroid/graphics/PorterDuffXfermode;-><init>(Landroid/graphics/PorterDuff\$Mode;)V"
+        val locale = "Landroid/content/res/Configuration;->locale:Ljava/util/Locale;"
+        val sweep = "Landroid/graphics/SweepGradient;-><init>(FF[I[F)V"
+        val rules = listOf(
+            Regex(Regex.escape("$context0$session") + "LX/[^;]+;" + Regex.escape("[IIIII")) to listOf(setTypeface, xfermode, locale),
+            Regex(Regex.escape(context0) + "LX/[^;]+;LX/[^;]+;" + Regex.escape("$string${string}I")) to listOf(setTypeface, sweep),
+        )
+        for ((shape, holding) in rules) {
+            val type = holding[1].substringBefore("->")
+            val picked = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == type } }) { method ->
+                method.name == "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    shape.matches(method.parameterTypes.joinToString("")) &&
+                    holding.all { held -> method.code().any { it.referenceText() == held } }
+            }.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+            val hookedHere = faced.filter { shape.matches(it.substringAfter("(").substringBefore(")")) }
+            assertEquals("$label: the rule holding ${holding.joinToString(" ")} picks the hooked constructor alone", hookedHere, picked)
+        }
     }
 
     private fun builds(bundle: File, label: String) {
@@ -250,12 +415,16 @@ class StoryFontsHookTest {
         val returns = listed.indices.filter { listed[it].opcode == Opcode.RETURN_OBJECT }
         assertTrue("$label: the list returns", returns.isNotEmpty())
         for (at in returns) assertEquals("$label: before the list's return", FORMATS, listed[at - 1].referenceText())
-        assertEquals("$label: the rebuild by name", NAMED, context.method(found.byName.toString()).code()[0].referenceText())
+        val lookup = context.method(found.row.toString())
+        val looked = lookup.code()
+        assertEquals("$label: the row's format", lookup.parameterRegisterNumber(0), (looked[0] as TwoRegisterInstruction).registerB)
+        assertEquals("$label: the row's controller", lookup.parameterRegisterNumber(1), (looked[1] as TwoRegisterInstruction).registerB)
+        assertEquals("$label: the row's list", found.list.toString(), looked[2].referenceText())
+        assertEquals("$label: the row hook", ROW, looked[4].referenceText())
         val applied = context.method(found.apply.toString()).code()
-        assertEquals("$label: the apply", APPLIED, applied[0].referenceText())
-        assertEquals("$label: the apply's text box", EMOJI_APPLIED, applied[1].referenceText())
+        assertEquals("$label: the apply's text box", EMOJI_APPLIED, applied[0].referenceText())
         assertEquals("$label: the text box is the first parameter", context.method(found.apply.toString()).parameterRegisterNumber(0),
-            (applied[1] as RegisterRangeInstruction).startRegister)
+            (applied[0] as RegisterRangeInstruction).startRegister)
         val layoutMethod = context.method(found.layout.toString())
         val laidOut = layoutMethod.code()
         assertEquals("$label: the sticker's layout", EMOJI_DRAWING, laidOut[0].referenceText())
@@ -286,13 +455,15 @@ class StoryFontsHookTest {
 
     /**
      * After the copy the stub clears both string ids and writes the name it's handed to both texts,
-     * and those four fields can be written from the extension.
+     * and those four fields can be written from the extension. The name is the stub's second
+     * parameter, whose register follows the copy's parameter count (v10 up to 457, v11 on 458).
      */
     private fun assertNamesTheFile(context: BytecodePatchContext, stub: List<Instruction>, labels: List<String>, label: String) {
         val writes = stub.filter { it.opcode == Opcode.IPUT_OBJECT }
         assertEquals("$label: the label fields written", labels, writes.map { it.field().toString() })
         val written = writes.map { (it as TwoRegisterInstruction).registerA }
-        assertEquals("$label: null ids, the name handed in for both texts", listOf(3, 3, 10, 10), written)
+        val name = context.mutableClassDefBy(STORY_FONTS).methods.single { it.name == IMPORTED_FONT }.parameterRegisterNumber(1)
+        assertEquals("$label: null ids, the name handed in for both texts", listOf(3, 3, name, name), written)
         val fields = context.mutableClassDefBy(labels.first().substringBefore("->")).fields
         for (field in labels) {
             val declared = fields.single { "${it.definingClass}->${it.name}:${it.type}" == field }
@@ -305,8 +476,8 @@ class StoryFontsHookTest {
     /**
      * Instagram 452's shape in small: an import that loads [IMPORT_FONT], names a format for a path
      * and copies it with a file font's kind; an editor whose current format read logs
-     * "TextFormatController", reads a private list of formats, rebuilds a sticker's format from its
-     * saved name, applies one to its text, labels the current font from a string id or a text, and
+     * "TextFormatController", reads a private list of formats, finds a format's row in that list,
+     * applies one to its text, labels the current font from a string id or a text, and
      * reads one more of each for a screen reader in its row of fonts; and a text drawable that lays
      * out its text with StaticLayout.Builder, changes its text in one method, and has a subclass that
      * measures a line by laying out that change's result.
@@ -316,7 +487,7 @@ class StoryFontsHookTest {
         imports: Int = 1,
         logs: String = TEXT_FORMAT_CONTROLLER,
         listPrivate: Boolean = true,
-        rebuilds: Int = 1,
+        rows: Int = 1,
         applies: Int = 1,
         copyPublic: Boolean = true,
         kindPublic: Boolean = true,
@@ -365,27 +536,11 @@ class StoryFontsHookTest {
             ))
         val formatsClass = classDef(formats, listOf(
             method(formats, "named", listOf(string, string), format, 1, static, "const/4 v0, 0x0\nreturn-object v0"),
-            method(formats, "byName", listOf(string), format, 1, static, "const/4 v0, 0x0\nreturn-object v0"),
-            method(formats, "byName2", listOf(string), format, 1, static, "const/4 v0, 0x0\nreturn-object v0"),
-            method(formats, "saved", listOf(format, "Z"), string, 1, static, "const/4 v0, 0x0\nreturn-object v0"),
             method(formats, "premium", listOf(string), "Z", 1, if (premiumPublic) static else AccessFlags.STATIC.value,
                 "const/4 v0, 0x0\nreturn v0"),
         ))
         val kindClass = ImmutableClassDef(kindType, public, "Ljava/lang/Object;", listOf("Lfixture/Kind;"), null, null,
             listOf(ImmutableField(kindType, "A00", kindType, if (kindPublic) static else AccessFlags.STATIC.value, null, null, null)), emptyList())
-        val rebuild = { target: String ->
-            """
-                const/4 v0, 0x0
-                const/4 v1, 0x0
-                invoke-static {v0, v1}, $formats->saved(${format}Z)$string
-                move-result-object v0
-                if-eqz v0, :done
-                invoke-static {v0}, $target
-                move-result-object v0
-                :done
-                return-void
-            """
-        }
         val listFlags = if (listPrivate) AccessFlags.PRIVATE.value or AccessFlags.FINAL.value else AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val controllerMethods = listOf(
             method(controller, "rows", emptyList(), "V", 4, public, if (paidChecks) """
@@ -436,9 +591,16 @@ class StoryFontsHookTest {
                 :other
                 return-object v0
             """),
-        ) + List(rebuilds) { n ->
-            method(controller, "edit$n", listOf("Lfixture/Sticker;"), "V", 2, public, rebuild(if (n == 0) byName else "$formats->byName2($string)$format"))
-        } + listOfNotNull(
+        ) + List(rows) { n ->
+            method(controller, if (n == 0) "rowOf" else "rowOf$n", listOf(format, controller), "I", 3, static, """
+                invoke-direct {p1}, $list
+                move-result-object v0
+                const/4 v1, 0x0
+                invoke-virtual {v0, v1}, Ljava/util/ArrayList;->indexOf(Ljava/lang/Object;)I
+                move-result v0
+                return v0
+            """)
+        } + method(controller, "notARow", listOf(format, controller), "I", 1, static, "const/4 v0, 0x0\nreturn v0") + listOfNotNull(
             method(controller, "showFont", listOf(format, "Landroid/widget/TextView;"), "V", 1, public, """
                 iget-object v0, p1, $labelId
                 if-eqz v0, :text
@@ -513,6 +675,107 @@ class StoryFontsHookTest {
             stickerClasses + lineClass + ExtensionDex.classDef(STORY_FONTS)
     }
 
+    /**
+     * Instagram 457's stickers in small: a mention maker that styles a text drawable through a static
+     * `(Context, text drawable, F)V`, a hashtag maker whose builder hands one back, and a location
+     * maker that builds a pill keeping two TextPaints, whose constructor sets one's Typeface with a
+     * branch onto that call. Each answers a sticker set, a drawable with no TextPaint. A catalog
+     * loads the mention look too and answers nothing.
+     */
+    private fun stickerClasses(
+        mentionLooks: Boolean = true,
+        locationLook: String = "location_sticker_redesign_default",
+        hashtagBuilds: Boolean = true,
+        pillSetsTypeface: Boolean = true,
+        jumpOntoText: Boolean = false,
+        wideTypeface: Boolean = false,
+    ): List<ClassDef> {
+        val public = AccessFlags.PUBLIC.value
+        val constructor = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value
+        val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+        val context = "Landroid/content/Context;"
+        val typeface = "Landroid/graphics/Typeface;"
+        val textPaint = "Landroid/text/TextPaint;"
+        fun paint(owner: String, name: String) = ImmutableField(owner, name, textPaint, AccessFlags.PUBLIC.value, null, null, null)
+        val setsItsOwn = """
+            new-instance v0, $textPaint
+            invoke-direct {v0}, $textPaint-><init>()V
+            const/4 v1, 0x0
+            invoke-virtual {v0, v1}, $setTypeface
+            return-void
+        """
+        val textClass = ImmutableClassDef(textSticker, public, DRAWABLE, null, null, null, listOf(paint(textSticker, "paint")),
+            listOf(method(textSticker, "<init>", emptyList(), "V", 2, constructor, setsItsOwn)))
+        val setClass = ImmutableClassDef(stickerSet, public, DRAWABLE, null, null, null, null,
+            listOf(method(stickerSet, "<init>", emptyList(), "V", 2, constructor, setsItsOwn)))
+        val pillBody = when {
+            wideTypeface -> """
+                new-instance v0, $textPaint
+                invoke-direct {v0}, $textPaint-><init>()V
+                move-object/16 v298, v0
+                move-object/16 v299, p2
+                invoke-virtual/range {v298 .. v299}, $setTypeface
+                return-void
+            """
+            pillSetsTypeface -> """
+                invoke-direct {p0}, $DRAWABLE-><init>()V
+                new-instance v0, $textPaint
+                invoke-direct {v0}, $textPaint-><init>()V
+                if-eqz p2, :set
+                nop
+                :set
+                invoke-virtual {v0, p2}, $setTypeface
+                return-void
+            """
+            else -> "return-void"
+        }
+        val pillClass = ImmutableClassDef(pill, public, DRAWABLE, null, null, null, listOf(paint(pill, "name"), paint(pill, "handle")),
+            listOf(method(pill, "<init>", listOf(context, typeface), "V", if (wideTypeface) 300 else 1, constructor, pillBody)))
+        val stylerClass = classDef(styler.substringBefore("->"), listOf(
+            method(styler.substringBefore("->"), "style", listOf(context, textSticker, "F"), "V", 1, static, "return-void"),
+        ))
+        val builderClass = classDef(builder, listOf(
+            method(builder, "build", emptyList(), textSticker, 1, public, "const/4 v0, 0x0\nreturn-object v0"),
+            method(builder, "name", emptyList(), string, 1, public, "const/4 v0, 0x0\nreturn-object v0"),
+        ))
+        val answer = """
+            new-instance v0, $stickerSet
+            invoke-direct {v0}, $stickerSet-><init>()V
+            return-object v0
+        """
+        val mentionClass = classDef("Lfixture/Mention;", listOf(method("Lfixture/Mention;", "make", listOf(context), stickerSet, 2, public, """
+            const-string v0, "${if (mentionLooks) "mention_sticker_gradient" else "mention_sticker_other"}"
+            ${if (jumpOntoText) "if-eqz p1, :styled" else ""}
+            new-instance v1, $textSticker
+            invoke-direct {v1}, $textSticker-><init>()V
+            const/4 v0, 0x0
+            invoke-static {p1, v1, v0}, $styler
+            ${if (jumpOntoText) ":styled" else ""}
+        """ + answer)))
+        val hashtagClass = classDef("Lfixture/Hashtag;", listOf(method("Lfixture/Hashtag;", "make", listOf(context), stickerSet, 2, public, """
+            const-string v0, "hashtag_sticker_subtle"
+            new-instance v0, $builder
+            invoke-direct {v0}, $builder-><init>()V
+            invoke-virtual {v0}, ${if (hashtagBuilds) build else "$builder->name()$string"}
+            move-result-object v1
+        """ + answer)))
+        val locationClass = classDef("Lfixture/Location;", listOf(method("Lfixture/Location;", "make", listOf(context, typeface), stickerSet, 1, public, """
+            const-string v0, "$locationLook"
+            new-instance v0, $pill
+            invoke-direct {v0, p1, p2}, $pillMade
+        """ + answer)))
+        val catalogClass = classDef("Lfixture/Catalog;", listOf(method("Lfixture/Catalog;", "looks", listOf(context), "V", 2, static, """
+            const-string v0, "mention_sticker_gradient"
+            new-instance v1, $textSticker
+            invoke-direct {v1}, $textSticker-><init>()V
+            const/4 v0, 0x0
+            invoke-static {p0, v1, v0}, $styler
+            return-void
+        """)))
+        return listOf(textClass, setClass, pillClass, stylerClass, builderClass, mentionClass, hashtagClass, locationClass, catalogClass,
+            ExtensionDex.classDef(STORY_FONTS))
+    }
+
     private fun method(owner: String, name: String, parameters: List<String>, returns: String, registers: Int, flags: Int, body: String): Method {
         val self = if (AccessFlags.STATIC.isSet(flags)) 0 else 1
         val total = registers + self + parameters.size
@@ -545,6 +808,11 @@ class StoryFontsHookTest {
     private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
     private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+    private fun Instruction.arguments(): List<Int> = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        else -> emptyList()
+    }
     private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.let {
         (it as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string ?: it.toString()
     }

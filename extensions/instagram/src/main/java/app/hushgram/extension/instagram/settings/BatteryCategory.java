@@ -34,9 +34,28 @@ final class BatteryCategory {
                         L10n.t("Instagram wakes your phone every minute or two, screen off included, only to note that it "
                                 + "is still running. This stops that. Messages, notifications and everything you see are "
                                 + "unaffected.")));
-                battery.addPreference(toggle(context, Settings.STOP_UPLOAD_ALARM, L10n.t("Stop the analytics upload alarm"),
-                        L10n.t("Instagram sets an alarm to wake your phone and send its usage events five minutes later. "
-                                + "This stops that alarm. The events go the next time you use the app.")));
+                battery.addPreference(toggle(context, Settings.STOP_UPLOAD_ALARM, L10n.t("Skip the upload wake-up"),
+                        L10n.t("Instagram sets an alarm that wakes your phone five minutes later to send its usage events. "
+                                + "This skips that wake-up only. Instagram still sends the same events the next time you use the app.")));
+                battery.addPreference(toggle(context, Settings.STOP_BACKGROUND_FETCH, L10n.t("Stop background feed refresh"),
+                        L10n.t("About every half hour, Instagram wakes your phone to download your feed ahead of time. "
+                                + "This stops that. The feed loads when you open the app instead, and messages and "
+                                + "notifications still arrive.")));
+                battery.addPreference(toggle(context, Settings.STOP_GALLERY_SCAN, L10n.t("Stop background photo scans"),
+                        L10n.t("About 10 minutes after you leave Instagram, it scans the photos on your phone for its "
+                                + "camera roll suggestions. This stops that. Picking photos to post works as before.")));
+                battery.addPreference(toggle(context, Settings.STOP_LEAVE_PREFETCH, L10n.t("Stop feed downloads after you leave"),
+                        L10n.t("Each time you leave Instagram, it queues a job that downloads your feed before you come "
+                                + "back. This stops that. The feed loads when you open the app instead.")));
+                battery.addPreference(toggle(context, Settings.ANSWER_ACCOUNT_CHECKS, L10n.t("Let Instagram close after account checks"),
+                        L10n.t("When your phone checks its accounts, as it does at startup and when an account changes, "
+                                + "Instagram never answers. Android then keeps it running for up to 15 minutes, even after "
+                                + "you swipe it away. This answers right away so Instagram can close. Your login is "
+                                + "unaffected.")));
+                battery.addPreference(toggle(context, Settings.STOP_BACKGROUND_HELPERS, L10n.t("Stop Instagram's background helpers"),
+                        L10n.t("Turns off two helpers Instagram uses to keep running after you leave it. Android can then "
+                                + "close it sooner. Instagram may open a little slower after a while away, and "
+                                + "notifications still arrive.")));
             }
             if (build.contains(PatchFamily.BACKGROUND_JOBS)) {
                 for (SwitchPreference row : backgroundJobsRows(context)) battery.addPreference(row);
@@ -45,7 +64,7 @@ final class BatteryCategory {
     }
 
     /**
-     * Stop background jobs' three switches. Each change turns Instagram's services and receivers on
+     * Stop background jobs' two switches. Each change turns Instagram's services and receivers on
      * or off at once, once the change is saved, so no restart.
      */
     static List<SwitchPreference> backgroundJobsRows(Context context) {
@@ -54,9 +73,6 @@ final class BatteryCategory {
                         L10n.t("With Instagram's notifications turned off in your phone's settings, Meta's push service "
                                 + "still runs and wakes Instagram all day. This turns it off until you allow "
                                 + "notifications again. Messages still arrive while Instagram is open.")),
-                toggle(context, Settings.STOP_BACKGROUND_REFRESH, L10n.t("Stop background feed refresh"),
-                        L10n.t("Instagram loads your feed in the background so it's ready when you open the app. This "
-                                + "stops that, so the feed loads when you open Instagram instead.")),
                 toggle(context, Settings.STOP_BACKGROUND_TRACKING, L10n.t("Stop background tracking"),
                         L10n.t("Stops the periodic log of which other Meta apps you used and when, and Instagram's "
                                 + "service that tracks how it was started and closed.")));

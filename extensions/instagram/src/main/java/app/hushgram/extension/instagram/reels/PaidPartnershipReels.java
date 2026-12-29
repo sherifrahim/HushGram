@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
+import app.hushgram.extension.instagram.direct.ViewerChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
@@ -66,7 +67,7 @@ public final class PaidPartnershipReels {
     /**
      * The module names of the Reels tab's viewer, the only pages this filters: "clips_viewer_" and
      * the source of each lane the tab offers (For you, Following, Nearby, Friends, Trending, Shop,
-     * the ads lane and Instagram's in-house test lanes), and the name For you takes in Instagram's
+     * Series, the ads lane and Instagram's in-house test lanes), and the name For you takes in Instagram's
      * homecoming test. Instagram picks every reel in those. Any other name is a viewer the user
      * opened on a reel or a place they chose.
      */
@@ -78,6 +79,7 @@ public final class PaidPartnershipReels {
         "clips_viewer_friends_lane",
         "clips_viewer_trending_only",
         "clips_viewer_clips_shop_lane",
+        "clips_viewer_clips_series_lane",
         "clips_viewer_clips_ads_only",
         "clips_viewer_social_debug",
         "clips_viewer_clips_voice_translation_dogfooding",
@@ -185,9 +187,13 @@ public final class PaidPartnershipReels {
         return boostRan(reader.boostedStatus(media)) ? BOOSTED : null;
     }
 
-    /** Whether a viewer's module name is one of the Reels tab's, where Instagram picks every reel. */
+    /**
+     * Whether a viewer's module name is one of the Reels tab's, where Instagram picks every reel. A reel
+     * tapped in a chat that has a Blend opens in a viewer named like the Blend's (#804), with the tapped
+     * reel on it, so a name {@link ViewerChat#fromChat(String)} knows as a chat viewer's never is (#982).
+     */
     static boolean pickedByInstagram(String module) {
-        if (module == null) return false;
+        if (module == null || ViewerChat.fromChat(module)) return false;
         for (String picked : PICKED_BY_INSTAGRAM) {
             if (picked.equals(module)) return true;
         }

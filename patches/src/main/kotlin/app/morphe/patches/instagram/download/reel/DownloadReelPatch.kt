@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.carouselBridge
@@ -24,16 +25,19 @@ import app.morphe.patches.instagram.download.musicBridges
 import app.morphe.patches.instagram.download.playerQueriesPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesAccessing
+import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
+import app.morphe.patches.instagram.media.surface.playerSurfacesPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
-import app.morphe.patches.instagram.misc.extension.markers
+import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
-import app.morphe.patches.instagram.misc.extension.typesMarked
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -78,21 +82,103 @@ internal const val ADD_TO = "$REEL_DOWNLOAD->addTo(Ljava/util/List;Ljava/lang/Ob
 /** Gives a row of ours its icon by name: Details gets Instagram's info glyph, the rest Download's arrow. */
 internal const val ROW_ICON = "$REEL_DOWNLOAD->rowIcon(Ljava/lang/String;I)I"
 
-/** The reel menu's handler of a tapped option, in the class that runs the menu. */
-internal const val HANDLER_MARKER = "ClipsOrganicMoreOptionsHelper_handleOptionSelected"
+/**
+ * The query the reel menu's handler of a tapped option names when Edit's tools are asked for. No
+ * other method loads it, so it finds the handler, in the class that runs the menu.
+ */
+internal const val EDITING_TOOLS_QUERY = "ClipsEditingToolsQuery"
+private const val CONTEXT = "Landroid/content/Context;"
+private const val USER_SESSION = "Lcom/instagram/common/session/UserSession;"
 
 /**
- * The reel menu's adder of one row: it takes the option, the sheet and the row's state, and an
- * icon and a label that replace the option's own when they aren't null.
+ * The path Instagram's download flow asks whether a reel's owner lets other people download it.
+ * The flow is a method of the class holding the download check, and asks that check first.
  */
-internal const val ROW_MARKER = "ClipsOrganicMoreOptionsHelper_addBottomSheetRowItem"
-private const val CONTEXT = "Landroid/content/Context;"
+internal const val ELIGIBILITY_PATH = "clips/item/check_third_party_downloads_eligibility/"
 
-/** Instagram's check of whether a reel's owner lets other people download it. */
-internal const val ELIGIBLE_MARKER = "ClipsDownloadUtil_isMediaEligibleForThirdPartyDownloads"
+/** The name the reduced reel menu's sheet is logged under, loaded right before it lists its options. */
+internal const val REDUCED_SHEET = "ReducedOptionsOverflowBottomSheet"
 
-/** The options of the reduced reel menu, a short list that never had a Download row. */
-internal const val REDUCED_MARKER = "ClipsOrganicMediaItemViewMoreOptionsController_getReducedMenuOptions"
+/** The one method loading [value], itself or through Redex's pool, leaving the pool's getters out. */
+private fun BytecodePatchContext.onlyLoaderOf(value: String, patch: String, what: String): Method {
+    val loaders = classesLoadingString(value).flatMap { it.methods }.filter { method ->
+        !(method.parameterTypes.map(Any::toString) == listOf("I") && method.returnType == "Ljava/lang/String;") &&
+            loadsString(method, value)
+    }
+    return loaders.singleOrNull() ?: throw PatchException(
+        "$patch: expected one $what loading \"$value\", found " +
+            if (loaders.isEmpty()) "none" else loaders.joinToString { "${it.definingClass}->${it.name}" },
+    )
+}
+
+/** The calls in [method] to methods of [owner]. */
+private fun calls(method: Method, owner: String): List<MethodReference> =
+    method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.filter { it.definingClass == owner } ?: emptyList()
+
+private fun MethodReference.isOf(method: Method) =
+    name == method.name && returnType == method.returnType &&
+        parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
+
+/** The reel menu's handler of a tapped option: the one method naming [EDITING_TOOLS_QUERY]. */
+internal fun BytecodePatchContext.reelMenuHandler(patch: String): Method =
+    onlyLoaderOf(EDITING_TOOLS_QUERY, patch, "handler of the reel menu")
+
+/**
+ * The reel menu's adder of one row, in the class of [reelMenuHandler]: its one instance method
+ * taking a Context, the option, the sheet and the row's state, and an icon and a label that replace
+ * the option's own when they aren't null.
+ */
+internal fun BytecodePatchContext.reelRowAdder(patch: String): Method {
+    val helper = classDefBy(reelMenuHandler(patch).definingClass)
+    val adders = helper.methods.filter { method ->
+        val takes = method.parameterTypes.map(Any::toString)
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && takes.size == 6 &&
+            takes[0] == CONTEXT && takes[1] == OPTION && takes[2].startsWith("L") && takes[3].startsWith("L") &&
+            takes[4] == "Ljava/lang/Integer;" && takes[5] == "Ljava/lang/String;"
+    }
+    return adders.singleOrNull() ?: throw PatchException(
+        "$patch: expected one method of ${helper.type}, the reel menu's helper, to be the adder of one row, found " +
+            if (adders.isEmpty()) "none" else adders.joinToString { it.name },
+    )
+}
+
+/**
+ * Instagram's check of whether a reel's owner lets other people download it: the method of the
+ * download flow's own class, the flow being the one method asking [ELIGIBILITY_PATH], that the flow
+ * calls with a post and the session and that answers a boolean. It's an instance method: 459 moved a
+ * static check of the post's tree and the session into the same class, and the check calls it.
+ */
+internal fun BytecodePatchContext.downloadCheck(patch: String): Method {
+    val flow = onlyLoaderOf(ELIGIBILITY_PATH, patch, "download flow")
+    val asked = calls(flow, flow.definingClass)
+    val checks = classDefBy(flow.definingClass).methods.filter { method ->
+        val takes = method.parameterTypes.map(Any::toString)
+        method.returnType == "Z" && takes.size == 2 && USER_SESSION in takes && takes.all { it.startsWith("L") } &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) && asked.any { it.isOf(method) }
+    }
+    return checks.singleOrNull() ?: throw PatchException(
+        "$patch: expected ${flow.definingClass}->${flow.name}, the download flow, to ask one check of its class taking " +
+            "a post and the session, found " + if (checks.isEmpty()) "none" else checks.joinToString { it.name },
+    )
+}
+
+/**
+ * The options of the reduced reel menu, a short list that never had a Download row: the one method
+ * of its own class answering an ArrayList that the method naming [REDUCED_SHEET] calls. Through 456
+ * it took the post; 457 made it static, taking a part of the post's tree and the sheet's state.
+ */
+internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
+    val sheet = onlyLoaderOf(REDUCED_SHEET, patch, "reduced reel menu")
+    val asked = calls(sheet, sheet.definingClass)
+    val lists = classDefBy(sheet.definingClass).methods.filter { method ->
+        method.returnType == "Ljava/util/ArrayList;" && asked.any { it.isOf(method) }
+    }
+    return lists.singleOrNull() ?: throw PatchException(
+        "$patch: expected ${sheet.definingClass}->${sheet.name}, the reduced reel menu, to list its options through one " +
+            "method of its class, found " + if (lists.isEmpty()) "none" else lists.joinToString { it.name },
+    )
+}
 
 /**
  * Download in every reel's more menu, saving through HushGram's own pipeline.
@@ -124,6 +210,16 @@ internal const val REDUCED_MARKER = "ClipsOrganicMediaItemViewMoreOptionsControl
  * buttons as it's composed ([addReelDownloadButtonWhereItFits]). A build whose column differs keeps
  * the menu's Download without the icon, with a warning.
  *
+ * Download full song's switch also puts a Download icon beside Save on a song's own page, the page
+ * a reel's song opens (#741), which saves the whole song ([addSongPageDownloadWhereItFits]). A build
+ * whose page differs keeps the rest, with a warning.
+ *
+ * Another switch puts Don't suggest posts from this account above Not interested in the menu
+ * (#1077). A tap does Not interested, and the sheet of questions that follows is answered with
+ * Instagram's own option about the reel's account, through the sheet's own pick handler, instead
+ * of showing ([addDontSuggestWhereItFits]). A build whose sheet differs keeps the rest, with a
+ * warning.
+ *
  * Everything is found before anything changes, so a build that differs stops the patch naming
  * what it couldn't find, and nothing is half done.
  */
@@ -132,20 +228,26 @@ val downloadReelPatch = bytecodePatch(
     name = "Download any reel",
     description = "Adds Download to the menu of every reel and saves it without Instagram's watermark. You choose " +
         "the quality, and best is the default. A separate Download cover switch also saves the reel's cover " +
-        "picture, the largest one the post carries, and Download audio saves just its sound. Download as video on " +
-        "a carousel with music saves every page, in order. A separate switch under Downloads puts a download icon under Save beside each reel. On by " +
-        "default. Turn it off in HushGram settings > Reels.",
+        "picture, the largest one the post carries, and Download audio saves just its sound. Download full song grabs the whole track when a reel uses a " +
+        "song from Instagram's music, and from a Download icon on that song's own page. Download as video on " +
+        "a carousel with music saves every page, in order. A separate switch under Downloads puts a download icon under Save beside each reel, " +
+        "and others add a Lens icon for copying a reel's text, a speed icon, a Full screen icon and a speaker icon, or put " +
+        "Playback speed in a reel's menu. On by default. Turn it off in HushGram settings > Reels.",
     default = true,
 ) {
     category("Downloads")
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.instagram())
-    dependsOn(instagramExtensionPatch, playerQueriesPatch)
+    // Hide reels by sound filters the Reels tab's viewers, so it has to know a chat's (#982).
+    dependsOn(instagramExtensionPatch, playerQueriesPatch, playerSurfacesPatch, chatViewerModulesPatch)
 
     execute {
         requireStatusMethod("reelDownload")
         offerDownloadOnEveryReel()
+        addDontSuggestWhereItFits()
         addReelDownloadButtonWhereItFits()
+        addSongPageDownloadWhereItFits()
+        addMuteButtonToClearMode()
         enableStatus("reelDownload")
     }
 }
@@ -158,51 +260,31 @@ val downloadReelPatch = bytecodePatch(
 internal class Gate(val at: Int, val register: Int, val hook: String, val media: Int? = null)
 
 internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
-    val handlers = mutableListOf<Method>()
-    val eligibles = mutableListOf<Method>()
     val loaders = mutableListOf<Method>()
-    val reducedLists = mutableListOf<Method>()
-    val rowAdders = mutableListOf<Method>()
-    val marked = typesMarked(HANDLER_MARKER, ELIGIBLE_MARKER, REDUCED_MARKER, ROW_MARKER)
     val loading = typesLoadingDownload()
     classDefForEach { classDef ->
-        val holdsMarker = classDef.type in marked
-        val readsDownload = classDef.type in loading
-        if (!holdsMarker && !readsDownload) return@classDefForEach
+        if (classDef.type !in loading) return@classDefForEach
         classDef.methods.forEach { method ->
-            val markers = if (holdsMarker) method.markers() else emptyList()
-            if (HANDLER_MARKER in markers) handlers += method
-            if (ELIGIBLE_MARKER in markers) eligibles += method
-            if (REDUCED_MARKER in markers) reducedLists += method
-            if (ROW_MARKER in markers) rowAdders += method
-            if (readsDownload && method.code().any { it.opcode == Opcode.SGET_OBJECT && it.referenceText() == DOWNLOAD }) loaders += method
+            if (method.code().any { it.opcode == Opcode.SGET_OBJECT && it.referenceText() == DOWNLOAD }) loaders += method
         }
     }
-    val handler = one(handlers, HANDLER_MARKER)
-    val eligible = one(eligibles, ELIGIBLE_MARKER)
-    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.map(Any::toString) != listOf(OPTION) ||
+    val handler = reelMenuHandler(PATCH)
+    val eligible = downloadCheck(PATCH)
+    // 458 hands the handler one more object after the option (0AF9.A0g(Option, 0nwp)), 459 two
+    // (0BsQ.A0h(Option, 0krE, 0aod) on 386513489); the hooks read only p0 and p1, the option.
+    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.firstOrNull()?.toString() != OPTION ||
         handler.returnType != "V"
     ) {
-        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take one option")
-    }
-    if (eligible.returnType != "Z") {
-        throw PatchException("$PATCH: ${eligible.definingClass}->${eligible.name}, the download check, doesn't answer a boolean")
+        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take the option first")
     }
     val helper = handler.definingClass
-    val adder = one(rowAdders, ROW_MARKER)
-    val adderTypes = adder.parameterTypes.map(Any::toString)
-    if (adder.definingClass != helper || AccessFlags.STATIC.isSet(adder.accessFlags) || adder.returnType != "V" ||
-        adderTypes.size != 6 || adderTypes[0] != CONTEXT || adderTypes[1] != OPTION || !adderTypes[2].startsWith("L") ||
-        !adderTypes[3].startsWith("L") || adderTypes[4] != "Ljava/lang/Integer;" || adderTypes[5] != "Ljava/lang/String;"
-    ) {
-        throw PatchException("$PATCH: ${adder.definingClass}->${adder.name}, the adder of one row, takes ${adderTypes.joinToString("")}")
-    }
-    val builders = loaders.filter { it.calls(eligible) && (it.definingClass == helper || it.uses(helper)) }
+    val adder = reelRowAdder(PATCH)
+    val builders = loaders.filter { it.calls(eligible) && it.buildsReelMenu(helper, eligible) }
     if (builders.isEmpty()) throw PatchException("$PATCH: no builder of the reel menu adds Download after the download check")
-    val gates = builders.associateWith { it.downloadGates(eligible, handsToRows(it, adder)) }
-    val reduced = one(reducedLists, REDUCED_MARKER)
+    val gates = builders.associateWith { it.downloadGates(eligible, MEDIA, handsToRows(it, adder)) }
+    val reduced = reducedMenuList(PATCH)
     val reducedReturns = reduced.optionListReturns()
-    val media = instanceField(helper, MEDIA)
+    val media = mediaRead(helper)
     val activity = instanceField(helper, FRAGMENT_ACTIVITY)
     val icon = optionIcon(PATCH)
     val writeBridges = mediaBridges(PATCH)
@@ -271,7 +353,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
             if-eqz v1, :handle
             :save
             move-object/from16 v0, p0
-            iget-object v1, v0, $media
+            $media
             iget-object v2, v0, $activity
             move-object/from16 v0, p1
             invoke-static { v0, v1, v2 }, $SAVE
@@ -289,7 +371,7 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
             sget-object v1, $DOWNLOAD
             if-ne v0, v1, :add
             move-object/from16 v0, p0
-            iget-object v1, v0, $media
+            $media
             move-object/from16 v2, p1
             move-object/from16 v3, p3
             move-object/from16 v4, p4
@@ -364,17 +446,31 @@ private fun replaced(stub: Method, registers: Int): MutableMethod = ImmutableMet
     stub.hiddenApiRestrictions, ImmutableMethodImplementation(registers, emptyList(), null, null),
 ).toMutable()
 
-private fun one(methods: List<Method>, marker: String): Method = methods.singleOrNull() ?: throw PatchException(
-    "$PATCH: expected one method holding the $marker marker, found " +
-        if (methods.isEmpty()) "none" else methods.joinToString { "${it.definingClass}->${it.name}" },
-)
-
 /** The one instance field of [type] in [owner], the reel menu's class, as a field reference. */
 private fun BytecodePatchContext.instanceField(owner: String, type: String): String {
     val fields = classDefBy(owner).fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
     val field = fields.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $type field in $owner, the reel menu's class, found ${fields.size}")
     return "$owner->${field.name}:$type"
+}
+
+/**
+ * The smali putting the reel the menu is about in v1, with the menu's helper in v0: its [MEDIA]
+ * field, or, from 457, which keeps the reel in the helper's clips item, the helper's one static
+ * getter of it (`LX/0Ckv;->A00` on 386314341), the read Instagram's own rows make.
+ */
+private fun BytecodePatchContext.mediaRead(owner: String): String {
+    val helper = classDefBy(owner)
+    val fields = helper.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == MEDIA }
+    if (fields.size == 1) return "iget-object v1, v0, $owner->${fields.single().name}:$MEDIA"
+    val getters = helper.methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == MEDIA && it.parameterTypes.map(Any::toString) == listOf(owner)
+    }
+    val getter = getters.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one $MEDIA field in $owner, the reel menu's class, or one static getter of it there, " +
+            "found ${fields.size} fields and ${getters.size} getters",
+    )
+    return "invoke-static { v0 }, $owner->${getter.name}($owner)$MEDIA\nmove-result-object v1"
 }
 
 private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
@@ -392,7 +488,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
  * it in for Open in another player alone, when the check's Media argument is in a register the first
  * filter can be handed, apart from the check's answer. Otherwise it gets the plain ones.
  */
-internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List<Gate> {
+internal fun Method.downloadGates(eligible: Method, media: String, rows: Boolean = false): List<Gate> {
     val code = code()
     val where = "$definingClass->$name"
     val row = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT && code[it].referenceText() == DOWNLOAD }.singleOrNull()
@@ -400,7 +496,7 @@ internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List
     val check = code.indices.filter { code[it].calls(eligible) }.singleOrNull()
         ?: throw PatchException("$PATCH: $where doesn't call the download check once")
     if (check > row) throw PatchException("$PATCH: $where calls the download check after adding Download")
-    val media = if (!rows) null else mediaArgument(code, check, eligible)?.takeIf { register ->
+    val media = if (!rows) null else mediaArgument(code, check, eligible, media)?.takeIf { register ->
         val answer = (code.getOrNull(check + 1) as? OneRegisterInstruction)?.registerA
         register <= 15 && answer != null && answer <= 15 && answer != register
     }
@@ -462,11 +558,13 @@ private fun BytecodePatchContext.handsToRows(builder: Method, adder: Method): Bo
 /**
  * The register holding the Media the call at [at] hands [eligible], the download check, or null. The
  * check takes the Media once, or, as on 451, takes no Media and is handed one wrapper that a static
- * (Media) call answering that parameter's type makes just before (the same check the feed menu reads
- * through `checkedPost`). The wrapper's Media is used only when nothing writes its register from that
- * call to the check's answer and no jump lands in between, so it still holds the post the check got.
+ * (Media) call answering that parameter's type makes just before. 459 makes the wrapper in place:
+ * a new instance of that type whose constructor takes what a method of the Media answered, a part of
+ * its tree (`LX/06ym;->AH5` into `LX/0cmC;` on 386513489, `LX/08hd;->AMf` into `LX/0i10;` on
+ * 386513438). The wrapper's Media is used only when nothing writes its register from that call to
+ * the check's answer and no jump lands in between, so it still holds the post the check got.
  */
-private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method): Int? {
+private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method, media: String): Int? {
     val types = eligible.parameterTypes.map(Any::toString)
     val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
     fun argument(index: Int): Int? = when (val call = code[at]) {
@@ -476,17 +574,20 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         else -> null
     }
     fun slot(index: Int) = receiver + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
-    if (types.count { it == MEDIA } == 1) return argument(slot(types.indexOf(MEDIA)))
-    if (MEDIA in types) return null
+    if (types.count { it == media } == 1) return argument(slot(types.indexOf(media)))
+    if (media in types) return null
 
     val targets = jumpTargets()
     val made = types.indices.mapNotNull { index ->
         val register = argument(slot(index)) ?: return@mapNotNull null
         val write = (at - 1 downTo 0).firstOrNull { code[it].writes(register) } ?: return@mapNotNull null
+        if (code[write].opcode == Opcode.NEW_INSTANCE) {
+            return@mapNotNull treeWrapperMedia(code, write, at, register, types[index], media, targets)
+        }
         val wrap = code.getOrNull(write - 1) ?: return@mapNotNull null
         val made = (wrap as? ReferenceInstruction)?.reference as? MethodReference
         if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || wrap.opcode !in STATIC_CALLS || made == null ||
-            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(MEDIA)
+            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(media)
         ) {
             return@mapNotNull null
         }
@@ -499,6 +600,38 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         media.takeIf { span.none { code[it].writes(media) } && span.none { it in targets } }
     }
     return made.singleOrNull()
+}
+
+/**
+ * The Media register behind the wrapper the check at [at] is handed in [register], made in place by
+ * the new-instance at [made] (459): its constructor, the first call after it on [register], takes the
+ * wrapper and one more object, which a method of [media] answered on the Media in a register. Null
+ * unless that register is left alone, and no jump lands, from that call to the check's answer.
+ */
+private fun treeWrapperMedia(
+    code: List<Instruction>, made: Int, at: Int, register: Int, type: String, media: String, targets: Set<Int>,
+): Int? {
+    if ((code[made] as ReferenceInstruction).reference.toString() != type) return null
+    val init = (made + 1 until at).firstOrNull { index ->
+        val called = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+        called != null && code[index].passes(register)
+    } ?: return null
+    val constructor = (code[init] as ReferenceInstruction).reference as MethodReference
+    if (code[init].opcode != Opcode.INVOKE_DIRECT || constructor.name != "<init>" || constructor.parameterTypes.size != 1) return null
+    val handed = code[init] as? FiveRegisterInstruction ?: return null
+    if (handed.registerCount != 2 || handed.registerC != register) return null
+    val tree = handed.registerD
+    val treeSet = (init - 1 downTo 0).firstOrNull { code[it].writes(tree) } ?: return null
+    val ask = code.getOrNull(treeSet - 1) ?: return null
+    val asked = (ask as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (code[treeSet].opcode != Opcode.MOVE_RESULT_OBJECT || asked.definingClass != media ||
+        (ask.opcode != Opcode.INVOKE_VIRTUAL && ask.opcode != Opcode.INVOKE_INTERFACE)
+    ) {
+        return null
+    }
+    val owner = (ask as FiveRegisterInstruction).registerC
+    val span = treeSet - 1..minOf(at + 1, code.lastIndex)
+    return owner.takeIf { span.none { code[it].writes(owner) } && span.none { it in targets && it != treeSet - 1 } }
 }
 
 /** Whether [this], a call, hands [register] to the method it calls. */
@@ -529,7 +662,7 @@ internal fun Method.optionListReturns(): List<Int> {
     return returns
 }
 
-internal fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+internal fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.referenceText(): String? = (this as? ReferenceInstruction)?.reference?.toString()
 
@@ -551,12 +684,46 @@ private fun Instruction.calls(method: Method): Boolean {
 private fun Method.calls(method: Method): Boolean = code().any { it.calls(method) }
 
 /** Whether [this] reads or calls anything of [type]. */
-private fun Method.uses(type: String): Boolean = code().any { instruction ->
-    when (val reference = (instruction as? ReferenceInstruction)?.reference) {
-        is FieldReference -> reference.definingClass == type
-        is MethodReference -> reference.definingClass == type
-        else -> false
+private fun Instruction.touches(type: String): Boolean = when (val reference = (this as? ReferenceInstruction)?.reference) {
+    is FieldReference -> reference.definingClass == type
+    is MethodReference -> reference.definingClass == type
+    else -> false
+}
+
+/**
+ * Whether [this], a method calling [check], builds a menu of the reel menu's [helper]: it's one of
+ * the helper's own, or it reads or calls the helper on a path that runs the check. Redex merges
+ * lambdas into one method that switches on which lambda it is, and on 456's x86 build
+ * (`LX/0I3W;->invoke` on 386214575) the feed menu's builder shares one with a lambda of the reel
+ * menu, which touches the helper only in an arm the check is never on.
+ */
+internal fun Method.buildsReelMenu(helper: String, check: Method): Boolean {
+    if (definingClass == helper) return true
+    val code = code()
+    val uses = code.indices.filter { code[it].touches(helper) }
+    val at = code.indexOfFirst { it.calls(check) }
+    if (uses.isEmpty() || at < 0) return false
+    val flow = try {
+        ControlFlow.of(this)
+    } catch (unreadable: IllegalArgumentException) {
+        throw PatchException("$PATCH: unreadable control flow in $definingClass->$name: ${unreadable.message}")
     }
+    val before = Array(code.size) { mutableListOf<Int>() }
+    code.indices.forEach { from -> (flow.normal[from] + flow.exceptional[from]).forEach { before[it] += from } }
+    val after = reach(at) { flow.normal[it] + flow.exceptional[it] }
+    val leading = reach(at) { before[it] }
+    return uses.any { it in after || it in leading }
+}
+
+/** Every index [next] leads to from [start], [start] included. */
+private fun reach(start: Int, next: (Int) -> List<Int>): Set<Int> {
+    val seen = HashSet<Int>()
+    val pending = ArrayDeque(listOf(start))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (seen.add(at)) next(at).forEach { pending += it }
+    }
+    return seen
 }
 
 private fun Instruction.writes(register: Int): Boolean {

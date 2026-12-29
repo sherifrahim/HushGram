@@ -19,6 +19,7 @@ import android.os.SystemClock;
 import android.preference.Preference;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 
@@ -36,6 +37,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 
@@ -59,7 +61,7 @@ public class TabOrderSettingsTest {
     @Before public void prepare() {
         RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         reset();
     }
 
@@ -67,7 +69,7 @@ public class TabOrderSettingsTest {
         if (controller != null) controller.close();
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         reset();
@@ -154,8 +156,35 @@ public class TabOrderSettingsTest {
         assertNotNull(row());
         assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row()).getTitle()));
         assertEquals("Tab order", String.valueOf(row().getTitle()));
-        assertEquals("The tab bar keeps Instagram's order.", String.valueOf(row().getSummary()));
+        assertEquals(UNSAVED, String.valueOf(row().getSummary()));
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.TAB_ORDER.key));
+    }
+
+    private static final String UNSAVED = "Pick which tabs the bar shows, Activity included, and drag them into your own "
+            + "order. Right now it keeps Instagram's order.";
+
+    /**
+     * #971: the row sat 24th of the Tab bar rows, under every header switch, and its summary named
+     * neither picking tabs nor Activity, so it read as gone once Tab bar layout came first. It comes
+     * right after Tab bar layout, or first without it, and a search for reorder or Activity finds it.
+     */
+    @Test public void theRowComesRightAfterTabBarLayoutAndSaysItPicksTabsAndActivity() throws Exception {
+        open(PatchFamily.REELS_TAB, PatchFamily.TAB_BAR_LAYOUT, PatchFamily.GLASS_TAB_BAR);
+        android.preference.PreferenceGroup tabBar = sectionOf(page.getPreferenceScreen(), row());
+        assertEquals(Settings.TAB_BAR_LAYOUT.key, tabBar.getPreference(0).getKey());
+        assertEquals("second, right under Tab bar layout", Settings.TAB_ORDER.key, tabBar.getPreference(1).getKey());
+        assertEquals(Settings.HIDE_HOME_TAB.key, tabBar.getPreference(2).getKey());
+        assertTrue(String.valueOf(row().getSummary()).contains("Activity"));
+        page.searchSettings("reorder");
+        assertNotNull("a search for reorder finds it", row());
+        page.searchSettings("Activity");
+        assertNotNull("a search for Activity finds it", row());
+        controller.close();
+        controller = null;
+
+        open(PatchFamily.REELS_TAB);
+        tabBar = sectionOf(page.getPreferenceScreen(), row());
+        assertEquals("first without Tab bar layout", Settings.TAB_ORDER.key, tabBar.getPreference(0).getKey());
     }
 
     /** The row shows its own summary, so opening settings and saving the list log no patch error. */
@@ -182,6 +211,61 @@ public class TabOrderSettingsTest {
         assertEquals(Arrays.asList("[x] Home", "[x] Search", "[x] Reels", "[x] Messages", "[x] Create",
                 "[x] Profile", "[ ] Activity"), shown(list(dialog)));
         assertEquals("Drag to move Home", String.valueOf(TabPicker.handle(list(dialog).getChildAt(0)).getContentDescription()));
+    }
+
+    /** Each handle is the settings' own three-line icon in a 48dp square, not a glyph that changes with the font. */
+    @Test public void eachHandleIsTheSettingsIconInAFullTouchSquare() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        LinearLayout list = list(openList());
+        int side = Math.round(48 * RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View handle = TabPicker.handle(list.getChildAt(i));
+            assertTrue(String.valueOf(handle), handle instanceof android.widget.ImageView);
+            assertNotNull(((android.widget.ImageView) handle).getDrawable());
+            assertEquals(side, handle.getLayoutParams().width);
+            assertEquals(side, handle.getLayoutParams().height);
+        }
+    }
+
+    /** A screen reader can't drag, so each handle offers Move up and Move down and says where the tab landed (#207). */
+    @Test @Config(sdk = 37) public void aScreenReaderMovesATabWithActionsOnItsHandle() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        AlertDialog dialog = openList();
+        LinearLayout list = list(dialog);
+        View home = TabPicker.handle(list.getChildAt(0));
+        assertEquals(Arrays.asList("Move down"), moves(home));
+        assertEquals(Arrays.asList("Move up", "Move down"), moves(TabPicker.handle(list.getChildAt(1))));
+        assertEquals(Arrays.asList("Move up"), moves(TabPicker.handle(list.getChildAt(list.getChildCount() - 1))));
+
+        assertFalse("the first row has nowhere up to go", home.performAccessibilityAction(TabPicker.MOVE_UP, null));
+        assertEquals("[x] Home", shown(list).get(0));
+        assertTrue(home.performAccessibilityAction(TabPicker.MOVE_DOWN, null));
+        assertEquals(Arrays.asList("[x] Search", "[x] Home"), shown(list).subList(0, 2));
+        assertEquals("Home is now 2 of 7", String.valueOf(home.getStateDescription()));
+        assertEquals(Arrays.asList("Move up", "Move down"), moves(home));
+
+        View search = TabPicker.handle(list.getChildAt(0));
+        assertTrue(search.performAccessibilityAction(TabPicker.MOVE_DOWN, null));
+        assertEquals("Search is now 2 of 7", String.valueOf(search.getStateDescription()));
+        assertNull("Home went back to 1 without moving itself, so it stops saying 2 of 7", home.getStateDescription());
+        assertTrue(home.performAccessibilityAction(TabPicker.MOVE_DOWN, null));
+        assertEquals("Home is now 2 of 7", String.valueOf(home.getStateDescription()));
+        assertNull(search.getStateDescription());
+        assertEquals("nothing is saved before OK", "", Settings.TAB_ORDER.get());
+
+        press(dialog, DialogInterface.BUTTON_POSITIVE);
+        assertEquals("SEARCH,FEED,CLIPS,DIRECT,CREATION,PROFILE,NEWS", Settings.TAB_ORDER.get());
+    }
+
+    /** The move actions [handle] offers a screen reader, by label. */
+    private static List<String> moves(View handle) {
+        List<String> labels = new ArrayList<>();
+        for (AccessibilityNodeInfo.AccessibilityAction action : handle.createAccessibilityNodeInfo().getActionList()) {
+            if (action.getId() == TabPicker.MOVE_UP || action.getId() == TabPicker.MOVE_DOWN) {
+                labels.add(String.valueOf(action.getLabel()));
+            }
+        }
+        return labels;
     }
 
     /** #298: Messages on Instagram's own bar comes off with Hide the Messages tab, and its box puts it back. */
@@ -270,7 +354,7 @@ public class TabOrderSettingsTest {
         assertEquals("Instagram's order saves as none", "", Settings.TAB_ORDER.get());
         assertFalse(Settings.HIDE_CREATE_TAB.get());
         assertFalse(Settings.SHOW_ACTIVITY_TAB.get());
-        assertEquals("The tab bar keeps Instagram's order.", String.valueOf(row().getSummary()));
+        assertEquals(UNSAVED, String.valueOf(row().getSummary()));
     }
 
     /**

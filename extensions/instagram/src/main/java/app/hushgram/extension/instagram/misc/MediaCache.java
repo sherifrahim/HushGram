@@ -35,18 +35,21 @@ import app.hushgram.extension.shared.settings.Setting;
  *
  * <p>Instagram keeps the images and videos it has shown in two caches in its cache folder, and they
  * grow to several gigabytes. While the switch is on, each time Instagram goes to the background and
- * those two hold more than {@link #LIMIT}, HushGram deletes the image files on a background thread
+ * those two hold more than the size picked under it ({@link #limit}, 500 MB to start), HushGram
+ * deletes the image files on a background thread
  * and asks for the video cache to go the next time Instagram starts. Nothing else in the cache
  * folder is touched: uploads, drafts being made, saved network answers, HushGram's own saves and the
  * rest stay, and so do sign-in and settings, which live elsewhere. An image written in the last
  * minute stays too, since Instagram may still be writing it. The folders themselves stay, so code
  * holding one keeps working.
  *
- * <p>The two caches, as Instagram 450 names them:
+ * <p>The two caches, as Instagram 450 and 454 name them:
  * <ul>
  *   <li>Images: {@code image_scoped}, the path Meta's storage registry gives the image cache
  *       ({@code X.02ix.A00}, "cache/image_scoped"), and {@code images}, that cache's older name
- *       ({@code X.05Nm.A06}).
+ *       ({@code X.05Nm.A06}). Instagram 454 keeps its pictures in {@code images.stash} instead, one
+ *       file each in its {@code clean} folder beside an empty {@code imagev3} file, so only
+ *       {@code clean} is cleared there and that file stays.
  *   <li>Video: {@code ExoPlayerCacheDir}. The video player's cache settings put it in the cache
  *       folder ({@code X.06jh.A0N}, {@code getCacheDir()}), and {@code X.08nf.A00} names its folders
  *       videocache, videoprefetchcache and videocachemetadata.
@@ -64,14 +67,17 @@ import app.hushgram.extension.shared.settings.Setting;
  * limit's go only if the switch is still on then.
  */
 public final class MediaCache {
-    /** The size the two caches may reach before a trip to the background clears them. */
+    /**
+     * The size the two caches may reach before a trip to the background clears them while the
+     * settings can't be read. Otherwise it's the size picked under the switch ({@link #limit}).
+     */
     static final long LIMIT = 500L * 1024 * 1024;
 
     /** A file younger than this may still be open for writing, so it stays. */
     static final long SETTLE_MILLIS = 60_000;
 
     /** The image cache's folders in the cache folder (see the class comment). */
-    static final List<String> IMAGE_FOLDERS = Collections.unmodifiableList(Arrays.asList("image_scoped", "images"));
+    static final List<String> IMAGE_FOLDERS = Collections.unmodifiableList(Arrays.asList("image_scoped", "images", "images.stash/clean"));
 
     /** The video cache's folder in the cache folder (see the class comment). */
     static final String VIDEO_FOLDER = "ExoPlayerCacheDir";
@@ -128,7 +134,9 @@ public final class MediaCache {
             application.registerComponentCallbacks(new ComponentCallbacks2() {
                 @Override
                 public void onTrimMemory(int level) {
-                    if (level == TRIM_MEMORY_UI_HIDDEN) onBackground(application, MediaCache::switchedOn);
+                    if (level == TRIM_MEMORY_UI_HIDDEN && onBackground(application, MediaCache::switchedOn)) {
+                        BackgroundWork.ran(BackgroundWork.MEDIA_CACHE);
+                    }
                 }
 
                 @Override
@@ -150,10 +158,41 @@ public final class MediaCache {
         try {
             HookStatus.invoked(FamilyNames.MEDIA_CACHE);
             if (!on.getAsBoolean()) return false;
-            return Utils.runOnBackgroundThread(() -> clearIfOver(context, LIMIT, System.currentTimeMillis()));
+            long limit = limit();
+            return Utils.runOnBackgroundThread(() -> clearIfOver(context, limit, System.currentTimeMillis()));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MEDIA_CACHE, CLEAR, failure);
             return false;
+        }
+    }
+
+    /**
+     * The size picked on the slider under the switch, in bytes (#713), or {@link #LIMIT} while the
+     * settings can't be read. Never throws.
+     */
+    static long limit() {
+        try {
+            if (Utils.settingsReady()) return Settings.MEDIA_CACHE_LIMIT_MB.get() * 1024L * 1024L;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Media cache: the limit couldn't be read: " + failure);
+        }
+        return LIMIT;
+    }
+
+    /**
+     * How many bytes the image and video caches hold now, for the Clear now row (#713). Walks the
+     * folders, so call it off the main thread. Zero when there's no cache folder. Never throws.
+     */
+    public static long size(Context context) {
+        try {
+            File cache = context.getCacheDir();
+            if (cache == null) return 0;
+            long size = 0;
+            for (File folder : folders(cache)) size += sizeOf(folder);
+            return size;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Media cache: the size couldn't be read: " + failure);
+            return 0;
         }
     }
 

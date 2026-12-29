@@ -33,24 +33,66 @@ internal const val COMMENTS_ENABLED_LABEL = ", isCommentsEnabled="
 internal const val COMMENT_COUNT_LABEL = ", shouldShowCommentCountInUfi="
 
 /**
- * Takes the Comment button and the comment count off the action row of posts in Feed. In simple
- * mode with its switch off, so nothing changes until it's turned on.
+ * Takes the Comment button and the comment count off the action row of posts in Feed and, with
+ * switches of their own, Reply (#619) and the heart with its like count (#762) off each comment in
+ * a comment sheet, AI labels like "AI-generated profile" off each comment's name line (#787), and
+ * the comment box off the bottom of it (#762). In simple mode with every switch off, so nothing
+ * changes until one is turned on. Reply comes off both comment lines the app has, the composable
+ * one and the component row a post's comments sheet draws on 454. When neither matches, the patch
+ * goes in without the Reply part and settings leave its switch out, and the same goes for the
+ * heart when the row's like column doesn't match, for the AI label when the name line's read
+ * of it doesn't, and for the row of comments from Facebook (#869) when the comment list's adds of
+ * it don't. On the view comment sheet the comment box changes no code: the extension sets its row
+ * gone while a screen shows it. 457's Compose sheet (#850) has no view to set gone, so the box's
+ * two hosts there ask the extension before composing it, when both are found.
  */
 @Suppress("unused")
 val hideCommentsPatch = bytecodePatch(
     name = "Hide comments",
-    description = "Takes the Comment button and the comment count off posts in your feed. Starts off. Turn it on " +
-        "in HushGram settings > Comments.",
+    description = "Takes the Comment button and the comment count off posts in your feed. Other switches take " +
+        "Reply, the heart and like count, or AI labels off each comment, and the comment box, its gift button, " +
+        "the Meta AI search suggestion, the (i) button or the row of comments from Facebook off the comments. " +
+        "All start off. Turn them on in HushGram settings > Comments.",
     default = true,
 ) {
-    category("Interaction")
+    category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
         requireStatusMethod("hideComments")
+        requireStatusMethod(COMMENT_REPLY_STATUS)
+        requireStatusMethod(COMMENT_LIKES_STATUS)
+        requireStatusMethod(COMMENT_AI_LABEL_STATUS)
+        requireStatusMethod(COMMENT_ABOUT_BUTTON_STATUS)
+        requireStatusMethod(COMMENT_FACEBOOK_ROW_STATUS)
         val state = findFeedCommentState()
+        val reply = findCommentReplyOrWarn()
+        val rowReply = findCommentRowReplyOrWarn()
+        val rowLikes = findCommentRowLikesOrWarn()
+        val composedLikes = findComposedRowLikesOrWarn()
+        val actionRowLikes = findComposedActionRowLikesOrWarn()
+        val composedBox = findComposedCommentBoxOrWarn()
+        val aiLabel = findCommentAiLabelOrWarn()
+        val about = findCommentAboutOrWarn()
+        val aboutRow = findCommentAboutRowOrWarn()
+        val facebookRow = findCommentFacebookRowOrWarn()
         prepareFeedComments(state)()
+        reply?.let { hideCommentReply(it) }
+        rowReply?.let { hideCommentRowReply(it) }
+        rowLikes?.let { hideCommentRowLikes(it) }
+        composedLikes?.let { hideComposedRowLikes(it) }
+        actionRowLikes?.let { hideComposedActionRowLikes(it) }
+        composedBox?.let { hideComposedCommentBox(it) }
+        aiLabel?.let { hideCommentAiLabel(it) }
+        about?.let { hideCommentAbout(it) }
+        aboutRow?.let { hideCommentAboutRow(it) }
+        facebookRow?.let { hideCommentFacebookRow(it) }
+        if (reply != null || rowReply != null) enableStatus(COMMENT_REPLY_STATUS)
+        if (rowLikes != null || composedLikes != null || actionRowLikes != null) enableStatus(COMMENT_LIKES_STATUS)
+        if (aiLabel != null) enableStatus(COMMENT_AI_LABEL_STATUS)
+        if (about != null || aboutRow != null) enableStatus(COMMENT_ABOUT_BUTTON_STATUS)
+        if (facebookRow != null) enableStatus(COMMENT_FACEBOOK_ROW_STATUS)
         enableStatus("hideComments")
     }
 }

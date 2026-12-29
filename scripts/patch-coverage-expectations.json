@@ -3,13 +3,51 @@
   "fixtures": [
     {
       "package": "com.instagram.android",
-      "versionName": "453.0.0.57.79",
-      "versionCode": "385914557",
+      "versionName": "460.0.0.45.74",
+      "versionCode": "386614099",
       "families": [
         {
           "family": "sanitizeSharingLinks",
           "patch": "Sanitize sharing links",
-          "targets": ["permalink parser", "story link parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
+          "targets": ["permalink parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
+          "optional": []
+        },
+        {
+          "family": "translatedStart",
+          "patch": "Start on x86 devices",
+          "targets": ["code protection call 1", "code protection call 2"],
+          "optional": []
+        }
+      ]
+    },
+    {
+      "package": "com.instagram.android",
+      "versionName": "460.0.0.45.74",
+      "versionCode": "386614098",
+      "families": [
+        {
+          "family": "sanitizeSharingLinks",
+          "patch": "Sanitize sharing links",
+          "targets": ["permalink parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
+          "optional": []
+        },
+        {
+          "family": "translatedStart",
+          "patch": "Start on x86 devices",
+          "targets": ["code protection call 1", "code protection call 2"],
+          "optional": []
+        }
+      ]
+    },
+    {
+      "package": "com.instagram.android",
+      "versionName": "460.0.0.45.74",
+      "versionCode": "386614100",
+      "families": [
+        {
+          "family": "sanitizeSharingLinks",
+          "patch": "Sanitize sharing links",
+          "targets": ["permalink parser", "clipboard copies", "share sheets", "direct shares", "in-app browser menu"],
           "optional": []
         },
         {

@@ -214,11 +214,23 @@ public class ProfileTabsTest {
         assertEquals(Arrays.asList(GRID, REELS, REPOSTS), ProfileTabs.tabs(BUILDER, USER, all()));
     }
 
-    /** All three picked leaves the grid alone, which Instagram draws without a strip. */
+    /** Every tab picked leaves the grid alone, which Instagram draws without a strip. */
     @Test
     public void allThreePickedLeavesTheGrid() {
         Settings.HIDDEN_PROFILE_TABS.save(ProfileTabs.join(new LinkedHashSet<>(ProfileTabs.OFFERED)));
         assertEquals(Collections.singletonList(GRID), friends(all()));
+    }
+
+    /** A creator's Subscriptions tab (#721), which Instagram puts right after the grid, goes by its own key. */
+    @Test
+    public void subscriptionsGoesByItsKey() {
+        String subscriptions = "profile_fan_club_grid";
+        assertEquals(subscriptions, ProfileTabs.OFFERED.get(0));
+        Settings.HIDDEN_PROFILE_TABS.save(subscriptions);
+        assertEquals(Arrays.asList(GRID, REELS, TAGGED), friends(Arrays.asList(GRID, subscriptions, REELS, TAGGED)));
+        List<String> without = Arrays.asList(GRID, REELS, TAGGED);
+        assertSame("a profile without it keeps its list", without, friends(without));
+        assertEquals(subscriptions + "," + TAGGED, ProfileTabs.join(ProfileTabs.parse(TAGGED + "," + subscriptions)));
     }
 
     /** Someone else's profile often has fewer tabs, and a tab it lacks is never added or missed. */
@@ -286,6 +298,49 @@ public class ProfileTabsTest {
         friends(Collections.singletonList(GRID));
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains("Counted: " + ProfileTabs.LEFT_OFF + " 2"));
+    }
+
+    /**
+     * From 459 the builder gets a profile model made from the user, and the patch tells the extension
+     * which user each model came from: the readers get that user, an unknown model goes through as
+     * itself, and only the last few models made are kept.
+     */
+    @Test
+    public void aProfileModelIsReadAsTheUserItWasMadeFrom() {
+        ProfileTabs.forgetMade();
+        try {
+            List<Object> asked = new ArrayList<>();
+            ProfileTabs.Reader reader = new ProfileTabs.Reader() {
+                @Override
+                public String profileId(Object user) {
+                    asked.add(user);
+                    return user == USER ? "7" : "8";
+                }
+
+                @Override
+                public String viewerId(Object builder) {
+                    return "7";
+                }
+            };
+            Settings.HIDDEN_OWN_PROFILE_TABS.save(REELS);
+            Settings.HIDDEN_PROFILE_TABS.save("");
+            Object model = new Object();
+            ProfileTabs.made(USER, model);
+            assertEquals(Arrays.asList(GRID, REPOSTS, TAGGED), ProfileTabs.tabs(BUILDER, model, all(), reader));
+            assertSame(USER, asked.get(0));
+
+            Object unknown = new Object();
+            assertSame(unknown, ProfileTabs.userOf(unknown));
+            assertSame(USER, ProfileTabs.userOf(USER));
+            ProfileTabs.made(null, new Object());
+            ProfileTabs.made(new Object(), null);
+            assertSame("nothing null is kept", USER, ProfileTabs.userOf(model));
+
+            for (int i = 0; i < 4; i++) ProfileTabs.made(new Object(), new Object());
+            assertSame("the oldest model is forgotten", model, ProfileTabs.userOf(model));
+        } finally {
+            ProfileTabs.forgetMade();
+        }
     }
 
     /** Saved text keeps only the keys offered, once each, in the order the dialog lists them. */

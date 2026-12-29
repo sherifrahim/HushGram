@@ -55,6 +55,37 @@ class HomeHeaderHookTest {
         for (stub in listOf(HEADER_ROW_STUB, HEADER_START_ROW_STUB, HEADER_TITLE_STUB)) {
             assertTrue("the $stub stub is not in the extension: $declared", "$stub(Ljava/lang/Object;)Ljava/lang/Object;" in declared)
         }
+        val logo = ExtensionDex.classDef(CHEVRON_ROOM.substringBefore("->")).methods
+            .filter { AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        assertTrue("$CHEVRON_ROOM is not in the extension: $logo", CHEVRON_ROOM.substringAfter("->") in logo)
+    }
+
+    /**
+     * The chevron's room is the register added to the end padding View.getPaddingEnd() just answered,
+     * when the sum is the start padding the next setPaddingRelative call gets. A sum written again
+     * before that call doesn't count.
+     */
+    @Test
+    fun theChevronsRoomIsWhatTheEndPaddingIsAddedTo() {
+        val code = standCode(
+            """
+                const/4 v5, 0x0
+                invoke-virtual { v4 }, Landroid/view/View;->getPaddingEnd()I
+                move-result v3
+                add-int/2addr v3, v5
+                invoke-virtual { v4 }, Landroid/view/View;->getPaddingTop()I
+                move-result v2
+                invoke-virtual { v4 }, Landroid/view/View;->getPaddingEnd()I
+                move-result v1
+                add-int/2addr v1, v5
+                const/4 v1, 0x0
+                invoke-virtual { v4, v3, v2, v1, v0 }, Landroid/view/View;->setPaddingRelative(IIII)V
+                return-void
+            """,
+            registers = 7,
+        )
+        assertEquals(listOf(3 to 5), code.indices.mapNotNull { index -> roomAdded(code, index)?.let { index to it } })
     }
 
     /**
@@ -83,6 +114,46 @@ class HomeHeaderHookTest {
         assertEquals(listOf("A0F", "A0G"), widenedRows(code).map { it.name })
     }
 
+    /**
+     * The end row is the field read into the register the heart's view is added to: through a static
+     * (ViewGroup, View) helper straight after the read (up to 458), or through ViewGroup.addView on a
+     * row read further up (459). An image button's view, or a row register written again since the
+     * read, doesn't count.
+     */
+    @Test
+    fun theEndRowIsTheRowTheHeartsViewIsAddedTo() {
+        val badge = TOASTING_BADGE
+        val helper = standCode(
+            """
+                check-cast v1, $badge
+                iget-object v0, p0, $MAIN_FEED_ACTION_BAR->A0H:Landroid/widget/LinearLayout;
+                invoke-static { v0, v1 }, LX/0abc;->A00(Landroid/view/ViewGroup;Landroid/view/View;)V
+                return-void
+            """,
+            registers = 3,
+        )
+        assertEquals(listOf("A0H"), endRows(helper).map { it.name })
+
+        val addView = standCode(
+            """
+                iget-object v0, p0, $MAIN_FEED_ACTION_BAR->A0G:Landroid/widget/LinearLayout;
+                iget-object v1, p0, $MAIN_FEED_ACTION_BAR->A0H:Landroid/widget/LinearLayout;
+                iget-object v3, p0, $MAIN_FEED_ACTION_BAR->A0F:Landroid/widget/LinearLayout;
+                new-instance v2, Landroid/widget/ImageView;
+                invoke-virtual { v0, v2 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                check-cast v2, $badge
+                const/4 v4, 0x0
+                invoke-virtual { v2, v4 }, Landroid/view/View;->setId(I)V
+                invoke-virtual { v1, v2 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                move-object v3, v0
+                invoke-virtual { v3, v2 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                return-void
+            """,
+            registers = 6,
+        )
+        assertEquals(listOf("A0H"), endRows(addView).map { it.name })
+    }
+
     /** A build the patch can't read fails at patch time, saying what it found, before anything is written. */
     @Test
     fun aBuildThePatchCantReadFailsBeforeAnythingChanges() {
@@ -97,6 +168,26 @@ class HomeHeaderHookTest {
         val context = PatchContexts.of(listOf(bare, ExtensionDex.classDef(extensionType)))
         val failure = assertThrows(PatchException::class.java) { context.findHomeHeader() }
         assertTrue(failure.message, failure.message!!.contains("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found 0"))
+
+        // Flags may follow the state (459 added a boolean), an object may not; two draws are refused.
+        val session = "Lcom/instagram/common/session/UserSession;"
+        val trailing = { name: String, last: String -> stand(name, listOf("LX/0hst;", session, "LX/0hsu;", last)) }
+        val objectAfter = ImmutableClassDef(
+            MAIN_FEED_ACTION_BAR, AccessFlags.PUBLIC.value, "Landroid/widget/FrameLayout;", null, null, null, emptyList(),
+            listOf(trailing("A0A", "Ljava/lang/Object;")),
+        )
+        val afterObject = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(objectAfter, ExtensionDex.classDef(extensionType))).findHomeHeader()
+        }
+        assertTrue(afterObject.message, afterObject.message!!.contains("drawing the header from a state, found 0"))
+        val twoDraws = ImmutableClassDef(
+            MAIN_FEED_ACTION_BAR, AccessFlags.PUBLIC.value, "Landroid/widget/FrameLayout;", null, null, null, emptyList(),
+            listOf(trailing("A0A", "Z"), stand("A0B", listOf("LX/0hst;", session, "LX/0hsu;"))),
+        )
+        val two = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(twoDraws, ExtensionDex.classDef(extensionType))).findHomeHeader()
+        }
+        assertTrue(two.message, two.message!!.contains("drawing the header from a state, found 2"))
     }
 
     /**
@@ -116,7 +207,11 @@ class HomeHeaderHookTest {
             val bar = FixtureDex.classes(bundle, setOf(MAIN_FEED_ACTION_BAR)).values.single()
             val related = bar.methods.flatMap { method -> method.parameterTypes.map { it.toString() } }.filter { it.startsWith("L") && !it.startsWith("Landroid/") } +
                 bar.methods.flatMap { it.code() }.filter { it.opcode == Opcode.INSTANCE_OF }.map { (it.reference() as TypeReference).type }
-            val classes = FixtureDex.classes(bundle, related.toSet()).values
+            val buttons = FixtureDex.classes(bundle, related.toSet()).values
+            // 460's image button takes its kind as an enum constant, so the enum comes along.
+            val kinds = buttons.flatMap { it.methods }.filter { it.name == "<init>" && it.parameterTypes.size == 3 }
+                .map { it.parameterTypes[0].toString() }.filter { it.startsWith("LX/") }.toSet()
+            val classes = buttons + FixtureDex.classes(bundle, kinds).values
             val context = PatchContexts.of((listOf(bar) + classes + ExtensionDex.classDef(extensionType) + ExtensionDex.classDef(GHOST_BUTTON.substringBefore("->"))).distinctBy { it.type })
 
             val hook = context.findHomeHeader()
@@ -179,6 +274,28 @@ class HomeHeaderHookTest {
             assertTrue("$name: the title view ${hook.title}", hook.title.startsWith("$MAIN_FEED_ACTION_BAR->"))
             assertReadStub(context, name, HEADER_START_ROW_STUB, hook.start)
             assertReadStub(context, name, HEADER_TITLE_STUB, hook.title)
+
+            // The title view's onMeasure hands the room it keeps for the logo's chevron to the
+            // extension right before adding it to the end padding it pads the logo's start with,
+            // keeps the answer in the same register and its own code around it (#602).
+            val titleView = FixtureDex.classes(bundle, setOf(TITLE_VIEW)).values.single()
+            val titleContext = PatchContexts.of(listOf(titleView, ExtensionDex.classDef(CHEVRON_ROOM.substringBefore("->"))))
+            val chevron = titleContext.findChevronRoom()
+            val measureBefore = chevron.method.code().map { it.describe() }
+            titleContext.keepChevronRoom(chevron)
+            val measure = titleContext.mutableClassDefBy(TITLE_VIEW).methods.single { it.name == "onMeasure" }.code()
+            assertEquals("$name: the chevron's hook", CHEVRON_ROOM, measure[chevron.index].referenceText())
+            assertEquals(
+                "$name: hands over the room", listOf(chevron.room, 1),
+                (measure[chevron.index] as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) },
+            )
+            assertEquals("$name: the answer", Opcode.MOVE_RESULT, measure[chevron.index + 1].opcode)
+            assertEquals("$name: the answer's register", chevron.room, (measure[chevron.index + 1] as OneRegisterInstruction).registerA)
+            assertTrue("$name: the add of the room", measure[chevron.index + 2].opcode in setOf(Opcode.ADD_INT_2ADDR, Opcode.ADD_INT))
+            assertEquals(
+                "$name: onMeasure's own code", measureBefore,
+                (measure.take(chevron.index) + measure.drop(chevron.index + 2)).map { it.describe() },
+            )
         }
     }
 

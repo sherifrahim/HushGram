@@ -12,14 +12,12 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.misc.settings.EXTENSION_ROOT
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -67,13 +65,15 @@ internal fun BytecodePatchContext.classesLoadingString(value: String): List<Clas
  * the pool, narrowed by the patcher's literal index to the ones that also load the number when
  * there's only one. A pool is called from thousands of classes, and reading each of them for every
  * pooled string was a measured share of patching (#173). A class asking for the number loads it
- * right before the call, so it always passes both filters, and [asksPool] still decides.
+ * right before the call, or from 457 right before a goto back to a call its switch's cases share,
+ * so it passes both filters in one order or the other, and [asksPool] still decides.
  */
 private fun BytecodePatchContext.classesMightAsk(pool: Method, numbers: Set<Int>): List<ClassDef> {
     val number = numbers.singleOrNull() ?: return classesCalling(pool.definingClass, pool.name)
-    return classesMatching(
-        Fingerprint(filters = listOf(literal(number.toLong()), methodCall(definingClass = pool.definingClass, name = pool.name))),
-    )
+    fun call() = methodCall(definingClass = pool.definingClass, name = pool.name)
+    val before = classesMatching(Fingerprint(filters = listOf(literal(number.toLong()), call())))
+    val after = classesMatching(Fingerprint(filters = listOf(call(), literal(number.toLong()))))
+    return (before + after).distinctBy { it.type }
 }
 
 /**
@@ -85,7 +85,7 @@ private fun Method.numbersFor(value: String): Set<Int> {
     if (!AccessFlags.STATIC.isSet(accessFlags) || returnType != STRING || parameterTypes.map(Any::toString) != listOf("I")) {
         return emptySet()
     }
-    val code = implementation?.instructions?.toList() ?: return emptySet()
+    val code = readOnly().implementation?.instructions?.toList() ?: return emptySet()
     val address = IntArray(code.size + 1)
     code.forEachIndexed { index, instruction -> address[index + 1] = address[index] + instruction.codeUnits }
     val answered = HashSet<Int>()
@@ -103,17 +103,12 @@ private fun Method.numbersFor(value: String): Set<Int> {
     return numbers
 }
 
-/** Whether this method asks [pool] for one of [numbers], a constant loaded into the call's register right before it. */
+/** Whether this method asks [pool] for one of [numbers], a constant handed to the call ([poolAsks]). */
 private fun Method.asksPool(pool: Method, numbers: Set<Int>): Boolean {
-    val code = implementation?.instructions?.toList() ?: return false
-    return code.indices.any { at ->
-        val call = code[at]
-        val called = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
-        val number = code.getOrNull(at - 1) as? NarrowLiteralInstruction ?: return@any false
-        call.opcode == Opcode.INVOKE_STATIC && called.definingClass == pool.definingClass && called.name == pool.name &&
-            called.parameterTypes.map(Any::toString) == listOf("I") && called.returnType == STRING &&
-            (number as OneRegisterInstruction).registerA == (call as FiveRegisterInstruction).registerC &&
-            number.narrowLiteral in numbers
+    val code = readOnly().implementation?.instructions?.toList() ?: return false
+    return poolAsks(code).any { (at, number) ->
+        val called = (code[at] as ReferenceInstruction).reference as MethodReference
+        called.definingClass == pool.definingClass && called.name == pool.name && number in numbers
     }
 }
 
@@ -180,6 +175,27 @@ internal fun BytecodePatchContext.classesTouching(definingClass: String, name: S
     classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, name = name, opcodes = null))))
 
 /**
+ * The classes outside the extension whose code reads a long field of [definingClass], in the app's
+ * order, by the same index.
+ */
+internal fun BytecodePatchContext.classesReadingWide(definingClass: String): List<ClassDef> =
+    classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, opcode = Opcode.IGET_WIDE))))
+
+/**
+ * The classes outside the extension whose code reads a field of [definingClass] holding a [type]
+ * (iget-object), in the app's order, by the same index.
+ */
+internal fun BytecodePatchContext.classesReadingObjects(definingClass: String, type: String): List<ClassDef> =
+    classesMatching(Fingerprint(filters = listOf(fieldAccess(definingClass = definingClass, type = type, opcode = Opcode.IGET_OBJECT))))
+
+/**
+ * The classes outside the extension whose code reads a field of any class holding a [type]
+ * (iget-object), in the app's order, by the same index.
+ */
+internal fun BytecodePatchContext.classesReadingType(type: String): List<ClassDef> =
+    classesMatching(Fingerprint(filters = listOf(fieldAccess(type = type, opcode = Opcode.IGET_OBJECT))))
+
+/**
  * The types of the classes outside the extension holding a purge marker (see [markers]) named one
  * of [names]. A marker named X is an android_purge_ string ending in `_X`, so a class this leaves
  * out holds none. Filter a class walk by it to keep the app's order.
@@ -209,7 +225,7 @@ private class PurgeIndex(classes: List<ClassDef>) {
     fun add(classDef: ClassDef) {
         val markers = ArrayList<Pair<String, String>>()
         for (method in classDef.methods) {
-            for (instruction in method.implementation?.instructions ?: continue) {
+            for (instruction in method.readOnly().implementation?.instructions ?: continue) {
                 if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) continue
                 val string = ((instruction as ReferenceInstruction).reference as StringReference).string
                 if (string.startsWith("android_purge_")) {

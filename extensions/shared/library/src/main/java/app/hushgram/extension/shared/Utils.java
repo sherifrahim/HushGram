@@ -11,12 +11,14 @@ package app.hushgram.extension.shared;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -79,6 +81,8 @@ public class Utils {
     private static String versionName;
     private static volatile long versionCode = -1;
     private static volatile String processName;
+    /** The package the app's resources are named under, once read off one of them. */
+    private static volatile String resourcePackage;
 
     @ColorInt
     private static int darkColor = Color.BLACK;
@@ -390,6 +394,37 @@ public class Utils {
     }
 
     /**
+     * The package to look the app's resources up under by name, for
+     * {@link Resources#getIdentifier}. That's the app's package name, except on a copy Install next
+     * to Instagram renamed: its package name moved, but its resources are still named under
+     * Instagram's, so a lookup under the new name finds nothing (#431). Read once off the app's own
+     * theme, icon or label, whichever it has. Never throws.
+     */
+    public static String resourcePackage(Context context) {
+        String known = resourcePackage;
+        if (known != null) return known;
+        String own = context.getPackageName();
+        try {
+            ApplicationInfo info = context.getApplicationInfo();
+            for (int id : new int[]{info.theme, info.icon, info.labelRes}) {
+                if ((id >>> 24) != 0x7f) continue;
+                String named = context.getResources().getResourcePackageName(id);
+                if (named == null || named.isEmpty()) continue;
+                resourcePackage = named;
+                return named;
+            }
+        } catch (Throwable unnamed) {
+            Logger.printDebug(() -> "Resource package not read, using " + own);
+        }
+        return own;
+    }
+
+    /** A test's app names its resources under its own package again. */
+    public static void forgetResourcePackageForTests() {
+        resourcePackage = null;
+    }
+
+    /**
      * Set by {@link #setContext} once the context is stored and the pause for this process is
      * decided. Package-visible so a test can take it back.
      */
@@ -454,13 +489,13 @@ public class Utils {
         settingsReady = true;
 
         // Follow the activity rather than keeping the first one. The host recreates its main
-        // activity on a configuration change it does not swallow, and this hook runs again for
-        // the new one; holding the old instance left every overlay attaching to a window nobody
-        // is looking at, which isFinishing() does not report because a recreated activity is
-        // destroyed rather than finishing.
+        // activity on a configuration change it does not swallow; holding the old instance left
+        // every overlay attaching to a window nobody is looking at, which isFinishing() does not
+        // report because a recreated activity is destroyed rather than finishing.
         if (appContext instanceof Activity activity && getActivity() != activity) {
             setActivity(activity);
         }
+        followActivities(appContext);
 
         AppLanguage language = BaseSettings.MORPHE_LANGUAGE.get();
         if (language != AppLanguage.DEFAULT) {
@@ -474,6 +509,52 @@ public class Utils {
 
         setThemeLightColor(getThemeColor(getThemeLightColorResourceName(), Color.WHITE));
         setThemeDarkColor(getThemeColor(getThemeDarkColorResourceName(), Color.BLACK));
+    }
+
+    /** The application whose activities {@link #followActivities} follows. */
+    private static WeakReference<Application> followed = new WeakReference<>(null);
+
+    /**
+     * Follows the activity on screen from here on, once per application. Instagram's start hook hands
+     * {@link #setContext} the application, so no hook ever names an activity, and without this
+     * {@link #getActivity()} stayed null for the whole process. The one shown last is kept until it's
+     * destroyed, so one behind a see-through activity still answers once that closes and it resumes.
+     */
+    private static void followActivities(Context appContext) {
+        Context base = appContext instanceof Application ? appContext : appContext.getApplicationContext();
+        if (!(base instanceof Application application) || followed.get() == application) return;
+        followed = new WeakReference<>(application);
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(@NonNull Activity activity) {
+                if (getActivity() != activity) setActivity(activity);
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull Activity activity) {
+                if (getActivity() == activity) activityRef = new WeakReference<>(null);
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityStarted(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle outState) {
+            }
+        });
     }
 
     public static void setClipboard(CharSequence text) {
@@ -647,9 +728,41 @@ public class Utils {
                 Logger.printException(() -> "Cannot show toast (context is null): " + messageToToast);
             } else {
                 Logger.printDebug(() -> "Showing toast: " + messageToToast);
-                Toast.makeText(currentContext, messageToToast, toastDuration).show();
+                if (toastSpot(currentContext, messageToToast, toastDuration == Toast.LENGTH_LONG) == null) {
+                    Toast.makeText(currentContext, messageToToast, toastDuration).show();
+                }
             }
         });
+    }
+
+    /** Somewhere of the app's own that shows a toast in place of Android's toast spot. */
+    public interface ToastSpot {
+        /** Shows [text] there, or returns null to leave it to Android. Gives back what cuts it short. Main thread. */
+        @Nullable
+        Runnable show(Context context, String text, boolean longToast);
+    }
+
+    @Nullable private static volatile ToastSpot toastSpot;
+
+    /** Has [spot] offered every toast first (Toasts above the tab bar, #1084), or null for Android's spot always. */
+    public static void setToastSpot(@Nullable ToastSpot spot) {
+        toastSpot = spot;
+    }
+
+    /**
+     * Offers [text] to the toast spot set, and gives back what cuts it short when it showed it there, or null when
+     * Android's toast is to show it. Never throws. Main thread.
+     */
+    @Nullable
+    public static Runnable toastSpot(Context context, String text, boolean longToast) {
+        ToastSpot spot = toastSpot;
+        if (spot == null) return null;
+        try {
+            return spot.show(context, text, longToast);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Could not show a toast in its own spot: " + text, failure);
+            return null;
+        }
     }
 
     /**
