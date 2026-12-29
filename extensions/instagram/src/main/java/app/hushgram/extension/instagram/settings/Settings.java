@@ -3181,6 +3181,21 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_clean_home_cards", FALSE);
 
     /**
+     * The first post's photo behind a profile's header, with a big name and pill buttons
+     * ({@link app.hushgram.extension.instagram.profile.ProfileCover}). Off to start.
+     */
+    public static final BooleanSetting CLEAN_PROFILE_COVER =
+            new BooleanSetting("hushgram_clean_profile_cover", FALSE);
+
+    /** A chat's picture over its name, and an outlined message box ({@link app.hushgram.extension.instagram.direct.SimpleChat}). Off to start. */
+    public static final BooleanSetting CLEAN_CHATS =
+            new BooleanSetting("hushgram_clean_chats", FALSE);
+
+    /** A profile's tabs stay as a glass pill once they're scrolled away. Off to start. */
+    public static final BooleanSetting CLEAN_PROFILE_TABS =
+            new BooleanSetting("hushgram_clean_profile_tabs", FALSE);
+
+    /**
      * Clean look's Clear glass: the tab bar and the other glass bars keep less than half of their tint, and their
      * rim catches the light ({@link app.hushgram.extension.instagram.misc.GlassTabBar#opacityScale}). Off to start.
      */

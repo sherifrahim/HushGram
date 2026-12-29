@@ -49,5 +49,13 @@ final class CleanLookCategory {
         clean.addPreference(toggle(context, Settings.CLEAN_REELS_FADE, L10n.t("Reels clear themselves"),
                 L10n.t("Keep watching and the buttons fade away, then everything else but the progress line. Tap once "
                         + "and it all comes back. That tap doesn't pause the reel.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_PROFILE_COVER, L10n.t("Cover photo on profiles"),
+                L10n.t("A profile opens on its first post's photo, with a big name, the counts on one line and pill "
+                        + "buttons. Only you see it.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_PROFILE_TABS, L10n.t("Floating profile tabs"),
+                L10n.t("As you scroll a profile, its tabs stay under the top bar in a glass pill.")));
+        clean.addPreference(toggle(context, Settings.CLEAN_CHATS, L10n.t("Simpler chats"),
+                L10n.t("A chat's picture sits over the name in the middle, and the message box is a plain outline. With "
+                        + "Glass in chats on, the box keeps its glass.")));
     }
 }

@@ -3945,3 +3945,9 @@ Clear glass	กระจกใส
 The tab bar and the other glass bars let more of the photo through, with a rim that catches the light.	แถบแท็บและแถบกระจกอื่นๆ ให้เห็นรูปภาพมากขึ้น พร้อมขอบที่สะท้อนแสง
 Posts as cards	โพสต์แบบการ์ด
 Rounds the corners of each post in Home and leaves a gap before the next one. Works with Photo-first posts on.	ทำมุมของแต่ละโพสต์ในหน้าหลักให้มน และเว้นระยะก่อนโพสต์ถัดไป ใช้งานได้เมื่อเปิดโพสต์เน้นรูปภาพ
+Cover photo on profiles	ภาพปกบนโปรไฟล์
+A profile opens on its first post's photo, with a big name, the counts on one line and pill buttons. Only you see it.	โปรไฟล์เปิดด้วยรูปของโพสต์แรก พร้อมชื่อตัวใหญ่ ตัวเลขในบรรทัดเดียว และปุ่มโค้งมน มีแค่คุณที่เห็น
+Floating profile tabs	แท็บโปรไฟล์แบบลอย
+As you scroll a profile, its tabs stay under the top bar in a glass pill.	เมื่อเลื่อนดูโปรไฟล์ แท็บจะอยู่ใต้แถบด้านบนในแคปซูลกระจก
+Simpler chats	แชทที่เรียบง่ายขึ้น
+A chat's picture sits over the name in the middle, and the message box is a plain outline. With Glass in chats on, the box keeps its glass.	รูปของแชทอยู่เหนือชื่อตรงกลาง และช่องข้อความเป็นเส้นขอบเรียบๆ หากเปิดกระจกในแชท ช่องข้อความจะยังเป็นกระจก

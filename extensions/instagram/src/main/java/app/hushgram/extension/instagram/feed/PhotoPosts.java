@@ -88,7 +88,9 @@ public final class PhotoPosts {
 
     static final int BOTTOM_DP = 10;
     static final int GAP_DP = 8;
-    static final int SHADE_ABOVE_DP = 96;
+    /** How far over the name's row the frost starts, and over the caption the shade under it. */
+    static final int FROST_ABOVE_DP = 14;
+    static final int SHADE_ABOVE_DP = 10;
     /** The words' own room inside the name's view. */
     static final int NAME_PAD_DP = 8;
     static final int EDGE_DP = 16;
@@ -547,7 +549,7 @@ public final class PhotoPosts {
             under = ((ViewGroup) photo).getChildAt(0);
             if (under == embedded || under.getHeight() != tall) return;
         }
-        shade(under, wordsTop - SHADE_ABOVE_DP * density);
+        shade(under, headerTop - FROST_ABOVE_DP * density, wordsTop - SHADE_ABOVE_DP * density);
     }
 
     /** What moves with a reel's name: the line under it, which Instagram keeps beside the name while it swaps it. */
@@ -584,7 +586,7 @@ public final class PhotoPosts {
         }
     }
 
-    private static boolean night(View view) {
+    public static boolean night(View view) {
         return (view.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
@@ -828,14 +830,14 @@ public final class PhotoPosts {
 
     private static final Map<View, PhotoFrost> frosts = new WeakHashMap<>();
 
-    private static void shade(View photo, float from) {
+    private static void shade(View photo, float from, float shade) {
         PhotoFrost frost = frosts.get(photo);
         if (frost == null) {
             frost = new PhotoFrost(photo);
             frosts.put(photo, frost);
         }
         touched.put(photo, pass);
-        frost.from(Math.max(0f, from));
+        frost.from(Math.max(0f, from), Math.max(0f, Math.min(from, shade)));
         if (photo.getForeground() != frost) photo.setForeground(frost);
     }
 

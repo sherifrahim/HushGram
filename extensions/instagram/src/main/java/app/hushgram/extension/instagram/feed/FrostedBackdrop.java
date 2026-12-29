@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.util.HashSet;
@@ -39,7 +40,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * ({@link GlassTabBar.BlurTries}), {@link #draw} draws nothing and says so, and the overlay draws its
  * see-through tint. Main thread.
  */
-final class FrostedBackdrop {
+public final class FrostedBackdrop {
     /** The blur's radius. Smaller than the bars', since the overlays are small and sit over the picture itself. */
     static final int BLUR_DP = 12;
     /** Worked out at a quarter of the size, which also blurs it more for the same work. */
@@ -57,9 +58,11 @@ final class FrostedBackdrop {
     private boolean recorded;
     private long recordedAt;
     private float lastX, lastY, nodePad;
+    /** Where the recording starts in the overlay, for one of an area of its own. */
+    private float areaLeft, areaTop;
     private int lastWidth, lastHeight;
 
-    FrostedBackdrop(String family, String hook, String name) {
+    public FrostedBackdrop(String family, String hook, String name) {
         this.family = family;
         this.hook = hook;
         this.name = name;
@@ -69,16 +72,21 @@ final class FrostedBackdrop {
      * Records what's under [overlay] at [now] when it moved or changed size since the last recording, or
      * {@link GlassTabBar#RECORD_EVERY_MS} after it, for views coming and going under it.
      */
-    void record(View overlay, long now) {
+    public void record(View overlay, long now) {
+        record(overlay, null, now);
+    }
+
+    /** {@link #record(View, long)}, of [area] of what's under it instead, in the overlay's own coordinates. */
+    public void record(View overlay, @Nullable RectF area, long now) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        recordUnder(overlay, now);
+        recordUnder(overlay, area, now);
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private void recordUnder(View overlay, long now) {
+    private void recordUnder(View overlay, @Nullable RectF area, long now) {
         ViewParent up = overlay.getParent();
-        int width = overlay.getWidth();
-        int height = overlay.getHeight();
+        int width = area == null ? overlay.getWidth() : Math.round(area.width());
+        int height = area == null ? overlay.getHeight() : Math.round(area.height());
         if (!(up instanceof ViewGroup) || width <= 0 || height <= 0) {
             recorded = false;
             return;
@@ -89,8 +97,8 @@ final class FrostedBackdrop {
             recorded = false;
             return;
         }
-        float x = overlay.getX();
-        float y = overlay.getY();
+        float x = overlay.getX() + (area == null ? 0f : area.left);
+        float y = overlay.getY() + (area == null ? 0f : area.top);
         boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight;
         int down = GlassPower.downsample();
         if (same && down == nodeDown && now - recordedAt < GlassPower.everyMs()) return;
@@ -138,6 +146,8 @@ final class FrostedBackdrop {
                 backdrop.endRecording();
             }
             nodePad = pad;
+            areaLeft = area == null ? 0f : area.left;
+            areaTop = area == null ? 0f : area.top;
             recorded = true;
             recordedAt = now;
             lastX = x;
@@ -153,7 +163,7 @@ final class FrostedBackdrop {
     }
 
     /** Draws the blur inside [shape], a round rect with [radius] corners in the overlay's own coordinates, and says whether it did. */
-    boolean draw(Canvas canvas, RectF shape, float radius) {
+    public boolean draw(Canvas canvas, RectF shape, float radius) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !recorded || node == null
                 || !canvas.isHardwareAccelerated()) return false;
         int saved = canvas.save();
@@ -161,7 +171,7 @@ final class FrostedBackdrop {
             clip.rewind();
             clip.addRoundRect(shape, radius, radius, Path.Direction.CW);
             canvas.clipPath(clip);
-            canvas.translate(-nodePad, -nodePad);
+            canvas.translate(areaLeft - nodePad, areaTop - nodePad);
             canvas.scale(nodeDown, nodeDown);
             canvas.drawRenderNode(node);
         } finally {
@@ -176,7 +186,7 @@ final class FrostedBackdrop {
     }
 
     /** Lets the recording go, for a look that isn't frosted any more. The next {@link #record} starts over. */
-    void release() {
+    public void release() {
         recorded = false;
         RenderNode held = node;
         node = null;

@@ -48,6 +48,8 @@ import app.hushgram.extension.instagram.direct.MessagesLock;
 import app.hushgram.extension.instagram.download.ReelColumnFit;
 import app.hushgram.extension.instagram.download.SaveLeftovers;
 import app.hushgram.extension.instagram.feed.PhotoPosts;
+import app.hushgram.extension.instagram.direct.SimpleChat;
+import app.hushgram.extension.instagram.profile.ProfileCover;
 import app.hushgram.extension.instagram.feed.AmbientLight;
 import app.hushgram.extension.instagram.feed.CarouselArrows;
 import app.hushgram.extension.instagram.feed.CarouselPeek;
@@ -203,6 +205,8 @@ public final class SettingsEntry {
         ReelGlass.install(context);
         ReelsBigTitle.install(context);
         PhotoPosts.install(context);
+        ProfileCover.install(context);
+        SimpleChat.install(context);
         TabIcons.install(context);
         AccentTabIcons.install(context);
         ScrollBreak.install(context);

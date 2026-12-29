@@ -40,7 +40,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * so drawing it costs next to nothing. While Home is at its top and something moves, like a video, a new copy is
  * taken every {@link #EVERYDAY_MS}, or {@link #FULL_MS} with Full blur, and fades in. A still photo stops asking.
  */
-final class PhotoGlow extends Drawable {
+public final class PhotoGlow extends Drawable {
     static final int WIDE = 48;
     static final int TALL = 32;
     static final long EVERYDAY_MS = 500;
@@ -149,7 +149,7 @@ final class PhotoGlow extends Drawable {
         if (row != null) row.invalidate();
     }
 
-    static int difference(int[] a, int[] b) {
+    public static int difference(int[] a, int[] b) {
         int sum = 0;
         for (int i = 0; i < a.length; i++) {
             sum += Math.abs((a[i] >> 16 & 255) - (b[i] >> 16 & 255)) + Math.abs((a[i] >> 8 & 255) - (b[i] >> 8 & 255))
@@ -159,7 +159,7 @@ final class PhotoGlow extends Drawable {
     }
 
     /** Averages each pixel with those [reach] beside it, then above and below; past an edge the edge goes on. */
-    static void blur(int[] pixels, int wide, int tall, int reach) {
+    public static void blur(int[] pixels, int wide, int tall, int reach) {
         int[] line = new int[Math.max(wide, tall)];
         for (int y = 0; y < tall; y++) average(pixels, y * wide, 1, wide, reach, line);
         for (int x = 0; x < wide; x++) average(pixels, x, wide, tall, reach, line);

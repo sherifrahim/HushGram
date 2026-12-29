@@ -102,7 +102,7 @@ public final class CenterChatName {
 
     /** Whether the names are wanted in the middle now. */
     static boolean on() {
-        return Utils.settingsReady() && Settings.CENTER_CHAT_NAME.get();
+        return Utils.settingsReady() && Settings.CENTER_CHAT_NAME.get() && !SimpleChat.on();
     }
 
     /** Looks at the activity's chat header before a frame and centers its name, or puts it back. Never throws. */

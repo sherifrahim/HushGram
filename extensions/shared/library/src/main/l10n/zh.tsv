@@ -3951,3 +3951,9 @@ Clear glass	清透玻璃
 The tab bar and the other glass bars let more of the photo through, with a rim that catches the light.	标签栏和其他玻璃栏更多地透出照片，边缘会泛光。
 Posts as cards	卡片式帖子
 Rounds the corners of each post in Home and leaves a gap before the next one. Works with Photo-first posts on.	将主页中每条帖子的边角变圆，并在下一条之前留出间隔。需开启照片优先的帖子。
+Cover photo on profiles	个人主页封面照片
+A profile opens on its first post's photo, with a big name, the counts on one line and pill buttons. Only you see it.	个人主页以第一条帖子的照片开场，名字更大，数字排成一行，按钮为圆角。仅你可见。
+Floating profile tabs	浮动的主页标签
+As you scroll a profile, its tabs stay under the top bar in a glass pill.	滚动个人主页时，标签以玻璃药丸的形式留在顶栏下方。
+Simpler chats	更简洁的聊天
+A chat's picture sits over the name in the middle, and the message box is a plain outline. With Glass in chats on, the box keeps its glass.	聊天头像居中显示在名字上方，消息框变为简单的描边。开启聊天玻璃时，消息框保留玻璃效果。

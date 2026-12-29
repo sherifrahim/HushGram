@@ -60,6 +60,7 @@ final class PhotoFrost extends Drawable {
     @Nullable private Bitmap frost;
     private int[] last = new int[0];
     private float from = -1f;
+    private float shadeFrom;
     private boolean settled;
     private boolean copying;
     private long copiedAt;
@@ -70,11 +71,15 @@ final class PhotoFrost extends Drawable {
         this.photo = new WeakReference<>(photo);
     }
 
-    /** The words start a little under [from]. Called after each layout, when the photo may be another. */
-    void from(float from) {
+    /**
+     * The name's row starts a little under [from], and a caption over it a little under [shadeFrom], which gets a
+     * soft shade and no frost, so the photo stays clear down to the name. Called after each layout, when the photo may be another.
+     */
+    void from(float from, float shadeFrom) {
         settled = false;
-        if (this.from == from) return;
+        if (this.from == from && this.shadeFrom == shadeFrom) return;
         this.from = from;
+        this.shadeFrom = shadeFrom;
         make();
         invalidateSelf();
     }
@@ -191,7 +196,7 @@ final class PhotoFrost extends Drawable {
         int[] made = pixels.clone();
         for (int i = 0; i < 2; i++) PhotoGlow.blur(made, PhotoGlow.WIDE, TALL, 2);
         for (int y = 0; y < TALL; y++) {
-            float t = Math.min(1f, y / (TALL * 0.55f));
+            float t = Math.min(1f, y / (TALL * 0.4f));
             int alpha = Math.round(255 * t * t * (3f - 2f * t));
             for (int x = 0; x < PhotoGlow.WIDE; x++) {
                 made[y * PhotoGlow.WIDE + x] = made[y * PhotoGlow.WIDE + x] & 0xffffff | alpha << 24;
@@ -224,10 +229,11 @@ final class PhotoFrost extends Drawable {
     private void make() {
         Rect bounds = getBounds();
         shade.setDither(true);
-        shade.setShader(from < 0f || bounds.height() <= from ? null : new LinearGradient(0, from, 0, bounds.bottom,
-                frost == null ? new int[]{0, 0x38000000, 0x99000000, 0xcc000000}
-                        : new int[]{0, 0x26000000, 0x73000000, 0x99000000},
-                new float[]{0f, 0.28f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+        float name = Math.max(0.05f, Math.min(0.9f, (from - shadeFrom) / Math.max(1f, bounds.bottom - shadeFrom)));
+        shade.setShader(from < 0f || bounds.height() <= from ? null : new LinearGradient(0, shadeFrom, 0, bounds.bottom,
+                frost == null ? new int[]{0, 0x40000000, 0x73000000, 0xa6000000}
+                        : new int[]{0, 0x38000000, 0x59000000, 0x80000000},
+                new float[]{0f, name * 0.6f, name, 1f}, Shader.TileMode.CLAMP));
     }
 
     @Override public void draw(@NonNull Canvas canvas) {
@@ -235,6 +241,7 @@ final class PhotoFrost extends Drawable {
         Rect bounds = getBounds();
         place.set(bounds.left, from, bounds.right, bounds.bottom);
         if (frost != null) canvas.drawBitmap(frost, null, place, image);
+        place.top = shadeFrom;
         canvas.drawRect(place, shade);
     }
 
