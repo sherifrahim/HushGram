@@ -402,7 +402,7 @@ public final class SettingsStatus {
         return false;
     }
 
-    public static boolean backgroundWork() {
+    public static boolean backgroundJobs() {
         return false;
     }
 

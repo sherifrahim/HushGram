@@ -18,7 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-import app.hushgram.extension.instagram.misc.BackgroundWork;
+import app.hushgram.extension.instagram.misc.BackgroundJobs;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Battery category of HushGram settings. */
@@ -26,7 +26,7 @@ final class BatteryCategory {
     private BatteryCategory() { }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
-        if (build.contains(PatchFamily.STOP_HEARTBEAT) || build.contains(PatchFamily.BACKGROUND_WORK)) {
+        if (build.contains(PatchFamily.STOP_HEARTBEAT) || build.contains(PatchFamily.BACKGROUND_JOBS)) {
             PreferenceCategory battery = category(screen, L10n.t("Battery"), SettingsIcons.BATTERY,
                     L10n.t("Stop background work Instagram doesn't need."));
             if (build.contains(PatchFamily.STOP_HEARTBEAT)) {
@@ -38,8 +38,8 @@ final class BatteryCategory {
                         L10n.t("Instagram sets an alarm to wake your phone and send its usage events five minutes later. "
                                 + "This stops that alarm. The events go the next time you use the app.")));
             }
-            if (build.contains(PatchFamily.BACKGROUND_WORK)) {
-                for (SwitchPreference row : backgroundWorkRows(context)) battery.addPreference(row);
+            if (build.contains(PatchFamily.BACKGROUND_JOBS)) {
+                for (SwitchPreference row : backgroundJobsRows(context)) battery.addPreference(row);
             }
         }
     }
@@ -48,7 +48,7 @@ final class BatteryCategory {
      * Stop background jobs' three switches. Each change turns Instagram's services and receivers on
      * or off at once, once the change is saved, so no restart.
      */
-    static List<SwitchPreference> backgroundWorkRows(Context context) {
+    static List<SwitchPreference> backgroundJobsRows(Context context) {
         List<SwitchPreference> rows = Arrays.asList(
                 toggle(context, Settings.STOP_PUSH_WHEN_SILENT, L10n.t("Turn off push while notifications are off"),
                         L10n.t("With Instagram's notifications turned off in your phone's settings, Meta's push service "
@@ -62,7 +62,7 @@ final class BatteryCategory {
                                 + "service that tracks how it was started and closed.")));
         for (SwitchPreference row : rows) {
             row.setOnPreferenceChangeListener((preference, value) -> {
-                BackgroundWork.switchChanged(preference.getContext());
+                BackgroundJobs.switchChanged(preference.getContext());
                 return true;
             });
         }

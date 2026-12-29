@@ -1268,7 +1268,7 @@ public class Settings extends BaseSettings {
 
     /**
      * Meta's push service and Firebase's push are turned off while Android says Instagram's notifications
-     * are off ({@link app.hushgram.extension.instagram.misc.BackgroundWork}). Read as Instagram starts, each
+     * are off ({@link app.hushgram.extension.instagram.misc.BackgroundJobs}). Read as Instagram starts, each
      * time it comes to the front, and when the switch changes. Off to start.
      */
     public static final BooleanSetting STOP_PUSH_WHEN_SILENT =
@@ -1276,7 +1276,7 @@ public class Settings extends BaseSettings {
 
     /**
      * Instagram's background feed prefetch is turned off
-     * ({@link app.hushgram.extension.instagram.misc.BackgroundWork}). Read as for
+     * ({@link app.hushgram.extension.instagram.misc.BackgroundJobs}). Read as for
      * {@link #STOP_PUSH_WHEN_SILENT}. Off to start.
      */
     public static final BooleanSetting STOP_BACKGROUND_REFRESH =
@@ -1284,7 +1284,7 @@ public class Settings extends BaseSettings {
 
     /**
      * The periodic log of which other Meta apps you used, and the startup tracking service, are turned
-     * off ({@link app.hushgram.extension.instagram.misc.BackgroundWork}). Read as for
+     * off ({@link app.hushgram.extension.instagram.misc.BackgroundJobs}). Read as for
      * {@link #STOP_PUSH_WHEN_SILENT}. Off to start.
      */
     public static final BooleanSetting STOP_BACKGROUND_TRACKING =

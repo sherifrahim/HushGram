@@ -117,7 +117,7 @@ public final class AppIcon {
         try {
             if (component == null) return false;
             // Stop background jobs shares this routing: a push or prefetch component it holds off stays off.
-            if (BackgroundWork.keepsHeld(component, state)) return true;
+            if (BackgroundJobs.keepsHeld(component, state)) return true;
             String name = component.getClassName();
             boolean ours = name.startsWith(HUSHGRAM_ALIAS);
             if (!ours && (!INSTAGRAM_ALIAS.equals(name) || state == OFF)) return false;

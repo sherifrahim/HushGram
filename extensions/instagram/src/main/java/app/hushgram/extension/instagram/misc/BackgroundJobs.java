@@ -65,7 +65,7 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>What a component was before it was held off is saved, so it goes back to exactly that when
  * its switch goes off, HushGram is paused, or a build without this patch starts.
  */
-public final class BackgroundWork {
+public final class BackgroundJobs {
     /** A set of components and periodic work that one switch turns off. */
     enum Group {
         /** Meta's push service and Firebase's, while Instagram's notifications are off. */
@@ -118,7 +118,12 @@ public final class BackgroundWork {
     }
 
     /** Where what each held component was is kept: its class name, and the state to put back. */
-    static final String PREFERENCES = "hushgram_background_work";
+    static final String PREFERENCES = "hushgram_background_jobs";
+
+    /** The file the list was kept in before 0.0.27, whose name HushGram's own work counts use now. */
+    static final String OLD_PREFERENCES = "hushgram_background_work";
+    /** Also turned off by Stop Instagram's background helpers, so found off it goes back to as shipped. */
+    private static final String SHARED_WITH_HELPERS = "com.instagram.util.startup.tracking.TaskLifeDetectingService";
 
     /** WorkManager's database, its WorkSpec states, and the one it is given here. */
     static final String WORK_DATABASE = "androidx.work.workdb";
@@ -133,7 +138,7 @@ public final class BackgroundWork {
     private static volatile int applied = -1;
     private static volatile boolean watching;
 
-    private BackgroundWork() {
+    private BackgroundJobs() {
     }
 
     /** Whether [group] is off, given the switches and whether Instagram's notifications are on. Pure. */
@@ -172,7 +177,7 @@ public final class BackgroundWork {
     public static void start(Context context) {
         try {
             if (!Utils.isMainProcess()) return;
-            if (SettingsStatus.backgroundWork() && context instanceof Application && !watching) {
+            if (SettingsStatus.backgroundJobs() && context instanceof Application && !watching) {
                 watching = true;
                 ((Application) context).registerActivityLifecycleCallbacks(new Watcher());
             }
@@ -196,7 +201,7 @@ public final class BackgroundWork {
      * thread. Never throws.
      */
     static void apply(Context context, boolean force) {
-        apply(context, force, SettingsStatus.backgroundWork());
+        apply(context, force, SettingsStatus.backgroundJobs());
     }
 
     /** {@link #apply(Context, boolean)}, told whether the patch is in this build. */
@@ -209,8 +214,8 @@ public final class BackgroundWork {
                     inBuild && Settings.STOP_BACKGROUND_REFRESH.get(),
                     inBuild && Settings.STOP_BACKGROUND_TRACKING.get());
             if (!force && bits == applied) return;
-            if (inBuild) HookStatus.invoked(FamilyNames.BACKGROUND_WORK);
-            SharedPreferences saved = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            if (inBuild) HookStatus.invoked(FamilyNames.BACKGROUND_JOBS);
+            SharedPreferences saved = saved(context);
             PackageManager packages = context.getPackageManager();
             Set<String> nowHeld = new HashSet<>(saved.getAll().keySet());
             SharedPreferences.Editor edit = saved.edit();
@@ -221,7 +226,7 @@ public final class BackgroundWork {
                 try {
                     if (wanted) {
                         if (!nowHeld.contains(name)) {
-                            edit.putInt(name, packages.getComponentEnabledSetting(component));
+                            edit.putInt(name, stateToKeep(name, packages.getComponentEnabledSetting(component)));
                             nowHeld.add(name);
                         }
                         if (packages.getComponentEnabledSetting(component)
@@ -254,8 +259,38 @@ public final class BackgroundWork {
             Logger.printDebug(() -> "Background jobs: groups off " + Integer.toBinaryString(done)
                     + ", holding " + held.size() + " components");
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.BACKGROUND_WORK, "apply", failure);
+            HookStatus.threw(FamilyNames.BACKGROUND_JOBS, "apply", failure);
         }
+    }
+
+    /** The state to put back for [name], found at [state]. Pure. */
+    static int stateToKeep(String name, int state) {
+        return SHARED_WITH_HELPERS.equals(name) && state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT : state;
+    }
+
+    /**
+     * The saved list. What an older build kept in {@link #OLD_PREFERENCES} moves over the first time the
+     * main process asks; until then another process reads it from there.
+     */
+    static synchronized SharedPreferences saved(Context context) {
+        SharedPreferences now = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        SharedPreferences old = context.getSharedPreferences(OLD_PREFERENCES, Context.MODE_PRIVATE);
+        SharedPreferences.Editor to = now.edit();
+        SharedPreferences.Editor from = old.edit();
+        boolean moves = false;
+        for (String name : COMPONENTS.keySet()) {
+            Object state = old.getAll().get(name);
+            if (!(state instanceof Integer)) continue;
+            moves = true;
+            if (!now.contains(name)) to.putInt(name, (Integer) state);
+            from.remove(name);
+        }
+        if (!moves) return now;
+        if (!Utils.isMainProcess()) return old;
+        // Written before the old copy goes, so a process ending between the two loses nothing.
+        if (to.commit()) from.commit();
+        return now;
     }
 
     /** Whether Android lets Instagram post notifications. True when it can't tell, so push stays. */
@@ -340,14 +375,14 @@ public final class BackgroundWork {
      */
     public static boolean skipWork(String name) {
         try {
-            HookStatus.invoked(FamilyNames.BACKGROUND_WORK);
+            HookStatus.invoked(FamilyNames.BACKGROUND_JOBS);
             Group group = WORK_NAMES.get(name);
             if (group == null || !Utils.settingsReady()) return false;
             Context context = Utils.getContext();
             return context != null && off(group, Settings.STOP_PUSH_WHEN_SILENT.get(), notificationsOn(context),
                     Settings.STOP_BACKGROUND_REFRESH.get(), Settings.STOP_BACKGROUND_TRACKING.get());
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.BACKGROUND_WORK, "work", failure);
+            HookStatus.threw(FamilyNames.BACKGROUND_JOBS, "work", failure);
             return false;
         }
     }
@@ -373,18 +408,18 @@ public final class BackgroundWork {
         try {
             if (component == null || state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED) return false;
             if (!isHeld(component)) return false;
-            HookStatus.invoked(FamilyNames.BACKGROUND_WORK);
+            HookStatus.invoked(FamilyNames.BACKGROUND_JOBS);
             // The state Instagram asked for is the one to put back. Written from the main process
             // only, the one that writes the saved list.
             Context context = Utils.getContext();
             if (context != null && Utils.isMainProcess()) {
-                context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+                saved(context).edit()
                         .putInt(component.getClassName(), state).apply();
             }
             Logger.printDebug(() -> "Background jobs: kept " + component.getClassName() + " off");
             return true;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.BACKGROUND_WORK, "component", failure);
+            HookStatus.threw(FamilyNames.BACKGROUND_JOBS, "component", failure);
             return false;
         }
     }
@@ -392,11 +427,11 @@ public final class BackgroundWork {
     private static boolean heldService(@Nullable JobInfo job) {
         try {
             if (job == null || !isHeld(job.getService())) return false;
-            HookStatus.invoked(FamilyNames.BACKGROUND_WORK);
+            HookStatus.invoked(FamilyNames.BACKGROUND_JOBS);
             Logger.printDebug(() -> "Background jobs: skipped a job for " + job.getService().getClassName());
             return true;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.BACKGROUND_WORK, "job", failure);
+            HookStatus.threw(FamilyNames.BACKGROUND_JOBS, "job", failure);
             return false;
         }
     }
@@ -410,7 +445,7 @@ public final class BackgroundWork {
         if (current == null) {
             // Another process, or a call before the first pass: the saved list says.
             current = Collections.unmodifiableSet(new HashSet<>(
-                    context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getAll().keySet()));
+                    saved(context).getAll().keySet()));
             held = current;
         }
         return current.contains(component.getClassName());

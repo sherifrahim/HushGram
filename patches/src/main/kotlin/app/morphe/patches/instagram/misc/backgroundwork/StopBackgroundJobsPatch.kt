@@ -37,7 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Stop background jobs"
-private const val WORK = "$EXTENSION_PACKAGE/misc/BackgroundWork;"
+private const val WORK = "$EXTENSION_PACKAGE/misc/BackgroundJobs;"
 internal const val SKIP_WORK = "$WORK->skipWork(Ljava/lang/String;)Z"
 
 internal const val SCHEDULE = "Landroid/app/job/JobScheduler;->schedule(Landroid/app/job/JobInfo;)I"
@@ -47,7 +47,7 @@ internal const val ENQUEUE =
 /**
  * Each Android call the extension stands in for, and its stand-in, which takes the call's object
  * first and then its arguments, so the call keeps its registers. Instagram's component calls aren't
- * here: Pick the app icon already sends each to AppIcon, which asks BackgroundWork first.
+ * here: Pick the app icon already sends each to AppIcon, which asks BackgroundJobs first.
  */
 internal val BACKGROUND_STAND_INS = mapOf(
     SCHEDULE to "$WORK->schedule(Landroid/app/job/JobScheduler;Landroid/app/job/JobInfo;)I",
@@ -84,7 +84,7 @@ internal val ENQUEUERS = listOf(
 
 /**
  * Turns off Meta's push service while Instagram's notifications are off, the background feed
- * prefetch, and the periodic usage logs, each behind its own switch. See BackgroundWork in the
+ * prefetch, and the periodic usage logs, each behind its own switch. See BackgroundJobs in the
  * extension, which does the turning off as Instagram starts. In the default selection with every
  * switch off.
  */
@@ -103,7 +103,7 @@ val stopBackgroundJobsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
-        requireStatusMethod("backgroundWork")
+        requireStatusMethod("backgroundJobs")
         // Everything is found before anything is changed.
         val enqueuers = ENQUEUERS.map { it to findEnqueuer(it) }
         val calls = findStandInCalls()
@@ -111,7 +111,7 @@ val stopBackgroundJobsPatch = bytecodePatch(
         val routed = routeCalls(calls)
         for ((enqueuer, method) in enqueuers) askFirst(method, enqueuer.name)
         patchLog.info("$PATCH: routed ${routed.entries.joinToString { (call, count) -> "$count ${call.substringAfter("->").substringBefore("(")}" }}")
-        enableStatus("backgroundWork")
+        enableStatus("backgroundJobs")
     }
 }
 

@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config;
 import java.io.File;
 import java.util.Arrays;
 
-import app.hushgram.extension.instagram.misc.BackgroundWork.Group;
+import app.hushgram.extension.instagram.misc.BackgroundJobs.Group;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -41,7 +41,7 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 /** Which of Instagram's components and jobs Stop background jobs holds off, and that it puts each back. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
-public class BackgroundWorkTest {
+public class BackgroundJobsTest {
     private static final String FBNS = "com.facebook.rti.push.service.FbnsService";
     private static final String PREFETCH = "com.instagram.jobscheduler.bgfetch.scheduler.IgBgFetchSchedulerService";
     private static final String TASK_LIFE = "com.instagram.util.startup.tracking.TaskLifeDetectingService";
@@ -72,10 +72,10 @@ public class BackgroundWorkTest {
         PauseForTests.resume();
         HookStatus.clear();
         if (context != null) {
-            context.getSharedPreferences(BackgroundWork.PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit();
-            context.getDatabasePath(BackgroundWork.WORK_DATABASE).delete();
+            context.getSharedPreferences(BackgroundJobs.PREFERENCES, Context.MODE_PRIVATE).edit().clear().commit();
+            context.getDatabasePath(BackgroundJobs.WORK_DATABASE).delete();
         }
-        BackgroundWork.resetForTests();
+        BackgroundJobs.resetForTests();
     }
 
     private void notifications(boolean on) {
@@ -99,8 +99,8 @@ public class BackgroundWorkTest {
         assertEquals(Boolean.FALSE, Settings.STOP_PUSH_WHEN_SILENT.defaultValue);
         assertEquals(Boolean.FALSE, Settings.STOP_BACKGROUND_REFRESH.defaultValue);
         assertEquals(Boolean.FALSE, Settings.STOP_BACKGROUND_TRACKING.defaultValue);
-        BackgroundWork.apply(context, true, true);
-        for (String name : BackgroundWork.COMPONENTS.keySet()) {
+        BackgroundJobs.apply(context, true, true);
+        for (String name : BackgroundJobs.COMPONENTS.keySet()) {
             assertEquals(name, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(name));
         }
     }
@@ -108,29 +108,29 @@ public class BackgroundWorkTest {
     /** Push goes off only while notifications are off, and each other group with its own switch alone. */
     @Test
     public void eachGroupAnswersToItsOwnSwitch() {
-        assertTrue(BackgroundWork.off(Group.PUSH, true, false, false, false));
-        assertFalse(BackgroundWork.off(Group.PUSH, true, true, false, false));
-        assertFalse(BackgroundWork.off(Group.PUSH, false, false, true, true));
-        assertTrue(BackgroundWork.off(Group.REFRESH, false, true, true, false));
-        assertFalse(BackgroundWork.off(Group.REFRESH, true, false, false, true));
-        assertTrue(BackgroundWork.off(Group.TRACKING, false, true, false, true));
-        assertFalse(BackgroundWork.off(Group.TRACKING, true, false, true, false));
-        assertEquals(0, BackgroundWork.groupsOff(false, true, false, true, true));
+        assertTrue(BackgroundJobs.off(Group.PUSH, true, false, false, false));
+        assertFalse(BackgroundJobs.off(Group.PUSH, true, true, false, false));
+        assertFalse(BackgroundJobs.off(Group.PUSH, false, false, true, true));
+        assertTrue(BackgroundJobs.off(Group.REFRESH, false, true, true, false));
+        assertFalse(BackgroundJobs.off(Group.REFRESH, true, false, false, true));
+        assertTrue(BackgroundJobs.off(Group.TRACKING, false, true, false, true));
+        assertFalse(BackgroundJobs.off(Group.TRACKING, true, false, true, false));
+        assertEquals(0, BackgroundJobs.groupsOff(false, true, false, true, true));
     }
 
     @Test
     public void pushIsHeldOffOnlyWhileNotificationsAreOff() {
         Settings.STOP_PUSH_WHEN_SILENT.save(true);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(FBNS));
 
         notifications(false);
-        BackgroundWork.apply(context, false, true);
+        BackgroundJobs.apply(context, false, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(FBNS));
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(PREFETCH));
 
         notifications(true);
-        BackgroundWork.apply(context, false, true);
+        BackgroundJobs.apply(context, false, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(FBNS));
     }
 
@@ -140,33 +140,33 @@ public class BackgroundWorkTest {
         packages.setComponentEnabledSetting(component(PREFETCH), PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP);
         Settings.STOP_BACKGROUND_REFRESH.save(true);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(PREFETCH));
 
         Settings.STOP_BACKGROUND_REFRESH.save(false);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(PREFETCH));
-        assertTrue(context.getSharedPreferences(BackgroundWork.PREFERENCES, Context.MODE_PRIVATE).getAll().isEmpty());
+        assertTrue(context.getSharedPreferences(BackgroundJobs.PREFERENCES, Context.MODE_PRIVATE).getAll().isEmpty());
     }
 
     @Test
     public void pausedOrWithoutThePatchEverythingGoesBack() {
         Settings.STOP_BACKGROUND_TRACKING.save(true);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(TASK_LIFE));
 
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(TASK_LIFE));
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
 
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(TASK_LIFE));
         // A later build patched without it lets go of what this one held.
-        BackgroundWork.resetForTests();
-        BackgroundWork.apply(context, true, false);
+        BackgroundJobs.resetForTests();
+        BackgroundJobs.apply(context, true, false);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(TASK_LIFE));
     }
 
@@ -174,7 +174,7 @@ public class BackgroundWorkTest {
     @Test
     public void instagramCantTurnAHeldComponentBackOn() {
         Settings.STOP_BACKGROUND_REFRESH.save(true);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         AppIcon.setComponentEnabledSetting(packages, component(PREFETCH),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(PREFETCH));
@@ -184,45 +184,45 @@ public class BackgroundWorkTest {
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(OTHER));
 
         Settings.STOP_BACKGROUND_REFRESH.save(false);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(PREFETCH));
     }
 
     @Test
     public void aJobForAHeldServiceIsAnsweredButNotScheduled() {
-        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundWork.schedule(jobs, job(7, PREFETCH)));
+        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundJobs.schedule(jobs, job(7, PREFETCH)));
         assertEquals(1, jobs.getAllPendingJobs().size());
 
         Settings.STOP_BACKGROUND_REFRESH.save(true);
-        BackgroundWork.apply(context, true, true);
+        BackgroundJobs.apply(context, true, true);
         // The one already pending is cancelled with the hold.
         assertEquals(0, jobs.getAllPendingJobs().size());
-        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundWork.schedule(jobs, job(8, PREFETCH)));
+        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundJobs.schedule(jobs, job(8, PREFETCH)));
         assertEquals(0, jobs.getAllPendingJobs().size());
-        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundWork.schedule(jobs, job(9, OTHER)));
+        assertEquals(JobScheduler.RESULT_SUCCESS, BackgroundJobs.schedule(jobs, job(9, OTHER)));
         assertEquals(1, jobs.getAllPendingJobs().size());
     }
 
     @Test
     public void enqueueMethodsAskByTheirUniqueName() {
-        assertFalse(BackgroundWork.skipWork("ig_family_app_last_used_states_logging_background_work"));
+        assertFalse(BackgroundJobs.skipWork("ig_family_app_last_used_states_logging_background_work"));
         Settings.STOP_BACKGROUND_TRACKING.save(true);
-        assertTrue(BackgroundWork.skipWork("ig_family_app_last_used_states_logging_background_work"));
-        assertFalse(BackgroundWork.skipWork("FCMPushabilityCheckJob"));
+        assertTrue(BackgroundJobs.skipWork("ig_family_app_last_used_states_logging_background_work"));
+        assertFalse(BackgroundJobs.skipWork("FCMPushabilityCheckJob"));
 
         Settings.STOP_PUSH_WHEN_SILENT.save(true);
-        assertFalse(BackgroundWork.skipWork("FCMPushabilityCheckJob"));
+        assertFalse(BackgroundJobs.skipWork("FCMPushabilityCheckJob"));
         notifications(false);
-        assertTrue(BackgroundWork.skipWork("FCMPushabilityCheckJob"));
-        assertTrue(BackgroundWork.skipWork("ig_emergency_push_periodic_fetch_work"));
-        assertFalse(BackgroundWork.skipWork("some_other_work"));
-        SettingsContextRule.withoutContext(() -> assertFalse(BackgroundWork.skipWork("FCMPushabilityCheckJob")));
+        assertTrue(BackgroundJobs.skipWork("FCMPushabilityCheckJob"));
+        assertTrue(BackgroundJobs.skipWork("ig_emergency_push_periodic_fetch_work"));
+        assertFalse(BackgroundJobs.skipWork("some_other_work"));
+        SettingsContextRule.withoutContext(() -> assertFalse(BackgroundJobs.skipWork("FCMPushabilityCheckJob")));
     }
 
     /** Enqueued work of a stopped worker is cancelled with its job; running work and other workers stay. */
     @Test
     public void periodicWorkIsCancelledInWorkManagersDatabase() {
-        File file = context.getDatabasePath(BackgroundWork.WORK_DATABASE);
+        File file = context.getDatabasePath(BackgroundJobs.WORK_DATABASE);
         file.getParentFile().mkdirs();
         try (SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(file, null)) {
             db.execSQL("CREATE TABLE WorkSpec (id TEXT NOT NULL PRIMARY KEY, state INTEGER NOT NULL, "
@@ -237,7 +237,7 @@ public class BackgroundWorkTest {
         jobs.schedule(new JobInfo.Builder(41, component("androidx.work.impl.background.systemjob.SystemJobService"))
                 .setMinimumLatency(60_000L).build());
 
-        BackgroundWork.cancelWork(context, Arrays.asList(FAMILY_WORKER));
+        BackgroundJobs.cancelWork(context, Arrays.asList(FAMILY_WORKER));
 
         assertEquals(0, jobs.getAllPendingJobs().size());
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
@@ -250,8 +250,8 @@ public class BackgroundWorkTest {
 
     @Test
     public void noDatabaseIsNothingToCancel() {
-        BackgroundWork.cancelWork(context, Arrays.asList(FAMILY_WORKER));
-        assertFalse(context.getDatabasePath(BackgroundWork.WORK_DATABASE).exists());
-        assertEquals("?, ?, ?", BackgroundWork.placeholders(3));
+        BackgroundJobs.cancelWork(context, Arrays.asList(FAMILY_WORKER));
+        assertFalse(context.getDatabasePath(BackgroundJobs.WORK_DATABASE).exists());
+        assertEquals("?, ?, ?", BackgroundJobs.placeholders(3));
     }
 }
