@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 public class ReportProblemFormTest {
     @Test
     public void theLinkPointsAtThisRepositorysBugFormAndItsFields() throws IOException {
-        assertEquals("SysAdminDoc/HushGram", ReportProblemForm.REPOSITORY);
+        assertEquals("sherifrahim/HushGram", ReportProblemForm.REPOSITORY);
         File form = new File(root(), ".github/ISSUE_TEMPLATE/bug_report.yml");
         assertTrue("no bug form at " + form, form.isFile());
         String yaml = new String(Files.readAllBytes(form.toPath()), StandardCharsets.UTF_8);

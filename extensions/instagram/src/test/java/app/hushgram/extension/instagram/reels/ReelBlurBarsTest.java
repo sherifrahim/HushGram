@@ -1069,6 +1069,63 @@ public class ReelBlurBarsTest {
     }
 
     @Test
+    public void aDarkEdgeCarriesOnDarkWhereTheBlurMeetsTheReel() {
+        Bitmap raw = Bitmap.createBitmap(20, 40, Bitmap.Config.ARGB_8888);
+        raw.eraseColor(Color.BLACK);
+        for (int y = 20; y < 40; y++) for (int x = 0; x < 20; x++) raw.setPixel(x, y, Color.WHITE);
+
+        Bitmap whole = ReelBlurBars.blur(raw, null, false);
+
+        assertEquals(40, whole.getHeight());
+        assertEquals(Color.BLACK, whole.getPixel(10, 0));
+        assertEquals("only the picture", 20, ReelBlurBars.blur(raw, null).getHeight());
+        raw.eraseColor(Color.BLACK);
+        assertNull("nothing but black", ReelBlurBars.blur(raw, null, false));
+    }
+
+    @Test
+    public void aViewerOpenedOverTheReelsTabIsTheOneOnTop() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.widget.FrameLayout window = new android.widget.FrameLayout(context);
+        android.widget.FrameLayout tab = new android.widget.FrameLayout(context);
+        android.widget.FrameLayout opened = new android.widget.FrameLayout(context);
+        View reels = new View(context);
+        View profiles = new View(context);
+        tab.addView(reels);
+        opened.addView(profiles);
+        window.addView(tab);
+        window.addView(opened);
+
+        assertTrue(ReelBlurBars.over(profiles, reels));
+        assertFalse(ReelBlurBars.over(reels, profiles));
+        tab.setZ(4f);
+        assertTrue("raised over it", ReelBlurBars.over(reels, profiles));
+        assertFalse("not in one window", ReelBlurBars.over(reels, new View(context)));
+        assertFalse(ReelBlurBars.over(reels, reels));
+    }
+
+    @Test
+    public void theWindowInUseIsOnTopAndWithNeitherInUseTheNewerOne() {
+        assertTrue(ReelBlurBars.windowOver(true, false, false));
+        assertFalse(ReelBlurBars.windowOver(false, true, true));
+        assertTrue(ReelBlurBars.windowOver(false, false, true));
+        assertFalse(ReelBlurBars.windowOver(false, false, false));
+    }
+
+    @Test
+    public void aDecodersGreenPaddingStaysOutOfTheBlur() {
+        int green = Color.rgb(0, 135, 0);
+        int[] pixels = new int[20 * 30];
+        java.util.Arrays.fill(pixels, Color.rgb(90, 90, 90));
+        for (int y = 0; y < 30; y++) pixels[y * 20 + 19] = green;
+        for (int x = 0; x < 20; x++) pixels[29 * 20 + x] = green;
+
+        ReelBlurBars.withoutPadding(pixels, 20, 30);
+
+        for (int pixel : pixels) assertEquals(Color.rgb(90, 90, 90), pixel);
+    }
+
+    @Test
     public void theBlurSoftensAHardEdgeAndKeepsItOpaque() {
         int[] edge = new int[8 * 4];
         for (int y = 0; y < 4; y++) for (int x = 0; x < 8; x++) edge[y * 8 + x] = x < 4 ? Color.WHITE : Color.rgb(20, 20, 20);

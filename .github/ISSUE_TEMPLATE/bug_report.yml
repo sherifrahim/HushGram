@@ -10,8 +10,8 @@ body:
 
         Thanks for taking the time to report this. Before you start:
 
-        - **Check whether it's already reported.** Search the [open and closed bug reports](https://github.com/SysAdminDoc/HushGram/issues?q=is%3Aissue%20label%3Abug). If yours was closed and it still happens, comment on it and we'll reopen it. GitHub doesn't let the person who reported something reopen it.
-        - **Not sure it's a bug?** Ask in [Discussions](https://github.com/SysAdminDoc/HushGram/discussions) instead.
+        - **Check whether it's already reported.** Search the [open and closed bug reports](https://github.com/sherifrahim/HushGram/issues?q=is%3Aissue%20label%3Abug). If yours was closed and it still happens, comment on it and we'll reopen it. GitHub doesn't let the person who reported something reopen it.
+        - **This is the Clean look fork.** Report it here, not to HushGram's own project, unless it happens with HushGram's own build too.
         - **Patching stopped with an error?** That usually means Instagram moved something in a new build. Say which Instagram version you picked, and paste the error.
   - type: input
     id: versions

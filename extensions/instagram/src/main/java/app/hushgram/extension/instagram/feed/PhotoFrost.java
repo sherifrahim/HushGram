@@ -30,6 +30,7 @@ import java.util.ArrayDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.hushgram.extension.instagram.reels.ReelBlurBars;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -127,7 +128,11 @@ final class PhotoFrost extends Drawable {
             Bitmap frame = video.getBitmap(PhotoGlow.WIDE, Math.min(lines, 256));
             if (frame == null) return;
             int first = Math.max(0, frame.getHeight() - TALL);
-            hand(() -> pixels(frame, first), false);
+            hand(() -> {
+                int[] lower = pixels(frame, first);
+                ReelBlurBars.withoutPadding(lower, PhotoGlow.WIDE, lower.length / PhotoGlow.WIDE);
+                return lower;
+            }, false);
             return;
         }
         Picture picture = new Picture();

@@ -10,7 +10,7 @@ body:
 
         Before you start:
 
-        - **Check whether someone already asked.** Search the [feature requests](https://github.com/SysAdminDoc/HushGram/issues?q=is%3Aissue%20label%3Aenhancement). If yours was closed and you have something to add, comment on it and we'll reopen it. GitHub doesn't let the person who asked reopen it.
+        - **Check whether someone already asked.** Search the [feature requests](https://github.com/sherifrahim/HushGram/issues?q=is%3Aissue%20label%3Aenhancement). If yours was closed and you have something to add, comment on it and we'll reopen it. GitHub doesn't let the person who asked reopen it.
         - **Seen it done elsewhere?** A link to another patch source, an LSPosed module or a browser extension that does it helps a lot.
   - type: textarea
     id: requested_behavior

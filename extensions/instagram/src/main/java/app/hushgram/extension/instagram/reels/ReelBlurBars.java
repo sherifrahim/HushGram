@@ -640,6 +640,54 @@ public final class ReelBlurBars {
         return attached && shown && windowVisibility == View.VISIBLE;
     }
 
+    /** Whether another viewer in front is over [group], [own]'s. Two at once would take the bands off each other. */
+    private static boolean covered(Controller own, ViewGroup group) {
+        synchronized (CONTROLLERS) {
+            for (Controller controller : CONTROLLERS.values()) {
+                ViewGroup other = controller.pager.get();
+                if (other != null && other != group && controller.inFrontNow() && other.getGlobalVisibleRect(new Rect())
+                        && (other.getRootView() == group.getRootView() ? over(other, group) : windowOver(
+                                other.hasWindowFocus(), group.hasWindowFocus(), controller.listenedAs > own.listenedAs))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a viewer's window is over another's. Instagram opens a profile's reel in an activity over the first,
+     * which stays visible under it: the one in use has the focus, and with a sheet or the shade up the newer is on top.
+     */
+    static boolean windowOver(boolean focused, boolean otherFocused, boolean newer) {
+        return focused != otherFocused ? focused : newer;
+    }
+
+    /** How many viewers have come into a window so far. Main thread only. */
+    private static int listened;
+
+    /** Whether [view] is drawn after [other], over it, going by where the parent they share holds them. */
+    static boolean over(View view, View other) {
+        Map<View, View> under = new java.util.IdentityHashMap<>();
+        for (View step = other; step != null; step = parentOf(step)) {
+            View parent = parentOf(step);
+            if (parent != null) under.put(parent, step);
+        }
+        for (View step = view; step != null; step = parentOf(step)) {
+            View parent = parentOf(step);
+            View beside = parent == null ? null : under.get(parent);
+            if (beside == null) continue;
+            if (beside == step) return false;
+            if (step.getZ() != beside.getZ()) return step.getZ() > beside.getZ();
+            return ((ViewGroup) parent).indexOfChild(step) > ((ViewGroup) parent).indexOfChild(beside);
+        }
+        return false;
+    }
+
+    @Nullable private static View parentOf(View view) {
+        return view.getParent() instanceof View ? (View) view.getParent() : null;
+    }
+
     /** How many pagers still have a listener on their window's observer, for tests. */
     static int listenerCount() {
         int count = 0;
@@ -675,6 +723,8 @@ public final class ReelBlurBars {
         private final BooleanSupplier on;
         /** Whether this controller is on the window's observer. Off while the pager is detached. */
         boolean listening;
+        /** Its turn among the viewers that came into a window ({@link #listened}). */
+        int listenedAs;
         /** Whether this controller is on the window's pre-draw callbacks. Only while the loop is asleep. */
         boolean drawListening;
         /** Whether the loop stopped because the pager wasn't in front. A layout, scroll, draw or window focus change wakes it. */
@@ -721,6 +771,7 @@ public final class ReelBlurBars {
             observer.addOnGlobalLayoutListener(this);
             observer.addOnWindowFocusChangeListener(this);
             listening = true;
+            listenedAs = ++listened;
             drawListening = false;
             if (asleep) watchDraws(group, true);
         }
@@ -870,6 +921,11 @@ public final class ReelBlurBars {
         }
 
         private void scan(ViewGroup group) {
+            if (covered(this, group)) {
+                // A reel opened from a profile plays over the Reels tab, which stays shown under it.
+                releaseAll();
+                return;
+            }
             List<View> kept = new ArrayList<>();
             View bar = stripBar(group);
             Bands bands = bands(group, bar);
@@ -969,7 +1025,8 @@ public final class ReelBlurBars {
             if (raw == null) return null;
             if (stripRaw != null && stripRaw != raw) stripRaw.recycle();
             stripRaw = raw;
-            Bitmap blurred = blur(raw, stripBlurred);
+            // Meeting the reel's own edge, a dark sky or a black bar in the video has to carry on as dark as it is.
+            Bitmap blurred = blur(raw, stripBlurred, !Settings.softensReelBars());
             if (blurred != null) stripBlurred = blurred;
             return blurred;
         }
@@ -1383,12 +1440,20 @@ public final class ReelBlurBars {
      */
     @Nullable
     static Bitmap blur(Bitmap raw, @Nullable Bitmap reuse) {
+        return blur(raw, reuse, true);
+    }
+
+    /** {@link #blur(Bitmap, Bitmap)}, its black edges kept unless [trimmed]. */
+    @Nullable
+    static Bitmap blur(Bitmap raw, @Nullable Bitmap reuse, boolean trimmed) {
         int width = raw.getWidth();
         int height = raw.getHeight();
         int[] pixels = new int[width * height];
         raw.getPixels(pixels, 0, width, 0, 0, width, height);
+        withoutPadding(pixels, width, height);
         Rect kept = trim(pixels, width, height);
         if (kept == null) return null;
+        if (!trimmed) kept.set(0, 0, width, height);
         int w = kept.width();
         int h = kept.height();
         int[] part = new int[w * h];
@@ -1402,6 +1467,19 @@ public final class ReelBlurBars {
         out.setPixels(part, 0, w, 0, 0, w, h);
         if (reuse != null && reuse != out) reuse.recycle();
         return out;
+    }
+
+    /** The least a small copy measures for its last column and line to be given up. */
+    static final int PADDED = 16;
+
+    /**
+     * Gives a small copy of a video's frame its last column and line from the ones before them. A decoder can pad a
+     * frame there with green, which the video on screen is cropped of but the copy isn't, and the blur spread it.
+     */
+    public static void withoutPadding(int[] pixels, int width, int height) {
+        if (width < PADDED || height < PADDED) return;
+        for (int y = 0; y < height; y++) pixels[y * width + width - 1] = pixels[y * width + width - 2];
+        System.arraycopy(pixels, (height - 2) * width, pixels, (height - 1) * width, width);
     }
 
     /**
