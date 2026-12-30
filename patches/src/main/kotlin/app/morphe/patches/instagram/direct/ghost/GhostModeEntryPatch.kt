@@ -130,7 +130,7 @@ internal fun BytecodePatchContext.addGhostEntries(): Boolean {
     val entries = try {
         findGhostEntries()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Ghost mode is still in ModernInsta settings, and the long press on New message is left out of the older inbox top bar.")
+        patchLog.warning("${refusal.message}. Ghost mode is still in Hush+ settings, and the long press on New message is left out of the older inbox top bar.")
         return false
     }
     olderBars[this] = entries
@@ -175,7 +175,7 @@ internal fun BytecodePatchContext.addGhostAction(): Boolean {
     val found = try {
         findGhostAction()
     } catch (refusal: PatchException) {
-        patchLog.warning("${refusal.message}. Ghost mode is still in ModernInsta settings, and the long press on New message is left out of the newer inbox top bar.")
+        patchLog.warning("${refusal.message}. Ghost mode is still in Hush+ settings, and the long press on New message is left out of the newer inbox top bar.")
         return false
     }
     newerBars[this] = found

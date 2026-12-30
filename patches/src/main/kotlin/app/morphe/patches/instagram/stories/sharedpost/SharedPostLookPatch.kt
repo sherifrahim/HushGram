@@ -287,7 +287,7 @@ val sharedPostLookPatch = bytecodePatch(
     name = "iOS look for shared posts",
     description = "A post you share to your story gets a bigger card with a soft shadow and a semibold name, " +
         "the way the iPhone app draws it. Tapping the sticker still cycles its styles. " +
-        "Starts off. Turn it on in ModernInsta settings > Stories.",
+        "Starts off. Turn it on in Hush+ settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)

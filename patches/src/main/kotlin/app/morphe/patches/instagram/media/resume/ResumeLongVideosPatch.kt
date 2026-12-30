@@ -126,7 +126,7 @@ val resumeLongVideosPatch = bytecodePatch(
     name = "Resume long videos",
     description = "A video or reel longer than two minutes picks up where you left off the next time you play it " +
         "on the same account. Live videos and ads start as usual. A second switch, Keep your place in feed videos, picks " +
-        "up any feed video you scroll back to until you close Instagram. Starts off. Turn them on in ModernInsta settings > " +
+        "up any feed video you scroll back to until you close Instagram. Starts off. Turn them on in Hush+ settings > " +
         "Playback.",
     default = true,
 ) {

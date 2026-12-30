@@ -115,7 +115,7 @@ public class ShimmerTitleTest {
         scale.invoke(null, 0f);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
             assertFalse(ValueAnimator.areAnimatorsEnabled());
-            TextView title = title("ModernInsta");
+            TextView title = title("Hush+");
             FrameLayout root = new FrameLayout(controller.get());
             root.addView(title);
             controller.get().setContentView(root);
@@ -164,7 +164,7 @@ public class ShimmerTitleTest {
     }
 
     private static TextView shownIn(Activity activity) {
-        TextView title = title("ModernInsta");
+        TextView title = title("Hush+");
         FrameLayout root = new FrameLayout(activity);
         root.addView(title);
         activity.setContentView(root);
@@ -205,7 +205,7 @@ public class ShimmerTitleTest {
     }
 
     private static java.lang.ref.WeakReference<TextView> wornAndDropped() {
-        TextView title = title("ModernInsta");
+        TextView title = title("Hush+");
         ShimmerTitle.wear(title);
         assertTrue(ShimmerTitle.wears(title));
         return new java.lang.ref.WeakReference<>(title);

@@ -481,7 +481,7 @@ public class LargerPhotosTest {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         try {
-            write(reply, "reply sized by a ModernInsta run");
+            write(reply, "reply sized by a Hush+ run");
             write(note, "4320");
             LargerPhotos.atStart(application);
             assertFalse("a paused run kept replies sized for 4320", reply.exists());

@@ -50,7 +50,7 @@ internal const val PLUS_SNAPSHOT = "Lcom/meta/foa/subs/entrypointexperience/Meta
 val hidePlusUpsellPatch = bytecodePatch(
     name = "Hide Instagram Plus prompts",
     description = "Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with " +
-        "Plus is turned on. Starts off. Turn it on in ModernInsta settings > Ads and privacy.",
+        "Plus is turned on. Starts off. Turn it on in Hush+ settings > Ads and privacy.",
 ) {
     category("Ads")
     dependsOn(settingsPatch, instagramExtensionPatch)

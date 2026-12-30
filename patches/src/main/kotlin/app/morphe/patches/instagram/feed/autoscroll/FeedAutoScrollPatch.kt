@@ -27,7 +27,7 @@ internal const val FEED_AUTO_SCROLL_STATUS = "feedAutoScroll"
 val feedAutoScrollPatch = bytecodePatch(
     name = "Auto scroll in Home",
     description = "Moves Home on to the next post by itself. A video moves on when it ends, a photo or carousel after " +
-        "the time you pick. Touching the screen holds it. Starts off. Turn it on in ModernInsta settings > Feed.",
+        "the time you pick. Touching the screen holds it. Starts off. Turn it on in Hush+ settings > Feed.",
 ) {
     category("Fixes")
     dependsOn(settingsPatch, instagramExtensionPatch)

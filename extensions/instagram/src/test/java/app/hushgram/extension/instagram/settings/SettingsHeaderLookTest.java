@@ -203,10 +203,10 @@ public class SettingsHeaderLookTest {
     @Test public void itStartsOnHushGramsLogoAndName() {
         assertEquals("", Settings.SETTINGS_HEADER_NAME.defaultValue);
         assertEquals(SettingsHeader.Logo.HUSHGRAM, Settings.SETTINGS_HEADER_LOGO.defaultValue);
-        assertEquals("ModernInsta", SettingsHeader.name());
+        assertEquals("Hush+", SettingsHeader.name());
         assertEquals(SettingsHeader.Logo.HUSHGRAM, SettingsHeader.shownLogo(app()));
         View header = header();
-        assertEquals("ModernInsta", nameIn(header));
+        assertEquals("Hush+", nameIn(header));
         assertNotNull(logoIn(header));
         TextView version = header.findViewWithTag(SettingsHeader.VERSION);
         assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
@@ -273,7 +273,7 @@ public class SettingsHeaderLookTest {
                         text.exactCenterY(), logo.exactCenterY(), 2 * density);
                 assertTrue(label + ": the version under the name", versioned.top >= named.bottom);
                 assertEquals(label + ": the name on one line", 1, name.getLineCount());
-                assertEquals(label + ": ModernInsta whole", 0, name.getLayout().getEllipsisCount(0));
+                assertEquals(label + ": Hush+ whole", 0, name.getLayout().getEllipsisCount(0));
                 assertTrue(label + ": the version on two lines at most", version.getLineCount() <= 2);
                 for (int line = 0; line < version.getLineCount(); line++) {
                     assertEquals(label + ": the version never cut short", 0, version.getLayout().getEllipsisCount(line));
@@ -296,10 +296,10 @@ public class SettingsHeaderLookTest {
 
     @Test public void aBlankNameShowsHushGram() {
         Settings.SETTINGS_HEADER_NAME.save("");
-        assertEquals("ModernInsta", SettingsHeader.name());
+        assertEquals("Hush+", SettingsHeader.name());
         Settings.SETTINGS_HEADER_NAME.save("   \n\t  ");
-        assertEquals("only spaces is blank too", "ModernInsta", SettingsHeader.name());
-        assertEquals("ModernInsta", nameIn(header()));
+        assertEquals("only spaces is blank too", "Hush+", SettingsHeader.name());
+        assertEquals("Hush+", nameIn(header()));
     }
 
     @Test public void aTypedNameIsTrimmedToOneLineAndCapped() {
@@ -323,7 +323,7 @@ public class SettingsHeaderLookTest {
         Settings.SETTINGS_HEADER_LOGO.save(SettingsHeader.Logo.INSTAGRAM);
         assertEquals(SettingsHeader.Logo.INSTAGRAM, SettingsHeader.shownLogo(app()));
         assertNotNull(logoIn(header()));
-        assertEquals("ModernInsta", nameIn(header()));
+        assertEquals("Hush+", nameIn(header()));
     }
 
     @Test public void aPickedPictureIsShrunkKeptAndShownAfterARestart() throws Exception {
@@ -382,7 +382,7 @@ public class SettingsHeaderLookTest {
         assertEquals("", Settings.SETTINGS_HEADER_NAME.savedValue());
         assertEquals(SettingsHeader.Logo.HUSHGRAM, Settings.SETTINGS_HEADER_LOGO.savedValue());
         assertFalse("the picture's copy goes too", copy().exists());
-        assertEquals("ModernInsta", SettingsHeader.name());
+        assertEquals("Hush+", SettingsHeader.name());
         assertEquals(SettingsHeader.Logo.HUSHGRAM, SettingsHeader.shownLogo(app()));
     }
 
@@ -413,11 +413,11 @@ public class SettingsHeaderLookTest {
         assertEquals("Settings page logo", logos.getTitle().toString());
         List<String> entries = new ArrayList<>();
         for (CharSequence choice : logos.getEntries()) entries.add(choice.toString());
-        assertEquals(Arrays.asList("ModernInsta's logo", "Instagram's icon", "Your picture"), entries);
+        assertEquals(Arrays.asList("Hush+'s logo", "Instagram's icon", "Your picture"), entries);
         assertEquals("HUSHGRAM", logos.getValue());
-        assertEquals("ModernInsta's logo shows at the top of this page.", logos.getSummary().toString());
+        assertEquals("Hush+'s logo shows at the top of this page.", logos.getSummary().toString());
         assertEquals("Settings page name", name.getTitle().toString());
-        assertEquals("The top of ModernInsta's main page says ModernInsta.", name.getSummary().toString());
+        assertEquals("The top of Hush+'s main page says Hush+.", name.getSummary().toString());
         assertEquals("Reset the settings page header", reset.getTitle().toString());
 
         // Your picture opens the picker and changes nothing until a picture comes back.
@@ -469,7 +469,7 @@ public class SettingsHeaderLookTest {
                 (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
         // In category view the row sits on Settings entry's own page, so it names the page it changes (#951).
         assertTrue(String.valueOf(row.getDialogMessage()),
-                row.getDialogMessage().toString().startsWith("A name of your own at the top of ModernInsta's main page,"));
+                row.getDialogMessage().toString().startsWith("A name of your own at the top of Hush+'s main page,"));
         row.showDialog(null);
         AlertDialog dialog = (AlertDialog) row.getDialog();
         row.getEditText().setText("  Quiet   Gram ");
@@ -477,15 +477,15 @@ public class SettingsHeaderLookTest {
         finish();
         assertFalse(dialog.isShowing());
         assertEquals("Quiet Gram", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of ModernInsta's main page says Quiet Gram.", bare(row.getSummary()));
+        assertEquals("The top of Hush+'s main page says Quiet Gram.", bare(row.getSummary()));
         assertEquals("Quiet Gram", nameIn(pageHeader()));
 
         Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
         reset.getOnPreferenceClickListener().onPreferenceClick(reset);
         finish();
         assertEquals("", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of ModernInsta's main page says ModernInsta.", row.getSummary().toString());
-        assertEquals("ModernInsta", nameIn(pageHeader()));
+        assertEquals("The top of Hush+'s main page says Hush+.", row.getSummary().toString());
+        assertEquals("Hush+", nameIn(pageHeader()));
     }
 
     /**
@@ -495,7 +495,7 @@ public class SettingsHeaderLookTest {
     @Test public void aHeaderAlreadyDrawnShowsTheNewNameAndLogo() throws Exception {
         open();
         View shown = pageHeader();
-        assertEquals("ModernInsta", nameIn(shown));
+        assertEquals("Hush+", nameIn(shown));
 
         HushgramPreferenceFragment.SettingsNameRow row =
                 (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
@@ -517,9 +517,9 @@ public class SettingsHeaderLookTest {
         reset.getOnPreferenceClickListener().onPreferenceClick(reset);
         finish();
         again = pageHeaderAgain(shown);
-        assertEquals("ModernInsta", nameIn(again));
+        assertEquals("Hush+", nameIn(again));
         drawn = logoIn(again);
-        assertFalse("ModernInsta's logo again, not the picture",
+        assertFalse("Hush+'s logo again, not the picture",
                 drawn instanceof BitmapDrawable && ((BitmapDrawable) drawn).getBitmap().getPixel(10, 10) == Color.RED);
     }
 }

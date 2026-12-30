@@ -21,7 +21,7 @@ val searchBlockedAccountsPatch = bytecodePatch(
     name = "Search blocked accounts",
     description = "Adds a search box above your blocked accounts that finds them by username or name. " +
         "While you type, the rest of your list loads page by page, and a line under the box says how many " +
-        "matched out of how many loaded. Starts off. Turn it on in ModernInsta settings > Ads and privacy.",
+        "matched out of how many loaded. Starts off. Turn it on in Hush+ settings > Ads and privacy.",
     default = true,
 ) {
     category("Privacy")

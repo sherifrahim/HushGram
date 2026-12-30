@@ -321,7 +321,7 @@ public final class BackgroundPlayService extends Service {
         private MediaSession session(String label, String text, boolean playing) {
             MediaSession media = session;
             if (media == null) {
-                media = new MediaSession(context, "ModernInsta background playback");
+                media = new MediaSession(context, "Hush+ background playback");
                 media.setCallback(new MediaSession.Callback() {
                     @Override
                     public void onPlay() {

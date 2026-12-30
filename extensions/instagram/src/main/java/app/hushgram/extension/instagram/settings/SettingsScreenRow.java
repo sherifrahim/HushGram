@@ -157,7 +157,7 @@ final class SettingsScreenRow {
         LinearLayout.LayoutParams markSize = new LinearLayout.LayoutParams(size, size);
         markSize.setMarginEnd(dp(context, 16));
         row.addView(mark, markSize);
-        finish(row, L10n.t(context, "ModernInsta settings"), colors);
+        finish(row, L10n.t(context, "Hush+ settings"), colors);
 
         row.setOnClickListener(tapped -> {
             Activity activity = activityOf(tapped.getContext());

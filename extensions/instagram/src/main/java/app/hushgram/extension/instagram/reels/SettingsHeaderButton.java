@@ -52,7 +52,7 @@ public final class SettingsHeaderButton {
     static final String ROUTE = FamilyNames.REELS_TAB;
     static final String PLACED = "Home header Settings button placed";
     static final String NO_ROW = "Home header Settings button not placed, no row to put it in";
-    static final String OPENED = "Home header Settings button opened ModernInsta settings";
+    static final String OPENED = "Home header Settings button opened Hush+ settings";
     static final String NO_HOST = "Home header Settings button found no screen to open settings over";
 
     /** Stands in for the settings request in tests, or null to ask {@link SettingsEntry}. */
@@ -115,7 +115,7 @@ public final class SettingsHeaderButton {
                 return;
             }
             HookStatus.counted(ROUTE, OPENED);
-            Logger.printDebug(() -> "Reels tab: the header's Settings button opened ModernInsta settings");
+            Logger.printDebug(() -> "Reels tab: the header's Settings button opened Hush+ settings");
         } catch (Throwable failure) {
             HookStatus.threw(ROUTE, "settings button tap", failure);
             Logger.printException(() -> "Reels tab: the header's Settings button failed", failure);
@@ -143,7 +143,7 @@ public final class SettingsHeaderButton {
                 && ripple.resourceId != 0) {
             button.setBackgroundResource(ripple.resourceId);
         }
-        button.setContentDescription(L10n.t("ModernInsta settings"));
+        button.setContentDescription(L10n.t("Hush+ settings"));
         button.setOnClickListener(SettingsHeaderButton::press);
         return button;
     }

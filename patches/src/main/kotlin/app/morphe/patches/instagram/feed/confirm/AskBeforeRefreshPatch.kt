@@ -103,7 +103,7 @@ val askBeforeRefreshPatch = bytecodePatch(
     name = "Ask before a refresh",
     description = "Asks you to confirm before pulling down, or tapping the tab you're on again, refreshes Home, " +
         "Reels or another list, so an accidental pull or tap doesn't replace what you were reading. Starts off. " +
-        "Turn it on in ModernInsta settings > Feed.",
+        "Turn it on in Hush+ settings > Feed.",
     default = true,
 ) {
     category("Feed")

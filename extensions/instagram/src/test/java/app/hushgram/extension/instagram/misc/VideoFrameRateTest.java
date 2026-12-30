@@ -405,10 +405,10 @@ public class VideoFrameRateTest {
 
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         run(FRAME_MS);
-        assertWindow("ModernInsta paused", 0, 0f);
+        assertWindow("Hush+ paused", 0, 0f);
         PauseForTests.resume();
         run(1000);
-        assertWindow("ModernInsta on again", 10, 0f);
+        assertWindow("Hush+ on again", 10, 0f);
 
         VideoFrameRate.quiet(decor);
         assertWindow("activity paused", 0, 0f);

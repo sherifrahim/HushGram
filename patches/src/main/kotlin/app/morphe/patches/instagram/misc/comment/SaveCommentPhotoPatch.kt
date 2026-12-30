@@ -50,7 +50,7 @@ val saveCommentPhotoPatch = bytecodePatch(
         "reply to a comment with a GIF, sending that same GIF back as your reply, or show a comment GIF's or " +
         "sticker's name in that menu. A GIF it saved, picked again from your gallery in a comment, goes up " +
         "animated instead of as a still. Favorite comment GIFs keeps GIFs you like in a list on your phone, " +
-        "to send again as a reply from any comment's menu. Starts off. Turn it on in ModernInsta settings > Comments.",
+        "to send again as a reply from any comment's menu. Starts off. Turn it on in Hush+ settings > Comments.",
     default = true,
 ) {
     category("Comments")

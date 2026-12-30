@@ -1293,7 +1293,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment page = pageIn(controller);
             Preference row = page.findPreference(Settings.SAVE_TREE.key);
-            assertEquals(L10n.f("ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
+            assertEquals(L10n.f("Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
                     L10n.isolate("Download/.Insta")), String.valueOf(row.getSummary()));
             assertEquals("the name is what saves use now", HushgramPreferenceFragment.folderSummary("Instagram"),
                     String.valueOf(page.findPreference(Settings.SAVE_FOLDER.key).getSummary()));
@@ -1313,7 +1313,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment page = pageIn(controller);
             Preference row = page.findPreference(Settings.SAVE_TREE.key);
-            assertEquals(L10n.f("ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
+            assertEquals(L10n.f("Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.",
                     L10n.isolate("Download/.Insta")), String.valueOf(row.getSummary()));
             assertTrue("Use Movies and Pictures can't be tapped for a deleted folder",
                     page.findPreference(HushgramPreferenceFragment.GALLERY_FOLDERS).isEnabled());
@@ -1799,7 +1799,7 @@ public class DownloadSettingsTest {
                 int titleId = list.getContext().getResources().getIdentifier("alertTitle", "id", "android");
                 TextView title = list.findViewById(titleId);
                 assertEquals("Download quality", String.valueOf(title.getText()));
-                assertTrue("dialog titles wear ModernInsta's gradient", ShimmerTitle.wears(title));
+                assertTrue("dialog titles wear Hush+'s gradient", ShimmerTitle.wears(title));
                 assertEquals(DownloadQuality.values().length, list.getListView().getAdapter().getCount());
             } finally {
                 row.getDialog().dismiss();

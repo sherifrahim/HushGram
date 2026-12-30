@@ -190,7 +190,7 @@ public class ProfileTitleTest {
         name.setTranslationX(30f);
         Settings.CENTER_PROFILE_NAME.save(false);
         focusBack();
-        assertEquals("not ModernInsta's to put back", 30f, name.getTranslationX(), 0f);
+        assertEquals("not Hush+'s to put back", 30f, name.getTranslationX(), 0f);
     }
 
     /** Logo and titles at the start (#310): the name goes to its container's start, after the + button. */

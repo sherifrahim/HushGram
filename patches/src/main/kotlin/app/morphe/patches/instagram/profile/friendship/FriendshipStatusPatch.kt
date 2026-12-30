@@ -104,7 +104,7 @@ val friendshipStatusPatch = bytecodePatch(
         "Follows you, green for Following each other and red for Doesn't follow you, and it can go small under " +
         "the profile picture. Tap the chip to see the rest of what Instagram says about you two, like Close " +
         "Friends, Favorites, mutes, restrictions and pending follow requests. On by default. Turn it " +
-        "off in ModernInsta settings > Profiles. Meta can see Mark who doesn't follow you back.",
+        "off in Hush+ settings > Profiles. Meta can see Mark who doesn't follow you back.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

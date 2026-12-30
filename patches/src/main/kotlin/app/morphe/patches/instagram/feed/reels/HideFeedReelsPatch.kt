@@ -24,7 +24,7 @@ internal val REEL_UNITS = listOf("CLIPS_NETEGO", "IMMERSIVE_SEGUE_ITEM", "VIBES_
 val hideFeedReelsPatch = bytecodePatch(
     name = "Hide Reels in the feed",
     description = "Removes the rows of suggested reels from your home feed. A reel posted by someone you follow " +
-        "stays. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "stays. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Feed")
     dependsOn(settingsPatch)

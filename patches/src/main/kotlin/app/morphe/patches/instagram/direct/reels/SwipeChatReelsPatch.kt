@@ -223,7 +223,7 @@ val swipeChatReelsPatch = bytecodePatch(
     name = "Swipe through a chat's reels",
     description = "Swiping up on a reel you opened from a chat goes through the other reels shared in that chat before " +
         "any suggested reels, can stop after them and can leave out the ones you sent. Reels shared in chats can also " +
-        "stay closed when tapped. All start off. Turn them on in ModernInsta settings > Messages.",
+        "stay closed when tapped. All start off. Turn them on in Hush+ settings > Messages.",
 ) {
     category("Messages")
     dependsOn(settingsPatch, instagramExtensionPatch, viewerChatPatch)

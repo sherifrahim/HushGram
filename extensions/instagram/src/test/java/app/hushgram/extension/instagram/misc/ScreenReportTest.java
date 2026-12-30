@@ -178,13 +178,13 @@ public class ScreenReportTest {
             assertFalse("a narrow view gets no line:\n" + text, text.contains(" id action_button "));
             assertFalse("a view lower down gets no line:\n" + text, text.contains(" id lower_row "));
 
-            assertEquals(Collections.singletonList("set by ModernInsta: nothing"), HomeTopReport.notes());
+            assertEquals(Collections.singletonList("set by Hush+: nothing"), HomeTopReport.notes());
             HomeTopReport.note("See-through status bar", header, "lowered by 24");
             HomeTopReport.note("Full screen", null, "answered 0 of 24");
             HomeTopReport.note("See-through status bar", header, "gave back its room");
             List<String> notes = HomeTopReport.notes();
             assertEquals(String.join("\n", notes), 3, notes.size());
-            assertEquals("set by ModernInsta, newest per part and view last:", notes.get(0));
+            assertEquals("set by Hush+, newest per part and view last:", notes.get(0));
             assertEquals("#2 Full screen: answered 0 of 24", notes.get(1));
             assertTrue(notes.get(2), notes.get(2).startsWith("#3 See-through status bar: FrameLayout id main_feed_action_bar "));
             assertTrue(notes.get(2), notes.get(2).endsWith(" gave back its room"));

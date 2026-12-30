@@ -25,7 +25,7 @@ internal const val PROFILE_FOLLOW_COUNTS_STATUS = "profileFollowCounts"
 val hideProfileFollowCountsPatch = bytecodePatch(
     name = "Hide Followers and Following on profiles",
     description = "Takes the Followers and Following buttons, or just their numbers, off the top of profiles. " +
-        "Starts off. Turn it on in ModernInsta settings > Profiles.",
+        "Starts off. Turn it on in Hush+ settings > Profiles.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)

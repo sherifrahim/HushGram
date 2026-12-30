@@ -244,7 +244,7 @@ final class PopupRows {
                     switch (method.getName()) {
                         case "equals": return proxy == args[0];
                         case "hashCode": return System.identityHashCode(proxy);
-                        default: return "ModernInsta row";
+                        default: return "Hush+ row";
                     }
                 }
                 if (method.getReturnType() == boolean.class) return Boolean.TRUE;

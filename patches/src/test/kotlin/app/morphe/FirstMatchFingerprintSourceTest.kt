@@ -44,9 +44,9 @@ class FirstMatchFingerprintSourceTest {
     /** The first-match reads that can only find one method, keyed by file and read, with why. */
     private val allowed = mapOf(
         "patches/shared/misc/extension/SharedExtensionPatch.kt: MorpheUtilsPatchesVersionFingerprint.method" to
-            "ModernInsta's own Utils class, named in full, holds one method of that name",
+            "Hush+'s own Utils class, named in full, holds one method of that name",
         "patches/shared/misc/extension/SharedExtensionPatch.kt: MorpheUtilsBuildIdentityFingerprint.method" to
-            "ModernInsta's own Utils class, named in full, holds one method of that name",
+            "Hush+'s own Utils class, named in full, holds one method of that name",
     )
 
     @Test

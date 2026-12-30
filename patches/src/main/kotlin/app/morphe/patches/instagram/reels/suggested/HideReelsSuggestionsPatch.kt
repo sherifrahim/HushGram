@@ -93,7 +93,7 @@ val hideReelsSuggestionsPatch = bytecodePatch(
     name = "Hide suggested accounts in Reels",
     description = "Leaves out the cards of accounts to follow that Instagram puts between reels, and on switches of " +
         "their own its Catch up with friends pages of stories and its Threads cards. Every reel still plays. " +
-        "Starts off. Turn them on in ModernInsta settings > Reels.",
+        "Starts off. Turn them on in Hush+ settings > Reels.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

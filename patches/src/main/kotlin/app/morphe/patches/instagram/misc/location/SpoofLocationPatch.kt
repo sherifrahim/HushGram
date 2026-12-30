@@ -48,7 +48,7 @@ internal fun locationStandIn(name: String): String {
 val spoofLocationPatch = bytecodePatch(
     name = "Spoof location",
     description = "Tells Instagram your phone is at a place you pick, for the location sticker, nearby places and " +
-        "maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in ModernInsta " +
+        "maps. Photos keep their own places. You need to pick a place too. Starts off. Turn it on in Hush+ " +
         "settings > Ads and privacy. Meta can see this one.",
 ) {
     category("Privacy")

@@ -82,7 +82,7 @@ val savedStoryRingsPatch = bytecodePatch(
     name = "Story rings on saved posts",
     description = "Shows the story ring around the author's picture on posts you saved, as Home does, and a tap on " +
         "it opens their story. It only uses stories Instagram has already loaded. Starts off. Turn it on in " +
-        "ModernInsta settings > Stories.",
+        "Hush+ settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)

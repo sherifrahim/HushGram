@@ -110,7 +110,7 @@ val reelScreenSleepPatch = bytecodePatch(
     name = "Let the screen sleep when a reel stops",
     description = "Instagram keeps the screen on while Reels is open, even with a reel paused. With this on, " +
         "a paused reel lets your phone's screen timeout run, and a playing one keeps the screen on. Starts off. " +
-        "Turn it on in ModernInsta settings > Reels.",
+        "Turn it on in Hush+ settings > Reels.",
 ) {
     // Reels and Playback are at the limit, and this fixes the Reels viewer keeping the screen on while nothing plays.
     category("Fixes")

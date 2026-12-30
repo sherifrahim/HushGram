@@ -137,7 +137,7 @@ public class LiquidGlassSettingsTest {
         assertEquals(Settings.GLASS_DIALOGS.key, keys.get(keys.indexOf(Settings.GLASS_MENU_RIM.key) + 1));
         SwitchPreference toggle = (SwitchPreference) row(Settings.GLASS_DIALOGS.key);
         assertEquals("Glass dialogs", String.valueOf(toggle.getTitle()));
-        assertEquals("ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+        assertEquals("Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, "
                 + "open on the same rounded glass as the menus.", String.valueOf(toggle.getSummary()));
         assertFalse(toggle.isChecked());
         assertEquals(Boolean.FALSE, Settings.GLASS_DIALOGS.defaultValue);

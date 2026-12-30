@@ -56,7 +56,7 @@ internal const val REQUIRE_ORIGINAL = "Landroid/provider/MediaStore;->setRequire
 val keepPhotoLocationsPatch = bytecodePatch(
     name = "Keep photo locations from Instagram",
     description = "Stops Instagram from reading where the photos and videos in your gallery were taken. " +
-        "Starts off. Turn it on in ModernInsta settings > Ads and privacy.",
+        "Starts off. Turn it on in Hush+ settings > Ads and privacy.",
     default = true,
 ) {
     category("Privacy")

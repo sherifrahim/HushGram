@@ -108,7 +108,7 @@ public class AppIconThemeTest {
         Drawable hushgram = AppIcon.preview(context, AppIconChoice.HUSHGRAM);
         assertNotNull(instagram);
         assertNotNull(hushgram);
-        assertTrue("ModernInsta's row shows ModernInsta's icon", render(hushgram).sameAs(render(context.getDrawable(HUSHGRAM_ICON))));
+        assertTrue("Hush+'s row shows Hush+'s icon", render(hushgram).sameAs(render(context.getDrawable(HUSHGRAM_ICON))));
         assertTrue("Instagram's row shows Instagram's", render(instagram).sameAs(render(context.getDrawable(INSTAGRAM_ICON))));
         assertFalse("every row looked the same", render(hushgram).sameAs(render(instagram)));
         // The settings page logo draws from the same icons, so HushGram's logo and Instagram's icon differ too.

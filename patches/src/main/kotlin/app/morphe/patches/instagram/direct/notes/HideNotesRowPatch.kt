@@ -88,7 +88,7 @@ val hideNotesRowPatch = bytecodePatch(
     name = "Hide the notes row",
     description = "Takes the row of notes, and the Map bubble in it, off the top of your messages. Your chats " +
         "stay. A second switch takes only the Map bubble, and a third skips Instagram's introduction to the map. " +
-        "All three start off. Turn them on in ModernInsta settings > Messages.",
+        "All three start off. Turn them on in Hush+ settings > Messages.",
     default = true,
 ) {
     category("Messages")

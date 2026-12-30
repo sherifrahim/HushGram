@@ -184,7 +184,7 @@ final class LiquidGlassCategory {
      */
     private static void screens(PreferenceCategory glass, Context context) {
         glass.addPreference(toggle(context, Settings.GLASS_HOME_BUTTONS, L10n.t("Glass buttons on Home's header"),
-                L10n.t("Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.")));
+                L10n.t("Puts each button at the top of Home on a round glass disc, Hush+'s own buttons included.")));
         glass.addPreference(toggle(context, Settings.GLASS_SCREEN_EDGES, L10n.t("Frosted edges on Home and Search"),
                 slowsOlderPhones(L10n.t("Home, Search and Explore blur softly at the top and bottom of the screen, and "
                         + "Search's box turns to glass. Needs Android 12 or newer for the blur."))));
@@ -202,12 +202,12 @@ final class LiquidGlassCategory {
                 slowsOlderPhones(L10n.t("Activity, the screen the heart opens, blurs softly under its top bar and "
                         + "above the tab bar. Needs Android 12 or newer for the blur."))));
         glass.addPreference(toggle(context, Settings.GLASS_MENUS, L10n.t("Glass menus"),
-                L10n.t("ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. "
+                L10n.t("Hush+'s own pop-up menus open on a rounded glass pane with what's behind them blurred. "
                         + "Needs Android 12 or newer for the blur.")));
         glass.addPreference(toggle(context, Settings.GLASS_MENU_RIM, L10n.t("Brighter rim on glass menus"),
                 L10n.t("Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.")));
         glass.addPreference(toggle(context, Settings.GLASS_DIALOGS, L10n.t("Glass dialogs"),
-                L10n.t("ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, "
+                L10n.t("Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, "
                         + "open on the same rounded glass as the menus.")));
     }
 

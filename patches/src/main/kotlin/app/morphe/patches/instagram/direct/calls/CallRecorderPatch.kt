@@ -86,7 +86,7 @@ internal val SINK_BRIDGES = listOf(
 val callRecorderPatch = bytecodePatch(
     name = "Record calls",
     description = "Adds a record button to the call screen that saves the call's sound, both sides, to your " +
-        "phone. Starts off. Turn it on in ModernInsta settings > Messages.",
+        "phone. Starts off. Turn it on in Hush+ settings > Messages.",
     default = true,
 ) {
     category("Downloads")

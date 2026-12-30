@@ -45,7 +45,7 @@ val ambientLightPatch = bytecodePatch(
     description = "Puts a soft glow in a post's own colors around its photo or video in Home and Following, and in " +
         "the bands around a reel that doesn't fill the screen. The glow follows a video as it plays, and you pick " +
         "how far it spreads and how fast it changes. A second switch fills the bands above and below a story that " +
-        "doesn't fill the screen. Both start off. Turn them on in ModernInsta settings > Feed and Stories.",
+        "doesn't fill the screen. Both start off. Turn them on in Hush+ settings > Feed and Stories.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, instagramExtensionPatch, videoSurfacePatch)

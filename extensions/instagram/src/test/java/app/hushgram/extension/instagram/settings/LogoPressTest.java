@@ -109,7 +109,7 @@ public class LogoPressTest {
 
         assertTrue(title.isLongClickable());
         assertTrue(title.performLongClick());
-        assertEquals("Instagram's long press ran as well as ModernInsta's", 0, asked.get());
+        assertEquals("Instagram's long press ran as well as Hush+'s", 0, asked.get());
         assertEquals(1, shown());
         assertEquals("the long press was also a tap", 0, taps.get());
 
@@ -147,7 +147,7 @@ public class LogoPressTest {
         SettingsEntry.setLogoLongClickListener(title, current);
         View.OnLongClickListener listener = shadowOf(title).getOnLongClickListener();
         assertTrue(listener instanceof SettingsEntry.LogoPress);
-        assertFalse("ModernInsta's listener wrapped its own",
+        assertFalse("Hush+'s listener wrapped its own",
                 ((SettingsEntry.LogoPress) listener).instagrams instanceof SettingsEntry.LogoPress);
 
         // Once the logo is off screen the press is Instagram's, and only its newest listener hears it.
@@ -237,8 +237,8 @@ public class LogoPressTest {
         touch(MotionEvent.ACTION_MOVE, 20 + 6 * slop(), 24, 120);
         holdPastTheLongPress();
 
-        assertEquals("a swipe from the logo opened ModernInsta", 0, shown());
-        assertEquals("Instagram's long press is asked, as without ModernInsta", 1, asked.get());
+        assertEquals("a swipe from the logo opened Hush+", 0, shown());
+        assertEquals("Instagram's long press is asked, as without Hush+", 1, asked.get());
         touch(MotionEvent.ACTION_UP, 20 + 6 * slop(), 24, 900);
 
         assertTrue(title.performLongClick());
@@ -252,7 +252,7 @@ public class LogoPressTest {
         TouchDelegate watch = title.getTouchDelegate();
         // The header drawn again watches the touches once, not twice.
         SettingsEntry.setLogoLongClickListener(title, shadowOf(title).getOnLongClickListener());
-        assertSame("ModernInsta's watch wrapped its own", watch, title.getTouchDelegate());
+        assertSame("Hush+'s watch wrapped its own", watch, title.getTouchDelegate());
         shadowOf(Looper.getMainLooper()).idle();
 
         downTime = SystemClock.uptimeMillis();

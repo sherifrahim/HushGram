@@ -99,7 +99,7 @@ public class ReelAutoScrollTest {
         assertTrue(Settings.REEL_AUTO_SCROLL_ON.savedValue());
         assertTrue("any non-zero is yes", ReelAutoScroll.answer(0x7f));
 
-        assertTrue("Instagram forgot, ModernInsta didn't", ReelAutoScroll.answer(0));
+        assertTrue("Instagram forgot, Hush+ didn't", ReelAutoScroll.answer(0));
         assertTrue(ReelAutoScroll.answer(0));
     }
 
@@ -198,7 +198,7 @@ public class ReelAutoScrollTest {
         ReelAutoScroll.chosen(1);
         ReelAutoScroll.stored(1);
         assertTrue(Settings.REEL_AUTO_SCROLL_ON.savedValue());
-        assertTrue("Instagram forgot, ModernInsta didn't", ReelAutoScroll.answer(0));
+        assertTrue("Instagram forgot, Hush+ didn't", ReelAutoScroll.answer(0));
 
         ReelAutoScroll.chosen(0);
         ReelAutoScroll.stored(0);

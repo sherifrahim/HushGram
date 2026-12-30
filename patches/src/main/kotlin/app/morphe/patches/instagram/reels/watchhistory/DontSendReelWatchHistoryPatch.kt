@@ -48,7 +48,7 @@ internal fun Method.recordParameters(batch: String): String? {
 val dontSendReelWatchHistoryPatch = bytecodePatch(
     name = "Don't send reel watch history",
     description = "Stops Instagram from learning which reels you watched and how far you got. Reels you've " +
-        "already watched may come back. Starts off. Turn it on in ModernInsta settings > Reels. Meta can see this one.",
+        "already watched may come back. Starts off. Turn it on in Hush+ settings > Reels. Meta can see this one.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch)

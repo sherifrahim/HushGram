@@ -59,7 +59,7 @@ val loopStoryPatch = bytecodePatch(
     name = "Loop a story",
     description = "Plays a story again from the start when it ends, instead of moving on to the next one. Tap or " +
         "swipe to move on. With it off, Loop this story in a story's menu loops just that one. Starts off. " +
-        "Turn it on in ModernInsta settings > Stories.",
+        "Turn it on in Hush+ settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)

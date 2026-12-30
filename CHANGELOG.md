@@ -1,12 +1,13 @@
 # Changelog
 
-Every ModernInsta beta, then every HushGram release it is built on, newest first.
+Every Hush+ beta, then every HushGram release it is built on, newest first.
 
 ## Unreleased
 
 ### Features
 
-* **ModernInsta:** The fork has its own name and icon now, in the app, in Morphe Manager and on GitHub, so it isn't mistaken for HushGram. Your settings, your sign-in and backup files from HushGram or an earlier beta keep working. Saved chats go to `Download/ModernInsta` from now on.
+* **Hush+:** The fork has a name and icon of its own, in the app, in Morphe Manager and on GitHub. It was HushGram Clean Look first, then ModernInsta for beta 3. Your settings, your sign-in and backup files from HushGram or an earlier beta keep working. Saved chats go to `Download/HushPlus` from now on.
+* **Instagram:** On a tablet, `Photo-first posts` (fork build) keeps each post narrow enough to see whole, in the middle of the screen. An open foldable still fills its screen.
 * **Instagram:** `Stop background jobs` (fork build) is a new patch with two switches under Battery, all off to start. `Turn off push while notifications are off` shuts Meta's push service, Firebase's push and Instagram's push registration jobs down for as long as Instagram's notifications are off in your phone's settings, and brings them back when you allow notifications again. `Stop background feed refresh` stops the feed prefetch job, and `Stop background tracking` stops the periodic log of the other Meta apps you use and the startup tracking service. Each switch turns Instagram's own services off the way Instagram does itself, cancels their pending jobs and periodic work, and puts everything back as it was when you turn it off or pause HushGram.
 * **Instagram:** `Save deleted messages` (fork build) is a new opt-in patch. It keeps the text of messages other people send you on this phone and marks the ones they later delete, with a Deleted messages row under Messages to read them. Nothing leaves the phone and only text is kept. On Instagram 453 it marks a deleted message from the Runnable that removes it.
 * **Instagram:** `Clean look` (fork build) is a new patch with its own category, all off to start. `Photo-first posts` puts a post's name, buttons and caption on its photo in Home, with the next post right under it. `Posts as cards` rounds each post and leaves a gap between them. `Photo behind the top of Home` runs the first post's colors on, blurred, behind the stories, the top bar and the clock. `Hold a post to preview it` shows only a post's photo or video, larger, over the blurred feed until you let go. `Glass behind the reel buttons` puts a reel's buttons in one glass capsule, `Glass behind the name on reels` does the same for the name, and `Big Reels title` enlarges the tab's title. `Cover photo on profiles` opens a profile on its first post's photo with a big name and pill buttons, and `Floating profile tabs` keeps its tabs in a glass pill as you scroll. `Simpler chats` puts a chat's picture over its name and outlines the message box. `Reels clear themselves` fades the buttons and then everything but the progress line while you watch, and one tap brings them back without pausing. `Clear glass` lets more of the photo through every glass bar. `Full blur` gives every glass bar a finer blur in every frame, and off keeps a lighter one that uses less battery. `Reels to the edges` shows the reel, blurred, where there was black above and below it, and `Frosted top in chats` blurs a chat's messages up behind its top bar and the clock. All of it lays itself out again as a foldable opens or closes.
@@ -34,6 +35,8 @@ Every ModernInsta beta, then every HushGram release it is built on, newest first
 
 ### Bug Fixes
 
+* **Instagram:** With `Photo-first posts` on, the like, comment and share buttons on photos and carousels do what they say. The name beside them reached under them unseen and took their taps, so the profile opened instead, and a post further down the screen could have buttons that took no taps at all.
+* **Instagram:** `Glass behind the name on reels` ends where the name, the song or Follow does. On some phones it ran on empty and into the buttons.
 * **Instagram:** Folding or unfolding a phone with `Glass tab bar` on no longer leaves a black strip as tall as the old tab bar under every reel.
 * **Instagram:** The chat glass and held blur find the messages where Instagram draws a chat's list with Compose. The change is SysAdminDoc's, brought over from HushGram's main branch.
 * The diagnostics report shows where Instagram froze or crashed when a crash leaves HushGram nothing of its own to keep, and lists the last five times it closed. It used to say only that a crash happened. Reported in #1193.

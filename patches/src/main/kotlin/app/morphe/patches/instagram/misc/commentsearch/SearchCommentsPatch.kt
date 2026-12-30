@@ -46,7 +46,7 @@ val searchCommentsPatch = bytecodePatch(
     description = "Adds a search box above a post's comments. Type a word or a name and the comments scroll to " +
         "the next one that has it, loading more as they go. The arrows step forward and back through the " +
         "matches. Replies you haven't opened aren't searched. A second switch opens the same post's or reel's " +
-        "comments where you left off. Both start off. Turn them on in ModernInsta settings > Comments.",
+        "comments where you left off. Both start off. Turn them on in Hush+ settings > Comments.",
     default = true,
 ) {
     category("Comments")

@@ -48,7 +48,7 @@ private const val OBJECT = "Ljava/lang/Object;"
 val saveDmMediaPatch = bytecodePatch(
     name = "Save chat photos and videos",
     description = "Adds Save to the menu you get when you hold a photo or video in a chat. One sent to be " +
-        "viewed once or replayed never gets it. Starts off. Turn it on in ModernInsta settings > Downloads.",
+        "viewed once or replayed never gets it. Starts off. Turn it on in Hush+ settings > Downloads.",
     default = true,
 ) {
     category("Downloads")

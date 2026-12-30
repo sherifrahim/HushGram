@@ -6,13 +6,20 @@ package app.hushgram.extension.instagram.reels;
 
 import android.content.Context;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
+import android.text.Layout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.hushgram.extension.shared.ResourceIdCache;
 import app.hushgram.extension.shared.Utils;
@@ -101,8 +108,9 @@ public final class ReelControls {
         RectF box = around(parts, row);
         float[] at = placeIn(author, row);
         if (box == null || at == null) return null;
-        // The author's row is as wide as the name or the line under it, whichever is longer.
-        box.right = Math.max(box.right, at[0] + author.getWidth());
+        // The author's row can be as wide as the reel, so what it shows says where it ends.
+        float end = end(author, author, 0f, 0);
+        box.right = at[0] + (end > 0f ? Math.min(end, author.getWidth()) : author.getWidth());
         int followId = id(context, FOLLOW);
         View follow = followId == 0 ? null : row.findViewById(followId);
         if (follow != null && follow.isShown() && follow.getWidth() > 0) {
@@ -110,6 +118,87 @@ public final class ReelControls {
             if (button != null) box.right = Math.max(box.right, button.right);
         }
         return box;
+    }
+
+    /** Where what [view] shows ends in [author], whose own coordinates [view] starts [left] along, or 0 for nothing. */
+    static float end(View view, View author, float left, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0 || depth > 12) return 0f;
+        List<Drawable> drawn = drawn(view);
+        float end = 0f;
+        for (Drawable one : drawn == null ? new ArrayList<Drawable>() : drawn) {
+            Layout words = wordsOf(one);
+            if (words != null) end = Math.max(end, left + one.getBounds().left + wide(words));
+            else if (one.getBounds().width() < author.getWidth()) end = Math.max(end, left + one.getBounds().right);
+        }
+        if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                end = Math.max(end, end(child, author, left + child.getLeft(), depth + 1));
+            }
+            return end;
+        }
+        if (drawn != null) return end;
+        // A button's own outline ends past its word.
+        if (view instanceof TextView && view.getBackground() == null && ((TextView) view).getLayout() != null) {
+            return left + ((TextView) view).getCompoundPaddingLeft() + wide(((TextView) view).getLayout());
+        }
+        return view.getWidth() < author.getWidth() ? left + view.getWidth() : 0f;
+    }
+
+    /** How far along the longest line of [words] ends. */
+    static float wide(Layout words) {
+        float wide = 0f;
+        for (int i = 0; i < words.getLineCount(); i++) wide = Math.max(wide, words.getLineRight(i));
+        return wide;
+    }
+
+    private static final Map<Class<?>, Object> drawnBy = new HashMap<>();
+    private static final Map<Class<?>, Object> wordsIn = new HashMap<>();
+    private static final Object NONE = new Object();
+
+    /** What Litho draws straight on [view], one of its hosts, or null for any other view. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private static List<Drawable> drawn(View view) {
+        Object method = drawnBy.get(view.getClass());
+        if (method == null) {
+            method = NONE;
+            try {
+                if (view.getClass().getName().startsWith("com.facebook.litho.")) method = view.getClass().getMethod("getDrawables");
+            } catch (NoSuchMethodException none) {
+                // Measured as any other view.
+            }
+            drawnBy.put(view.getClass(), method);
+        }
+        if (method == NONE) return null;
+        try {
+            return (List<Drawable>) ((Method) method).invoke(view);
+        } catch (ReflectiveOperationException closed) {
+            return null;
+        }
+    }
+
+    /** The words [drawable] draws, or null when it isn't a text. */
+    @Nullable
+    private static Layout wordsOf(Drawable drawable) {
+        Object field = wordsIn.get(drawable.getClass());
+        if (field == null) {
+            field = NONE;
+            for (Field own : drawable.getClass().getDeclaredFields()) {
+                if (own.getType() != Layout.class) continue;
+                own.setAccessible(true);
+                field = own;
+                break;
+            }
+            wordsIn.put(drawable.getClass(), field);
+        }
+        if (field == NONE) return null;
+        try {
+            return (Layout) ((Field) field).get(drawable);
+        } catch (IllegalAccessException closed) {
+            return null;
+        }
     }
 
     @Nullable

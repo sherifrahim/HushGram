@@ -232,7 +232,7 @@ val downloadReelPatch = bytecodePatch(
         "song from Instagram's music, and from a Download icon on that song's own page. Download as video on " +
         "a carousel with music saves every page, in order. A separate switch under Downloads puts a download icon under Save beside each reel, " +
         "and others add a Lens icon for copying a reel's text, a speed icon, a Full screen icon and a speaker icon, or put " +
-        "Playback speed in a reel's menu. On by default. Turn it off in ModernInsta settings > Reels.",
+        "Playback speed in a reel's menu. On by default. Turn it off in Hush+ settings > Reels.",
     default = true,
 ) {
     category("Downloads")

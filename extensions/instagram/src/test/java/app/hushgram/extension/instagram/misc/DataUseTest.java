@@ -52,7 +52,7 @@ public class DataUseTest {
         assertEquals(300, use.biggest.get(1).bytes);
         assertEquals("loose files count as their folder", "databases", use.biggest.get(2).name);
         assertEquals(150, use.biggest.get(2).bytes);
-        assertEquals("ModernInsta's folders and files, wherever they are", 60, use.hushgram);
+        assertEquals("Hush+'s folders and files, wherever they are", 60, use.hushgram);
     }
 
     @Test public void linksAreNotFollowed() throws IOException {

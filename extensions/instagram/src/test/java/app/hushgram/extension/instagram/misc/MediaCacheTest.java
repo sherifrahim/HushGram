@@ -88,7 +88,7 @@ public class MediaCacheTest {
         assertTrue("no video goes while Instagram runs", span.exists());
         assertTrue(index.exists());
         assertTrue("the videos go at the next start", MediaCache.videosWaiting(context));
-        assertTrue("ModernInsta's own folder stays", save.exists());
+        assertTrue("Hush+'s own folder stays", save.exists());
         assertTrue("the folders stay", new File(cache, "image_scoped/0").isDirectory());
         String report = HookStatus.report().toString();
         assertTrue(report, report.contains(MediaCache.CLEARED + " 1"));
@@ -340,7 +340,7 @@ public class MediaCacheTest {
         File image = file("image_scoped/a.jpg", 400, OLD);
         file("hushgram-save/reel.mp4", 5_000, OLD);
 
-        assertEquals("ModernInsta's own files don't count toward the limit", 0, MediaCache.clearIfOver(context, 1_000, NOW));
+        assertEquals("Hush+'s own files don't count toward the limit", 0, MediaCache.clearIfOver(context, 1_000, NOW));
 
         assertTrue(image.exists());
     }

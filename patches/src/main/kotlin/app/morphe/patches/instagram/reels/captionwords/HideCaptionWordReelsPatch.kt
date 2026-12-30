@@ -80,7 +80,7 @@ val hideCaptionWordReelsPatch = bytecodePatch(
     description = "Leaves out reels whose caption holds a word or phrase from your list, or is in a language " +
         "you don't keep. Also on Home does the same for Home's posts, Also in comments hides matching " +
         "comments, and Also in search takes matching rows out of the Explore grid and search results. Starts off. " +
-        "Turn it on and type the words or languages in ModernInsta settings > Reels.",
+        "Turn it on and type the words or languages in Hush+ settings > Reels.",
 ) {
     category("Reels")
     dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)

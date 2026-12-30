@@ -51,7 +51,7 @@ val cleanLookPatch = bytecodePatch(
     description = "Puts photos and reels first. A post's name, buttons and caption sit on its photo in Home. A reel's " +
         "buttons and name can sit in glass, and while you keep watching everything but the progress line fades away " +
         "until you tap. Full blur picks between a richer blur and a lighter everyday one that uses less battery. " +
-        "Each has its own switch. Starts off. Turn them on in ModernInsta settings > Clean look.",
+        "Each has its own switch. Starts off. Turn them on in Hush+ settings > Clean look.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)

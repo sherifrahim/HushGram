@@ -697,12 +697,12 @@ group = "app.morphe"
 
 patches {
     about {
-        name = "ModernInsta"
+        name = "Hush+"
         description = "A redesigned look for the Instagram app. An unofficial fork, built on SysAdminDoc's HushGram. Hides ads, cleans tracking keys off the links you share, keeps usage events on your phone, and keeps a patched build from locking you out."
-        source = "https://github.com/sherifrahim/ModernInsta"
+        source = "https://github.com/sherifrahim/HushPlus"
         author = "SysAdminDoc, Clean look by Sherif Rahim"
-        contact = "https://github.com/sherifrahim/ModernInsta/issues"
-        website = "https://github.com/sherifrahim/ModernInsta"
+        contact = "https://github.com/sherifrahim/HushPlus/issues"
+        website = "https://github.com/sherifrahim/HushPlus"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }

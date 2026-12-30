@@ -154,7 +154,7 @@ val hideSuggestedStoriesPatch = bytecodePatch(
     description = "Removes stories from accounts you don't follow from the row at the top of Home. More switches " +
         "hide rewinds, memories and stories you've watched, keep only verified or unverified accounts, or hide " +
         "the whole row. Starts on. " +
-        "Turn it off in ModernInsta settings > Stories.",
+        "Turn it off in Hush+ settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch, floatingTrayGuardPatch)

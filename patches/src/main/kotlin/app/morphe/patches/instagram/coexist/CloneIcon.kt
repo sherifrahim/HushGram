@@ -27,7 +27,7 @@ internal const val CLONE_BADGE_MONO = "hushgram_clone_badge_mono"
 private val MARKED_LAYERS = linkedMapOf("foreground" to CLONE_BADGE, "monochrome" to CLONE_BADGE_MONO)
 
 /**
- * The badge: ModernInsta's mark, as on the launch screen, on a pink disc with a white
+ * The badge: Hush+'s mark, as on the launch screen, on a pink disc with a white
  * edge, toward the icon's lower right. An adaptive icon's layers are 108dp, of which launchers show
  * the middle 72dp cut to their shape and promise only the 66dp circle in the middle. The disc sits
  * 12dp right of and below the middle with 14.5dp to its white edge, 31.5dp from the middle at most,

@@ -77,7 +77,7 @@ val stopVideoLoopingPatch = bytecodePatch(
     name = "Stop videos looping",
     description = "Feed videos and reels stop at their last frame instead of playing again. Reels still loop " +
         "while auto scroll is on, so it can move on. Loop this video in a video's menu loops that one anyway. " +
-        "Starts off. Turn it on in ModernInsta settings > Playback.",
+        "Starts off. Turn it on in Hush+ settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch)

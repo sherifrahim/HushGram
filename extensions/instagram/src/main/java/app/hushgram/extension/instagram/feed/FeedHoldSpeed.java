@@ -363,7 +363,7 @@ public final class FeedHoldSpeed {
      */
     @Nullable
     static String labelDeclined(@Nullable View video, @Nullable AtomicBoolean fast) {
-        if (!on()) return "Hold for 2x on feed videos is off or ModernInsta is paused";
+        if (!on()) return "Hold for 2x on feed videos is off or Hush+ is paused";
         if (!Settings.HOLD_FEED_VIDEO_KEEP.get()) return "Keep 2x after you let go is off";
         if (!Settings.HOLD_FEED_VIDEO_KEEP_BADGE.get()) return "Show 2x after you let go is off";
         if (fast == null) return "the feed handed no 2x flag";

@@ -53,7 +53,7 @@ val clearMediaCachePatch = bytecodePatch(
     name = "Clear the media cache",
     description = "Frees storage by deleting Instagram's saved copies of photos and videos once they pass a size " +
         "you pick, 500 MB to start. Your sign-in, drafts and settings stay. A row shows how much they take up " +
-        "and clears them right away. Starts off. Turn it on in ModernInsta settings > Storage.",
+        "and clears them right away. Starts off. Turn it on in Hush+ settings > Storage.",
     default = true,
 ) {
     category("Settings")

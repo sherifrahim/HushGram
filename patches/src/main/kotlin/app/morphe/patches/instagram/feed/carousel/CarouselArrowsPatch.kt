@@ -59,7 +59,7 @@ val carouselArrowsPatch = bytecodePatch(
         "next photo or video without a swipe, can move its page dots onto a round pill over the photo, and can " +
         "take away the page number like 3/5. The next arrow can sit on the left for a left thumb. " +
         "The pill can be solid, see-through or frosted glass. All of them start off. " +
-        "Turn them on in ModernInsta settings > Feed.",
+        "Turn them on in Hush+ settings > Feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, instagramExtensionPatch)

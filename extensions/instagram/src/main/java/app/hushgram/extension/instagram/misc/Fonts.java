@@ -561,7 +561,7 @@ public final class Fonts {
             return base == null ? 0 : restyle(root, base);
         } catch (Throwable failure) {
             Exception logged = failure instanceof Exception ? (Exception) failure : new Exception(failure);
-            Logger.printInfo(() -> "Font: ModernInsta's screen didn't take it", logged);
+            Logger.printInfo(() -> "Font: Hush+'s screen didn't take it", logged);
             return 0;
         }
     }

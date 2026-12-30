@@ -66,7 +66,7 @@ val sentFollowRequestsPatch = bytecodePatch(
     description = "Keeps a list of the accounts you've asked to follow that haven't let you in yet, with their " +
         "pictures and names. A tap opens the profile, where Instagram's own Requested button cancels the " +
         "request. It lists the requests a follow button shows while it's on. Starts off. Turn it on in " +
-        "ModernInsta settings > Profiles.",
+        "Hush+ settings > Profiles.",
     default = true,
 ) {
     category("Profiles")

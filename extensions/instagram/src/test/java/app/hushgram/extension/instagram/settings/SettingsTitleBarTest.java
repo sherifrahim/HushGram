@@ -164,7 +164,7 @@ public class SettingsTitleBarTest {
         assertNotNull("the header's name is on the page", name);
         assertTrue(name.isShown());
         assertEquals("the bar leaves the name to the header", View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
         assertTrue("Back stays in the bar", bar().getChildAt(0).isShown());
     }
 
@@ -179,10 +179,10 @@ public class SettingsTitleBarTest {
         page.searchSettings("");
         layoutPage();
         // The search scrolled its field to the top and the header away, so the bar names the page.
-        assertEquals("the page is named once after a search", 1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals("the page is named once after a search", 1, shown(dialog.getView(), "Hush+"));
         scrollToTop();
         assertEquals("back at the top the header has the name", View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
         assertEquals(height, bar().getHeight());
     }
 
@@ -192,11 +192,11 @@ public class SettingsTitleBarTest {
         scrollBy(list().getHeight());
         assertTrue("the header row has scrolled off", list().getFirstVisiblePosition() > 0);
         assertEquals(View.VISIBLE, barTitle().getVisibility());
-        assertEquals("ModernInsta", barTitle().getText().toString());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals("Hush+", barTitle().getText().toString());
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
         scrollToTop();
         assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
     }
 
     @Test public void theClassicPageNamesItselfOnceInTheHeader() throws Exception {
@@ -205,8 +205,8 @@ public class SettingsTitleBarTest {
         // #970: the header leads every look, so the classic page names itself in the header too.
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals("ModernInsta", barTitle().getText().toString());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals("Hush+", barTitle().getText().toString());
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
     }
 
     @Test public void flippingBlackSettingsPageMovesTheName() throws Exception {
@@ -214,15 +214,15 @@ public class SettingsTitleBarTest {
         openDialog();
         flip(true);
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
         scrollToTop();
         assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
         flip(false);
         // #970: the header stays in the classic look, so the name stays in it, not the bar.
         assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
         scrollToTop();
         assertEquals(View.INVISIBLE, barTitle().getVisibility());
-        assertEquals(1, shown(dialog.getView(), "ModernInsta"));
+        assertEquals(1, shown(dialog.getView(), "Hush+"));
     }
 }

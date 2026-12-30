@@ -129,7 +129,7 @@ internal class PreviewTargets(
 val previewChatsPatch = bytecodePatch(
     name = "Preview chats",
     description = "Long press a chat in your messages and tap Preview to read its newest messages without opening " +
-        "it, so nobody sees Seen. You can reply from there too. Starts off. Turn it on in ModernInsta settings > Messages. " +
+        "it, so nobody sees Seen. You can reply from there too. Starts off. Turn it on in Hush+ settings > Messages. " +
         "Either way, a chat's menu opens above the chat when it wouldn't fit between the chat and the tab bar.",
 ) {
     category("Messages")

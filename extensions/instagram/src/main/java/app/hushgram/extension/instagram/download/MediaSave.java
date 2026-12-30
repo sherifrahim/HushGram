@@ -1883,13 +1883,13 @@ public final class MediaSave {
         save.reveal();
         if (poster == null) {
             Feedback.note(application, save.manager != null ? L10n.t(application, "Saving...")
-                    : L10n.t(application, "Saving... You can cancel from Downloads in ModernInsta settings."),
+                    : L10n.t(application, "Saving... You can cancel from Downloads in Hush+ settings."),
                     save.manager == null);
             return;
         }
         String saving = L10n.f(application, "Saving from @%1$s...", L10n.isolate(poster));
         Feedback.note(application, save.manager != null ? saving
-                : saving + "\n" + L10n.t(application, "You can cancel from Downloads in ModernInsta settings."),
+                : saving + "\n" + L10n.t(application, "You can cancel from Downloads in Hush+ settings."),
                 save.manager == null);
     }
 

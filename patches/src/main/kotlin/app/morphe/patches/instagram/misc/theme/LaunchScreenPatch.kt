@@ -34,7 +34,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-private const val PATCH = "ModernInsta launch screen"
+private const val PATCH = "Hush+ launch screen"
 
 /** The theme Instagram's launcher activities wear, whose Android 12 version names the launch screen's icon. */
 internal const val INSTAGRAM_LAUNCH_THEME = "Base.Theme.Launcher"
@@ -84,7 +84,7 @@ private const val BOXED_INT = "Ljava/lang/Integer;"
 private const val ENUM = "Ljava/lang/Enum;"
 
 /**
- * ModernInsta's mark, drawn from vectors so it's sharp on every screen: the warm to violet
+ * Hush+'s mark, drawn from vectors so it's sharp on every screen: the warm to violet
  * tile of the app's icon with a glass camera and a sparkle on its corner. Android 12's launch screen shows an icon in
  * a 160dp square, masked to the middle two thirds, and Instagram's own glyph is 61.333dp across, so
  * the mark is 64dp, centered.
@@ -325,10 +325,10 @@ private fun Method.where(): String = "$definingClass->$name"
  */
 @Suppress("unused")
 val launchScreenPatch = bytecodePatch(
-    name = "ModernInsta launch screen",
-    description = "Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on " +
+    name = "Hush+ launch screen",
+    description = "Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram starts, on " +
         "Android 13 and newer, and can fill that screen with your accent color. Starts off. Turn it on in " +
-        "ModernInsta settings > Layout.",
+        "Hush+ settings > Layout.",
     default = true,
 ) {
     category("Settings")

@@ -127,7 +127,7 @@ public class ProfileExtrasTest {
     public static ImageView actionsButton(android.content.Context context) {
         ImageView button = new ImageView(context);
         button.setImageDrawable(new ProfileExtras.Actions(context.getResources().getDisplayMetrics().density, 0xFF000000));
-        button.setContentDescription("ModernInsta profile actions");
+        button.setContentDescription("Hush+ profile actions");
         return button;
     }
 

@@ -51,7 +51,7 @@ val stopHeartbeatPatch = bytecodePatch(
         "leave, one more downloads your feed before you come back. When your " +
         "phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. " +
         "And two helpers of its own keep it running after you leave. " +
-        "Messages and notifications still arrive. Starts off. Turn it on in ModernInsta settings > Battery.",
+        "Messages and notifications still arrive. Starts off. Turn it on in Hush+ settings > Battery.",
 ) {
     category("Fixes")
     dependsOn(settingsPatch, instagramExtensionPatch)

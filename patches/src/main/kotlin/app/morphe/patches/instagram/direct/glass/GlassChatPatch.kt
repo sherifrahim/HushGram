@@ -34,7 +34,7 @@ val glassChatPatch = bytecodePatch(
         "their glass. Another switch gives the reply box on other people's stories the same glass, and " +
         "`Chat background` shows a picture, GIF or short muted video of your own behind a chat's messages. " +
         "Starts off. " +
-        "Turn them on in ModernInsta settings > Messages and Stories.",
+        "Turn them on in Hush+ settings > Messages and Stories.",
 ) {
     category("Messages")
     dependsOn(settingsPatch, instagramExtensionPatch, videoSurfacePatch)

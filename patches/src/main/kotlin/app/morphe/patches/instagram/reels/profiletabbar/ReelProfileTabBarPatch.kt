@@ -379,7 +379,7 @@ private fun Instruction.writes(register: Int): Boolean {
 val reelProfileTabBarPatch = bytecodePatch(
     name = "Keep the tab bar on a reel's profile",
     description = "A profile you open from a reel stays on the tab you're on, with the tab bar under it. Back goes " +
-        "back to the reel. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "back to the reel. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

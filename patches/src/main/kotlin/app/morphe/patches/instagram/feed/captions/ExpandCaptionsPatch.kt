@@ -37,7 +37,7 @@ val expandCaptionsPatch = bytecodePatch(
     name = "Expand captions",
     description = "Shows the whole caption on posts in your feed and on reels, or as many lines as you pick, " +
         "before \"more\", and can take the hashtags out of captions. Stories stay as they are. Starts off. " +
-        "Turn them on in ModernInsta settings > Feed and Reels.",
+        "Turn them on in Hush+ settings > Feed and Reels.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

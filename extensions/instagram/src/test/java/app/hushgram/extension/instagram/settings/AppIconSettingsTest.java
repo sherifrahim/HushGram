@@ -92,7 +92,7 @@ public class AppIconSettingsTest {
 
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : row.getEntries()) entries.add(entry.toString());
-        assertEquals(Arrays.asList("Instagram's own", "ModernInsta", "Instagram on black", "Instagram on plum",
+        assertEquals(Arrays.asList("Instagram's own", "Hush+", "Instagram on black", "Instagram on plum",
                 "Instagram in black on white", "Hand-drawn Instagram", "Instagram gradient on dark", "Retro Instagram", "Instagram in pink", "Instagram in glass"), entries);
         assertEquals(AppIconChoice.INSTAGRAM, Settings.APP_ICON.get());
         assertEquals("INSTAGRAM", row.getValue());

@@ -32,7 +32,7 @@ private val OWN_RESOURCE = Regex("^@([a-z]+)/([A-Za-z0-9_.$]+)$")
 /**
  * One of HushGram's home screen icons, by the key its alias and drawables take (AppIconChoice in the
  * extension has the same keys), with its background drawn by [background]. [instagramGlyph] puts
- * Instagram's own white glyph, the monochrome layer of its icon, in front, and otherwise ModernInsta's
+ * Instagram's own white glyph, the monochrome layer of its icon, in front, and otherwise Hush+'s
  * mark goes there. A [glyphTint] draws that glyph in its color instead, from a copy of it. [art]
  * names a picture the patch carries, drawn on clear, that goes in front and in the themed layer
  * in place of either. A picture that's solid all the way across reads as a plain square in the
@@ -112,7 +112,7 @@ internal val HUSHGRAM_ICONS = listOf(
     HushgramIcon("glass", INSTAGRAM_GRADIENT, instagramGlyph = false, art = "glass.png", artThemed = false),
 )
 
-/** ModernInsta's mark in front of an icon. */
+/** Hush+'s mark in front of an icon. */
 internal const val ICON_MARK = "hushgram_icon_mark"
 
 /** Its one-color shape, for the themed icons of Android 13 and newer. */

@@ -475,7 +475,7 @@ val hideHeaderLinePatch = bytecodePatch(
         "name on posts in your feed and on reels, and `What to hide under names` picks which of them go. " +
         "Sponsored and Paid partnership stay, and a label you leave shows by itself. `Hide AI labels under names` " +
         "takes only the AI labels off, on posts and reels. Starts off. " +
-        "Turn it on in ModernInsta settings > Feed and Reels.",
+        "Turn it on in Hush+ settings > Feed and Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

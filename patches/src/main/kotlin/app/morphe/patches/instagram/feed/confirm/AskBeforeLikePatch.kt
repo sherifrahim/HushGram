@@ -87,7 +87,7 @@ private fun BytecodePatchContext.likeButtonFingerprint(): Fingerprint = object :
 val askBeforeLikePatch = bytecodePatch(
     name = "Ask before a like",
     description = "Asks you to confirm before the Like button under a post, on a reel or on a comment likes or " +
-        "unlikes it, so a stray tap doesn't do it for you. Starts off. Turn it on in ModernInsta settings > Feed.",
+        "unlikes it, so a stray tap doesn't do it for you. Starts off. Turn it on in Hush+ settings > Feed.",
     default = true,
 ) {
     category("Interaction")

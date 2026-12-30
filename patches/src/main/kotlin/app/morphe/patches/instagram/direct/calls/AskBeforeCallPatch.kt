@@ -83,7 +83,7 @@ val askBeforeCallPatch = bytecodePatch(
     name = "Ask before a call",
     description = "Asks you to confirm before a call starts from a chat, so a stray tap on the call button " +
         "doesn't ring anyone, and can take the call buttons, Blend and the back arrow off the top of a chat. " +
-        "All start off. Turn them on in ModernInsta settings > Messages.",
+        "All start off. Turn them on in Hush+ settings > Messages.",
     default = true,
 ) {
     // In Interaction beside Ask before a like, since Messages is at the limit (#779). Its switches stay on the

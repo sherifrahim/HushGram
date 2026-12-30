@@ -67,7 +67,7 @@ internal data class VideoHdrSite(
 val keepHdrOnVideoUploadsPatch = bytecodePatch(
     name = "Keep HDR on video uploads",
     description = "Encodes an HDR video you post in HDR on Android 13 and newer, on phones where Instagram " +
-        "would make it SDR. Experimental. Starts off. Turn it on in ModernInsta settings > Playback.",
+        "would make it SDR. Experimental. Starts off. Turn it on in Hush+ settings > Playback.",
     default = true,
 ) {
     category("Downloads")

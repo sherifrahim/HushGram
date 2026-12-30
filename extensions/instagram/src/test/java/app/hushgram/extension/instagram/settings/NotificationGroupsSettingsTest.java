@@ -154,7 +154,7 @@ public class NotificationGroupsSettingsTest {
                 "string", "ig_likes,ig_product_announcements"));
         assertNull("out of order", ConfigurationBackup.accepted(Settings.MUTED_NOTIFICATION_CHANNELS, "string",
                 "ig_product_announcements,ig_likes"));
-        assertNull("ModernInsta's own channel", ConfigurationBackup.accepted(Settings.MUTED_NOTIFICATION_CHANNELS, "string",
+        assertNull("Hush+'s own channel", ConfigurationBackup.accepted(Settings.MUTED_NOTIFICATION_CHANNELS, "string",
                 "hushgram_saves"));
     }
     /** The list offers Instagram's channels by name, saves a tick at once, and Unmute all clears it without closing. */
@@ -162,7 +162,7 @@ public class NotificationGroupsSettingsTest {
         open(true);
         channel("ig_product_announcements", "Product announcements");
         channel("ig_likes", "Likes");
-        channel("hushgram_saves", "Saved by ModernInsta");
+        channel("hushgram_saves", "Saved by Hush+");
         AlertDialog dialog = openMuteList();
         ListView list = dialog.getListView();
         assertEquals(2, list.getCount());

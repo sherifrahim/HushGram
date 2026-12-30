@@ -40,7 +40,7 @@ val savedOnProfilePatch = bytecodePatch(
         "Saved on All, a handle to drag through Saved and your collections, and switches that hide the + " +
         "for a new collection, Saved's Reels tab and the Saved bookmark on the Search tab. The same handle " +
         "can run down Home and your chats, and a Likes row can sit at the top of the screen your profile's " +
-        "three lines open. All start off. Turn them on in ModernInsta settings > Profiles, " +
+        "three lines open. All start off. Turn them on in Hush+ settings > Profiles, " +
         "Feed and Messages. The bookmarks need an Instagram restart.",
 ) {
     category("Profiles")

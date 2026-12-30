@@ -51,7 +51,7 @@ final class SettingsHeader extends Preference {
     static final String VERSION = "hushgram-header-version";
 
     /** What the header shows when no name of your own is saved. */
-    static final String DEFAULT_NAME = "ModernInsta";
+    static final String DEFAULT_NAME = "Hush+";
 
     /** The most characters a name of your own takes. The header ends a longer one in an ellipsis. */
     static final int MAX_NAME = 24;
@@ -90,7 +90,7 @@ final class SettingsHeader extends Preference {
         super(context);
         setKey(KEY);
         // What it shows, for anything that reads rows by their titles.
-        setTitle("ModernInsta");
+        setTitle("Hush+");
         setPersistent(false);
         setSelectable(false);
     }
@@ -278,7 +278,7 @@ final class SettingsHeader extends Preference {
             if (held != null && held.modified == modified && held.length == length) return held.picture;
             Bitmap picture = BitmapFactory.decodeFile(copy.getPath());
             if (picture == null || picture.getWidth() <= 0 || picture.getHeight() <= 0) {
-                Logger.printInfo(() -> "Settings logo: the saved picture won't decode, so ModernInsta's shows");
+                Logger.printInfo(() -> "Settings logo: the saved picture won't decode, so Hush+'s shows");
                 return null;
             }
             last = new Read(modified, length, picture);

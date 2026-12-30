@@ -7,7 +7,7 @@
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Este cambio se aplicó al parchear, así que Pausar no puede desactivarlo. Para descartarlo, vuelve a parchear sin ese parche.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Estos cambios se aplicaron al parchear, así que Pausar no puede desactivarlos. Para descartar uno, vuelve a parchear sin el parche que aparece entre paréntesis después de él.
 A diagnostic report is already being saved.	Ya se está guardando un informe de diagnóstico.
-A file named %1$s in %2$s paused ModernInsta.	Un archivo llamado %1$s en %2$s pausó ModernInsta.
+A file named %1$s in %2$s paused Hush+.	Un archivo llamado %1$s en %2$s pausó Hush+.
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	Un reel que alguien comparte en un chat no se abre al tocarlo. Las fotos, los videos y las publicaciones compartidas se siguen abriendo.
 About	Acerca de
 Add the source to saved photos and videos	Añadir el origen a las fotos y vídeos guardados
@@ -20,7 +20,7 @@ Match the video's frame rate	Igualar la velocidad de fotogramas del video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Mientras se reproduce un video, le dice a Android su velocidad de fotogramas y pide una tasa de refresco que sea múltiplo de ella, como 60 Hz para un reel de 30 fps. Si Usar la mayor tasa de refresco está activado, pide la más rápida que encaje.
 Back	Atrás
 Cancel	Cancelar
-Chat saved in Downloads/ModernInsta.	Chat guardado en Descargas/ModernInsta.
+Chat saved in Downloads/HushPlus.	Chat guardado en Descargas/HushPlus.
 Chat saved in the app's Download folder.	Chat guardado en la carpeta Download de la app.
 Clear diagnostic data	Borrar datos de diagnóstico
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	Copia un informe rápido o guarda el completo en %1$s. Se omiten enlaces, ID, cookies y datos de inicio de sesión. Revisa si hay otro texto privado antes de compartirlo.
@@ -32,7 +32,7 @@ Couldn't find this chat's messages.	No se hallan los mensajes.
 Couldn't put back the diagnostic data. Try again.	No se restauraron los datos de diagnóstico. Reinténtalo.
 Couldn't save the chat.	No se guardó el chat.
 Couldn't start the report export. Try again shortly.	No se inició la exportación. Reinténtalo en breve.
-Couldn't turn ModernInsta back on. Try again.	No se reactivó ModernInsta. Inténtalo de nuevo.
+Couldn't turn Hush+ back on. Try again.	No se reactivó Hush+. Inténtalo de nuevo.
 Debug logging	Registro de depuración
 Diagnostic data cleared. Tap again to put it back.	Diagnóstico borrado. Toca de nuevo para restaurarlo.
 Diagnostic data put back.	Se restauraron los datos de diagnóstico.
@@ -63,8 +63,8 @@ Mark a chat seen when you react	Marcar un chat como visto al reaccionar
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Filas, interruptores y colores sencillos como los de los propios ajustes de Instagram, oscuros o claros según Instagram. Sustituye a Página de ajustes negra y Página de ajustes clara mientras está activada.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Al reaccionar a un mensaje en un chat, la otra persona ve que leíste hasta ese mensaje. Lo que te mandó después sigue sin verse para ella.
 No messages found to save.	No hay mensajes que guardar.
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	Elige una espera de 1 a 72 horas, el bloqueo del teléfono o un PIN de ModernInsta. Con el bloqueo, aquí no cambia nada hasta que desbloquees estos ajustes.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and Hush+ PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a Hush+ PIN. Locked, nothing here changes until you unlock these settings.	Elige una espera de 1 a 72 horas, el bloqueo del teléfono o un PIN de Hush+. Con el bloqueo, aquí no cambia nada hasta que desbloquees estos ajustes.
 Ask to unlock	Pedir desbloqueo
 Reels from chats are off	Reels de chats desactivados
 Reels on Home below the name	Reels en Inicio debajo del nombre
@@ -97,16 +97,16 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, con los avis
 Gray out stories you've watched	Mostrar en gris las historias que ya viste
 Hide ads	Ocultar anuncios
 How far a photo or video you're saving has got, with a button to cancel it	El progreso de la foto o el video que estás guardando, con un botón para cancelar
-ModernInsta %1$s on Instagram %2$s	ModernInsta %1$s en Instagram %2$s
-ModernInsta is on	ModernInsta está activado
-ModernInsta is paused	ModernInsta está en pausa
-ModernInsta pauses when Instagram restarts.	ModernInsta se pausa cuando Instagram se reinicie.
-ModernInsta saves	Descargas de ModernInsta
-ModernInsta settings	Configuración de ModernInsta
-ModernInsta settings couldn't open	No se pudo abrir la configuración de ModernInsta
-ModernInsta settings are locked	La configuración de ModernInsta está bloqueada
-ModernInsta turns back on when Instagram restarts.	ModernInsta vuelve a activarse cuando Instagram se reinicie.
-Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Tres veces seguidas, Instagram falló o se congeló durante el primer minuto tras iniciarse, así que ModernInsta se pausó solo.
+Hush+ %1$s on Instagram %2$s	Hush+ %1$s en Instagram %2$s
+Hush+ is on	Hush+ está activado
+Hush+ is paused	Hush+ está en pausa
+Hush+ pauses when Instagram restarts.	Hush+ se pausa cuando Instagram se reinicie.
+Hush+ saves	Descargas de Hush+
+Hush+ settings	Configuración de Hush+
+Hush+ settings couldn't open	No se pudo abrir la configuración de Hush+
+Hush+ settings are locked	La configuración de Hush+ está bloqueada
+Hush+ turns back on when Instagram restarts.	Hush+ vuelve a activarse cuando Instagram se reinicie.
+Instagram crashed or froze within a minute of starting three times in a row, so Hush+ paused itself.	Tres veces seguidas, Instagram falló o se congeló durante el primer minuto tras iniciarse, así que Hush+ se pausó solo.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram deja de mostrar la pantalla que dice que esta versión es demasiado antigua. Una versión parcheada no se actualiza sola, así que esto la mantiene usable.
 Instagram's own checks of who signed the app keep passing on this patched build.	Las comprobaciones propias de Instagram sobre quién firmó la app siguen pasando en esta versión parcheada.
 Joining the picture and sound	Uniendo la imagen y el sonido
@@ -119,7 +119,7 @@ No app can open the bug report.	Ninguna app puede abrir el informe de error.
 Not saved: that isn't an Instagram photo or video	No se guardó: no es una foto ni un video de Instagram
 Not saved: the file is over 512 MB	No se guardó: el archivo supera los 512 MB
 OK	Aceptar
-Pause ModernInsta	Pausar ModernInsta
+Pause Hush+	Pausar Hush+
 Pause and diagnostics	Pausa y diagnóstico
 Instagram accepts this build	Instagram acepta esta versión
 Record patch activity and show errors for a bug report. Leave off during normal use.	Registra la actividad de los parches y muestra errores para un informe. Déjalo desactivado en el uso normal.
@@ -137,7 +137,7 @@ Saved. Restart Instagram to apply this change.	Guardado. Reinicia Instagram para
 Saving a photo	Guardando una foto
 Saving a video	Guardando un video
 Saving...	Guardando...
-Saving... You can cancel from Downloads in ModernInsta settings.	Guardando... Puedes cancelar desde Descargas en los ajustes de ModernInsta.
+Saving... You can cancel from Downloads in Hush+ settings.	Guardando... Puedes cancelar desde Descargas en los ajustes de Hush+.
 Set when you patched	Aplicado al parchear
 Settings couldn't open	No se pudo abrir la configuración
 Settings couldn't refresh completely. Reopen settings and try again.	No se pudo actualizar la configuración por completo. Vuelve a abrirla e inténtalo de nuevo.
@@ -150,7 +150,7 @@ Removes tracking tags from links you copy or share, and opens bio links without 
 Tap to turn it back on.	Toca para volver a activarlo.
 The report isn't saved yet. Try again in a moment.	El informe aún no se guardó. Reinténtalo en un momento.
 Couldn't save the diagnostic report. Try again.	No se guardó el informe de diagnóstico. Reinténtalo.
-The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	No se pudo eliminar el archivo %1$s. Bórralo de %2$s para volver a activar ModernInsta.
+The file %1$s couldn't be removed. Delete it from %2$s to turn Hush+ back on.	No se pudo eliminar el archivo %1$s. Bórralo de %2$s para volver a activar Hush+.
 Couldn't finish that change. Showing what's saved.	No se completó el cambio. Se muestra lo guardado.
 There's no diagnostic data to clear.	No hay datos de diagnóstico que borrar.
 There's no diagnostic data to put back.	No hay datos de diagnóstico que restaurar.
@@ -161,9 +161,9 @@ Version %1$s for Instagram %2$s	Versión %1$s para Instagram %2$s
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	Mientras ves de forma anónima, una historia que ya viste se pone en gris y pasa al final de la fila, solo en este teléfono. Instagram sigue sin saber que la viste.
 Writes the account that posted, the post date and a link to the post into a saved photo or video, in the EXIF or MP4 tags a gallery or exiftool reads. JPEG photos and MP4 videos only, and only what the save knows. The picture and the sound are unchanged.	Escribe en una foto o un vídeo guardado la cuenta que publicó, la fecha de la publicación y un enlace a la publicación, en las etiquetas EXIF o MP4 que lee una galería o exiftool. Solo fotos JPEG y vídeos MP4, y solo lo que sabe el guardado. La imagen y el sonido no cambian.
 You	Tú
-You paused ModernInsta.	Pausaste ModernInsta.
+You paused Hush+.	Pausaste Hush+.
 the re-signed build fix	el arreglo para la nueva firma
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one keeps Instagram from closing on phones without Google Play services
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one keeps Instagram from closing on phones without Google Play services
 the Play services crash fix	el arreglo del cierre sin servicios de Google Play
 Don't send reel watch history	No enviar el historial de reels vistos
 Stops telling Instagram which reels you watched or how far you got. Instagram uses that to pick your Reels. Watched reels may come back.	Instagram deja de saber qué reels viste y hasta dónde llegaste. Instagram lo usa para elegir tus Reels. Los reels que ya viste pueden volver.
@@ -369,7 +369,7 @@ Stop swipe to create	Desactivar deslizar para crear
 Full resolution photos	Fotos a resolución completa
 Loads photos in your feed, carousels and opened posts at the largest size Instagram offers. This can use more data.	Carga las fotos de tu feed, de los carruseles y de las publicaciones abiertas en el mayor tamaño que ofrece Instagram. Puede gastar más datos.
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	Deslizar de lado en Inicio ya no abre la cámara. El botón + y las demás formas de abrir la cámara siguen funcionando.
-# context: a switch in ModernInsta settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
+# context: a switch in Hush+ settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
 Stop swipe to Messages	Desactivar deslizar a Mensajes
 # context: summary under Stop swipe to Messages; the Messages button is the inbox button at the top of Home or on the tab bar (#770)
 A swipe left on Home no longer opens Messages. The Messages button still does.	Deslizar a la izquierda en Inicio ya no abre Mensajes. El botón de Mensajes sigue funcionando.
@@ -450,7 +450,7 @@ Pure black dark mode isn't in this build	Modo oscuro negro puro no está en esta
 To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.	Para que el modo oscuro sea negro puro en vez de gris oscuro, lo que puede ahorrar batería en una pantalla OLED, elige Modo oscuro negro puro en Morphe Manager la próxima vez que parchees Instagram.
 the pure black dark mode	el modo oscuro negro puro
 No Play Store updates	Sin actualizaciones de Play Store
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play no ofrecerá las actualizaciones de Meta sobre esta versión. Para volver al Instagram normal, desinstala primero esta, lo que borra los datos de Instagram en este teléfono. Las próximas versiones de ModernInsta también necesitan Change version code, o no se instalarán sobre esta.
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later Hush+ builds need Change version code too, or they won't install over this one.	Google Play no ofrecerá las actualizaciones de Meta sobre esta versión. Para volver al Instagram normal, desinstala primero esta, lo que borra los datos de Instagram en este teléfono. Las próximas versiones de Hush+ también necesitan Change version code, o no se instalarán sobre esta.
 the raised version code	el código de versión aumentado
 Sharing	Compartir
 Hide group buttons	Ocultar botones de grupo
@@ -544,23 +544,23 @@ Updating remembered positions...	Actualizando las posiciones guardadas...
 Undo cleared positions	Restaurar las posiciones borradas
 Clear remembered positions	Borrar las posiciones guardadas
 Undo is available until %1$s.	Puedes deshacer hasta las %1$s.
-ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta recuerda dónde te quedaste en hasta 200 videos durante 30 días. Toca para borrarlos de este dispositivo.
+Hush+ remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	Hush+ recuerda dónde te quedaste en hasta 200 videos durante 30 días. Toca para borrarlos de este dispositivo.
 Remembered playback positions restored.	Posiciones de reproducción restauradas.
 Undo has expired.	El plazo para restaurar ha terminado.
 You cleared the remembered playback positions.	Borraste las posiciones de reproducción guardadas.
 Couldn't update remembered playback positions.	No se actualizaron las posiciones de reproducción.
 Settings backup	Copia de ajustes
-Export ModernInsta settings	Exportar los ajustes de ModernInsta
+Export Hush+ settings	Exportar los ajustes de Hush+
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Elige un archivo para los ajustes de los parches instalados. Las cuentas y el historial se quedan en este dispositivo.
-Import ModernInsta settings	Importar los ajustes de ModernInsta
+Import Hush+ settings	Importar los ajustes de Hush+
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Elige un archivo de ajustes. Todas las opciones válidas se aplican juntas y las que esta versión no conoce se omiten. La fila Deshacer muestra cuánto tiempo puedes deshacer.
 Undo settings import	Deshacer la importación de ajustes
 Undo is available until %1$s. Restarting Instagram discards Undo.	Puedes deshacer hasta las %1$s. Reiniciar Instagram descarta esta opción.
 No settings import to undo.	No hay ninguna importación de ajustes que deshacer.
 There's no file picker. Your settings haven't changed.	No hay selector de archivos. Tus ajustes no cambiaron.
 Couldn't use that file. Your settings haven't changed.	No se pudo usar ese archivo. Tus ajustes no cambiaron.
-ModernInsta settings exported.	Se exportaron los ajustes de ModernInsta.
-Couldn't export ModernInsta settings. Try another file.	Error al exportar. Prueba otro archivo.
+Hush+ settings exported.	Se exportaron los ajustes de Hush+.
+Couldn't export Hush+ settings. Try another file.	Error al exportar. Prueba otro archivo.
 Settings restored.	Se restauraron los ajustes.
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	Se importaron %1$d ajustes. Se omitieron %2$d que esta versión no conoce.
 Imported %1$d settings.	Se importaron %1$d ajustes.
@@ -635,7 +635,7 @@ Preparing diagnostic report...	Preparando el informe de diagnóstico...
 Saving diagnostic report...	Guardando el informe de diagnóstico...
 Diagnostic report saved.	Informe de diagnóstico guardado.
 Choose a file for the settings export.	Elige un archivo para exportar los ajustes.
-Exporting ModernInsta settings...	Exportando los ajustes de ModernInsta...
+Exporting Hush+ settings...	Exportando los ajustes de Hush+...
 Settings export canceled.	Exportación de ajustes cancelada.
 Round handle on the seek bar	Mostrar control circular en Reels
 Adds a white round handle to the seek bar that you can drag. Ads keep their own bar.	Añade a la barra de reproducción un control redondo blanco que puedes arrastrar. Los anuncios conservan su propia barra.
@@ -665,8 +665,8 @@ Creator tools	Herramientas de creador
 Home feed picker	Selector de Inicio
 Custom tab	Pestaña personalizada
 Off	Desactivado
-Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir ModernInsta en su lugar.
-Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Mantén pulsado %1$s para abrir ModernInsta en lugar de la acción habitual de esa pestaña. Los toques normales y las otras pestañas siguen igual. Solo se pueden usar las pestañas que muestra tu cuenta.
+Tab long presses keep Instagram's own action. Choose one to open Hush+ instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir Hush+ en su lugar.
+Long press %1$s to open Hush+ instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Mantén pulsado %1$s para abrir Hush+ en lugar de la acción habitual de esa pestaña. Los toques normales y las otras pestañas siguen igual. Solo se pueden usar las pestañas que muestra tu cuenta.
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	Deslizar de lado ya no te lleva entre Inicio, Reels y las demás pestañas principales. Toca la barra de pestañas en su lugar. De la cámara se encarga Desactivar deslizar para crear.
 Ask for larger photos	Pedir fotos más grandes
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Vacía Inicio a propósito, así que ves la fila de historias y nada debajo. Los perfiles, Explorar y Reels siguen mostrando publicaciones. Desliza Inicio hacia abajo para actualizar después de cambiarlo.
@@ -719,7 +719,7 @@ Your inbox and chats stay covered until your fingerprint, face or screen lock sa
 Your messages are locked	Tus mensajes están bloqueados
 Allow screenshots	Permitir capturas de pantalla
 Ghost mode partly changed. Check the switches below.	El modo fantasma cambió solo en parte. Revisa abajo.
-Ghost mode partly changed. Check ModernInsta settings.	Modo fantasma cambiado en parte. Revisa ModernInsta.
+Ghost mode partly changed. Check Hush+ settings.	Modo fantasma cambiado en parte. Revisa Hush+.
 Don't report screenshots	No avisar de capturas de pantalla
 Ghost mode	Modo fantasma
 Ghost mode is off, and so is each of its switches.	El modo fantasma está desactivado, y también cada uno de sus interruptores.
@@ -817,14 +817,14 @@ Descriptions behind an info button	Descripciones tras un botón de información
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Muestra cada interruptor solo con su nombre. Toca el ? junto a un nombre para leer qué hace.
 Expanded	Expandida
 Collapsed	Contraída
-Hide the ModernInsta row in Instagram's menu	Ocultar la fila de ModernInsta en el menú de Instagram
+Hide the Hush+ row in Instagram's menu	Ocultar la fila de Hush+ en el menú de Instagram
 Settings shortcut on the app icon	Acceso directo a la configuración en el icono
 Open settings from the logo	Abrir la configuración desde el logotipo
-Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Pone la configuración de ModernInsta en el menú que aparece al mantener pulsado el icono de Instagram. Si lo desactivas, sale de ese menú.
+Puts Hush+ settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Pone la configuración de Hush+ en el menú que aparece al mantener pulsado el icono de Instagram. Si lo desactivas, sale de ese menú.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Mantener pulsado el logotipo de Instagram, arriba en Inicio, abre esta configuración. Si lo desactivas, esa pulsación vuelve a ser de Instagram.
 The last way into these settings stays on.	La última forma de llegar a esta configuración sigue activada.
-No other way into ModernInsta is on, so the row stays in Instagram's menu.	No hay otra forma de abrir ModernInsta activada, así que la fila se queda en el menú de Instagram.
-Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	Mientras otra forma de llegar aquí abra ModernInsta, la pantalla Configuración y actividad de Instagram no muestra la fila de ModernInsta. Con todas las demás formas desactivadas, la fila vuelve.
+No other way into Hush+ is on, so the row stays in Instagram's menu.	No hay otra forma de abrir Hush+ activada, así que la fila se queda en el menú de Instagram.
+Instagram's Settings and activity screen leaves out the Hush+ row while another way here opens Hush+. With every other way off, the row comes back.	Mientras otra forma de llegar aquí abra Hush+, la pantalla Configuración y actividad de Instagram no muestra la fila de Hush+. Con todas las demás formas desactivadas, la fila vuelve.
 Stop loading stories and highlights	No cargar historias ni destacadas
 Takes the Comment button and the comment count off the posts in your feed.	Quita el botón Comentar y el número de comentarios de las publicaciones de tu feed.
 # context: Comments: a second Hide comments switch that takes the Reply button off each comment in a comment sheet (#619). Reply and View more replies are Instagram's own labels under a comment; use this language's Instagram words for them.
@@ -1017,8 +1017,8 @@ Bio copied	Presentación copiada
 Copy bio	Copiar presentación
 Copy username and bio	Copiar nombre de usuario y presentación
 Profile extras button	Botón de extras del perfil
-Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Pone un botón junto a los tres puntos de los perfiles que abre las acciones de perfil de ModernInsta. Necesita Guardar foto del perfil, Ver foto del perfil o Copiar nombre de usuario y presentación. Las filas del menú de tres puntos también se quedan.
-ModernInsta profile actions	Acciones de perfil de ModernInsta
+Puts a button next to the three dots on profiles that opens Hush+'s profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Pone un botón junto a los tres puntos de los perfiles que abre las acciones de perfil de Hush+. Necesita Guardar foto del perfil, Ver foto del perfil o Copiar nombre de usuario y presentación. Las filas del menú de tres puntos también se quedan.
+Hush+ profile actions	Acciones de perfil de Hush+
 Nothing to do for this profile	Nada que hacer en este perfil
 Couldn't copy the bio	No se pudo copiar la presentación
 Couldn't open the picture	No se pudo abrir la foto
@@ -1088,9 +1088,9 @@ Green	Verde
 Teal	Verde azulado
 Material You	Material You
 Material You needs Android 12 or newer, so Instagram's blue stays.	Material You necesita Android 12 o posterior, así que se queda el azul de Instagram.
-# context: Layout switch; it puts ModernInsta's logo on the screen Android shows while Instagram starts
-ModernInsta launch screen	Pantalla de inicio de ModernInsta
-Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Muestra el logotipo de ModernInsta en lugar del de Instagram en la pantalla que ves mientras Instagram se inicia, en Android 13 y versiones posteriores. Se verá a partir del próximo inicio.
+# context: Layout switch; it puts Hush+'s logo on the screen Android shows while Instagram starts
+Hush+ launch screen	Pantalla de inicio de Hush+
+Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Muestra el logotipo de Hush+ en lugar del de Instagram en la pantalla que ves mientras Instagram se inicia, en Android 13 y versiones posteriores. Se verá a partir del próximo inicio.
 # context: Downloads switch under Download feed videos; it adds Download cover to a feed video post's menu
 Download video covers	Descargar portadas de videos
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	Añade Descargar portada al menú de una publicación del feed con video y de un carrusel que muestre uno. Guarda la imagen fija que se ve antes de que se reproduzca el video, en su tamaño más grande.
@@ -1214,9 +1214,9 @@ Open a chat in Instagram, then come back here to pin it.	Abre un chat en Instagr
 %1$s is shown again	%1$s se muestra de nuevo
 Pick the playback quality with a tab long press	Elegir la calidad de reproducción al mantener pulsada una pestaña
 Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para elegir la calidad de reproducción en su lugar.
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	Mantén pulsado %1$s para elegir la calidad de reproducción en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Hace falta tener activada la Calidad de reproducción predeterminada. Si la misma pestaña abre ModernInsta, eso va primero.
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens Hush+, that comes first.	Mantén pulsado %1$s para elegir la calidad de reproducción en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Hace falta tener activada la Calidad de reproducción predeterminada. Si la misma pestaña abre Hush+, eso va primero.
 Playback quality: %1$s. The next video uses it.	Calidad: %1$s. Se aplica desde el próximo video.
-Quality not saved. Set it in ModernInsta settings.	No se guardó la calidad. Elígela en ModernInsta.
+Quality not saved. Set it in Hush+ settings.	No se guardó la calidad. Elígela en Hush+.
 Support HushGram	Apoya HushGram
 Hide the Home tab	Ocultar la pestaña de Inicio
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	Quita Inicio de la barra de pestañas. La pestaña que elijas en Pestaña de inicio se abre donde se abriría Inicio, así que elige una distinta de Inicio que esté en la barra, o Inicio se queda. Reinicia Instagram para ver el cambio.
@@ -1366,8 +1366,8 @@ Full screen Messages	Mensajes a pantalla completa
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Oculta la barra de estado y la barra de navegación mientras se muestran tus mensajes o un chat. Desliza desde el borde para volver a mostrarlas un momento. Atrás y el teclado funcionan como siempre.
 Hide Notes on profile pictures	Ocultar las notas en las fotos de perfil
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Quita la burbuja de notas de las fotos de perfil, incluida la tuya. Las notas en Mensajes se quedan como están.
-# context: the line that opens a category's page in ModernInsta settings, under the page title
-How you open ModernInsta and lay out settings.	Cómo abrir ModernInsta y organizar los ajustes.
+# context: the line that opens a category's page in Hush+ settings, under the page title
+How you open Hush+ and lay out settings.	Cómo abrir Hush+ y organizar los ajustes.
 Hide ads and share less with Instagram.	Oculta anuncios y comparte menos con Instagram.
 Choose what Home shows and how it behaves.	Elige qué muestra Inicio y cómo se comporta.
 Control where Meta AI appears.	Elige dónde aparece Meta AI.
@@ -1387,10 +1387,10 @@ Save photos, videos and more, and choose where they go.	Guarda fotos, videos y m
 Stop background work Instagram doesn't need.	Detén el trabajo en segundo plano que Instagram no necesita.
 Stop Instagram from saying this version is too old.	Evita que Instagram diga que esta versión es demasiado antigua.
 Chosen when you patched, so Pause leaves them on. Patch again to change them.	Se eligieron al parchear, así que Pausar no los apaga. Vuelve a parchear para cambiarlos.
-Save your ModernInsta choices to a file, or bring them back.	Guarda tus opciones de ModernInsta en un archivo o recupéralas.
+Save your Hush+ choices to a file, or bring them back.	Guarda tus opciones de Hush+ en un archivo o recupéralas.
 Your version, the source code and licenses.	Tu versión, el código fuente y las licencias.
 Open settings with a long press on your profile's menu	Abrir ajustes al mantener pulsado el menú de tu perfil
-A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	Mantener pulsado el botón de menú, las tres líneas arriba a la derecha de tu propio perfil, abre ModernInsta. Un toque sigue abriendo el menú de Instagram, y los demás perfiles no cambian.
+A long press on the menu button, the three lines at the top right of your own profile, opens Hush+. A tap still opens Instagram's menu, and other profiles stay the same.	Mantener pulsado el botón de menú, las tres líneas arriba a la derecha de tu propio perfil, abre Hush+. Un toque sigue abriendo el menú de Instagram, y los demás perfiles no cambian.
 Hide the top bar on the Reels tab	Ocultar la barra superior de la pestaña Reels
 Takes away the row at the top of the Reels tab, with the Reels title, the camera button and anything else Instagram puts there. Reels you open from a profile, a post or a chat keep theirs. The camera still opens from Home.	Quita la fila de arriba de la pestaña Reels, con el título Reels, el botón de la cámara y todo lo demás que Instagram ponga ahí. Los reels que abres desde un perfil, una publicación o un chat la conservan. La cámara se sigue abriendo desde Inicio.
 Hide the top bar on other reels	Ocultar la barra superior en otros reels
@@ -1439,7 +1439,7 @@ Hide share counts on reels	Ocultar el número de compartidos en los reels
 Takes away the number under the Share button beside a reel. The button stays.	Quita el número debajo del botón Compartir junto a un reel. El botón se queda.
 Hide save counts on reels	Ocultar el número de guardados en los reels
 Takes away the number under the Save button beside a reel. The button stays.	Quita el número debajo del botón Guardar junto a un reel. El botón se queda.
-# context: switch in ModernInsta settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+# context: switch in Hush+ settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
 Show view counts on reels	Mostrar reproducciones en los reels
 # context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
 Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Muestra cuántas veces se reprodujo un reel, debajo de su número de comentarios. Instagram solo envía ese número con algunos reels, así que el resto no muestra ninguno.
@@ -1451,10 +1451,10 @@ Hide the pause icon on reels	Ocultar el icono de pausa en los reels
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Un reel en pausa muestra solo su imagen, sin el icono grande de pausa ni el botón de sonido encima. Toca el reel para seguir viéndolo.
 Keep clear mode on	Mantener el modo limpio
 Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.	Activa el modo limpio de Instagram en un reel y los siguientes reels también se abren así. Sal del modo limpio tú mismo y los siguientes reels vuelven a mostrar sus botones.
-# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is ModernInsta's switch of that name
+# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is Hush+'s switch of that name
 Start every reel in clear mode	Empezar cada reel en modo limpio
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Los reels se abren en modo limpio desde el primero, sin tocar nada. Sal tú mismo y los siguientes reels vuelven a mostrar sus botones. Instagram bloquea las capturas en modo limpio salvo que Permitir capturas de pantalla esté activado.
-# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is ModernInsta's switch of that name, so use the same words as that row
+# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is Hush+'s switch of that name, so use the same words as that row
 Don't vibrate in clear mode	No vibrar en modo limpio
 Stops the short buzz Instagram plays when a reel opens in clear mode. With Keep clear mode on, that's every swipe.	Quita la vibración corta que Instagram hace cuando un reel se abre en modo limpio. Con Mantener el modo limpio, pasa en cada deslizamiento.
 # context: Reels settings: a switch under Don't vibrate in clear mode (#480). It keeps the seek bar on screen in clear mode; seek bar and clear mode use the same words as Keep a seek bar and Keep clear mode on
@@ -1468,14 +1468,14 @@ Hide the exit button in clear mode	Ocultar el botón de salida en el modo limpio
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Quita el botón redondo que muestra un reel en modo limpio, así que sales pellizcando. El botón se queda mientras Pellizcar para hacer zoom está activado.
 Unlock with	Desbloquear con
 Phone lock	Bloqueo del teléfono
-ModernInsta PIN	PIN de ModernInsta
+Hush+ PIN	PIN de Hush+
 A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.	Un PIN que pongas aquí desbloquea tus mensajes en lugar del bloqueo de pantalla. No se puede recuperar, solo se quita borrando el almacenamiento de Instagram.
 Your fingerprint, face or screen lock unlocks your messages.	La huella, la cara o el bloqueo de pantalla de tu teléfono desbloquea tus mensajes.
 Fingerprint or face only	Solo huella o cara
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Solo tu huella o tu cara desbloquean tus mensajes. Si el teléfono no tiene ninguna configurada, lo hace tu bloqueo de pantalla.
 Add a fingerprint or face in your phone's settings first.	Primero añade una huella o tu cara en los ajustes del teléfono.
 This phone has no fingerprint or face unlock to use.	Este teléfono no tiene desbloqueo con huella o cara que se pueda usar.
-Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	Tu teléfono no deja que ModernInsta use tu huella o tu cara ahora mismo. Revisa los ajustes de huella y cara.
+Your phone won't let Hush+ use your fingerprint or face right now. Check its fingerprint and face settings.	Tu teléfono no deja que Hush+ use tu huella o tu cara ahora mismo. Revisa los ajustes de huella y cara.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	Pon o cambia el PIN de 4 a 8 dígitos. Se queda en este teléfono y no va en una copia de seguridad.
 PIN saved.	PIN guardado.
 PIN	PIN
@@ -1489,7 +1489,7 @@ Set a PIN	Pon un PIN
 Use 4 to 8 digits.	Usa de 4 a 8 dígitos.
 The PINs don't match.	Los PIN no coinciden.
 Couldn't save the PIN.	No se pudo guardar el PIN.
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	El PIN no se puede recuperar. Para quitarlo, borra el almacenamiento de Instagram en los ajustes de apps de Android. Eso cierra tu sesión y restablece los ajustes de ModernInsta. Una copia de seguridad de los ajustes recupera el resto, pero no el PIN.
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets Hush+'s settings. A saved settings backup brings the rest back, but not the PIN.	El PIN no se puede recuperar. Para quitarlo, borra el almacenamiento de Instagram en los ajustes de apps de Android. Eso cierra tu sesión y restablece los ajustes de Hush+. Una copia de seguridad de los ajustes recupera el resto, pero no el PIN.
 Open app info	Abrir info de la app
 Hide 'Are you interested?' bubbles	Ocultar las preguntas «¿Te interesa esta publicación?»
 Hides the bubble under a post that asks 'Are you interested in this post?' with Not interested and Interested buttons. Nothing is answered for you.	Oculta el globo bajo una publicación que pregunta «¿Te interesa esta publicación?» con los botones No me interesa y Me interesa. No se responde nada por ti.
@@ -1521,10 +1521,10 @@ Peek at the next carousel page	Asomar la siguiente página del carrusel
 A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.	La página de una publicación en carrusel queda un poco separada de los bordes, con el comienzo de la siguiente página a la derecha.
 Large	Grande
 Small	Pequeño
-# context: a toast shown once when safe mode has paused ModernInsta on its own after crashes at start
-Instagram kept crashing, so ModernInsta paused itself.	Instagram fallaba sin parar y ModernInsta se pausó.
-# context: the second toast after safe mode paused ModernInsta, saying where to turn it back on
-Turn it back on in ModernInsta settings.	Reactívalo en Configuración de ModernInsta.
+# context: a toast shown once when safe mode has paused Hush+ on its own after crashes at start
+Instagram kept crashing, so Hush+ paused itself.	Instagram fallaba sin parar y Hush+ se pausó.
+# context: the second toast after safe mode paused Hush+, saying where to turn it back on
+Turn it back on in Hush+ settings.	Reactívalo en Configuración de Hush+.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	No se pudo descargar. Revisa tu conexión e inténtalo de nuevo.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
@@ -1545,7 +1545,7 @@ Forgets everything Skip what's already saved remembers, for all your accounts. Y
 Download history cleared.	Historial de descargas borrado.
 Couldn't clear the download history. Try again.	No se borró el historial de descargas. Reinténtalo.
 Loading the picture...	Cargando la imagen...
-# context: the settings row right above Support ModernInsta that opens a new bug report on GitHub
+# context: the settings row right above Support Hush+ that opens a new bug report on GitHub
 Report a problem	Informar de un problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre un informe en GitHub con tus versiones y ajustes ya rellenados. Añade lo que pasó.
 Hide the reply bar on reels from chats	Ocultar la barra de respuesta en los reels de los chats
@@ -1682,18 +1682,18 @@ Posting is off in Ghost mode.	Publicar desactivado en modo fantasma.
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	Activar o desactivar el modo fantasma al mantener pulsada una pestaña
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para activar o desactivar el modo fantasma en su lugar.
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	Mantén pulsado %1$s para activar o desactivar el modo fantasma en lugar de la acción habitual de esa pestaña, y un aviso te dice cómo quedó. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre ModernInsta o elige la calidad de reproducción, eso va primero.
-# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens Hush+ or picks the playback quality, that comes first.	Mantén pulsado %1$s para activar o desactivar el modo fantasma en lugar de la acción habitual de esa pestaña, y un aviso te dice cómo quedó. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre Hush+ o elige la calidad de reproducción, eso va primero.
+# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Saved profiles with a tab long press	Abrir Perfiles guardados al mantener pulsada una pestaña
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir Perfiles guardados en su lugar.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	Mantén pulsado %1$s para abrir Tus perfiles guardados en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Necesita Perfiles guardados activado. Si la misma pestaña abre ModernInsta, elige la calidad de reproducción o cambia el modo fantasma, eso va primero.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens Hush+, picks the playback quality or turns Ghost mode, that comes first.	Mantén pulsado %1$s para abrir Tus perfiles guardados en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Necesita Perfiles guardados activado. Si la misma pestaña abre Hush+, elige la calidad de reproducción o cambia el modo fantasma, eso va primero.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Mantener la barra de pestañas en Favoritos
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Instagram oculta la barra de pestañas cuando Favoritos se abre desde la parte de arriba de Inicio. Esto la mantiene, así Buscar y Mensajes siguen a un toque.
-# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Favorites with a tab long press	Abrir Favoritos al mantener pulsada una pestaña
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir Favoritos en su lugar.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Mantén pulsado %1$s para abrir Favoritos en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre ModernInsta, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados, eso va primero.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Mantén pulsado %1$s para abrir Favoritos en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre Hush+, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados, eso va primero.
 Buttons on the share sheet	Botones de la hoja de compartir
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Se muestran todos los botones bajo las personas en la hoja de compartir. Desmarca los que no uses.
 Left off the share sheet: %1$s.	Fuera de la hoja de compartir: %1$s.
@@ -1803,7 +1803,7 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 %1$d rows are left off Instagram's Settings and activity.	Se quitaron %1$d filas de Configuración y actividad de Instagram.
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Abre Configuración y actividad en Instagram una vez y luego vuelve aquí. Sus filas aparecerán en esta lista para desmarcarlas.
 Date in backup file names	Fecha en los nombres de las copias
-Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	Añade la fecha y hora actuales al exportar los ajustes. Desactivado mantiene ModernInsta-settings.json.
+Add the current date and time when exporting settings. Off keeps HushPlus-settings.json.	Añade la fecha y hora actuales al exportar los ajustes. Desactivado mantiene HushPlus-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s es el código corto de la publicación. Se omite en historias y publicaciones desconocidas. Al usarlo, la plantilla también nombra las fotos.
 Videos and photos use %1$s. Unknown codes are left out.	Los videos y las fotos usan %1$s. Los códigos desconocidos se omiten.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s es el texto de la publicación en una sola línea, acortado para que quepa, y %2$s es el mismo texto sin hashtags. Al usar cualquiera de los dos, la plantilla también nombra las fotos.
@@ -1818,11 +1818,11 @@ Instagram picks the tab bar for your account, and it can switch between the two 
 Group or mute Instagram's notifications, and take suggestions off the Notifications page.	Agrupa o silencia las notificaciones de Instagram y quita las sugerencias de la página de notificaciones.
 Take suggestions and Featured off the Notifications page.	Quita las sugerencias y Destacado de la página de notificaciones.
 Version warnings	Avisos de versión
-Pause ModernInsta, lock these settings, or make a report when something breaks.	Pausa ModernInsta, bloquea estos ajustes o crea un informe cuando algo falle.
+Pause Hush+, lock these settings, or make a report when something breaks.	Pausa Hush+, bloquea estos ajustes o crea un informe cuando algo falle.
 Choose a folder	Elegir una carpeta
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Lo que guardas va a Movies y Pictures. Elige cualquier carpeta en su lugar, incluso una oculta, y cada foto y video irá allí.
 Photos and videos go to %1$s. Tap to pick another folder.	Las fotos y los videos van a %1$s. Toca para elegir otra carpeta.
-ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta ya no puede acceder a %1$s, así que lo que guardas va a Movies y Pictures. Vuelve a elegir la carpeta.
+Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	Hush+ ya no puede acceder a %1$s, así que lo que guardas va a Movies y Pictures. Vuelve a elegir la carpeta.
 Use Movies and Pictures	Usar Movies y Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Deja de usar la carpeta que elegiste. Lo que guardas vuelve a Movies y Pictures.
 Couldn't use that folder. Saves go where they did.	No se pudo usar la carpeta. Se guarda donde siempre.
@@ -1852,7 +1852,7 @@ Stops the notification types you tick, even ones Instagram's own notification se
 Instagram hasn't set up its notification types on this phone yet. Open Instagram once, then come back here.	Instagram aún no ha configurado sus tipos de notificación en este teléfono. Abre Instagram una vez y luego vuelve aquí.
 Unmute all	Dejar de silenciar todos
 Settings button on Home's header	Botón de Configuración en el encabezado de Inicio
-Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	Añade un engranaje en la parte superior de Inicio que abre la configuración de ModernInsta. Reinicia Instagram para ver el cambio.
+Adds a gear at the top of Home that opens Hush+ settings. Restart Instagram to see the change.	Añade un engranaje en la parte superior de Inicio que abre la configuración de Hush+. Reinicia Instagram para ver el cambio.
 Download button on stories	Botón de descarga en historias
 Puts a Download button at the top of a story, beside the three dots. One tap saves the photo or video in front, the same as Download in the menu. Press and hold for Save all, to save every story in the set you're watching.	Pone un botón de descarga en la parte superior de una historia, junto a los tres puntos. Un toque guarda la foto o el vídeo que ves, igual que Descargar en el menú. Mantén pulsado para ver Guardar todo, que guarda todas las historias de esta serie.
 Start reels muted	Iniciar los reels en silencio
@@ -2002,7 +2002,7 @@ Stop videos looping	No repetir los videos
 Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.	Los videos del feed y los reels se detienen en su último fotograma en vez de volver a reproducirse. Los reels se siguen repitiendo mientras el desplazamiento automático está activado, para que pueda pasar al siguiente.
 Not used while you've picked a folder. Saves go there.	No se usa mientras tengas una carpeta elegida. Todo se guarda ahí.
 All	Todo
-# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for ModernInsta's own updates, backup, pause and about
+# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for Hush+'s own updates, backup, pause and about
 Privacy	Privacidad
 Content	Contenido
 Media and storage	Multimedia y almacenamiento
@@ -2015,16 +2015,16 @@ Tap to see all %1$d, by kind or by search.	Toca para ver los %1$d, por tipo o bu
 Instagram gradient on dark	Instagram con degradado sobre oscuro
 Retro Instagram	Instagram retro
 Menu button on Home's header	Botón de menú en el encabezado de Inicio
-Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	Añade un botón de menú en la parte superior de Inicio con tu historial, el modo fantasma y la configuración de ModernInsta. Reinicia Instagram para ver el cambio.
+Adds a menu button at the top of Home with your viewing history, Ghost mode and Hush+ settings. Restart Instagram to see the change.	Añade un botón de menú en la parte superior de Inicio con tu historial, el modo fantasma y la configuración de Hush+. Reinicia Instagram para ver el cambio.
 # context: entry of the menu that the menu button on Home's header opens; starts Instagram's own log out (#850)
 Log out	Cerrar sesión
 # context: Tab bar settings: switch that adds Log out to the list of the menu button on Home's header (#850)
 Log out in Home's menu	Cerrar sesión en el menú de Inicio
 # context: that switch summary (#850)
-Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Añade Cerrar sesión después de la configuración de ModernInsta en la lista que abre el botón de menú del encabezado de Inicio. Inicia el mismo cierre de sesión que la configuración de Instagram.
+Adds Log out after Hush+ settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Añade Cerrar sesión después de la configuración de Hush+ en la lista que abre el botón de menú del encabezado de Inicio. Inicia el mismo cierre de sesión que la configuración de Instagram.
 History button on Home's header	Botón de historial en el encabezado de Inicio
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	Añade un reloj en la parte superior de Inicio que abre tu historial con un toque. Reinicia Instagram para ver el cambio.
-ModernInsta menu	Menú de ModernInsta
+Hush+ menu	Menú de Hush+
 Seek bar button on feed videos	Botón de la barra de reproducción en videos del feed
 Adds a small button at the bottom left of a feed video that shows or hides its seek bar. It works with Seek bar on feed videos on or off.	Añade un botón pequeño abajo a la izquierda de un video del feed que muestra u oculta su barra de reproducción. Funciona con la barra de reproducción en videos del feed activada o desactivada.
 Seek bar	Barra de reproducción
@@ -2149,7 +2149,7 @@ Remove from Stories priority	Quitar de Prioridad de historias
 Added to Stories priority	Añadido a Prioridad de historias
 Removed from Stories priority	Quitado de Prioridad de historias
 Stories priority didn't change	Prioridad de historias no cambió
-# context: last sentence of the Stories priority summary in ModernInsta settings > Stories; names the menu row Add to Stories priority (#641)
+# context: last sentence of the Stories priority summary in Hush+ settings > Stories; names the menu row Add to Stories priority (#641)
 To add someone, tap Add to Stories priority in their story's menu.	Para añadir a alguien, toca Añadir a Prioridad de historias en el menú de su historia.
 # context: Stories switch Stories priority, its summary, the Priority accounts row, its dialog message and the row's summaries (none, one account, several accounts) (#451)
 Stories priority	Prioridad de historias
@@ -2191,7 +2191,7 @@ That isn't a picture.	Eso no es una imagen.
 That picture is over %1$d MB.	Esa imagen pasa de %1$d MB.
 Couldn't save the picture.	No se pudo guardar la imagen.
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	Abre un chat, toca el botón del reloj junto a los botones de llamada arriba, o mantén pulsado el nombre del chat, y elige Ir al primer mensaje o Ir a una fecha. El chat carga solo sus mensajes anteriores, con un contador y un botón Cancelar.
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Abre un chat, toca el botón del reloj junto a los botones de llamada arriba, o mantén pulsado el nombre del chat, y elige Exportar chat. El chat entero se guarda como archivo de texto en Descargas, carpeta ModernInsta, con una línea por mensaje. Con Seleccionar mensajes, en el mismo menú, marcas mensajes para copiarlos, compartirlos o guardarlos.
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushPlus folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Abre un chat, toca el botón del reloj junto a los botones de llamada arriba, o mantén pulsado el nombre del chat, y elige Exportar chat. El chat entero se guarda como archivo de texto en Descargas, carpeta HushPlus, con una línea por mensaje. Con Seleccionar mensajes, en el mismo menú, marcas mensajes para copiarlos, compartirlos o guardarlos.
 # context: settings switch title on the Messages page (#852): link buttons under a chat message, like the ones automated accounts send
 Copy links from chat buttons	Copiar enlaces de los botones del chat
 # context: that switch's summary (#852); Copy link is the row it adds to the menu you get when you hold a message, same words as the Copy link key
@@ -2200,10 +2200,10 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 Link copied	Enlace copiado
 Instagram stopped loading older messages.	Instagram dejó de cargar mensajes anteriores.
 Black settings page	Página de ajustes negra
-Black rows and dialogs, with ModernInsta's name at the top.	Filas y diálogos negros, con el nombre de ModernInsta arriba.
+Black rows and dialogs, with Hush+'s name at the top.	Filas y diálogos negros, con el nombre de Hush+ arriba.
 Light settings page	Página de ajustes clara
-White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	Filas y diálogos blancos, con el nombre de ModernInsta arriba. Sustituye a Página de ajustes negra mientras está activada.
-# context: Settings entry page, under Light settings page; ModernInsta's settings page turns white or dark as Instagram's own dark mode is (#930)
+White rows and dialogs, with Hush+'s name at the top. Takes the place of Black settings page while it's on.	Filas y diálogos blancos, con el nombre de Hush+ arriba. Sustituye a Página de ajustes negra mientras está activada.
+# context: Settings entry page, under Light settings page; Hush+'s settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	La página de ajustes sigue el modo oscuro
 # context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Blanca mientras Instagram está claro y oscura mientras está oscuro. Ocupa el lugar de Página de ajustes clara mientras está activada.
@@ -2214,7 +2214,7 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 # context: a switch on the Messages page and the eye it adds to a chat's header (#13). "Seen" is Instagram's own read receipt label in a chat. A tap on the eye opens a menu with the three rows after the summary; the toasts and the eye's spoken label say what the chat does now.
 Choose Seen in each chat	Elegir Visto en cada chat
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Un ojo arriba en cada chat retiene o envía Visto solo en ese chat, diga lo que diga Leer mensajes sin la confirmación de visto. Cambiarlo no envía nada por sí solo.
-Use the ModernInsta setting	Usar el ajuste de ModernInsta
+Use the Hush+ setting	Usar el ajuste de Hush+
 Always hold Seen in this chat	Retener siempre Visto en este chat
 Always send Seen in this chat	Enviar siempre Visto en este chat
 Seen held in this chat	Visto retenido en este chat
@@ -2317,17 +2317,17 @@ Attachment	Archivo adjunto
 Send	Enviar
 Dim stories too	Atenuar también las historias
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	La protección contra quemado también atenúa la parte de arriba y de abajo de una historia mientras la ves sin tocar, incluido el ojo. Cualquier toque los devuelve.
-# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is ModernInsta's switch of that name
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is Hush+'s switch of that name
 Dim the like animation too	Atenuar también la animación de me gusta
 While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Mientras la Protección contra quemado tiene los botones atenuados, el corazón del doble toque, o tu imagen en su lugar, se ve igual de atenuado en vez de con todo el brillo.
-# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is ModernInsta's switch of that name
+# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is Hush+'s switch of that name
 Speed button on reels	Botón de velocidad en los reels
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Pone un icono de velocidad junto a un reel. Tócalo para elegir una velocidad de 0,5x a 3x. Con Mantener la velocidad del reel activado, los siguientes reels también van a esa velocidad.
 Speed in the reel menu	Velocidad en el menú del reel
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Añade Velocidad de reproducción al menú que abren los tres puntos de un reel. Elige ahí una velocidad de 0,5x a 3x. Con Mantener la velocidad del reel activado, los siguientes reels también van a esa velocidad.
 Whole reel in the reel menu	Reel completo en el menú del reel
 Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside the screen until you swipe to the next one. Fill the screen there crops it again.	Añade Mostrar el reel completo al menú que abren los tres puntos de un reel. Un toque muestra ese reel entero en la pantalla hasta que pases al siguiente. Llenar la pantalla, en el mismo menú, lo vuelve a recortar.
-# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is ModernInsta's switch of that name
+# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is Hush+'s switch of that name
 Full screen button on reels	Botón de pantalla completa en los reels
 Puts a Full screen icon beside a reel, so one tap does what Full screen in its menu does. Start every reel in clear mode opens every reel that way.	Pone un icono de Pantalla completa junto a un reel, así un toque hace lo mismo que Pantalla completa en su menú. Empezar cada reel en modo limpio abre todos los reels así.
 # context: TalkBack label of the speed icon beside a reel (#480)
@@ -2435,7 +2435,7 @@ Custom	Personalizado
 # context: a row under Accent color where a color is typed as hex
 Custom color	Color personalizado
 # context: the Custom color dialog's message
-A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	Un color de seis dígitos hexadecimales, como #4A6B82. ModernInsta lo oscurece o aclara donde el texto lo necesita. Reinicia Instagram para verlo.
+A color as six hex digits, like #4A6B82. Hush+ makes it darker or lighter where text needs it. Restart Instagram to see it.	Un color de seis dígitos hexadecimales, como #4A6B82. Hush+ lo oscurece o aclara donde el texto lo necesita. Reinicia Instagram para verlo.
 # context: the Custom color row's summary when nothing is typed yet
 None yet. Custom stays Instagram's blue until you type one.	Ninguno todavía. Personalizado sigue en el azul de Instagram hasta que escribas uno.
 # context: shown under the Custom color field when what's typed isn't a color
@@ -2454,7 +2454,7 @@ Takes the song, the place and the other labels off the line under the name on po
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Ocultar la línea bajo los nombres en reels
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Quita la canción, el lugar y las demás etiquetas de la línea bajo el nombre en los reels. «Publicidad» y «Colaboración pagada» se quedan. Los reels que ya están en pantalla cambian cuando se vuelven a cargar.
-# context: a switch in ModernInsta settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
+# context: a switch in Hush+ settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
 Hide Not interested and Interested	Ocultar No me interesa y Me interesa
 # context: summary under Hide Not interested and Interested on the Reels page (#769)
 Hides the Not interested and Interested buttons at the bottom of a reel. Nothing is answered for you.	Oculta los botones No me interesa y Me interesa en la parte inferior de un reel. No se responde nada por ti.
@@ -2567,7 +2567,7 @@ Stop looping this video	Dejar de repetir este video
 Looping this video	Repitiendo este video
 This video plays once	Este video ya no se repite
 Loop didn't change	La repetición no cambió
-# context: second sentence of the Stop videos looping summary in ModernInsta settings > Playback; names the menu row Loop this video (#610)
+# context: second sentence of the Stop videos looping summary in Hush+ settings > Playback; names the menu row Loop this video (#610)
 To loop one video anyway, tap Loop this video in its menu.	Para repetir un solo video de todos modos, toca Repetir este video en su menú.
 # context: row in a story's three-dot menu while Loop a story is off; makes only the story on screen play again from the start when it ends (#610)
 Loop this story	Repetir esta historia
@@ -2575,17 +2575,17 @@ Stop looping this story	Dejar de repetir esta historia
 # context: toasts after tapping Loop this story or Stop looping this story (#610)
 Looping this story	Repitiendo esta historia
 This story plays once	Esta historia ya no se repite
-# context: last sentence of the Loop a story summary in ModernInsta settings > Stories; names the menu row Loop this story (#610)
+# context: last sentence of the Loop a story summary in Hush+ settings > Stories; names the menu row Loop this story (#610)
 To loop one story, tap Loop this story in its menu.	Para repetir una sola historia, toca Repetir esta historia en su menú.
-# context: switch in ModernInsta settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
+# context: switch in Hush+ settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
 Hide posts from business and creator accounts	Ocultar publicaciones de cuentas de empresa y de creador
 Removes posts by business and creator accounts from Home and Following, friends who use one included. Pull down on Home to refresh after changing it.	Quita de Inicio y de Seguidos las publicaciones de cuentas de empresa y de creador, incluidas las de amigos que usan una. Desliza Inicio hacia abajo para actualizar después de cambiarlo.
 # context: added after the summary of Hide posts from business and creator accounts; Favorites is the feed of accounts you picked at the top of Home (#579)
 Favorites still shows them.	Favoritos las sigue mostrando.
-# context: switch in ModernInsta settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
+# context: switch in Hush+ settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
 Keep profile history	Guardar un historial de perfiles
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	Recuerda el nombre de usuario, la presentación y la foto del perfil de cada perfil que abres, solo en este teléfono, y te avisa cuando algo cambió desde tu última visita. Las fotos se copian de los servidores de imágenes de Instagram. Desactívalo y se detiene al instante.
-# context: row and page title in ModernInsta settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
+# context: row and page title in Hush+ settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
 Profile changes	Cambios en perfiles
 Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.	Aún no hay nada. Con Guardar un historial de perfiles activado, aquí aparecen los nombres de usuario, presentaciones y fotos anteriores de los perfiles que abres.
 # context: last line of the Profile changes row; %1$d is how many old values are listed (#611)
@@ -2606,10 +2606,10 @@ Clear profile history	Borrar el historial de perfiles
 Forgets every username, bio and picture on the list, for all your accounts. The switch stays as it is.	Olvida todos los nombres de usuario, presentaciones y fotos de la lista, de todas tus cuentas. El interruptor se queda como está.
 Profile history cleared.	Historial de perfiles borrado.
 Couldn't clear the profile history. Try again.	No se borró el historial de perfiles. Reinténtalo.
-# context: switch in ModernInsta settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
+# context: switch in Hush+ settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
 Keep online history	Guardar un historial de conexión
 Notes when people in your messages come online and go offline, from the active status Instagram already shows, on this phone only. Turn it off and it stops at once.	Anota cuándo las personas de tus mensajes se conectan y se desconectan, a partir del estado de actividad que Instagram ya muestra, solo en este teléfono. Desactívalo y se detiene al instante.
-# context: row and page title in ModernInsta settings > Profiles listing when people came online and went offline (#590)
+# context: row and page title in Hush+ settings > Profiles listing when people came online and went offline (#590)
 Online history	Historial de conexión
 Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.	Aún no hay nada. Con Guardar un historial de conexión activado, aquí aparecen las horas en que las personas de tus mensajes se conectan y se desconectan.
 # context: a row on the Online history page; %s is Android's relative time of the change, like 5 minutes ago (#590)
@@ -2659,7 +2659,7 @@ Takes the rest of the banners under the bio off other people's profiles, like ev
 Hide links	Ocultar enlaces
 # context: Profiles > summary of Hide links (#627)
 Takes the row of links, like a website or a business's links, from under the bio on other people's profiles. Yours keeps it.	Quita la fila de enlaces, como un sitio web o los enlaces de un negocio, de debajo de la biografía en los perfiles de otras personas. El tuyo la conserva.
-# context: the row ModernInsta adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
+# context: the row Hush+ adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
 Save profile	Guardar perfil
 # context: toast after Save profile; %s is the account's username (#629)
 Saved @%s	Se guardó @%s
@@ -2697,7 +2697,7 @@ Saved profiles is full.	La lista de perfiles guardados está llena.
 Saved profiles	Perfiles guardados
 # context: Profiles > summary of Saved profiles; Favorites and Following are Instagram's own lists of accounts (#629)
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	Añade Guardar perfil al menú del perfil de otra persona, aunque no la sigas. La lista se queda en este teléfono, aparte de Favoritos y Seguidos de Instagram.
-# context: row in ModernInsta settings > Profiles that opens the page of saved accounts (#629)
+# context: row in Hush+ settings > Profiles that opens the page of saved accounts (#629)
 Your saved profiles	Tus perfiles guardados
 # context: summary of Your saved profiles, and the Saved profiles page's text, when nothing is saved (#629)
 Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someone's profile and it shows up here.	Aún no hay nada guardado. Con Perfiles guardados activado, toca Guardar perfil en el menú del perfil de alguien y aparecerá aquí.
@@ -2705,7 +2705,7 @@ Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someo
 Remove @%s from saved	Quitar @%s de guardados
 # context: sentence an import of a settings file adds to its receipt; %d is how many saved profiles it put on the list (#629)
 Saved profiles added: %d.	Perfiles guardados añadidos: %d.
-# context: summary under Export ModernInsta settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
+# context: summary under Export Hush+ settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Elige un archivo para los ajustes de los parches instalados y tus perfiles guardados. Tu inicio de sesión y el historial se quedan en este dispositivo.
 # context: Profiles > title of the switch that asks before a Follow or Follow back button follows someone (#631)
 Ask before a follow	Preguntar antes de seguir
@@ -2739,18 +2739,18 @@ Sent requests cleared.	Solicitudes enviadas borradas.
 Couldn't clear the sent requests. Try again.	No se pudo borrar la lista. Vuelve a intentarlo.
 # context: Hint at the top of the Sent follow requests page; Instagram's Requested button cancels a request and asks first (#690)
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	Toca una cuenta para abrir su perfil, donde su botón de seguir cancela la solicitud. Instagram pregunta antes de hacerlo.
-# context: Long-press menu item on the Sent follow requests page; takes the account off ModernInsta's list only (#690)
+# context: Long-press menu item on the Sent follow requests page; takes the account off Hush+'s list only (#690)
 Remove from the list	Quitar de la lista
 # context: Toast after Remove from the list; %s is the account's username; two lines of 28 characters at most (#690)
 Removed @%s from the list	Se quitó @%s de la lista
-# context: switch in ModernInsta settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
+# context: switch in Hush+ settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Abrir los enlaces de reels en ese reel
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Un enlace a un reel abre el reel al que apunta. Instagram no reproduce otro reel guardado en tu teléfono mientras ese carga.
-# context: switch in ModernInsta settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+# context: switch in Hush+ settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
 Hide who shared a link	Ocultar quién compartió un enlace
 # context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
 A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Un reel que alguien te envió como enlace se abre sin la tarjeta con su nombre y el botón Seguir. No se le pregunta a Instagram quién lo compartió.
-# context: switch in ModernInsta settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
+# context: switch in Hush+ settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Dejar que la pantalla se apague cuando un reel se detiene
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram mantiene la pantalla encendida mientras Reels está abierto. Con esto activado, un reel en pausa deja correr el tiempo de espera de la pantalla de tu teléfono, y uno que se reproduce la mantiene encendida.
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
@@ -2770,7 +2770,7 @@ Below the Send message box	Debajo del cuadro Enviar mensaje
 The bar sits just above the Send message box at the bottom of a story.	La barra queda justo encima del cuadro Enviar mensaje, en la parte inferior de una historia.
 # context: Summary of the Below choice of Seek bar position; when there's too little space under the box, the bar stays above it (#636)
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	La barra queda en el espacio bajo el cuadro Enviar mensaje. Donde no hay sitio debajo, se queda encima.
-# context: Layout switch right under ModernInsta launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
+# context: Layout switch right under Hush+ launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
 Launch screen in the accent color	Pantalla de inicio en el color de acento
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	Llena esa pantalla con el color de acento, o con el azul de Instagram mientras Color de acento está desactivado. Un color personalizado se muestra como el más parecido de la lista. Se verá a partir del próximo inicio.
 Haptic strength	Intensidad de la vibración
@@ -2810,7 +2810,7 @@ Keeps the message Instagram shows when you lock a reel's speed, and when the loc
 Remove hidden data from saved photos	Quitar los datos ocultos de las fotos guardadas
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Quita la etiqueta de rastreo FBMD de Meta de cada foto que guardas, junto con cualquier dato de cámara, lugar y hora. La imagen y sus colores no cambian. Con «Añadir el origen a las fotos y vídeos guardados» activado, el origen se sigue escribiendo después. Solo fotos JPEG.
 Ask for VP9 instead of AV1	Pedir VP9 en vez de AV1
-# context: summary under Ask for VP9 instead of AV1 in ModernInsta settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
+# context: summary under Ask for VP9 instead of AV1 in Hush+ settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Le dice a Instagram que tu teléfono no tiene decodificador AV1, lo que requiere reiniciar. Una publicación o un reel público se guarda desde la web de Instagram cuando esa copia es VP9 en lugar del AV1 de la app, o más nítida o más fluida, hasta 1440p a 60 fps. Las historias pueden seguir en AV1, y Convertir para mantener el tamaño completo las pasa a H.264.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Dos flechas aparecen un momento en el lado donde tocaste dos veces, con los segundos saltados debajo.
@@ -2966,13 +2966,13 @@ Cache size limit	Límite de tamaño de la caché
 %1$d MB	%1$d MB
 # context: Storage: second line under Clear saved copies now; %1$s is a size such as 312 MB
 Saved photos and videos take up %1$s now.	Las fotos y videos guardados ocupan %1$s ahora.
-# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and ModernInsta's own files. Adding it up shows while it reads.
+# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and Hush+'s own files. Adding it up shows while it reads.
 Space used	Espacio usado
 Adding it up…	Calculando…
 Couldn't add up the space used.	No se pudo calcular el espacio usado.
 Instagram's data takes up %1$s, its cache aside.	Los datos de Instagram ocupan %1$s, sin contar la caché.
 Biggest: %1$s.	Lo más grande: %1$s.
-ModernInsta's own files take up %1$s.	Los archivos propios de ModernInsta ocupan %1$s.
+Hush+'s own files take up %1$s.	Los archivos propios de Hush+ ocupan %1$s.
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	Lente de cristal bajo tu dedo
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Mantén un dedo sobre la burbuja de la píldora de cristal líquido, o deslízala por las pestañas, y la burbuja crece y curva más lo que hay detrás, como el cristal bajo la yema de un dedo. Vuelve a su tamaño al soltarla. Al tocar otra pestaña también crece de camino a ella. La curvatura necesita Desenfoque tras la barra de pestañas y Android 13 o posterior. Reinicia Instagram tras cambiarlo.
@@ -2982,7 +2982,7 @@ With Liquid glass look on, Search stays in the pill with the other tabs instead 
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	Guardar espectadores de historias
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	Cada vez que abres quién vio una de tus historias, la lista se guarda en este teléfono y se pone junto a tus seguidores. No se le pide nada extra a Instagram. Desactívalo y se detiene al instante.
-# context: Stories > Keep story viewers, the switch for a search bar ModernInsta adds to Instagram's list of who viewed your story, and the bar's own words.
+# context: Stories > Keep story viewers, the switch for a search bar Hush+ adds to Instagram's list of who viewed your story, and the bar's own words.
 Search bar in the viewer list	Barra de búsqueda en la lista de espectadores
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	Pone una barra Buscar espectadores arriba de la lista de quién vio tu historia. Busca entre los espectadores guardados en este teléfono, los que Instagram ha mostrado hasta ahora.
 Search viewers	Buscar espectadores
@@ -3032,7 +3032,7 @@ Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.	C
 Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.	Coincidencias: %1$d de %2$d cuentas cargadas. Instagram no envió el resto.
 Matches: %1$d of %2$d blocked account	Coincidencias: %1$d de %2$d cuenta bloqueada
 Matches: %1$d of %2$d blocked accounts	Coincidencias: %1$d de %2$d cuentas bloqueadas
-# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open ModernInsta's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
+# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open Hush+'s full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
 Long press a profile picture to view it	Mantén pulsada una foto del perfil para verla
 # context: that switch summary (#737)
 Long press the picture at the top of a profile to open the whole square picture at full size, with Save under it, instead of Instagram's own preview. A tap works as before.	Mantén pulsada la foto de la parte superior de un perfil para abrir la foto cuadrada completa a tamaño real, con Guardar debajo, en lugar de la vista previa de Instagram. Un toque funciona como antes.
@@ -3050,7 +3050,7 @@ Takes the kinds of notifications you tick off the Notifications page. The list f
 %1$d kinds of notification are hidden.	%1$d tipos de notificación están ocultos.
 # context: message in that list's dialog before the Notifications page has loaded once (#756)
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	Aún no se ha visto ninguna notificación. Abre tus notificaciones en Instagram una vez y luego vuelve aquí.
-# context: switch under ModernInsta settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
+# context: switch under Hush+ settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
 Auto scroll in the reel menu	Desplazamiento automático en el menú del reel
 # context: summary under that switch; Turn on auto scroll and Turn off auto scroll are the menu row's two labels below (#768)
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	Añade Activar el desplazamiento automático o Desactivar el desplazamiento automático al menú que abren los tres puntos de un reel, para cambiarlo con un toque desde el siguiente reel. También funciona en cuentas a las que Instagram no ofrece el desplazamiento automático. Reinicia Instagram para ver el cambio.
@@ -3064,7 +3064,7 @@ Auto scroll didn't change	El desplazamiento automático no cambió
 The cards that Instagram puts between reels to get you onto Threads.	Las tarjetas que Instagram pone entre los reels para llevarte a Threads.
 Expand captions on reels	Expandir descripciones en reels
 Reels show their whole caption, with no "more" to tap. A long caption covers more of the video.	Los reels muestran su descripción entera, sin «más» que tocar. Una descripción larga tapa más parte del video.
-# context: summary of the Minimum views row under ModernInsta settings > Reels > Hide reels with few views when it's set to 0 (#780)
+# context: summary of the Minimum views row under Hush+ settings > Reels > Hide reels with few views when it's set to 0 (#780)
 Views aren't looked at	No se tienen en cuenta las reproducciones
 # context: next row under Hide reels with few views: its title, its number dialog's message, and its summary for 0 and for a number (#780)
 Maximum views	Máximo de reproducciones
@@ -3124,13 +3124,13 @@ Lock collection	Bloquear colección
 Remove lock	Quitar bloqueo
 # context: toast when locking a collection or taking its lock off couldn't be saved (#678)
 Couldn't change the lock. Try again.	No se cambió el bloqueo. Inténtalo de nuevo.
-# context: the switch under ModernInsta settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
+# context: the switch under Hush+ settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
 Chat bubbles	Burbujas de chat
 # context: that switch's summary (#747)
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	La notificación de un mensaje de chat recibe el botón de burbuja de Android, así el chat puede flotar sobre otras apps. Los chats ocultos y bloqueados nunca lo reciben. Necesita Android 11 o posterior.
 # context: the Notifications category's summary when Chat bubbles is the only patch in it (#747)
 Let a chat's notifications open as a bubble over other apps.	Deja que las notificaciones de un chat se abran como burbuja sobre otras apps.
-# context: the switch under ModernInsta settings > Messages that puts a Record button on Instagram's call screen (#732)
+# context: the switch under Hush+ settings > Messages that puts a Record button on Instagram's call screen (#732)
 Record calls	Grabar llamadas
 # context: that switch's summary; Record is the button's own label, the next row (#732)
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	Añade un botón Grabar a la pantalla de llamada. Guarda el sonido de la llamada, de ambos lados, como un archivo de audio en tu teléfono. En algunos lugares, todos en la llamada deben aceptar que se les grabe.
@@ -3150,7 +3150,7 @@ Nothing was recorded	No se grabó nada
 # context: a toast when a save starts, naming the account the media is from (#792)
 Saving from @%1$s...	Guardando de @%1$s...
 # context: a second toast after the one above, when notifications are off (#792)
-You can cancel from Downloads in ModernInsta settings.	Puedes cancelar desde Descargas en los ajustes de ModernInsta.
+You can cancel from Downloads in Hush+ settings.	Puedes cancelar desde Descargas en los ajustes de Hush+.
 # context: a toast when a save waits for the ones already running, the account unknown (#792)
 Queued	En cola
 # context: a toast when a save waits for the ones already running, naming the account (#792)
@@ -3258,40 +3258,40 @@ Hides the status bar and the navigation bar while Explore shows. Swipe in from t
 Full screen profile	Perfil a pantalla completa
 # context: Full screen profile (#187): its summary, worded like Full screen Home's
 Hides the status bar and the navigation bar while your profile tab shows. Swipe in from the edge to bring them back for a moment.	Oculta la barra de estado y la barra de navegación mientras se muestra la pestaña de tu perfil. Desliza desde el borde para volver a mostrarlas un momento.
-# context: Settings entry > summary of Settings page logo while ModernInsta's logo is picked; this page is ModernInsta's settings page (#872)
-ModernInsta's logo shows at the top of this page.	El logo de ModernInsta aparece arriba de esta página.
+# context: Settings entry > summary of Settings page logo while Hush+'s logo is picked; this page is Hush+'s settings page (#872)
+Hush+'s logo shows at the top of this page.	El logo de Hush+ aparece arriba de esta página.
 # context: Settings entry > summary of Settings page logo while Instagram's icon is picked (#872)
 Instagram's icon shows at the top of this page.	El icono de Instagram aparece arriba de esta página.
 # context: Settings entry > summary of Settings page logo while Your picture is picked; Your picture is the list choice of that name (#872)
 Your picture shows at the top of this page. Pick Your picture again to change it.	Tu imagen aparece arriba de esta página. Elige Tu imagen otra vez para cambiarla.
-# context: Settings entry > Settings page logo list choice: ModernInsta's own logo (#872)
-ModernInsta's logo	Logo de ModernInsta
+# context: Settings entry > Settings page logo list choice: Hush+'s own logo (#872)
+Hush+'s logo	Logo de Hush+
 # context: Settings entry > Settings page logo list choice: Instagram's own app icon (#872)
 Instagram's icon	Icono de Instagram
 # context: Settings entry > Settings page logo list choice: a picture the person picks from their phone (#872)
 Your picture	Tu imagen
-# context: Settings entry > row and list title: the picture at the top of ModernInsta's settings page, over its name (#872)
+# context: Settings entry > row and list title: the picture at the top of Hush+'s settings page, over its name (#872)
 Settings page logo	Logo de la página de ajustes
-# context: Settings entry > row and dialog title: the name at the top of ModernInsta's settings page (#872)
+# context: Settings entry > row and dialog title: the name at the top of Hush+'s settings page (#872)
 Settings page name	Nombre de la página de ajustes
-# context: Settings entry > row and dialog title: the language ModernInsta's own settings and messages use (#947)
+# context: Settings entry > row and dialog title: the language Hush+'s own settings and messages use (#947)
 Settings language	Idioma de los ajustes
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	El mismo que Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	Un nombre propio arriba de la página principal de ModernInsta, en lugar de ModernInsta. Hasta %1$d caracteres. Déjalo vacío para ModernInsta.
-# context: Settings entry > row that puts ModernInsta's logo and name back at the top of the settings page (#872)
+A name of your own at the top of Hush+'s main page, in place of Hush+. Up to %1$d characters. Leave it blank for Hush+.	Un nombre propio arriba de la página principal de Hush+, en lugar de Hush+. Hasta %1$d caracteres. Déjalo vacío para Hush+.
+# context: Settings entry > row that puts Hush+'s logo and name back at the top of the settings page (#872)
 Reset the settings page header	Restablecer la cabecera de la página de ajustes
 # context: Settings entry > summary of Reset the settings page header (#872)
-Puts ModernInsta's logo and name back at the top of this page.	Vuelve a poner el logo y el nombre de ModernInsta arriba de esta página.
+Puts Hush+'s logo and name back at the top of this page.	Vuelve a poner el logo y el nombre de Hush+ arriba de esta página.
 # context: toast after Reset the settings page header; keep under two short lines (#872)
 Settings page header reset.	Cabecera de ajustes restablecida.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Logo de ajustes listo.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of ModernInsta's main page says ModernInsta.	Arriba de la página principal de ModernInsta dice ModernInsta.
+The top of Hush+'s main page says Hush+.	Arriba de la página principal de Hush+ dice Hush+.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of ModernInsta's main page says %1$s.	Arriba de la página principal de ModernInsta dice %1$s.
+The top of Hush+'s main page says %1$s.	Arriba de la página principal de Hush+ dice %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Fechar lo guardado por la hora de publicación
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3423,7 +3423,7 @@ Remove favorite	Quitar favorito
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Hacer zoom en fotos de comentarios
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Tocar una foto en un comentario la abre en pantalla completa, donde puedes hacer zoom.
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
 the microG-RE route	el desvío a microG-RE
 # context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
 Google services go through microG-RE	Los servicios de Google pasan por microG-RE
@@ -3445,7 +3445,7 @@ Glass and blur on the tab bar, Home, chats, sheets and Reels.	Cristal y desenfoq
 Stretch between tabs	Estirar entre pestañas
 The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	El resaltado líquido se estira hacia la pestaña que elegiste y se vuelve a juntar al llegar, como una gota de líquido.
 Glass buttons on Home's header	Botones de cristal en el encabezado de Inicio
-Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	Pone cada botón de la parte superior de Inicio sobre un disco de cristal redondo, incluidos los botones de ModernInsta.
+Puts each button at the top of Home on a round glass disc, Hush+'s own buttons included.	Pone cada botón de la parte superior de Inicio sobre un disco de cristal redondo, incluidos los botones de Hush+.
 Frosted edges on Home and Search	Bordes esmerilados en Inicio y Buscar
 Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Inicio, Buscar y Explorar se desenfocan suavemente arriba y abajo de la pantalla, y el cuadro de búsqueda se vuelve de cristal. El desenfoque necesita Android 12 o más reciente.
 Frosted edges on reels	Bordes esmerilados en los reels
@@ -3489,17 +3489,17 @@ Centered above the story	Centrado sobre la historia
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	El nombre y la barra de progreso mantienen el espaciado de Instagram y suben todo lo que permite el espacio.
 # context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
 The name and progress bar sit in the middle of the black space above the story.	El nombre y la barra de progreso quedan en el centro del espacio negro sobre la historia.
-# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar ModernInsta's bar under the story, the reply box the Send message box (#957)
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar Hush+'s bar under the story, the reply box the Send message box (#957)
 The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	El mismo espacio pequeño entre el nombre, la barra de progreso, la historia, la barra de reproducción y el cuadro de respuesta. La historia baja para dejar sitio.
 The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	El mismo espacio entre el nombre, la barra de progreso, la historia, la barra de reproducción y el cuadro de respuesta. La historia baja para dejar sitio.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Un espacio más amplio entre el nombre, la barra de progreso, la historia, la barra de reproducción y el cuadro de respuesta. La historia baja para dejar sitio.
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	El espacio más amplio entre el nombre, la barra de progreso, la historia, la barra de reproducción y el cuadro de respuesta. La historia baja para dejar sitio.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Activa «Mover los controles fuera de la historia» para usar esta opción.
-# context: Downloads > switch that plays a short vibration on a tap of any of ModernInsta's Download icons; Download is the menu row of that name (#792)
+# context: Downloads > switch that plays a short vibration on a tap of any of Hush+'s Download icons; Download is the menu row of that name (#792)
 Vibrate when you tap Download	Vibrar al tocar Descargar
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
-A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una vibración corta al tocar uno de los iconos de descarga de ModernInsta, junto a una publicación o un reel, en una historia o en la página de una canción. El ajuste de respuesta táctil de tu teléfono sigue decidiendo si la notas.
+A short tick when you tap one of Hush+'s Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una vibración corta al tocar uno de los iconos de descarga de Hush+, junto a una publicación o un reel, en una historia o en la página de una canción. El ajuste de respuesta táctil de tu teléfono sigue decidiendo si la notas.
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	El archivo de emojis no está en este teléfono, así que se ven los emojis de tu teléfono. Las copias de seguridad de los ajustes no lo incluyen, así que vuelve a elegirlo aquí.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
@@ -3526,13 +3526,13 @@ Video call	Videollamada
 Audio call	Llamada de voz
 # context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
 Blend	Blend
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
 Chat history	Historial del chat
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
 Seen	Visto
 # context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
 Chat menu buttons	Botones del menú del chat
-# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button ModernInsta adds at the top of a chat.
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button Hush+ adds at the top of a chat.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Elige botones de la parte superior de un chat para ponerlos en un menú de tres puntos, en tu propio orden. Ahora mismo todos se quedan en la barra.
 # context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	En el menú de tres puntos: %1$s. El resto se queda en la barra. Se ve la próxima vez que abras un chat.
@@ -3542,10 +3542,10 @@ Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar
 Frosted edges on Activity	Bordes esmerilados en Actividad
 # context: Summary of Frosted edges on Activity (#966).
 Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Actividad, la pantalla que abre el corazón, se desenfoca suavemente bajo su barra superior y sobre la barra de pestañas. El desenfoque necesita Android 12 o más reciente.
-# context: Liquid glass switch title (#966): ModernInsta's own pop-up menus shown on a glass pane.
+# context: Liquid glass switch title (#966): Hush+'s own pop-up menus shown on a glass pane.
 Glass menus	Menús de cristal
 # context: Summary of Glass menus (#966).
-ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Los menús emergentes de ModernInsta se abren sobre un panel de cristal redondeado, con lo que hay detrás desenfocado. El desenfoque necesita Android 12 o más reciente.
+Hush+'s own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Los menús emergentes de Hush+ se abren sobre un panel de cristal redondeado, con lo que hay detrás desenfocado. El desenfoque necesita Android 12 o más reciente.
 # context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
 Oldest first	Más antiguos primero
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
@@ -3592,8 +3592,8 @@ A reel you open from Likes swipes through the reels you liked, in the order Like
 Open Saved with a tab long press	Abrir Guardado al mantener pulsada una pestaña
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir tus publicaciones y reels guardados en su lugar.
-# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles and Favorites are other ModernInsta long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Mantén pulsado %1$s para abrir tus publicaciones y reels guardados en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre ModernInsta, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados o Favoritos, eso va primero.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles and Favorites are other Hush+ long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Mantén pulsado %1$s para abrir tus publicaciones y reels guardados en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre Hush+, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados o Favoritos, eso va primero.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Chat de acceso rápido listo
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3604,9 +3604,9 @@ Couldn't open the chat.	No se pudo abrir el chat.
 Open the shortcut chat with a tab long press	Abrir el chat de acceso rápido al mantener pulsada una pestaña
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir tu chat de acceso rápido en su lugar.
-# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles, Favorites and Saved are other ModernInsta long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Mantén pulsado %1$s para abrir tu chat de acceso rápido en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre ModernInsta, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados, Favoritos o Guardado, eso va primero.
-# context: Row ModernInsta adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles, Favorites and Saved are other Hush+ long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Mantén pulsado %1$s para abrir tu chat de acceso rápido en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre Hush+, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados, Favoritos o Guardado, eso va primero.
+# context: Row Hush+ adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Atajo
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
 ✓ Shortcut	✓ Atajo
@@ -3616,7 +3616,7 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	Primero elige u
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que parte del texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
 Your account could get banned	Podrían bloquear tu cuenta
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram no permite versiones modificadas de su app como esta y puede suspender o bloquear las cuentas que las usan, a veces para siempre. Los interruptores con un ! rojo cambian lo que la app le envía a Meta, la empresa detrás de Instagram, así que Meta puede ver cuándo están activados. Déjalos desactivados si te preocupa. Si tu cuenta te importa de verdad, prueba ModernInsta primero con una cuenta secundaria.
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try Hush+ on a spare account first.	Instagram no permite versiones modificadas de su app como esta y puede suspender o bloquear las cuentas que las usan, a veces para siempre. Los interruptores con un ! rojo cambian lo que la app le envía a Meta, la empresa detrás de Instagram, así que Meta puede ver cuándo están activados. Déjalos desactivados si te preocupa. Si tu cuenta te importa de verdad, prueba Hush+ primero con una cuenta secundaria.
 If your account gets suspended	Si suspenden tu cuenta
 What to do and how to appeal	Qué hacer y cómo apelar
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Abre Instagram o instagram.com en un navegador, inicia sesión y sigue los pasos de la pantalla de suspensión. El aviso indica cuánto tiempo tienes para apelar, normalmente 180 días.
@@ -3626,19 +3626,19 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Para bajar el riesgo desde el principio, prueba primero con una cuenta de repuesto. Instalar actualizaciones encima con la misma clave de firma conserva los datos de Instagram y tu sesión, y en un teléfono con root una instalación Root Mount conserva la sesión que ya tienes.
 Open Instagram's help page	Abrir la página de ayuda de Instagram
 Meta can see this. Using it can get your account suspended.	Meta puede ver esto. Usarlo puede hacer que suspendan tu cuenta.
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of ModernInsta settings (Your account could get banned), where a tap hides the notice for good.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of Hush+ settings (Your account could get banned), where a tap hides the notice for good.
 Got it	Entendido
-# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how ModernInsta comes, at once, and a bar with Undo shows under the page.
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how Hush+ comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	Restablecer valores predeterminados
 # context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
 Undo	Deshacer
 # context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
 This page is back to its defaults.	Esta página volvió a sus valores predeterminados.
-# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as ModernInsta comes, so there was nothing to put back (#970).
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as Hush+ comes, so there was nothing to put back (#970).
 This page is already at its defaults.	Esta página ya tiene sus valores predeterminados.
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	Restaurado. Tus cambios más recientes se mantienen.
-# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of ModernInsta settings (D#966).
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of Hush+ settings (D#966).
 Read the warning from the top of these settings again	Vuelve a leer la advertencia del principio de esta configuración
 # context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
 Stop Instagram's background helpers	Detener los ayudantes en segundo plano de Instagram
@@ -3664,7 +3664,7 @@ A tap goes through %1$s, then starts over.	Un toque pasa por %1$s y luego vuelve
 Keep at least two speeds.	Deja al menos dos velocidades.
 # context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
 Play and pause button on reels	Botón de reproducir y pausar en los reels
-# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another ModernInsta switch, so it uses that row's translation
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another Hush+ switch, so it uses that row's translation
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Pone un icono de pausa junto a un reel. Tócalo para pausar el reel o volver a reproducirlo. Con Mostrar reproducciones en los reels activado, el número de reproducciones aparece debajo.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	La reproducción no cambió
@@ -3684,13 +3684,13 @@ Other labels	Otras etiquetas
 Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	No hay nada elegido. Una etiqueta se queda sola en la línea, y «Publicidad» y «Colaboración pagada» se quedan.
 # context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
 Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Quita: %1$s. La etiqueta que dejes se muestra sola, y «Publicidad» y «Colaboración pagada» se quedan.
-# context: #771: a switch in ModernInsta's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+# context: #771: a switch in Hush+'s Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
 Hide hashtags in captions	Ocultar hashtags en las descripciones
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Feed settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Feed settings; mentions are @names
 Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Quita los #hashtags de las descripciones de las publicaciones de tu feed. Las menciones y los enlaces se quedan, y al copiar o compartir una publicación se obtiene la descripción entera.
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Reels settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Reels settings; mentions are @names
 Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Quita los #hashtags de las descripciones de los reels. Las menciones y los enlaces se quedan, y al copiar o compartir un reel se obtiene la descripción entera.
-# context: #771: a choice under Expand captions on reels in ModernInsta's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+# context: #771: a choice under Expand captions on reels in Hush+'s Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
 Lines before "more"	Líneas antes de «más»
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	Activa «Expandir descripciones en reels» para usar esta opción.
@@ -3702,7 +3702,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Ocultar historias recientes en Buscar
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Quita de Buscar la fila de círculos de historias de Recientes antes de escribir, con su encabezado. Las búsquedas recientes que se muestran como lista se quedan.
-# context: Title of a choice under Stories: where ModernInsta's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+# context: Title of a choice under Stories: where Hush+'s Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
 Where story buttons sit	Dónde van los botones de la historia
 # context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
 In the header	En el encabezado
@@ -3710,13 +3710,13 @@ In the header	En el encabezado
 By your thumb	Junto al pulgar
 # context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
 In the story menu	En el menú de la historia
-# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are ModernInsta's buttons, the three dots are Instagram's story menu
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are Hush+'s buttons, the three dots are Instagram's story menu
 Mark as seen and Download sit at the top of a story, beside the three dots.	Marcar como vista y Descargar van arriba en la historia, junto a los tres puntos.
 # context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
 Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Marcar como vista y Descargar salen de la historia y pasan a ser filas de su menú de tres puntos, con Marcar como vista arriba del todo.
 # context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
 Turn on Mark as seen button or Download button on stories to use this choice.	Activa Botón Marcar como vista o Botón de descarga en historias para usar esta opción.
-# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes ModernInsta's Mark as seen back
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes Hush+'s Mark as seen back
 Undo Mark as seen	Deshacer Marcar como vista
 # context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
 Marked as seen	Marcada como vista
@@ -3724,7 +3724,7 @@ Marked as seen	Marcada como vista
 No longer marked as seen	Ya no está marcada como vista
 # context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
 Story menu, @1 mention	Menú de la historia, @1 mención
-# context: Summary of Where the mention pill goes set to the story menu; the pill is ModernInsta's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+# context: Summary of Where the mention pill goes set to the story menu; the pill is Hush+'s count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	La etiqueta sale de la historia. Su número es la primera fila del menú de tres puntos de la historia, como @1 mención, y su lista se abre desde la parte de abajo de la pantalla. Una historia que no menciona a nadie no tiene fila.
 # context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
 Menu order	Orden del menú
@@ -3756,7 +3756,7 @@ That's their oldest reel	Es su reel más antiguo
 Stopped there, that took too long	Se detuvo aquí, tardaba demasiado
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Guardar fotos y videos del chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a ModernInsta switch's name, as on its own row.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a Hush+ switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Añade Guardar al menú que aparece al mantener pulsada una foto o un video en un chat. Lo que se envía para ver una vez o para volver a reproducir nunca lo tiene, ni siquiera con «Conservar en el chat» activado.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Mantener la barra de pestañas en los reels de Búsqueda
@@ -3806,10 +3806,10 @@ Skip the map's introduction	Saltar la presentación del Mapa
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram da por vista su presentación del Mapa, así que no aparece al abrir Mensajes o el Mapa. El Mapa se sigue abriendo.
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Muestra tu feed desenfocado bajo la barra superior de Inicio, como un cristal esmerilado. Mensajes, Explorar y los perfiles también se desenfocan suavemente justo bajo sus barras superiores.
-# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows Hush+'s own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Avisos encima de la barra de pestañas
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Los mensajes cortos de ModernInsta, como «Guardado», aparecen justo encima de la barra de pestañas y con su mismo aspecto. Son de cristal con «Barra de pestañas de cristal» activada y toman los colores de la barra si está desactivada. Las pantallas sin barra de pestañas y los mensajes propios de Instagram siguen en su sitio de siempre.
+Hush+'s own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Los mensajes cortos de Hush+, como «Guardado», aparecen justo encima de la barra de pestañas y con su mismo aspecto. Son de cristal con «Barra de pestañas de cristal» activada y toman los colores de la barra si está desactivada. Las pantallas sin barra de pestañas y los mensajes propios de Instagram siguen en su sitio de siempre.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Barra de estado translúcida en Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3822,10 +3822,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Borde más claro en los menús de cristal
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Da a los menús de cristal un borde más claro y ancho, para que un menú oscuro no se pierda en una pantalla negra.
-# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts Hush+'s own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	Diálogos de cristal
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Los diálogos propios de ModernInsta, como los que preguntan antes de actualizar una lista o de empezar una llamada, se abren sobre el mismo cristal redondeado que los menús.
+Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Los diálogos propios de Hush+, como los que preguntan antes de actualizar una lista o de empezar una llamada, se abren sobre el mismo cristal redondeado que los menús.
 # context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
 Keep hidden accounts' reels	Mantener los reels de las cuentas ocultas
 # context: Feed: help for Keep hidden accounts' reels (#1056)
@@ -3868,10 +3868,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	No sugerir publicaciones de esta cuenta
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Estos ajustes están bloqueados. Toca para desbloquearlos con tu huella, tu cara o el bloqueo del teléfono.
-# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the Hush+ PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	Estos ajustes están bloqueados. Toca para desbloquearlos con tu PIN.
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
-Unlock ModernInsta settings	Desbloquear los ajustes de ModernInsta
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked Hush+ settings (discussion #1085)
+Unlock Hush+ settings	Desbloquear los ajustes de Hush+
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	Recorrer las historias deslizando
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3880,7 +3880,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	Me gusta en el menú del perfil
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Añade Me gusta en la parte superior de la pantalla que abren las tres líneas de tu perfil. Abre las publicaciones y los reels que te gustaron, la misma pantalla que muestra Tu actividad.
-# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row Hush+ adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	Me gusta
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	No se pudo abrir Me gusta.
@@ -3902,8 +3902,8 @@ Created: %1$s	Creada: %1$s
 Newest story: %1$s	Historia más reciente: %1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	Restablecer todos los ajustes
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Devuelve cada ajuste a como viene ModernInsta. Los bloqueos, la pausa, las fuentes y las imágenes se quedan como están, y también los perfiles guardados.
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause Hush+ switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how Hush+ comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Devuelve cada ajuste a como viene Hush+. Los bloqueos, la pausa, las fuentes y las imágenes se quedan como están, y también los perfiles guardados.
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	Todos los ajustes ya tienen sus valores predeterminados.
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

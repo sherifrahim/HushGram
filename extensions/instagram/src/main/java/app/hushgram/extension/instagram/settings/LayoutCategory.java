@@ -125,8 +125,8 @@ final class LayoutCategory {
                 layout.addPreference(mark(hint, SettingsIcons.MOON));
             }
             if (build.contains(PatchFamily.LAUNCH_SCREEN)) {
-                layout.addPreference(toggle(context, Settings.LAUNCH_SCREEN, L10n.t("ModernInsta launch screen"),
-                        L10n.t("Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram "
+                layout.addPreference(toggle(context, Settings.LAUNCH_SCREEN, L10n.t("Hush+ launch screen"),
+                        L10n.t("Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram "
                                 + "starts, on Android 13 and newer. It shows from the next start.")));
                 layout.addPreference(toggle(context, Settings.LAUNCH_SCREEN_ACCENT, L10n.t("Launch screen in the accent color"),
                         L10n.t("Fills that screen with the accent color, or Instagram's blue while Accent color is "

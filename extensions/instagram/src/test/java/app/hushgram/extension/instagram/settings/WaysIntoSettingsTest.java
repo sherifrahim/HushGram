@@ -160,10 +160,10 @@ public class WaysIntoSettingsTest {
         // A tab long press was the only way in, and turning it off leaves the row as the way back.
         Settings.NAVIGATION_SETTINGS_TARGET.save(NavigationTarget.OFF);
         page.updateUIAvailability();
-        assertEquals("No other way into ModernInsta is on, so the row stays in Instagram's menu.",
+        assertEquals("No other way into Hush+ is on, so the row stays in Instagram's menu.",
                 String.valueOf(hide.getSummary()));
         Activity activity = controller.get();
-        assertTrue("nothing else opens ModernInsta, yet the row went",
+        assertTrue("nothing else opens Hush+, yet the row went",
                 SettingsEntry.withSettingsRow(SettingsScreenRowTest.mainScreen(), new FrameLayout(activity))
                         instanceof android.widget.LinearLayout);
     }
@@ -178,7 +178,7 @@ public class WaysIntoSettingsTest {
         SwitchPreference shortcut = switchRow(Settings.SETTINGS_SHORTCUT.key);
         SwitchPreference hide = switchRow(Settings.HIDE_MENU_ROW.key);
         assertTrue("a shortcut the launcher never shows was kept on as the last way in", shortcut.isEnabled());
-        assertEquals("No other way into ModernInsta is on, so the row stays in Instagram's menu.",
+        assertEquals("No other way into Hush+ is on, so the row stays in Instagram's menu.",
                 String.valueOf(hide.getSummary()));
         assertTrue("the row went with only a shortcut nobody sees left",
                 SettingsEntry.withSettingsRow(SettingsScreenRowTest.mainScreen(), new FrameLayout(controller.get()))
@@ -186,11 +186,11 @@ public class WaysIntoSettingsTest {
 
         // Pinned to the home screen, the shortcut opens HushGram from there, so it counts again.
         manager.requestPinShortcut(new ShortcutInfo.Builder(context, SettingsEntry.SHORTCUT_ID)
-                .setShortLabel("ModernInsta").setIntent(new Intent(Intent.ACTION_VIEW)).build(), null);
+                .setShortLabel("Hush+").setIntent(new Intent(Intent.ACTION_VIEW)).build(), null);
         page.updateUIAvailability();
         assertFalse("the pinned shortcut is the last way in, and it can still be turned off", shortcut.isEnabled());
         assertEquals(LAST, String.valueOf(shortcut.getSummary()));
-        assertFalse("the pinned shortcut opens ModernInsta and the row stayed",
+        assertFalse("the pinned shortcut opens Hush+ and the row stayed",
                 SettingsEntry.withSettingsRow(SettingsScreenRowTest.mainScreen(), new FrameLayout(controller.get()))
                         instanceof android.widget.LinearLayout);
     }

@@ -83,7 +83,7 @@ private const val STRING = "Ljava/lang/String;"
 val hideNewMessagePatch = bytecodePatch(
     name = "Hide New message button and suggestions",
     description = "Takes the New message button off the top of your messages, and the Suggested people off the " +
-        "New message screen. Search still works. Both start off. Turn them on in ModernInsta settings > Messages.",
+        "New message screen. Search still works. Both start off. Turn them on in Hush+ settings > Messages.",
     default = true,
 ) {
     category("Privacy")

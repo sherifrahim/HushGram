@@ -12,7 +12,7 @@
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s。這是在套用修補程式時設定的，暫停也無法停用。若要確認是否由此造成，請重新套用修補程式並排除此項。
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s。這些是在套用修補程式時設定的，暫停也無法停用。若要排查其中一項，請重新套用修補程式，並排除該項後方括號內的修補程式。
 A diagnostic report is already being saved.	已有診斷報告正在儲存。
-A file named %1$s in %2$s paused ModernInsta.	%2$s 中名為 %1$s 的檔案使 ModernInsta 暫停。
+A file named %1$s in %2$s paused Hush+.	%2$s 中名為 %1$s 的檔案使 Hush+ 暫停。
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	有人在聊天室分享的 Reel，點一下也不會開啟。相片、影片和分享的貼文仍會照常開啟。
 About	關於
 Add the source to saved photos and videos	在儲存的照片和影片中加入來源資訊
@@ -25,7 +25,7 @@ Match the video's frame rate	配合影片的影格率
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	影片播放時告訴 Android 它的影格率，並要求一個是影格率整數倍的更新率，例如 30 fps 的 Reels 用 60 Hz。開啟「使用最高更新率」時，改要求符合的最高更新率。
 Back	返回
 Cancel	取消
-Chat saved in Downloads/ModernInsta.	聊天已存到下載/ModernInsta。
+Chat saved in Downloads/HushPlus.	聊天已存到下載/HushPlus。
 Chat saved in the app's Download folder.	聊天已存到應用程式的下載資料夾。
 Clear diagnostic data	清除診斷資料
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	複製簡要報告，或將完整報告儲存至 %1$s。報告不含連結、ID、Cookie 與登入資訊。分享前，請確認是否還有其他私人文字。
@@ -37,7 +37,7 @@ Couldn't find this chat's messages.	找不到這個聊天的訊息。
 Couldn't put back the diagnostic data. Try again.	無法還原診斷資料，請再試一次。
 Couldn't save the chat.	無法儲存聊天。
 Couldn't start the report export. Try again shortly.	無法開始匯出報告，請稍後再試。
-Couldn't turn ModernInsta back on. Try again.	無法重新啟用 ModernInsta，請再試一次。
+Couldn't turn Hush+ back on. Try again.	無法重新啟用 Hush+，請再試一次。
 Debug logging	偵錯記錄
 Diagnostic data cleared. Tap again to put it back.	已清除診斷資料。再次點擊即可還原。
 Diagnostic data put back.	已還原診斷資料。
@@ -68,8 +68,8 @@ Mark a chat seen when you react	回應時將聊天標示為已讀
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	與 Instagram 本身設定相同的簡潔列、開關與顏色，隨 Instagram 顯示深色或淺色。開啟時取代黑色設定頁面和淺色設定頁面。
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	在聊天中對訊息傳送心情回應後，對方會看到你已讀到該則訊息。之後傳來的內容，對方仍看不到已讀。
 No messages found to save.	沒有可儲存的訊息。
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	選擇 1 至 72 小時的等待時間、手機鎖定或 ModernInsta PIN 碼。鎖定後，必須先解鎖這些設定，才能變更此處的設定。
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and Hush+ PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a Hush+ PIN. Locked, nothing here changes until you unlock these settings.	選擇 1 至 72 小時的等待時間、手機鎖定或 Hush+ PIN 碼。鎖定後，必須先解鎖這些設定，才能變更此處的設定。
 Ask to unlock	請求解鎖
 Reels from chats are off	聊天室的 Reels 已關閉
 Reels on Home below the name	首頁的 Reels 顯示在名稱下方
@@ -102,16 +102,16 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0，以及本�
 Gray out stories you've watched	將已看過的限時動態顯示為灰色
 Hide ads	隱藏廣告
 How far a photo or video you're saving has got, with a button to cancel it	顯示照片或影片的儲存進度，並提供取消按鈕
-ModernInsta %1$s on Instagram %2$s	ModernInsta %1$s，Instagram %2$s
-ModernInsta is on	ModernInsta 已啟用
-ModernInsta is paused	ModernInsta 已暫停
-ModernInsta pauses when Instagram restarts.	重新啟動 Instagram 後，ModernInsta 將會暫停。
-ModernInsta saves	ModernInsta 儲存項目
-ModernInsta settings	ModernInsta 設定
-ModernInsta settings couldn't open	無法開啟 ModernInsta 設定
-ModernInsta settings are locked	ModernInsta 設定已鎖定
-ModernInsta turns back on when Instagram restarts.	重新啟動 Instagram 後，ModernInsta 將會重新啟用。
-Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Instagram 連續三次在啟動後一分鐘內當機或無回應，因此 ModernInsta 已自動暫停。
+Hush+ %1$s on Instagram %2$s	Hush+ %1$s，Instagram %2$s
+Hush+ is on	Hush+ 已啟用
+Hush+ is paused	Hush+ 已暫停
+Hush+ pauses when Instagram restarts.	重新啟動 Instagram 後，Hush+ 將會暫停。
+Hush+ saves	Hush+ 儲存項目
+Hush+ settings	Hush+ 設定
+Hush+ settings couldn't open	無法開啟 Hush+ 設定
+Hush+ settings are locked	Hush+ 設定已鎖定
+Hush+ turns back on when Instagram restarts.	重新啟動 Instagram 後，Hush+ 將會重新啟用。
+Instagram crashed or froze within a minute of starting three times in a row, so Hush+ paused itself.	Instagram 連續三次在啟動後一分鐘內當機或無回應，因此 Hush+ 已自動暫停。
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	不再顯示 Instagram 版本過舊的畫面。修補過的版本不會自行更新，此功能可讓它繼續使用。
 Instagram's own checks of who signed the app keep passing on this patched build.	讓修補過的版本繼續通過 Instagram 本身對應用程式簽署者的檢查。
 Joining the picture and sound	正在合併影像與聲音
@@ -124,7 +124,7 @@ No app can open the bug report.	手機上沒有可開啟問題回報的應用程
 Not saved: that isn't an Instagram photo or video	未儲存：這不是 Instagram 照片或影片
 Not saved: the file is over 512 MB	未儲存：檔案超過 512 MB
 OK	確認
-Pause ModernInsta	暫停 ModernInsta
+Pause Hush+	暫停 Hush+
 Pause and diagnostics	暫停與診斷
 Instagram accepts this build	讓 Instagram 接受此版本
 Record patch activity and show errors for a bug report. Leave off during normal use.	記錄修補程式活動並顯示錯誤，以供回報問題。平常使用時請保持關閉。
@@ -142,7 +142,7 @@ Saved. Restart Instagram to apply this change.	已儲存。請重新啟動 Insta
 Saving a photo	正在儲存照片
 Saving a video	正在儲存影片
 Saving...	儲存中…
-Saving... You can cancel from Downloads in ModernInsta settings.	儲存中…你可以從 ModernInsta 設定中的「下載」取消。
+Saving... You can cancel from Downloads in Hush+ settings.	儲存中…你可以從 Hush+ 設定中的「下載」取消。
 Set when you patched	套用修補程式時設定
 Settings couldn't open	無法開啟設定
 Settings couldn't refresh completely. Reopen settings and try again.	設定未能完整重新整理，請重新開啟設定後再試一次。
@@ -155,7 +155,7 @@ Removes tracking tags from links you copy or share, and opens bio links without 
 Tap to turn it back on.	點擊即可重新啟用。
 The report isn't saved yet. Try again in a moment.	目前還無法儲存診斷報告，請稍後再試。
 Couldn't save the diagnostic report. Try again.	無法儲存診斷報告，請再試一次。
-The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	無法移除檔案 %1$s。請從 %2$s 刪除它，以重新啟用 ModernInsta。
+The file %1$s couldn't be removed. Delete it from %2$s to turn Hush+ back on.	無法移除檔案 %1$s。請從 %2$s 刪除它，以重新啟用 Hush+。
 Couldn't finish that change. Showing what's saved.	未能完成更新設定，目前顯示的是已儲存的值。
 There's no diagnostic data to clear.	沒有可清除的診斷資料。
 There's no diagnostic data to put back.	沒有可還原的診斷資料。
@@ -166,9 +166,9 @@ Version %1$s for Instagram %2$s	版本 %1$s，適用於 Instagram %2$s
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	匿名觀看時，已看過的限時動態會變成灰色並移到橫列末端，僅在這支手機上生效。Instagram 仍不會得知你已觀看。
 Writes the account that posted, the post date and a link to the post into a saved photo or video, in the EXIF or MP4 tags a gallery or exiftool reads. JPEG photos and MP4 videos only, and only what the save knows. The picture and the sound are unchanged.	將發文帳號、貼文日期及貼文連結寫入儲存的照片或影片，也就是相簿或 exiftool 可讀取的 EXIF 或 MP4 標籤。僅適用於 JPEG 照片和 MP4 影片，且只會寫入儲存時可取得的資訊。畫面和聲音本身不會改變。
 You	你
-You paused ModernInsta.	你已暫停 ModernInsta。
+You paused Hush+.	你已暫停 Hush+。
 the re-signed build fix	重新簽署版本修正
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one keeps Instagram from closing on phones without Google Play services
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one keeps Instagram from closing on phones without Google Play services
 the Play services crash fix	無 Play 服務時當機的修正
 Don't send reel watch history	不傳送 Reels 觀看記錄
 Stops telling Instagram which reels you watched or how far you got. Instagram uses that to pick your Reels. Watched reels may come back.	不再向 Instagram 回報你看過哪些 Reels 或觀看進度。Instagram 會用這些資料推薦 Reels，因此已看過的 Reels 可能再次出現。
@@ -374,7 +374,7 @@ Stop swipe to create	停用滑動建立
 Full resolution photos	完整解析度照片
 Loads photos in your feed, carousels and opened posts at the largest size Instagram offers. This can use more data.	以 Instagram 提供的最大尺寸載入動態首頁、輪播貼文及已開啟貼文中的照片。可能會使用更多數據。
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	在首頁左右滑動不再開啟相機。+ 按鈕及其他開啟相機的方式仍可使用。
-# context: a switch in ModernInsta settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
+# context: a switch in Hush+ settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
 Stop swipe to Messages	停用滑動開啟私訊
 # context: summary under Stop swipe to Messages; the Messages button is the inbox button at the top of Home or on the tab bar (#770)
 A swipe left on Home no longer opens Messages. The Messages button still does.	在首頁向左滑不再開啟私訊。私訊按鈕仍可使用。
@@ -455,7 +455,7 @@ Pure black dark mode isn't in this build	這個版本沒有 AMOLED 純黑模式
 To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.	想讓深色模式變成純黑而不是深灰（在 OLED 螢幕上可以省電），下次修補 Instagram 時，請在 Morphe Manager 中選取 AMOLED 純黑模式。
 the pure black dark mode	純黑深色模式
 No Play Store updates	停用 Play 商店更新
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play 不會再為此版本提供 Meta 的更新。若要恢復一般 Instagram，請先解除安裝此版本，這會刪除手機上的 Instagram 資料。之後的 ModernInsta 版本也需套用「變更版本號碼」，否則無法覆蓋安裝。
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later Hush+ builds need Change version code too, or they won't install over this one.	Google Play 不會再為此版本提供 Meta 的更新。若要恢復一般 Instagram，請先解除安裝此版本，這會刪除手機上的 Instagram 資料。之後的 Hush+ 版本也需套用「變更版本號碼」，否則無法覆蓋安裝。
 the raised version code	提高版本號碼
 Sharing	分享
 Hide group buttons	隱藏群組按鈕
@@ -549,23 +549,23 @@ Updating remembered positions...	正在更新記住的播放位置…
 Undo cleared positions	復原清除播放位置
 Clear remembered positions	清除記住的播放位置
 Undo is available until %1$s.	可在 %1$s 前復原。
-ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta 最多會記住 200 部影片的停止位置，保留 30 天。點擊即可從此裝置清除。
+Hush+ remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	Hush+ 最多會記住 200 部影片的停止位置，保留 30 天。點擊即可從此裝置清除。
 Remembered playback positions restored.	已還原記住的播放位置。
 Undo has expired.	復原期限已過。
 You cleared the remembered playback positions.	你已清除記住的播放位置。
 Couldn't update remembered playback positions.	無法更新記住的播放位置。
 Settings backup	設定備份
-Export ModernInsta settings	匯出 ModernInsta 設定
+Export Hush+ settings	匯出 Hush+ 設定
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	選擇檔案以儲存已安裝修補程式的設定。帳號與記錄仍留在此裝置上。
-Import ModernInsta settings	匯入 ModernInsta 設定
+Import Hush+ settings	匯入 Hush+ 設定
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	選擇設定檔案。所有有效選項會一併套用，此版本不認得的選項則會略過。「復原」列會顯示可復原的期限。
 Undo settings import	復原設定匯入
 Undo is available until %1$s. Restarting Instagram discards Undo.	可在 %1$s 前復原。重新啟動 Instagram 後將無法復原。
 No settings import to undo.	沒有可復原的設定匯入。
 There's no file picker. Your settings haven't changed.	這支手機沒有檔案選擇器。你的設定未變更。
 Couldn't use that file. Your settings haven't changed.	無法使用此設定檔案。你的設定未變更。
-ModernInsta settings exported.	已匯出 ModernInsta 設定。
-Couldn't export ModernInsta settings. Try another file.	無法匯出 ModernInsta 設定，請嘗試其他檔案。
+Hush+ settings exported.	已匯出 Hush+ 設定。
+Couldn't export Hush+ settings. Try another file.	無法匯出 Hush+ 設定，請嘗試其他檔案。
 Settings restored.	已還原設定。
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	已匯入 %1$d 項設定，略過此版本不認得的 %2$d 項設定。
 Imported %1$d settings.	已匯入 %1$d 項設定。
@@ -640,7 +640,7 @@ Preparing diagnostic report...	正在準備診斷報告…
 Saving diagnostic report...	正在儲存診斷報告…
 Diagnostic report saved.	已儲存診斷報告。
 Choose a file for the settings export.	請選擇匯出設定的檔案。
-Exporting ModernInsta settings...	正在匯出 ModernInsta 設定…
+Exporting Hush+ settings...	正在匯出 Hush+ 設定…
 Settings export canceled.	已取消匯出設定。
 Round handle on the seek bar	進度列圓形拖曳鈕
 Adds a white round handle to the seek bar that you can drag. Ads keep their own bar.	在進度列新增可拖曳的白色圓形拖曳鈕。廣告仍使用原本的進度列。
@@ -670,8 +670,8 @@ Creator tools	創作者工具
 Home feed picker	首頁動態選擇器
 Custom tab	自訂分頁
 Off	關閉
-Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟 ModernInsta。
-Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	長按 %1$s 會開啟 ModernInsta，取代該分頁原本的操作。一般點擊與其他分頁不受影響。僅可使用帳號有顯示的分頁。
+Tab long presses keep Instagram's own action. Choose one to open Hush+ instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟 Hush+。
+Long press %1$s to open Hush+ instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	長按 %1$s 會開啟 Hush+，取代該分頁原本的操作。一般點擊與其他分頁不受影響。僅可使用帳號有顯示的分頁。
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	左右滑動不再切換首頁、Reels 與其他主要分頁，請改點擊分頁列。相機則由「停用滑動建立」控制。
 Ask for larger photos	要求更大尺寸的照片
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	刻意清空動態首頁，只顯示限時動態橫列，下方不顯示內容。個人檔案、探索與 Reels 仍會顯示貼文。變更後請下拉重新整理首頁。
@@ -712,9 +712,9 @@ New message	新訊息
 Notifications	通知
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	將所有 Instagram 通知合併為一組並顯示數量，避免佔滿通知欄。點擊通知仍可開啟對應內容。
 Right away	立即
-To lock Instagram, set a phone screen lock.	請先在手機上設定螢幕鎖定，ModernInsta 才能鎖定 Instagram。
-To lock messages, set a phone screen lock.	請先在手機上設定螢幕鎖定，ModernInsta 才能鎖定私訊。
-To lock Saved, set a phone screen lock.	請先在手機上設定螢幕鎖定，ModernInsta 才能鎖定「已儲存」。
+To lock Instagram, set a phone screen lock.	請先在手機上設定螢幕鎖定，Hush+ 才能鎖定 Instagram。
+To lock messages, set a phone screen lock.	請先在手機上設定螢幕鎖定，Hush+ 才能鎖定私訊。
+To lock Saved, set a phone screen lock.	請先在手機上設定螢幕鎖定，Hush+ 才能鎖定「已儲存」。
 Hides the cards between posts that ask you to rate what you saw.	隱藏貼文之間請你評價所看內容的卡片。
 Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	隱藏 Instagram 在貼文之間插入的商品與直播購物橫列，以及探索中的商店方塊。標註商品的貼文也不會顯示購物袋。
 Unlock	解鎖
@@ -724,7 +724,7 @@ Your inbox and chats stay covered until your fingerprint, face or screen lock sa
 Your messages are locked	你的私訊已鎖定
 Allow screenshots	允許截圖
 Ghost mode partly changed. Check the switches below.	無法變更所有幽靈模式開關，請在下方確認。
-Ghost mode partly changed. Check ModernInsta settings.	無法變更所有幽靈模式開關，請開啟 ModernInsta 設定確認。
+Ghost mode partly changed. Check Hush+ settings.	無法變更所有幽靈模式開關，請開啟 Hush+ 設定確認。
 Don't report screenshots	不回報截圖
 Ghost mode	幽靈模式
 Ghost mode is off, and so is each of its switches.	幽靈模式與其所有開關皆已關閉。
@@ -820,14 +820,14 @@ Descriptions behind an info button	說明收在資訊按鈕後
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 ? 即可查看它的作用。
 Expanded	已展開
 Collapsed	已收合
-Hide the ModernInsta row in Instagram's menu	隱藏 Instagram 選單中的 ModernInsta 項目
+Hide the Hush+ row in Instagram's menu	隱藏 Instagram 選單中的 Hush+ 項目
 Settings shortcut on the app icon	應用程式圖示的設定捷徑
 Open settings from the logo	從標誌開啟設定
-Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	在長按 Instagram 圖示顯示的選單中加入 ModernInsta 設定。關閉後會從該選單移除。
+Puts Hush+ settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	在長按 Instagram 圖示顯示的選單中加入 Hush+ 設定。關閉後會從該選單移除。
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	長按首頁頂端的 Instagram 標誌即可開啟這些設定。關閉後，長按會恢復 Instagram 原本的操作。
 The last way into these settings stays on.	最後一個設定入口會維持啟用。
-No other way into ModernInsta is on, so the row stays in Instagram's menu.	目前未啟用其他 ModernInsta 入口，因此 Instagram 選單中的項目會保留。
-Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	啟用其他 ModernInsta 入口時，Instagram 的「設定和動態」畫面會隱藏 ModernInsta 項目。關閉所有其他入口後，此項目會重新出現。
+No other way into Hush+ is on, so the row stays in Instagram's menu.	目前未啟用其他 Hush+ 入口，因此 Instagram 選單中的項目會保留。
+Instagram's Settings and activity screen leaves out the Hush+ row while another way here opens Hush+. With every other way off, the row comes back.	啟用其他 Hush+ 入口時，Instagram 的「設定和動態」畫面會隱藏 Hush+ 項目。關閉所有其他入口後，此項目會重新出現。
 Stop loading stories and highlights	停止載入限時動態與精選
 Takes the Comment button and the comment count off the posts in your feed.	移除動態首頁貼文的留言按鈕與留言數。
 # context: Comments: a second Hide comments switch that takes the Reply button off each comment in a comment sheet (#619). Reply and View more replies are Instagram's own labels under a comment; use this language's Instagram words for them.
@@ -1020,8 +1020,8 @@ Bio copied	已複製個人簡介
 Copy bio	複製個人簡介
 Copy username and bio	複製使用者名稱與個人簡介
 Profile extras button	個人檔案額外選項按鈕
-Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	在個人檔案的三點按鈕旁新增按鈕，開啟 ModernInsta 的個人檔案操作。需開啟「儲存個人檔案相片」、「檢視個人檔案相片」或「複製使用者名稱與個人簡介」其中一項。三點選單中的選項仍會保留。
-ModernInsta profile actions	ModernInsta 個人檔案操作
+Puts a button next to the three dots on profiles that opens Hush+'s profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	在個人檔案的三點按鈕旁新增按鈕，開啟 Hush+ 的個人檔案操作。需開啟「儲存個人檔案相片」、「檢視個人檔案相片」或「複製使用者名稱與個人簡介」其中一項。三點選單中的選項仍會保留。
+Hush+ profile actions	Hush+ 個人檔案操作
 Nothing to do for this profile	此個人檔案沒有可用的操作
 Couldn't copy the bio	無法複製個人簡介
 Couldn't open the picture	無法開啟相片
@@ -1068,9 +1068,9 @@ Red	紅色
 Orange	橘色
 Green	綠色
 Teal	藍綠色
-# context: Layout switch; it puts ModernInsta's logo on the screen Android shows while Instagram starts
-ModernInsta launch screen	ModernInsta 啟動畫面
-Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	在 Android 13 以上版本，將 Instagram 啟動畫面的標誌改為 ModernInsta。下次啟動時顯示。
+# context: Layout switch; it puts Hush+'s logo on the screen Android shows while Instagram starts
+Hush+ launch screen	Hush+ 啟動畫面
+Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	在 Android 13 以上版本，將 Instagram 啟動畫面的標誌改為 Hush+。下次啟動時顯示。
 # context: Downloads switch under Download feed videos; it adds Download cover to a feed video post's menu
 Download video covers	下載影片封面
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	在動態首頁影片貼文與目前顯示影片的輪播貼文選單中新增「下載封面」，以最大尺寸儲存影片播放前的靜態圖片。
@@ -1194,9 +1194,9 @@ Open a chat in Instagram, then come back here to pin it.	先在 Instagram 開啟
 %1$s is shown again	已重新顯示 %1$s
 Pick the playback quality with a tab long press	長按分頁選擇播放畫質
 Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為選擇播放畫質。
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	長按 %1$s 會選擇播放畫質，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需啟用「預設播放畫質」。若同一分頁也用來開啟 ModernInsta，會優先開啟 ModernInsta。
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens Hush+, that comes first.	長按 %1$s 會選擇播放畫質，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需啟用「預設播放畫質」。若同一分頁也用來開啟 Hush+，會優先開啟 Hush+。
 Playback quality: %1$s. The next video uses it.	播放畫質：%1$s。下一部開啟的影片會使用此畫質。
-Quality not saved. Set it in ModernInsta settings.	無法儲存播放畫質，請開啟 ModernInsta 設定進行設定。
+Quality not saved. Set it in Hush+ settings.	無法儲存播放畫質，請開啟 Hush+ 設定進行設定。
 Support HushGram	支持 HushGram
 Hide the Home tab	隱藏首頁分頁
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	從分頁列移除首頁。原本開啟首頁的位置會改為開啟「啟動分頁」，因此請選擇分頁列上首頁以外的分頁，否則首頁仍會保留。請重新啟動 Instagram 以套用變更。
@@ -1342,8 +1342,8 @@ Full screen Messages	全螢幕私訊
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	顯示私訊或聊天時隱藏狀態列與導覽列。從邊緣向內滑動可短暫顯示。返回與鍵盤仍可照常使用。
 Hide Notes on profile pictures	隱藏個人檔案相片上的筆記
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	移除個人檔案相片上的筆記泡泡，自己的也適用。私訊中的筆記不受影響。
-# context: the line that opens a category's page in ModernInsta settings, under the page title
-How you open ModernInsta and lay out settings.	開啟 ModernInsta 的方式與設定版面。
+# context: the line that opens a category's page in Hush+ settings, under the page title
+How you open Hush+ and lay out settings.	開啟 Hush+ 的方式與設定版面。
 Hide ads and share less with Instagram.	隱藏廣告，減少與 Instagram 分享的資訊。
 Choose what Home shows and how it behaves.	選擇首頁顯示的內容與操作方式。
 Control where Meta AI appears.	選擇 Meta AI 出現的位置。
@@ -1363,10 +1363,10 @@ Save photos, videos and more, and choose where they go.	儲存照片、影片等
 Stop background work Instagram doesn't need.	停止 Instagram 不必要的背景工作。
 Stop Instagram from saying this version is too old.	不再讓 Instagram 顯示版本過舊的提示。
 Chosen when you patched, so Pause leaves them on. Patch again to change them.	這些項目在套用修補程式時決定，暫停時仍會啟用。若要變更，請重新套用修補程式。
-Save your ModernInsta choices to a file, or bring them back.	將 ModernInsta 設定儲存為檔案，或從檔案還原。
+Save your Hush+ choices to a file, or bring them back.	將 Hush+ 設定儲存為檔案，或從檔案還原。
 Your version, the source code and licenses.	查看版本、原始碼與授權條款。
 Open settings with a long press on your profile's menu	長按個人檔案選單開啟設定
-A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	長按自己個人檔案右上角的三條線選單按鈕，即可開啟 ModernInsta。點擊仍會開啟 Instagram 選單，其他人的個人檔案不受影響。
+A long press on the menu button, the three lines at the top right of your own profile, opens Hush+. A tap still opens Instagram's menu, and other profiles stay the same.	長按自己個人檔案右上角的三條線選單按鈕，即可開啟 Hush+。點擊仍會開啟 Instagram 選單，其他人的個人檔案不受影響。
 Hide the top bar on the Reels tab	隱藏 Reels 分頁頂端列
 Takes away the row at the top of the Reels tab, with the Reels title, the camera button and anything else Instagram puts there. Reels you open from a profile, a post or a chat keep theirs. The camera still opens from Home.	移除 Reels 分頁頂端的整列內容，包括 Reels 標題、相機按鈕與 Instagram 放在該處的其他項目。從個人檔案、貼文或聊天開啟的 Reels 仍會保留頂端列。相機仍可從首頁開啟。
 Hide the top bar on other reels	隱藏其他 Reels 的頂端列
@@ -1415,7 +1415,7 @@ Hide share counts on reels	隱藏 Reels 上的分享數
 Takes away the number under the Share button beside a reel. The button stays.	移除 Reel 旁分享按鈕下方的數字。按鈕會保留。
 Hide save counts on reels	隱藏 Reels 上的儲存數
 Takes away the number under the Save button beside a reel. The button stays.	移除 Reel 旁儲存按鈕下方的數字。按鈕會保留。
-# context: switch in ModernInsta settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+# context: switch in Hush+ settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
 Show view counts on reels	在 Reels 上顯示觀看次數
 # context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
 Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	在留言數下方顯示 Reel 被播放的次數。Instagram 只會隨部分 Reels 傳送這個數字，其餘的不會顯示.
@@ -1427,10 +1427,10 @@ Hide the pause icon on reels	隱藏 Reels 上的暫停圖示
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	暫停的 Reel 只顯示畫面，不會再蓋上大大的暫停圖示和聲音按鈕。點一下 Reel 即可繼續播放。
 Keep clear mode on	保持清爽模式
 Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.	在 Reel 啟用 Instagram 的清爽模式後，後續 Reels 也會以此模式開啟。手動離開清爽模式後，後續 Reels 會重新顯示按鈕。
-# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is ModernInsta's switch of that name
+# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is Hush+'s switch of that name
 Start every reel in clear mode	每個 Reel 都以清爽模式開始
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	從第一個 Reel 起就以清爽模式開啟，不必點按。手動離開清爽模式後，後續 Reels 會重新顯示按鈕。除非開啟「允許截圖」，否則 Instagram 會在清爽模式中封鎖截圖。
-# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is ModernInsta's switch of that name, so use the same words as that row
+# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is Hush+'s switch of that name, so use the same words as that row
 Don't vibrate in clear mode	清爽模式中不震動
 Stops the short buzz Instagram plays when a reel opens in clear mode. With Keep clear mode on, that's every swipe.	Reel 以清爽模式開啟時，停止 Instagram 播放的短暫震動。開啟「保持清爽模式」時，每次滑動都會震動。
 # context: Reels settings: a switch under Don't vibrate in clear mode (#480). It keeps the seek bar on screen in clear mode; seek bar and clear mode use the same words as Keep a seek bar and Keep clear mode on
@@ -1444,14 +1444,14 @@ Hide the exit button in clear mode	清爽模式中隱藏離開按鈕
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	移除 Reel 在清爽模式中顯示的圓形按鈕，改用雙指捏合離開。開啟雙指縮放時會保留按鈕。
 Unlock with	解鎖方式
 Phone lock	手機鎖定
-ModernInsta PIN	ModernInsta PIN 碼
+Hush+ PIN	Hush+ PIN 碼
 A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.	使用在此設定的 PIN 碼解鎖私訊，取代螢幕鎖定。PIN 碼無法復原，只能透過清除 Instagram 儲存空間來移除。
 Your fingerprint, face or screen lock unlocks your messages.	使用指紋、臉部或螢幕鎖定解鎖私訊。
 Fingerprint or face only	僅限指紋或臉部
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	只有指紋或臉部能解鎖私訊。手機若尚未設定任何一種，則由螢幕鎖定解鎖。
 Add a fingerprint or face in your phone's settings first.	請先在手機設定中新增指紋或臉部。
 This phone has no fingerprint or face unlock to use.	這支手機沒有可用的指紋或臉部解鎖。
-Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	手機目前不允許 ModernInsta 使用你的指紋或臉部。請檢查手機的指紋和臉部設定。
+Your phone won't let Hush+ use your fingerprint or face right now. Check its fingerprint and face settings.	手機目前不允許 Hush+ 使用你的指紋或臉部。請檢查手機的指紋和臉部設定。
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	設定或變更 4 至 8 位數的 PIN 碼。僅保留在此手機上，不會包含在備份中。
 PIN saved.	已儲存 PIN 碼。
 PIN	PIN 碼
@@ -1465,7 +1465,7 @@ Set a PIN	設定 PIN 碼
 Use 4 to 8 digits.	請使用 4 至 8 位數字。
 The PINs don't match.	兩次輸入的 PIN 碼不相符。
 Couldn't save the PIN.	無法儲存 PIN 碼。
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	PIN 碼無法復原。若要移除，請在 Android 應用程式設定中清除 Instagram 的儲存空間。這會將你登出並重設 ModernInsta 設定。已儲存的設定備份可還原其他設定，但不包含 PIN 碼。
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets Hush+'s settings. A saved settings backup brings the rest back, but not the PIN.	PIN 碼無法復原。若要移除，請在 Android 應用程式設定中清除 Instagram 的儲存空間。這會將你登出並重設 Hush+ 設定。已儲存的設定備份可還原其他設定，但不包含 PIN 碼。
 Open app info	開啟應用程式資訊
 Hide 'Are you interested?' bubbles	隱藏「感興趣嗎？」泡泡
 Hides the bubble under a post that asks 'Are you interested in this post?' with Not interested and Interested buttons. Nothing is answered for you.	隱藏貼文下方詢問「你對這則貼文感興趣嗎？」的泡泡及「不感興趣」、「感興趣」按鈕。不會代你作答。
@@ -1497,10 +1497,10 @@ Peek at the next carousel page	預覽下一張輪播頁面
 A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.	輪播貼文的頁面會與邊緣稍微內縮，右側露出下一頁的開頭。
 Large	大
 Small	小
-# context: a toast shown once when safe mode has paused ModernInsta on its own after crashes at start
-Instagram kept crashing, so ModernInsta paused itself.	Instagram 一直當機，ModernInsta 已自動暫停。
-# context: the second toast after safe mode paused ModernInsta, saying where to turn it back on
-Turn it back on in ModernInsta settings.	請到 ModernInsta 設定重新開啟。
+# context: a toast shown once when safe mode has paused Hush+ on its own after crashes at start
+Instagram kept crashing, so Hush+ paused itself.	Instagram 一直當機，Hush+ 已自動暫停。
+# context: the second toast after safe mode paused Hush+, saying where to turn it back on
+Turn it back on in Hush+ settings.	請到 Hush+ 設定重新開啟。
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	下載失敗，請檢查連線後再試一次。
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
@@ -1521,7 +1521,7 @@ Forgets everything Skip what's already saved remembers, for all your accounts. Y
 Download history cleared.	已清除下載記錄。
 Couldn't clear the download history. Try again.	無法清除下載記錄，請再試一次。
 Loading the picture...	正在載入圖片…
-# context: the settings row right above Support ModernInsta that opens a new bug report on GitHub
+# context: the settings row right above Support Hush+ that opens a new bug report on GitHub
 Report a problem	回報問題
 Opens a GitHub report with your versions and settings filled in. Add what happened.	開啟已填入版本與設定的 GitHub 問題回報，請補充發生的情況。
 Hide the reply bar on reels from chats	隱藏從聊天開啟的 Reels 回覆列
@@ -1538,7 +1538,7 @@ Instagram's own font. You can also pick your phone's font or a .ttf or .otf file
 Instagram's text uses your phone's font. Restart Instagram to see a change.	Instagram 文字使用手機字型。請重新啟動 Instagram 以套用變更。
 Instagram's text uses the font file you picked. Pick it again to change the file. Restart Instagram to see a change.	Instagram 文字使用所選字型檔案。再次選擇即可變更檔案。請重新啟動 Instagram 以套用變更。
 # context: toasts after a font file is picked in the Font list
-That file isn't a usable font. Yours didn't change.	ModernInsta 無法使用此字型檔案，你的字型未變更。
+That file isn't a usable font. Yours didn't change.	Hush+ 無法使用此字型檔案，你的字型未變更。
 Font saved. Restart Instagram to see it.	已儲存字型。請重新啟動 Instagram 以套用。
 # context: toast when Instagram starts and the picked font file won't load
 Couldn't load your font. Pick it again in Layout.	無法載入你的字型，請在「版面配置」重新選擇。
@@ -1658,18 +1658,18 @@ Posting is off in Ghost mode.	幽靈模式下無法發佈.
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	長按分頁切換幽靈模式
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟或關閉幽靈模式。
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	長按 %1$s 會開啟或關閉幽靈模式，取代該分頁原本的操作，並以短暫提示顯示切換結果。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 ModernInsta 或選擇播放畫質，會優先執行那些操作。
-# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens Hush+ or picks the playback quality, that comes first.	長按 %1$s 會開啟或關閉幽靈模式，取代該分頁原本的操作，並以短暫提示顯示切換結果。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 Hush+ 或選擇播放畫質，會優先執行那些操作。
+# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Saved profiles with a tab long press	長按分頁開啟已儲存的個人檔案
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟已儲存的個人檔案。
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	長按 %1$s 會開啟你儲存的個人檔案，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需開啟「已儲存的個人檔案」。若同一分頁也用來開啟 ModernInsta、選擇播放畫質或切換幽靈模式，會優先執行那些操作。
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens Hush+, picks the playback quality or turns Ghost mode, that comes first.	長按 %1$s 會開啟你儲存的個人檔案，取代該分頁原本的操作。一般點擊與其他分頁不受影響。需開啟「已儲存的個人檔案」。若同一分頁也用來開啟 Hush+、選擇播放畫質或切換幽靈模式，會優先執行那些操作。
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	在「最愛」保留分頁列
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	從首頁頂端開啟「最愛」時，Instagram 會隱藏分頁列。這個選項會保留分頁列，讓「搜尋」和「私訊」隨時一點就到。
-# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Favorites with a tab long press	長按分頁開啟「最愛」
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟「最愛」。
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	長按 %1$s 會開啟「最愛」，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 ModernInsta、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案，會優先執行那些操作。
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	長按 %1$s 會開啟「最愛」，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 Hush+、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案，會優先執行那些操作。
 Buttons on the share sheet	分享表單按鈕
 Every button under the people on the share sheet shows. Untick the ones you don't use.	分享表單中聯絡人下方的所有按鈕皆會顯示。取消勾選用不到的按鈕。
 Left off the share sheet: %1$s.	分享表單中已隱藏：%1$s。
@@ -1779,8 +1779,8 @@ Show the whole reel	顯示完整的 Reels
 Every reel fits inside the screen, with black bars where its shape differs, so nothing is cut off at the sides. Works without Full screen Reels and wins over Fill the screen.	每支 Reels 都會完整放進螢幕，形狀不同的地方顯示黑邊，左右不會被裁切。不需要開啟全螢幕 Reels，並且優先於填滿螢幕。
 Removed from your story fonts	已從限時動態字型中移除
 Rows in Instagram's settings	Instagram 設定中的項目
-That file isn't a usable font. Nothing was added.	ModernInsta 無法使用此字型檔，因此未新增任何內容。
-That file isn't a usable font. Emoji didn't change.	ModernInsta 無法使用此字型檔，限時動態的表情符號字型未變更。
+That file isn't a usable font. Nothing was added.	Hush+ 無法使用此字型檔，因此未新增任何內容。
+That file isn't a usable font. Emoji didn't change.	Hush+ 無法使用此字型檔，限時動態的表情符號字型未變更。
 That reel isn't on their profile. It might be a trial reel.	該 Reel 不在對方的個人檔案中，可能是測試用 Reel。
 You just watched	你剛看過
 The red dots and counts for new messages and notifications take the color you picked. Restart Instagram to see the change.	新訊息和通知的紅點與數字會改用你選擇的顏色。請重新啟動 Instagram 以套用變更。
@@ -1806,7 +1806,7 @@ Dark mode turns navy blue with charcoal gray panels, and light mode turns off-wh
 Your fonts in story text	限時動態文字的自訂字型
 Your story fonts	你的限時動態字型
 Date in backup file names	在備份檔名加入日期
-Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	匯出設定時加入目前的日期與時間。關閉時保留 ModernInsta-settings.json。
+Add the current date and time when exporting settings. Off keeps HushPlus-settings.json.	匯出設定時加入目前的日期與時間。關閉時保留 HushPlus-settings.json。
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s 是貼文網址中的短代碼。限時動態和未知貼文會省略。加入此代碼後，範本也會用於相片檔名。
 Videos and photos use %1$s. Unknown codes are left out.	影片和相片使用 %1$s。未知的代碼會省略。
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s 是貼文的說明文字，合併為一行並縮短到放得下，%2$s 則是移除主題標籤的同一段說明文字。加入任一代碼後，範本也會用於相片檔名。
@@ -1821,11 +1821,11 @@ Instagram picks the tab bar for your account, and it can switch between the two 
 Group or mute Instagram's notifications, and take suggestions off the Notifications page.	將 Instagram 通知分組或設為靜音，並移除通知頁面上的建議。
 Take suggestions and Featured off the Notifications page.	移除通知頁面上的建議和精選內容。
 Version warnings	版本警告
-Pause ModernInsta, lock these settings, or make a report when something breaks.	暫停 ModernInsta、鎖定這些設定，或在出問題時製作報告。
+Pause Hush+, lock these settings, or make a report when something breaks.	暫停 Hush+、鎖定這些設定，或在出問題時製作報告。
 Choose a folder	選擇資料夾
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	儲存的內容會放在 Movies 和 Pictures。你可以改選任何資料夾，包括隱藏資料夾，所有相片和影片都會存到那裡。
 Photos and videos go to %1$s. Tap to pick another folder.	相片和影片會存到 %1$s。輕觸即可選擇其他資料夾。
-ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta 已無法存取 %1$s，因此儲存的內容會放在 Movies 和 Pictures。請重新選擇資料夾。
+Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	Hush+ 已無法存取 %1$s，因此儲存的內容會放在 Movies 和 Pictures。請重新選擇資料夾。
 Use Movies and Pictures	使用 Movies 和 Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	停止使用你選擇的資料夾。儲存的內容會改回放在 Movies 和 Pictures。
 Couldn't use that folder. Saves go where they did.	無法使用該資料夾。儲存的內容仍會存到原本的位置。
@@ -1855,7 +1855,7 @@ Stops the notification types you tick, even ones Instagram's own notification se
 Instagram hasn't set up its notification types on this phone yet. Open Instagram once, then come back here.	Instagram 尚未在這支手機上建立通知類型。請先開啟 Instagram 一次，再回到這裡。
 Unmute all	全部取消靜音
 Settings button on Home's header	首頁頂端的設定按鈕
-Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	在首頁頂端加入齒輪，可開啟 ModernInsta 設定。請重新啟動 Instagram 以套用變更。
+Adds a gear at the top of Home that opens Hush+ settings. Restart Instagram to see the change.	在首頁頂端加入齒輪，可開啟 Hush+ 設定。請重新啟動 Instagram 以套用變更。
 Download button on stories	限時動態的下載按鈕
 Puts a Download button at the top of a story, beside the three dots. One tap saves the photo or video in front, the same as Download in the menu. Press and hold for Save all, to save every story in the set you're watching.	在限時動態頂端的三個點旁加入下載按鈕。點一下就能儲存目前的相片或影片，與選單中的下載相同。長按可選擇儲存全部，儲存正在觀看的這組限時動態。
 Start reels muted	Reels 預設靜音
@@ -2005,7 +2005,7 @@ Stop videos looping	影片不重複播放
 Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.	動態中的影片和 Reels 會停在最後一格，不再重新播放。開啟自動捲動時，Reels 仍會重複播放，好讓它能切換到下一則。
 Not used while you've picked a folder. Saves go there.	已選擇資料夾時不會使用這個名稱，檔案會存到該資料夾。
 All	全部
-# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for ModernInsta's own updates, backup, pause and about
+# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for Hush+'s own updates, backup, pause and about
 Privacy	隱私
 Content	內容
 Media and storage	媒體與儲存空間
@@ -2018,16 +2018,16 @@ Tap to see all %1$d, by kind or by search.	輕觸即可依類型或搜尋查看�
 Instagram gradient on dark	深色底的 Instagram 漸層
 Retro Instagram	復古 Instagram
 Menu button on Home's header	首頁頂端的選單按鈕
-Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	在首頁頂端加入選單按鈕，內含瀏覽紀錄、鬼魂模式與 ModernInsta 設定。請重新啟動 Instagram 以套用變更。
+Adds a menu button at the top of Home with your viewing history, Ghost mode and Hush+ settings. Restart Instagram to see the change.	在首頁頂端加入選單按鈕，內含瀏覽紀錄、鬼魂模式與 Hush+ 設定。請重新啟動 Instagram 以套用變更。
 # context: entry of the menu that the menu button on Home's header opens; starts Instagram's own log out (#850)
 Log out	登出
 # context: Tab bar settings: switch that adds Log out to the list of the menu button on Home's header (#850)
 Log out in Home's menu	首頁選單中的登出
 # context: that switch summary (#850)
-Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	在首頁頂端選單按鈕開啟的清單中，於 ModernInsta 設定之後加入登出。它會啟動與 Instagram 設定相同的登出流程。
+Adds Log out after Hush+ settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	在首頁頂端選單按鈕開啟的清單中，於 Hush+ 設定之後加入登出。它會啟動與 Instagram 設定相同的登出流程。
 History button on Home's header	首頁頂端的紀錄按鈕
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	在首頁頂端加入時鐘，輕觸一下即可開啟瀏覽紀錄。請重新啟動 Instagram 以套用變更。
-ModernInsta menu	ModernInsta 選單
+Hush+ menu	Hush+ 選單
 Seek bar button on feed videos	動態影片拖曳列按鈕
 Adds a small button at the bottom left of a feed video that shows or hides its seek bar. It works with Seek bar on feed videos on or off.	在動態影片左下角加入小按鈕，可顯示或隱藏拖曳列。無論動態影片拖曳列開或關都能使用。
 Seek bar	拖曳列
@@ -2152,7 +2152,7 @@ Remove from Stories priority	從限時動態優先順序移除
 Added to Stories priority	已加入限時動態優先順序
 Removed from Stories priority	已從限時動態優先順序移除
 Stories priority didn't change	限時動態優先順序沒有變更
-# context: last sentence of the Stories priority summary in ModernInsta settings > Stories; names the menu row Add to Stories priority (#641)
+# context: last sentence of the Stories priority summary in Hush+ settings > Stories; names the menu row Add to Stories priority (#641)
 To add someone, tap Add to Stories priority in their story's menu.	若要加入某人，請在對方限時動態的選單中點選「加入限時動態優先順序」。
 # context: Stories switch Stories priority, its summary, the Priority accounts row, its dialog message and the row's summaries (none, one account, several accounts) (#451)
 Stories priority	限時動態優先順序
@@ -2194,7 +2194,7 @@ That isn't a picture.	這不是圖片。
 That picture is over %1$d MB.	這張圖片超過 %1$d MB。
 Couldn't save the picture.	無法儲存圖片。
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	開啟聊天，點一下上方通話按鈕旁的時鐘按鈕，或長按聊天名稱，選擇「跳到第一則訊息」或「跳到某個日期」。聊天會自動載入較舊的訊息，並顯示數量和取消按鈕。
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	開啟聊天，點一下上方通話按鈕旁的時鐘按鈕，或長按聊天名稱，選擇「匯出聊天」。整個聊天會存成文字檔，放在「下載」的 ModernInsta 資料夾，每則訊息一行。 同一選單中的「選取訊息」可讓你勾選訊息來複製、分享或儲存。
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushPlus folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	開啟聊天，點一下上方通話按鈕旁的時鐘按鈕，或長按聊天名稱，選擇「匯出聊天」。整個聊天會存成文字檔，放在「下載」的 HushPlus 資料夾，每則訊息一行。 同一選單中的「選取訊息」可讓你勾選訊息來複製、分享或儲存。
 # context: settings switch title on the Messages page (#852): link buttons under a chat message, like the ones automated accounts send
 Copy links from chat buttons	複製聊天按鈕中的連結
 # context: that switch's summary (#852); Copy link is the row it adds to the menu you get when you hold a message, same words as the Copy link key
@@ -2203,10 +2203,10 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 Link copied	已複製連結
 Instagram stopped loading older messages.	Instagram 已停止載入較舊的訊息。
 Black settings page	黑色設定頁面
-Black rows and dialogs, with ModernInsta's name at the top.	黑色的列和對話框，頂端顯示 ModernInsta 名稱。
+Black rows and dialogs, with Hush+'s name at the top.	黑色的列和對話框，頂端顯示 Hush+ 名稱。
 Light settings page	淺色設定頁面
-White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	白色的列和對話框，頂端顯示 ModernInsta 名稱。開啟時取代黑色設定頁面。
-# context: Settings entry page, under Light settings page; ModernInsta's settings page turns white or dark as Instagram's own dark mode is (#930)
+White rows and dialogs, with Hush+'s name at the top. Takes the place of Black settings page while it's on.	白色的列和對話框，頂端顯示 Hush+ 名稱。開啟時取代黑色設定頁面。
+# context: Settings entry page, under Light settings page; Hush+'s settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	設定頁面跟隨深色模式
 # context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram 為淺色時顯示白色，為深色時顯示深色。開啟時會取代淺色設定頁面.
@@ -2217,7 +2217,7 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 # context: a switch on the Messages page and the eye it adds to a chat's header (#13). "Seen" is Instagram's own read receipt label in a chat. A tap on the eye opens a menu with the three rows after the summary; the toasts and the eye's spoken label say what the chat does now.
 Choose Seen in each chat	為每個聊天選擇「已讀」
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	每個聊天頂端的眼睛圖示可讓該聊天單獨保留或傳送「已讀」，不受「匿名查看私訊」影響。變更本身不會傳送任何內容。
-Use the ModernInsta setting	使用 ModernInsta 設定
+Use the Hush+ setting	使用 Hush+ 設定
 Always hold Seen in this chat	在此聊天一律保留「已讀」
 Always send Seen in this chat	在此聊天一律傳送「已讀」
 Seen held in this chat	此聊天會保留「已讀」
@@ -2320,17 +2320,17 @@ Attachment	附件
 Send	傳送
 Dim stories too	限時動態也調暗
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	不碰螢幕觀看限時動態時，防烙印保護也會讓上方和下方變暗，眼睛按鈕也一樣。輕觸任何地方即可恢復。
-# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is ModernInsta's switch of that name
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is Hush+'s switch of that name
 Dim the like animation too	「按讚」動畫也調暗
 While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	防烙印保護淡化按鈕時，輕觸兩下出現的愛心，或取代它的你的圖片，也會一樣淡化，而不是以最高亮度顯示.
-# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is ModernInsta's switch of that name
+# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is Hush+'s switch of that name
 Speed button on reels	Reels 速度按鈕
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	在 Reel 旁加入速度圖示。點一下即可選擇 0.5x 到 3x 的速度。開啟「保留 Reels 播放速度」時，之後的 Reels 也會以這個速度播放。
 Speed in the reel menu	Reel 選單中的速度
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	在 Reel 三個點開啟的選單中加入「播放速度」。可在那裡選擇 0.5x 到 3x 的速度。開啟「保留 Reels 播放速度」時，之後的 Reels 也會以這個速度播放。
 Whole reel in the reel menu	Reel 選單中的完整 Reels
 Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside the screen until you swipe to the next one. Fill the screen there crops it again.	在 Reel 三個點開啟的選單中加入「顯示完整的 Reels」。點一下，那支 Reel 會完整顯示在螢幕內，直到你滑到下一支。在同一選單點「填滿螢幕」即可再次裁切。
-# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is ModernInsta's switch of that name
+# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is Hush+'s switch of that name
 Full screen button on reels	Reels 全螢幕按鈕
 Puts a Full screen icon beside a reel, so one tap does what Full screen in its menu does. Start every reel in clear mode opens every reel that way.	在 Reel 旁加入全螢幕圖示，點一下就和選單中的「全螢幕」一樣。開啟「每個 Reel 都以清爽模式開始」後，每個 Reel 都會這樣開啟。
 # context: TalkBack label of the speed icon beside a reel (#480)
@@ -2438,7 +2438,7 @@ Custom	自訂
 # context: a row under Accent color where a color is typed as hex
 Custom color	自訂顏色
 # context: the Custom color dialog's message
-A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	用六位十六進位數字表示的顏色，例如 #4A6B82。ModernInsta 會在文字需要的地方把它調深或調淺。重新啟動 Instagram 即可看到.
+A color as six hex digits, like #4A6B82. Hush+ makes it darker or lighter where text needs it. Restart Instagram to see it.	用六位十六進位數字表示的顏色，例如 #4A6B82。Hush+ 會在文字需要的地方把它調深或調淺。重新啟動 Instagram 即可看到.
 # context: the Custom color row's summary when nothing is typed yet
 None yet. Custom stays Instagram's blue until you type one.	尚未設定。輸入顏色前，自訂會維持 Instagram 的藍色.
 # context: shown under the Custom color field when what's typed isn't a color
@@ -2457,7 +2457,7 @@ Takes the song, the place and the other labels off the line under the name on po
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	隱藏 Reels 名稱下方那一行
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	移除 Reels 名稱下方那一行的歌曲、地點和其他標籤。「贊助」和「付費合作」會保留。畫面上已有的 Reels 會在重新載入時改變。
-# context: a switch in ModernInsta settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
+# context: a switch in Hush+ settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
 Hide Not interested and Interested	隱藏「不感興趣」和「感興趣」
 # context: summary under Hide Not interested and Interested on the Reels page (#769)
 Hides the Not interested and Interested buttons at the bottom of a reel. Nothing is answered for you.	隱藏 Reels 底部的「不感興趣」和「感興趣」按鈕。不會代你作答。
@@ -2570,7 +2570,7 @@ Stop looping this video	停止重複播放這部影片
 Looping this video	正在重複播放這部影片
 This video plays once	這部影片只播放一次
 Loop didn't change	重複播放未變更
-# context: second sentence of the Stop videos looping summary in ModernInsta settings > Playback; names the menu row Loop this video (#610)
+# context: second sentence of the Stop videos looping summary in Hush+ settings > Playback; names the menu row Loop this video (#610)
 To loop one video anyway, tap Loop this video in its menu.	若仍想重複播放某一部影片，請在它的選單中點選「重複播放這部影片」。
 # context: row in a story's three-dot menu while Loop a story is off; makes only the story on screen play again from the start when it ends (#610)
 Loop this story	重複播放這則限時動態
@@ -2578,17 +2578,17 @@ Stop looping this story	停止重複播放這則限時動態
 # context: toasts after tapping Loop this story or Stop looping this story (#610)
 Looping this story	正在重複播放這則限時動態
 This story plays once	這則限時動態只播放一次
-# context: last sentence of the Loop a story summary in ModernInsta settings > Stories; names the menu row Loop this story (#610)
+# context: last sentence of the Loop a story summary in Hush+ settings > Stories; names the menu row Loop this story (#610)
 To loop one story, tap Loop this story in its menu.	若要重複播放某一則限時動態，請在它的選單中點選「重複播放這則限時動態」。
-# context: switch in ModernInsta settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
+# context: switch in Hush+ settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
 Hide posts from business and creator accounts	隱藏商業和創作者帳號的貼文
 Removes posts by business and creator accounts from Home and Following, friends who use one included. Pull down on Home to refresh after changing it.	從首頁與追蹤中移除商業和創作者帳號的貼文，包括使用這類帳號的朋友。變更後請下拉重新整理首頁。
 # context: added after the summary of Hide posts from business and creator accounts; Favorites is the feed of accounts you picked at the top of Home (#579)
 Favorites still shows them.	「最愛」仍會顯示這些貼文。
-# context: switch in ModernInsta settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
+# context: switch in Hush+ settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
 Keep profile history	保留個人檔案紀錄
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	只在這支手機上記住你開啟的每個個人檔案的使用者名稱、個人簡介和個人檔案相片，並在上次造訪後有變動時告訴你。相片會從 Instagram 的圖片伺服器複製。關閉後會立即停止。
-# context: row and page title in ModernInsta settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
+# context: row and page title in Hush+ settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
 Profile changes	個人檔案變更
 Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.	目前還沒有內容。開啟「保留個人檔案紀錄」後，你開啟過的個人檔案的舊使用者名稱、個人簡介和相片會顯示在這裡。
 # context: last line of the Profile changes row; %1$d is how many old values are listed (#611)
@@ -2609,10 +2609,10 @@ Clear profile history	清除個人檔案紀錄
 Forgets every username, bio and picture on the list, for all your accounts. The switch stays as it is.	清除清單中所有的使用者名稱、個人簡介和相片，涵蓋你的所有帳號。開關維持原狀。
 Profile history cleared.	已清除個人檔案紀錄。
 Couldn't clear the profile history. Try again.	無法清除個人檔案紀錄，請再試一次。
-# context: switch in ModernInsta settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
+# context: switch in Hush+ settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
 Keep online history	保留上線紀錄
 Notes when people in your messages come online and go offline, from the active status Instagram already shows, on this phone only. Turn it off and it stops at once.	只在這支手機上記下你訊息裡的人何時上線、何時離線，資料來自 Instagram 已顯示的動態狀態。關閉後會立即停止。
-# context: row and page title in ModernInsta settings > Profiles listing when people came online and went offline (#590)
+# context: row and page title in Hush+ settings > Profiles listing when people came online and went offline (#590)
 Online history	上線紀錄
 Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.	目前還沒有內容。開啟「保留上線紀錄」後，你訊息裡的人上線和離線的時間會顯示在這裡。
 # context: a row on the Online history page; %s is Android's relative time of the change, like 5 minutes ago (#590)
@@ -2662,7 +2662,7 @@ Takes the rest of the banners under the bio off other people's profiles, like ev
 Hide links	隱藏連結
 # context: Profiles > summary of Hide links (#627)
 Takes the row of links, like a website or a business's links, from under the bio on other people's profiles. Yours keeps it.	移除他人個人檔案中個人簡介下方的連結列，例如網站或商家的連結。你自己的個人檔案仍會保留。
-# context: the row ModernInsta adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
+# context: the row Hush+ adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
 Save profile	儲存個人檔案
 # context: toast after Save profile; %s is the account's username (#629)
 Saved @%s	已儲存 @%s
@@ -2700,7 +2700,7 @@ Saved profiles is full.	已儲存的個人檔案已達上限。
 Saved profiles	已儲存的個人檔案
 # context: Profiles > summary of Saved profiles; Favorites and Following are Instagram's own lists of accounts (#629)
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	在他人個人檔案的選單中加入「儲存個人檔案」，即使是你沒有追蹤的帳號也可以。清單只保留在這支手機上，與 Instagram 的「最愛」和「追蹤中」分開。
-# context: row in ModernInsta settings > Profiles that opens the page of saved accounts (#629)
+# context: row in Hush+ settings > Profiles that opens the page of saved accounts (#629)
 Your saved profiles	你儲存的個人檔案
 # context: summary of Your saved profiles, and the Saved profiles page's text, when nothing is saved (#629)
 Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someone's profile and it shows up here.	尚未儲存任何內容。開啟「已儲存的個人檔案」後，在他人個人檔案的選單中點按「儲存個人檔案」，該檔案就會顯示在這裡。
@@ -2708,7 +2708,7 @@ Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someo
 Remove @%s from saved	將 @%s 從已儲存移除
 # context: sentence an import of a settings file adds to its receipt; %d is how many saved profiles it put on the list (#629)
 Saved profiles added: %d.	已新增 %d 個儲存的個人檔案。
-# context: summary under Export ModernInsta settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
+# context: summary under Export Hush+ settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	選擇檔案以儲存已安裝修補程式的設定與儲存的個人檔案。登入資訊與記錄仍留在此裝置上。
 # context: Profiles > title of the switch that asks before a Follow or Follow back button follows someone (#631)
 Ask before a follow	追蹤前詢問
@@ -2742,18 +2742,18 @@ Sent requests cleared.	已清除送出的要求。
 Couldn't clear the sent requests. Try again.	無法清除送出的要求，請再試一次。
 # context: Hint at the top of the Sent follow requests page; Instagram's Requested button cancels a request and asks first (#690)
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	點按帳號即可開啟其個人檔案，在那裡用追蹤按鈕取消要求。Instagram 會先詢問你。
-# context: Long-press menu item on the Sent follow requests page; takes the account off ModernInsta's list only (#690)
+# context: Long-press menu item on the Sent follow requests page; takes the account off Hush+'s list only (#690)
 Remove from the list	從名單移除
 # context: Toast after Remove from the list; %s is the account's username; two lines of 28 characters at most (#690)
 Removed @%s from the list	已將 @%s 從名單移除
-# context: switch in ModernInsta settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
+# context: switch in Hush+ settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	在連結指向的 Reel 開啟 Reels 連結
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Reels 連結會開啟它指向的 Reel。該 Reel 載入時，Instagram 不會先播放存在你手機上的其他 Reel。
-# context: switch in ModernInsta settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+# context: switch in Hush+ settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
 Hide who shared a link	隱藏分享連結的人
 # context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
 A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	別人以連結傳給你的 Reel 開啟時，不會再出現寫著對方名字並附有追蹤按鈕的卡片。不會向 Instagram 查詢是誰分享的.
-# context: switch in ModernInsta settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
+# context: switch in Hush+ settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Reel 停止時讓螢幕休眠
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Reels 開啟時，Instagram 會讓螢幕一直亮著。開啟這個選項後，暫停的 Reel 會照手機的螢幕逾時設定關閉螢幕，播放中的 Reel 則讓螢幕保持亮著。
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
@@ -2773,7 +2773,7 @@ Below the Send message box	「傳送訊息」框下方
 The bar sits just above the Send message box at the bottom of a story.	拖曳列會位於限時動態底部「傳送訊息」框的正上方。
 # context: Summary of the Below choice of Seek bar position; when there's too little space under the box, the bar stays above it (#636)
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	拖曳列會位於「傳送訊息」框下方的空間。下方沒有空間時，會留在框的上方。
-# context: Layout switch right under ModernInsta launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
+# context: Layout switch right under Hush+ launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
 Launch screen in the accent color	啟動畫面使用強調色
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	以強調色填滿該畫面，關閉強調色時則使用 Instagram 的藍色。自訂顏色會以清單中最接近的顏色顯示。下次啟動時顯示。
 Haptic strength	觸覺回饋強度
@@ -2813,7 +2813,7 @@ Keeps the message Instagram shows when you lock a reel's speed, and when the loc
 Remove hidden data from saved photos	移除已儲存照片中的隱藏資料
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	從你儲存的每張照片中移除 Meta 的 FBMD 追蹤標記，以及相機、地點和時間等資訊。圖片和色彩保持不變。開啟「在儲存的照片和影片中加入來源資訊」時，之後仍會寫入來源。僅適用於 JPEG 照片。
 Ask for VP9 instead of AV1	改要求 VP9 而非 AV1
-# context: summary under Ask for VP9 instead of AV1 in ModernInsta settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
+# context: summary under Ask for VP9 instead of AV1 in Hush+ settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	告訴 Instagram 你的手機沒有 AV1 解碼器，需要重新啟動。公開貼文或 Reels 若網站上的版本是 VP9 而 App 只有 AV1，或畫面更清晰、更流暢，會改從 Instagram 網站儲存，最高 1440p 60 fps。限時動態仍可能是 AV1，轉換格式以保留完整尺寸會把它們轉成 H.264。
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	在你點兩下的那一側閃現兩個箭頭，下方顯示跳過的秒數.
@@ -2969,13 +2969,13 @@ Cache size limit	快取大小上限
 %1$d MB	%1$d MB
 # context: Storage: second line under Clear saved copies now; %1$s is a size such as 312 MB
 Saved photos and videos take up %1$s now.	已儲存的照片與影片目前佔用 %1$s。
-# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and ModernInsta's own files. Adding it up shows while it reads.
+# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and Hush+'s own files. Adding it up shows while it reads.
 Space used	已使用空間
 Adding it up…	計算中…
 Couldn't add up the space used.	無法計算已使用空間。
 Instagram's data takes up %1$s, its cache aside.	Instagram 的資料佔用 %1$s（不含快取）。
 Biggest: %1$s.	最大的項目：%1$s。
-ModernInsta's own files take up %1$s.	ModernInsta 自己的檔案佔用 %1$s。
+Hush+'s own files take up %1$s.	Hush+ 自己的檔案佔用 %1$s。
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	手指下的玻璃透鏡
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	用手指按住液態膠囊的泡泡，或在分頁間滑動它，泡泡會變大，並更強烈地折射後方的內容，就像指尖下的玻璃。放開後會恢復原狀。點按其他分頁時，泡泡在移過去的途中也會變大。折射需要開啟「模糊分頁列後方內容」及 Android 13 或以上版本。變更後請重新啟動 Instagram。
@@ -2985,7 +2985,7 @@ With Liquid glass look on, Search stays in the pill with the other tabs instead 
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	保留限時動態觀看者
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	每次你打開誰看過你的某則限時動態，名單就會保留在這支手機上，並和你的粉絲放在一起對照。不會向 Instagram 多要任何東西。關閉後會立刻停止。
-# context: Stories > Keep story viewers, the switch for a search bar ModernInsta adds to Instagram's list of who viewed your story, and the bar's own words.
+# context: Stories > Keep story viewers, the switch for a search bar Hush+ adds to Instagram's list of who viewed your story, and the bar's own words.
 Search bar in the viewer list	觀看者名單中的搜尋列
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	在看過你限時動態的名單頂端加上「搜尋觀看者」列。它會搜尋這支手機上保留的觀看者，也就是 Instagram 目前已列出的人。
 Search viewers	搜尋觀看者
@@ -3035,7 +3035,7 @@ Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.	�
 Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.	相符 %1$d 個，共載入 %2$d 個帳號。Instagram 未傳送其餘部分.
 Matches: %1$d of %2$d blocked account	相符 %1$d 個，共 %2$d 個已封鎖的帳號
 Matches: %1$d of %2$d blocked accounts	相符 %1$d 個，共 %2$d 個已封鎖的帳號
-# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open ModernInsta's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
+# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open Hush+'s full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
 Long press a profile picture to view it	長按個人檔案相片即可檢視
 # context: that switch summary (#737)
 Long press the picture at the top of a profile to open the whole square picture at full size, with Save under it, instead of Instagram's own preview. A tap works as before.	長按個人檔案頂端的相片，即可開啟完整的正方形相片原尺寸檢視，下方附有「儲存」，取代 Instagram 本身的預覽。點一下的操作不變.
@@ -3053,7 +3053,7 @@ Takes the kinds of notifications you tick off the Notifications page. The list f
 %1$d kinds of notification are hidden.	已隱藏 %1$d 種通知類型。
 # context: message in that list's dialog before the Notifications page has loaded once (#756)
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	尚未看到任何通知。請先在 Instagram 開啟通知一次，再回到這裡。
-# context: switch under ModernInsta settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
+# context: switch under Hush+ settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
 Auto scroll in the reel menu	Reel 選單中的自動捲動
 # context: summary under that switch; Turn on auto scroll and Turn off auto scroll are the menu row's two labels below (#768)
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	在 Reel 三個點開啟的選單中加入「開啟自動捲動」或「關閉自動捲動」，點一下即可從下一則 Reel 起變更。即使帳號未提供自動捲動也適用。請重新啟動 Instagram 以套用變更。
@@ -3067,7 +3067,7 @@ Auto scroll didn't change	自動捲動未變更
 The cards that Instagram puts between reels to get you onto Threads.	隱藏 Instagram 在 Reels 之間放入、引導你前往 Threads 的卡片。
 Expand captions on reels	展開 Reels 的說明文字
 Reels show their whole caption, with no "more" to tap. A long caption covers more of the video.	Reels 會顯示完整說明文字，不必點「更多」。說明文字很長時會蓋住更多影片畫面。
-# context: summary of the Minimum views row under ModernInsta settings > Reels > Hide reels with few views when it's set to 0 (#780)
+# context: summary of the Minimum views row under Hush+ settings > Reels > Hide reels with few views when it's set to 0 (#780)
 Views aren't looked at	不看觀看次數
 # context: next row under Hide reels with few views: its title, its number dialog's message, and its summary for 0 and for a number (#780)
 Maximum views	最高觀看次數
@@ -3127,13 +3127,13 @@ Lock collection	鎖定珍藏分類
 Remove lock	移除鎖定
 # context: toast when locking a collection or taking its lock off couldn't be saved (#678)
 Couldn't change the lock. Try again.	無法變更鎖定，請再試一次。
-# context: the switch under ModernInsta settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
+# context: the switch under Hush+ settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
 Chat bubbles	聊天對話框
 # context: that switch's summary (#747)
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	聊天訊息的通知會加上 Android 的對話框按鈕，讓聊天浮在其他應用程式上方。已隱藏和已鎖定的聊天永遠不會加上。需要 Android 11 或更新版本。
 # context: the Notifications category's summary when Chat bubbles is the only patch in it (#747)
 Let a chat's notifications open as a bubble over other apps.	讓聊天的通知以對話框形式開在其他應用程式上方。
-# context: the switch under ModernInsta settings > Messages that puts a Record button on Instagram's call screen (#732)
+# context: the switch under Hush+ settings > Messages that puts a Record button on Instagram's call screen (#732)
 Record calls	通話錄音
 # context: that switch's summary; Record is the button's own label, the next row (#732)
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	在通話畫面加上錄音按鈕，把通話雙方的聲音存成手機上的音訊檔。有些地方規定通話中的所有人都要同意被錄音。
@@ -3153,7 +3153,7 @@ Nothing was recorded	沒有錄到任何聲音
 # context: a toast when a save starts, naming the account the media is from (#792)
 Saving from @%1$s...	正在儲存 @%1$s 的內容…
 # context: a second toast after the one above, when notifications are off (#792)
-You can cancel from Downloads in ModernInsta settings.	你可以從 ModernInsta 設定中的「下載」取消。
+You can cancel from Downloads in Hush+ settings.	你可以從 Hush+ 設定中的「下載」取消。
 # context: a toast when a save waits for the ones already running, the account unknown (#792)
 Queued	已加入佇列
 # context: a toast when a save waits for the ones already running, naming the account (#792)
@@ -3261,40 +3261,40 @@ Hides the status bar and the navigation bar while Explore shows. Swipe in from t
 Full screen profile	全螢幕個人檔案
 # context: Full screen profile (#187): its summary, worded like Full screen Home's
 Hides the status bar and the navigation bar while your profile tab shows. Swipe in from the edge to bring them back for a moment.	顯示你的個人檔案分頁時隱藏狀態列與導覽列。從邊緣向內滑動可短暫顯示。
-# context: Settings entry > summary of Settings page logo while ModernInsta's logo is picked; this page is ModernInsta's settings page (#872)
-ModernInsta's logo shows at the top of this page.	此頁頂端顯示 ModernInsta 標誌。
+# context: Settings entry > summary of Settings page logo while Hush+'s logo is picked; this page is Hush+'s settings page (#872)
+Hush+'s logo shows at the top of this page.	此頁頂端顯示 Hush+ 標誌。
 # context: Settings entry > summary of Settings page logo while Instagram's icon is picked (#872)
 Instagram's icon shows at the top of this page.	此頁頂端顯示 Instagram 圖示。
 # context: Settings entry > summary of Settings page logo while Your picture is picked; Your picture is the list choice of that name (#872)
 Your picture shows at the top of this page. Pick Your picture again to change it.	此頁頂端顯示你的圖片。再次選擇「你的圖片」即可更換。
-# context: Settings entry > Settings page logo list choice: ModernInsta's own logo (#872)
-ModernInsta's logo	ModernInsta 標誌
+# context: Settings entry > Settings page logo list choice: Hush+'s own logo (#872)
+Hush+'s logo	Hush+ 標誌
 # context: Settings entry > Settings page logo list choice: Instagram's own app icon (#872)
 Instagram's icon	Instagram 圖示
 # context: Settings entry > Settings page logo list choice: a picture the person picks from their phone (#872)
 Your picture	你的圖片
-# context: Settings entry > row and list title: the picture at the top of ModernInsta's settings page, over its name (#872)
+# context: Settings entry > row and list title: the picture at the top of Hush+'s settings page, over its name (#872)
 Settings page logo	設定頁面標誌
-# context: Settings entry > row and dialog title: the name at the top of ModernInsta's settings page (#872)
+# context: Settings entry > row and dialog title: the name at the top of Hush+'s settings page (#872)
 Settings page name	設定頁面名稱
-# context: Settings entry > row and dialog title: the language ModernInsta's own settings and messages use (#947)
+# context: Settings entry > row and dialog title: the language Hush+'s own settings and messages use (#947)
 Settings language	設定語言
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	與 Instagram 相同
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	ModernInsta 主頁頂端顯示的自訂名稱，取代 ModernInsta。最多 %1$d 個字元。留空則顯示 ModernInsta。
-# context: Settings entry > row that puts ModernInsta's logo and name back at the top of the settings page (#872)
+A name of your own at the top of Hush+'s main page, in place of Hush+. Up to %1$d characters. Leave it blank for Hush+.	Hush+ 主頁頂端顯示的自訂名稱，取代 Hush+。最多 %1$d 個字元。留空則顯示 Hush+。
+# context: Settings entry > row that puts Hush+'s logo and name back at the top of the settings page (#872)
 Reset the settings page header	重設設定頁面頂端
 # context: Settings entry > summary of Reset the settings page header (#872)
-Puts ModernInsta's logo and name back at the top of this page.	讓此頁頂端恢復 ModernInsta 的標誌和名稱。
+Puts Hush+'s logo and name back at the top of this page.	讓此頁頂端恢復 Hush+ 的標誌和名稱。
 # context: toast after Reset the settings page header; keep under two short lines (#872)
 Settings page header reset.	已重設設定頁面頂端。
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	已設定設定頁面標誌。
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of ModernInsta's main page says ModernInsta.	ModernInsta 主頁頂端顯示 ModernInsta。
+The top of Hush+'s main page says Hush+.	Hush+ 主頁頂端顯示 Hush+。
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of ModernInsta's main page says %1$s.	ModernInsta 主頁頂端顯示「%1$s」。
+The top of Hush+'s main page says %1$s.	Hush+ 主頁頂端顯示「%1$s」。
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	按發佈時間標示儲存日期
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3426,7 +3426,7 @@ Remove favorite	取消收藏
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	縮放留言照片
 Tapping a photo in a comment opens it full screen, where you can zoom in.	點按留言中的照片會以全螢幕開啟，可在其中放大。
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
 the microG-RE route	轉往 microG-RE 的路線
 # context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
 Google services go through microG-RE	Google 服務改經 microG-RE
@@ -3448,7 +3448,7 @@ Glass and blur on the tab bar, Home, chats, sheets and Reels.	分頁列、首頁
 Stretch between tabs	在分頁間伸展
 The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	液態醒目標示會朝你選的分頁拉長，抵達時再收攏，就像一滴液體.
 Glass buttons on Home's header	首頁頂端的玻璃按鈕
-Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	將首頁頂端的每個按鈕放在圓形玻璃底座上，ModernInsta 自己的按鈕也包括在內.
+Puts each button at the top of Home on a round glass disc, Hush+'s own buttons included.	將首頁頂端的每個按鈕放在圓形玻璃底座上，Hush+ 自己的按鈕也包括在內.
 Frosted edges on Home and Search	首頁和搜尋的毛玻璃邊緣
 Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	首頁、搜尋和探索的畫面頂端和底部會柔和地模糊，搜尋框也會變成玻璃。模糊效果需要 Android 12 或更新版本.
 Frosted edges on reels	Reels 的毛玻璃邊緣
@@ -3492,17 +3492,17 @@ Centered above the story	置中於限時動態上方
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	名稱和進度列保留 Instagram 的間距，並在空間允許時盡量上移。
 # context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
 The name and progress bar sit in the middle of the black space above the story.	名稱和進度列位於限時動態上方黑色空間的正中間。
-# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar ModernInsta's bar under the story, the reply box the Send message box (#957)
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar Hush+'s bar under the story, the reply box the Send message box (#957)
 The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名稱、進度列、限時動態、拖曳列和回覆框之間保持相同的小間距。限時動態會往下移以騰出空間。
 The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名稱、進度列、限時動態、拖曳列和回覆框之間保持相同的間距。限時動態會往下移以騰出空間。
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名稱、進度列、限時動態、拖曳列和回覆框之間保持更寬的間距。限時動態會往下移以騰出空間。
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	名稱、進度列、限時動態、拖曳列和回覆框之間保持最寬的間距。限時動態會往下移以騰出空間。
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	請啟用「將控制項移出限時動態」以使用此選項。
-# context: Downloads > switch that plays a short vibration on a tap of any of ModernInsta's Download icons; Download is the menu row of that name (#792)
+# context: Downloads > switch that plays a short vibration on a tap of any of Hush+'s Download icons; Download is the menu row of that name (#792)
 Vibrate when you tap Download	點按下載時震動
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
-A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	點按 ModernInsta 的下載圖示時短暫震動一下，包括貼文或 Reel 旁、限時動態上及歌曲頁面上的圖示。是否感覺得到仍由手機的觸控回饋設定決定。
+A short tick when you tap one of Hush+'s Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	點按 Hush+ 的下載圖示時短暫震動一下，包括貼文或 Reel 旁、限時動態上及歌曲頁面上的圖示。是否感覺得到仍由手機的觸控回饋設定決定。
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	這支手機上沒有表情符號檔案，所以顯示的是手機內建的表情符號。設定備份不包含該檔案，請在這裡重新選擇。
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
@@ -3529,13 +3529,13 @@ Video call	視訊通話
 Audio call	語音通話
 # context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
 Blend	Blend
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
 Chat history	聊天紀錄
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
 Seen	已讀
 # context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
 Chat menu buttons	聊天選單按鈕
-# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button ModernInsta adds at the top of a chat.
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button Hush+ adds at the top of a chat.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	選擇聊天頂端要放進同一個三點選單的按鈕，順序由你決定。目前它們都留在列上。
 # context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	三點選單中：%1$s。其餘按鈕留在列上。下次開啟聊天時生效。
@@ -3545,10 +3545,10 @@ Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar
 Frosted edges on Activity	動態的毛玻璃邊緣
 # context: Summary of Frosted edges on Activity (#966).
 Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	「動態」，即愛心按鈕開啟的畫面，會在頂部列下方和分頁列上方柔和地模糊。模糊效果需要 Android 12 或更新版本。
-# context: Liquid glass switch title (#966): ModernInsta's own pop-up menus shown on a glass pane.
+# context: Liquid glass switch title (#966): Hush+'s own pop-up menus shown on a glass pane.
 Glass menus	玻璃選單
 # context: Summary of Glass menus (#966).
-ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	ModernInsta 自己的彈出選單會顯示在圓角玻璃面板上，後面的內容會被模糊。模糊效果需要 Android 12 或更新版本。
+Hush+'s own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Hush+ 自己的彈出選單會顯示在圓角玻璃面板上，後面的內容會被模糊。模糊效果需要 Android 12 或更新版本。
 # context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
 Oldest first	最早的優先
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
@@ -3595,8 +3595,8 @@ A reel you open from Likes swipes through the reels you liked, in the order Like
 Open Saved with a tab long press	長按分頁開啟「已儲存」
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你儲存的貼文和 Reels。
-# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles and Favorites are other ModernInsta long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 ModernInsta、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles and Favorites are other Hush+ long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	長按 %1$s 會開啟你儲存的貼文和 Reels，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 Hush+、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案或「最愛」，會優先執行那些操作。
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	已設定快捷聊天
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3607,9 +3607,9 @@ Couldn't open the chat.	無法開啟聊天。
 Open the shortcut chat with a tab long press	長按分頁開啟快捷聊天
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	長按分頁會保留 Instagram 原本的操作。選擇一個分頁，改為開啟你的快捷聊天。
-# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles, Favorites and Saved are other ModernInsta long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 ModernInsta、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。
-# context: Row ModernInsta adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles, Favorites and Saved are other Hush+ long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	長按 %1$s 會開啟你的快捷聊天，取代該分頁原本的操作。一般點擊與其他分頁不受影響。若同一分頁也用來開啟 Hush+、選擇播放畫質、切換幽靈模式或開啟已儲存的個人檔案、「最愛」或「已儲存」，會優先執行那些操作。
+# context: Row Hush+ adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	快捷聊天
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
 ✓ Shortcut	✓ 快捷聊天
@@ -3619,7 +3619,7 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	請先選一個
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	這支手機上沒有系統應用程式為 Instagram 提供表情符號字型，所以部分文字仍顯示手機內建的表情符號。在大多數手機上，這個應用程式是 Google Play 服務。
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
 Your account could get banned	你的帳號可能會被停權
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram 不允許使用像這樣修改過的應用程式，可能會將使用的帳號停權或封鎖，有時是永久的。標有紅色 ! 的開關會改變應用程式傳送給 Meta（Instagram 背後的公司）的內容，因此 Meta 看得到它們是否開啟。如果你擔心，就讓它們保持關閉。如果你的帳號真的很重要，請先用備用帳號試用 ModernInsta。
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try Hush+ on a spare account first.	Instagram 不允許使用像這樣修改過的應用程式，可能會將使用的帳號停權或封鎖，有時是永久的。標有紅色 ! 的開關會改變應用程式傳送給 Meta（Instagram 背後的公司）的內容，因此 Meta 看得到它們是否開啟。如果你擔心，就讓它們保持關閉。如果你的帳號真的很重要，請先用備用帳號試用 Hush+。
 If your account gets suspended	如果你的帳號遭到停權
 What to do and how to appeal	該怎麼做及如何申訴
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	在瀏覽器中開啟 Instagram 或 instagram.com，登入後依照停權畫面上的步驟操作。通知會說明你有多久時間可以申訴，通常是 180 天。
@@ -3629,19 +3629,19 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想從一開始就降低風險，可以先使用備用帳號。用同一簽署金鑰直接覆蓋安裝更新，可保留 Instagram 資料與登入狀態。已取得 Root 權限的手機可透過 Root Mount 安裝，保留既有登入狀態。
 Open Instagram's help page	開啟 Instagram 說明頁面
 Meta can see this. Using it can get your account suspended.	Meta 看得到這項操作。使用它可能導致你的帳號遭到停權。
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of ModernInsta settings (Your account could get banned), where a tap hides the notice for good.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of Hush+ settings (Your account could get banned), where a tap hides the notice for good.
 Got it	知道了
-# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how ModernInsta comes, at once, and a bar with Undo shows under the page.
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how Hush+ comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	恢復預設值
 # context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
 Undo	復原
 # context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
 This page is back to its defaults.	此頁面已恢復預設值。
-# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as ModernInsta comes, so there was nothing to put back (#970).
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as Hush+ comes, so there was nothing to put back (#970).
 This page is already at its defaults.	此頁面已是預設值。
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	已還原。你較新的變更會保留。
-# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of ModernInsta settings (D#966).
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of Hush+ settings (D#966).
 Read the warning from the top of these settings again	再次閱讀設定頂端的警告
 # context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
 Stop Instagram's background helpers	停止 Instagram 的背景協助程式
@@ -3667,7 +3667,7 @@ A tap goes through %1$s, then starts over.	輕觸會依序切換 %1$s，然後�
 Keep at least two speeds.	至少保留兩個速度。
 # context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
 Play and pause button on reels	Reels 播放和暫停按鈕
-# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another ModernInsta switch, so it uses that row's translation
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another Hush+ switch, so it uses that row's translation
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	在 Reels 旁放一個暫停圖示。輕觸可暫停 Reels 或繼續播放。開啟在 Reels 上顯示觀看次數後，觀看次數顯示在它下方。
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	播放狀態未變更
@@ -3687,13 +3687,13 @@ Other labels	其他標籤
 Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	未選擇任何內容。那一行只單獨保留一個標籤，「贊助」和「付費合作」也會保留。
 # context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
 Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	移除：%1$s。你保留的標籤會單獨顯示，「贊助」和「付費合作」也會保留。
-# context: #771: a switch in ModernInsta's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+# context: #771: a switch in Hush+'s Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
 Hide hashtags in captions	隱藏說明文字中的主題標籤
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Feed settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Feed settings; mentions are @names
 Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	移除動態消息貼文說明文字裡的 #主題標籤。提及和連結會保留，複製或分享貼文時仍是完整的說明文字。
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Reels settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Reels settings; mentions are @names
 Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	移除 Reels 說明文字裡的 #主題標籤。提及和連結會保留，複製或分享 Reels 時仍是完整的說明文字。
-# context: #771: a choice under Expand captions on reels in ModernInsta's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+# context: #771: a choice under Expand captions on reels in Hush+'s Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
 Lines before "more"	「更多」之前的行數
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	請啟用「展開 Reels 的說明文字」以使用此選項。
@@ -3705,7 +3705,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	在搜尋中隱藏最近的限時動態
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	在你輸入前，從搜尋移除「最近」的限時動態圓圈列，連同標題。以清單顯示的最近搜尋會保留。
-# context: Title of a choice under Stories: where ModernInsta's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+# context: Title of a choice under Stories: where Hush+'s Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
 Where story buttons sit	限時動態按鈕的位置
 # context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
 In the header	在標題列
@@ -3713,13 +3713,13 @@ In the header	在標題列
 By your thumb	在拇指旁
 # context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
 In the story menu	在限時動態選單中
-# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are ModernInsta's buttons, the three dots are Instagram's story menu
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are Hush+'s buttons, the three dots are Instagram's story menu
 Mark as seen and Download sit at the top of a story, beside the three dots.	標記為已讀和下載位於限時動態頂端，三個點旁邊。
 # context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
 Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	標記為已讀和下載會離開限時動態，變成三個點選單中的項目，標記為已讀在最上方。
 # context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
 Turn on Mark as seen button or Download button on stories to use this choice.	開啟「標記為已讀按鈕」或「限時動態的下載按鈕」即可使用這個選項。
-# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes ModernInsta's Mark as seen back
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes Hush+'s Mark as seen back
 Undo Mark as seen	取消標記為已讀
 # context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
 Marked as seen	已標記為已讀
@@ -3727,7 +3727,7 @@ Marked as seen	已標記為已讀
 No longer marked as seen	已取消標記為已讀
 # context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
 Story menu, @1 mention	限時動態選單，@1 個提及
-# context: Summary of Where the mention pill goes set to the story menu; the pill is ModernInsta's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+# context: Summary of Where the mention pill goes set to the story menu; the pill is Hush+'s count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	標籤會離開限時動態。數量會成為限時動態三個點選單的第一行，例如 @1 個提及，清單會從畫面底部開啟。沒有提及任何人的限時動態不會有這一行。
 # context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
 Menu order	選單順序
@@ -3759,7 +3759,7 @@ That's their oldest reel	這是對方最早的 Reel
 Stopped there, that took too long	花太久了，停在這裡
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	儲存聊天室相片和影片
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a ModernInsta switch's name, as on its own row.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a Hush+ switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天室長按相片或影片的選單內新增「儲存」。以只能看一次或可重播方式傳送的相片與影片不會提供此選項，即使開啟了「保留在聊天室」也一樣。
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	在搜尋中的 Reel 保留分頁列
@@ -3809,10 +3809,10 @@ Skip the map's introduction	略過地圖介紹
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram 會把地圖介紹當成已看過，所以開啟私訊或地圖時不會再跳出來。地圖仍可正常開啟。
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	在首頁頂端列下方以霧面玻璃般的模糊效果顯示你的動態。私訊、探索和個人檔案的頂端列下方也會柔和地模糊。
-# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows Hush+'s own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	提示訊息顯示在分頁列上方
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	ModernInsta 自己的簡短訊息（例如「已儲存」）會顯示在分頁列正上方，外觀和分頁列一樣。開啟「玻璃分頁列」時是玻璃效果，關閉時則使用分頁列的顏色。沒有分頁列的畫面和 Instagram 自己的訊息仍顯示在原本的位置。
+Hush+'s own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Hush+ 自己的簡短訊息（例如「已儲存」）會顯示在分頁列正上方，外觀和分頁列一樣。開啟「玻璃分頁列」時是玻璃效果，關閉時則使用分頁列的顏色。沒有分頁列的畫面和 Instagram 自己的訊息仍顯示在原本的位置。
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Reels 透明狀態列
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3825,10 +3825,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	玻璃選單邊框更亮
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	讓玻璃選單的邊框更亮、更寬，深色選單就不會融進黑色畫面裡。
-# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts Hush+'s own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	玻璃對話框
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	ModernInsta 自己的對話框，例如重新整理清單或開始通話前的詢問，會像選單一樣開在圓角玻璃上。
+Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Hush+ 自己的對話框，例如重新整理清單或開始通話前的詢問，會像選單一樣開在圓角玻璃上。
 # context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
 Keep hidden accounts' reels	保留隱藏帳號的 Reels
 # context: Feed: help for Keep hidden accounts' reels (#1056)
@@ -3871,10 +3871,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	不要推薦這個帳號的貼文
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	這些設定已鎖定。點擊以指紋、臉孔或手機鎖定解鎖。
-# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the Hush+ PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	這些設定已鎖定。點擊以 PIN 碼解鎖。
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
-Unlock ModernInsta settings	解鎖 ModernInsta 設定
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked Hush+ settings (discussion #1085)
+Unlock Hush+ settings	解鎖 Hush+ 設定
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	拖曳瀏覽限時動態
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3883,7 +3883,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	個人檔案選單中的讚
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	在你個人檔案三條線開啟的畫面頂端加入「讚」。它會開啟你說讚的貼文和 Reels，與「你的動態」中的畫面相同。
-# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row Hush+ adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	讚
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	無法開啟讚。
@@ -3905,8 +3905,8 @@ Created: %1$s	建立於：%1$s
 Newest story: %1$s	最新限時動態：%1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	重設所有設定
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	將每項設定恢復為 ModernInsta 的預設狀態。鎖定、暫停、字型和圖片維持不變，已儲存的個人檔案也一樣。
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause Hush+ switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how Hush+ comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	將每項設定恢復為 Hush+ 的預設狀態。鎖定、暫停、字型和圖片維持不變，已儲存的個人檔案也一樣。
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	所有設定已是預設值。
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

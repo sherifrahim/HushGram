@@ -49,7 +49,7 @@ final class PatchTimeCategory {
                 patched.addPreference(mark(info(context, L10n.t("No Play Store updates"),
                         L10n.t("Google Play won't offer Meta's updates over this build. To go back to the normal "
                                 + "Instagram, uninstall this one first, which deletes Instagram's data on this "
-                                + "phone. Later ModernInsta builds need Change version code too, or they won't install "
+                                + "phone. Later Hush+ builds need Change version code too, or they won't install "
                                 + "over this one.")), SettingsIcons.UPDATES));
             }
             if (build.contains(PatchFamily.GMS_CORE_SUPPORT)) {

@@ -32,7 +32,7 @@ internal const val KEEP_SEARCH_SECTIONS = "$INBOX_SEARCH_BAR->sections([Ljava/la
 val hideInboxSearchPatch = bytecodePatch(
     name = "Hide the search bar in Messages",
     description = "Takes the search bar and its Filter button off the top of your messages, the Meta AI bar " +
-        "too. Your chats and notes stay. Starts off. Turn it on in ModernInsta settings > Messages.",
+        "too. Your chats and notes stay. Starts off. Turn it on in Hush+ settings > Messages.",
     default = true,
 ) {
     category("Messages")

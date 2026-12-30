@@ -58,7 +58,7 @@ internal const val WATCHED_RECORD = "$STRING$STRING"
 val hideSeenReelsPatch = bytecodePatch(
     name = "Hide reels you've seen",
     description = "Leaves reels you've already watched out of the Reels tab when Instagram shows them again. " +
-        "Reels you open from a profile or a chat still play. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "Reels you open from a profile or a chat still play. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)

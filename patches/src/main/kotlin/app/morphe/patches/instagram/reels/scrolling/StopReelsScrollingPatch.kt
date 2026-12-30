@@ -89,7 +89,7 @@ val stopReelsScrollingPatch = bytecodePatch(
         "suggested reels row or a message, and leaves the Reels tab alone. Another " +
         "switch stops swiping after as many reels as you pick, for as long as you pick, and Take a " +
         "scroll break covers Home, Reels and Explore for 5 minutes after the time you pick. Starts off. Turn " +
-        "it on in ModernInsta settings > Reels.",
+        "it on in Hush+ settings > Reels.",
     default = true,
 ) {
     category("Reels")

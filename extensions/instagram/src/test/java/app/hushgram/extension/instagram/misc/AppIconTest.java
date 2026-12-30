@@ -156,7 +156,7 @@ public class AppIconTest {
         AppIcon.setComponentEnabledSetting(manager, alias(AppIconChoice.INSTAGRAM), COMPONENT_ENABLED_STATE_DEFAULT, DONT_KILL_APP);
         assertEquals(COMPONENT_ENABLED_STATE_DISABLED, state(AppIconChoice.INSTAGRAM));
         AppIcon.setComponentEnabledSetting(manager, alias(AppIconChoice.HUSHGRAM), COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);
-        assertEquals("nor touch ModernInsta's", COMPONENT_ENABLED_STATE_ENABLED, state(AppIconChoice.HUSHGRAM));
+        assertEquals("nor touch Hush+'s", COMPONENT_ENABLED_STATE_ENABLED, state(AppIconChoice.HUSHGRAM));
 
         ComponentName other = new ComponentName(owner, "com.instagram.notifications.push.SomeReceiver");
         AppIcon.setComponentEnabledSetting(manager, other, COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);

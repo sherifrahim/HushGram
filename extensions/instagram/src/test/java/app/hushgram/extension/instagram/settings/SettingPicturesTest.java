@@ -371,7 +371,7 @@ public class SettingPicturesTest {
         assertFalse(SettingPictures.has(Settings.HIDE_MENU_ROW.key));
         assertFalse(SettingPictures.has(null));
         SwitchPreference row = HushgramPreferenceFragment.toggle(controller.get(), Settings.HIDE_MENU_ROW,
-                "Hide the ModernInsta row", DESCRIPTION);
+                "Hide the Hush+ row", DESCRIPTION);
         row.setPersistent(false);
         View view = bind(row, parent);
         TextView title = view.findViewById(android.R.id.title);
@@ -379,13 +379,13 @@ public class SettingPicturesTest {
         assertNotEquals(DescriptionInfo.TAG, title.getTag());
         assertEquals(View.VISIBLE, view.findViewById(android.R.id.summary).getVisibility());
 
-        AlertDialog sheet = DescriptionInfo.show(controller.get(), "Hide the ModernInsta row", DESCRIPTION,
+        AlertDialog sheet = DescriptionInfo.show(controller.get(), "Hide the Hush+ row", DESCRIPTION,
                 Settings.HIDE_MENU_ROW.key);
         assertNull("no picture", HelpSheet.picture(sheet));
         assertEquals(DESCRIPTION, HelpSheet.text(sheet).getText().toString());
         assertEquals(View.VISIBLE, HelpSheet.text(sheet).getVisibility());
         sheet.dismiss();
-        AlertDialog plain = DescriptionInfo.show(controller.get(), "Hide the ModernInsta row", DESCRIPTION);
+        AlertDialog plain = DescriptionInfo.show(controller.get(), "Hide the Hush+ row", DESCRIPTION);
         assertNull("the old way in shows none", HelpSheet.picture(plain));
         plain.dismiss();
     }

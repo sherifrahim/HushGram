@@ -94,7 +94,7 @@ public final class HomeTopReport {
     static List<String> notes() {
         List<String> lines = new ArrayList<>();
         synchronized (NOTES) {
-            lines.add(NOTES.isEmpty() ? "set by ModernInsta: nothing" : "set by ModernInsta, newest per part and view last:");
+            lines.add(NOTES.isEmpty() ? "set by Hush+: nothing" : "set by Hush+, newest per part and view last:");
             for (Map.Entry<String, String> entry : NOTES.entrySet()) lines.add(entry.getValue());
         }
         return lines;

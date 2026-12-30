@@ -175,7 +175,7 @@ private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 val fontPatch = bytecodePatch(
     name = "Font",
     description = "Lets you pick the font Instagram's text uses: Instagram's own, your phone's, or a .ttf or .otf " +
-        "file. Restart Instagram to see a change. Starts on Instagram's font. Pick one in ModernInsta settings > Layout.",
+        "file. Restart Instagram to see a change. Starts on Instagram's font. Pick one in Hush+ settings > Layout.",
     default = true,
 ) {
     category("Interface")

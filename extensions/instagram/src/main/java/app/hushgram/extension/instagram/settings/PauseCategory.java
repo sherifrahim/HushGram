@@ -35,9 +35,9 @@ final class PauseCategory {
         // Named for its rows: the screen's own title already says HushGram. It folds like the others,
         // and opens by itself while paused, locked or showing an interrupted save.
         PreferenceCategory hushgram = category(screen, L10n.t("Pause and diagnostics"), SettingsIcons.PAUSE,
-                L10n.t("Pause ModernInsta, lock these settings, or make a report when something breaks."));
+                L10n.t("Pause Hush+, lock these settings, or make a report when something breaks."));
         page.recovery = hushgram;
-        hushgram.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause ModernInsta"),
+        hushgram.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause Hush+"),
                 L10n.t("From the next start, every switch but Debug logging acts as if it were off. "
                         + "Changes made when you patched stay in, and your choices stay saved.")), SettingsIcons.PATCHED));
         // Lock these settings (#301), under Pause, which it locks too. Its words follow the lock's state.

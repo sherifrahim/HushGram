@@ -312,7 +312,7 @@ public class ReelDownloadButtonTest {
         assertEquals("over Share, More's margin isn't asked", 0, bridge.moreTops);
         assertEquals("Download", String.valueOf(bridge.description));
         assertNotNull(bridge.click);
-        assertTrue("this build has no glyph of Instagram's, so ModernInsta's own", bridge.drawable instanceof FeedDownloadButton.Glyph);
+        assertTrue("this build has no glyph of Instagram's, so Hush+'s own", bridge.drawable instanceof FeedDownloadButton.Glyph);
         ColorFilter tint = bridge.drawable.getColorFilter();
         assertEquals(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN), tint);
 
@@ -597,7 +597,7 @@ public class ReelDownloadButtonTest {
         small.put("instagram_download_outline_24", 0x7f082462);
         assertEquals("a build without it gets the 24dp one", 0x7f082462,
                 ReelDownloadButton.glyphId(new Named(small), "com.instagram.android"));
-        assertEquals("and one with neither gets ModernInsta's own", -1,
+        assertEquals("and one with neither gets Hush+'s own", -1,
                 ReelDownloadButton.glyphId(new Named(new HashMap<>()), "com.instagram.android"));
     }
 

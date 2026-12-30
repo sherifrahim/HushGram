@@ -60,7 +60,7 @@ internal val FLAG_PARAMETER = listOf("Ljava/lang/String;", "Z")
 val dontReportBlendVisitsPatch = bytecodePatch(
     name = "Don't report Blend visits",
     description = "Stops Instagram from telling a chat that you opened its Blend. Ghost mode, at the top of Ads " +
-        "and privacy, turns it on with the others. Starts off. Turn it on in ModernInsta settings > Messages. " +
+        "and privacy, turns it on with the others. Starts off. Turn it on in Hush+ settings > Messages. " +
         "Meta can see this one.",
     default = true,
 ) {

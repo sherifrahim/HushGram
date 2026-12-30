@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.misc.PhoneLayout;
 import app.hushgram.extension.instagram.misc.ScreenShape;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
@@ -102,6 +103,15 @@ public final class PhotoPosts {
     /** Posts as cards: how round a post's corners are, and how far apart two posts stand. */
     static final int CARD_DP = 28;
     static final int BETWEEN_DP = 10;
+    /** The name's row over the photo, and the buttons' row over the name's: the upper one gets a tap first. */
+    static final float NAME_Z = 1f;
+    static final float BUTTONS_Z = 2f;
+    /** A screen this wide both ways is a tablet's, where a post is kept narrow enough to see whole. */
+    static final int TABLET_DP = 600;
+    static final int WIDEST_DP = 640;
+    /** How much of a tablet's height a post takes at most, clear of the bars, and the shape of the tallest one. */
+    static final float TALLEST_SHARE = 0.8f;
+    static final float TALLEST_SHAPE = 3 / 4f;
     /** The tallest an empty row between two posts is. */
     static final int SPACER_DP = 16;
     /** How tall what stands in the photo's bottom corners is at most: a sound button, a friend's repost. */
@@ -365,6 +375,7 @@ public final class PhotoPosts {
         @Override public void onChildViewAdded(View parent, View row) {
             try {
                 plain.remove(row);
+                letGo(row);
                 if (!wanted()) return;
                 // The stories' row keeps what it has: a pull down or a post before it changes nothing about it.
                 if (in(row, STORIES) != null) return;
@@ -377,6 +388,7 @@ public final class PhotoPosts {
 
         @Override public void onChildViewRemoved(View parent, View row) {
             plain.remove(row);
+            letGo(row);
             still(row);
         }
     }
@@ -385,27 +397,86 @@ public final class PhotoPosts {
     private static boolean collapse(ViewGroup list, View row, Kind kind) {
         int top = 0;
         int bottom = 0;
+        int side = kind == Kind.OTHER ? 0 : side(list);
+        boolean grown = false;
         if (kind == Kind.NAME || kind == Kind.BUTTONS) {
-            int height = row.isLayoutRequested() || row.getHeight() == 0 ? natural(list, row) : row.getHeight();
+            grown = hold(row);
+            Integer kept = held.get(row);
+            int height = kept != null ? kept : row.isLayoutRequested() || row.getHeight() == 0 ? natural(list, row, side) : row.getHeight();
             if (kind == Kind.NAME) bottom = -height;
             else top = -height;
         } else if (kind == Kind.PHOTO) {
             bottom = between(row);
         }
-        return margins(row, top, bottom);
+        return margins(row, side, top, bottom) | grown;
     }
 
-    private static boolean margins(View row, int top, int bottom) {
+    /** Rows given the height of what they show, since they say they have none, and that height. */
+    private static final Map<View, Integer> held = new WeakHashMap<>();
+
+    /**
+     * Gives [row] the height of what it shows when it has none itself. Instagram measures a row's buttons once and
+     * can answer nothing at all from then on, with the buttons still there: they're drawn past the row's edges, and
+     * none of them gets a tap. Follows what the row shows from then on. Answers whether the height changed.
+     */
+    static boolean hold(View row) {
+        boolean empty = row.getWidth() == 0 || row.getHeight() == 0;
+        if (!empty && !held.containsKey(row)) return false;
+        int height = filledTo(row);
+        ViewGroup.LayoutParams params = row.getLayoutParams();
+        if (height <= 0 || params == null || params.height == height) return false;
+        held.put(row, height);
+        params.height = height;
+        row.requestLayout();
+        return true;
+    }
+
+    /** Lets [row] say its own height again. */
+    static void letGo(View row) {
+        if (held.remove(row) == null || row.getLayoutParams() == null) return;
+        row.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        row.requestLayout();
+    }
+
+    /** How far down [row] what's laid out in it reaches. */
+    static int filledTo(View row) {
+        int down = 0;
+        for (int i = 0; row instanceof ViewGroup && i < ((ViewGroup) row).getChildCount(); i++) {
+            View child = ((ViewGroup) row).getChildAt(i);
+            if (child.getWidth() > 0 && child.getHeight() > 0) down = Math.max(down, child.getBottom());
+        }
+        return down;
+    }
+
+    /** The room at each side of a post in [list], none but on a tablet. */
+    private static int side(View list) {
+        // An open foldable fills its screen, which is what it's opened for.
+        if (PhoneLayout.hinged()) return 0;
+        android.content.res.Configuration screen = list.getResources().getConfiguration();
+        return side(list.getWidth(), screen.screenWidthDp, screen.screenHeightDp, list.getResources().getDisplayMetrics().density);
+    }
+
+    /** {@link #side(View)} for a list [wide] pixels wide on a screen of these sizes. */
+    static int side(int wide, int screenWideDp, int screenTallDp, float density) {
+        if (Math.min(screenWideDp, screenTallDp) < TABLET_DP) return 0;
+        float most = Math.min(WIDEST_DP, screenTallDp * TALLEST_SHARE * TALLEST_SHAPE) * density;
+        return Math.max(0, Math.round((wide - most) / 2f));
+    }
+
+    private static boolean margins(View row, int side, int top, int bottom) {
         if (!(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
-        if (params.topMargin == top && params.bottomMargin == bottom) return false;
+        if (params.topMargin == top && params.bottomMargin == bottom && params.leftMargin == side
+                && params.rightMargin == side) return false;
+        params.leftMargin = side;
+        params.rightMargin = side;
         params.topMargin = top;
         params.bottomMargin = bottom;
         return true;
     }
 
-    private static int natural(ViewGroup list, View row) {
-        row.measure(View.MeasureSpec.makeMeasureSpec(list.getWidth() - list.getPaddingLeft() - list.getPaddingRight(),
+    private static int natural(ViewGroup list, View row, int side) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(list.getWidth() - list.getPaddingLeft() - list.getPaddingRight() - 2 * side,
                 View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         return row.getMeasuredHeight();
     }
@@ -430,7 +501,7 @@ public final class PhotoPosts {
             if (in(row, STORIES) != null) {
                 View next = i + 1 == count ? null : list.getChildAt(i + 1);
                 Kind nextKind = next == null || plain.containsKey(next) ? null : kind(next);
-                again |= margins(row, 0, 0);
+                again |= margins(row, 0, 0, 0);
                 View photo = nextKind == Kind.PHOTO ? next : nextKind == Kind.NAME && i + 2 < count ? list.getChildAt(i + 2) : null;
                 if (!behindTop() || photo == null || kind(photo) != Kind.PHOTO) continue;
                 View gap = i == 0 ? null : list.getChildAt(i - 1);
@@ -455,7 +526,8 @@ public final class PhotoPosts {
                 View name = before != null && kind(before) == Kind.NAME && !plain.containsKey(before) ? before : null;
                 View buttons = after != null && kind(after) == Kind.BUTTONS && !plain.containsKey(after) ? after : null;
                 // One Instagram shows other than as these rows keeps what's under it close.
-                again |= margins(row, 0, after == null || buttons != null ? between(row) : 0);
+                boolean ours = after == null || buttons != null;
+                again |= margins(row, ours ? side(list) : 0, 0, ours ? between(row) : 0);
                 if (name != null || in(row, NAME_ROW) != null) round(row);
                 compose(row, name, buttons);
             } else if (kind == Kind.NAME) {
@@ -479,7 +551,7 @@ public final class PhotoPosts {
                 boolean spacer = kindOf(row) == null && row.getHeight() > 0 && before != null && !plain.containsKey(before)
                         && kind(before) == Kind.BUTTONS
                         && row.getHeight() <= SPACER_DP * row.getResources().getDisplayMetrics().density;
-                again |= margins(row, 0, spacer ? -row.getHeight() : 0);
+                again |= margins(row, 0, 0, spacer ? -row.getHeight() : 0);
             }
         }
         if (behindTop()) topBar(list);
@@ -508,7 +580,7 @@ public final class PhotoPosts {
         boolean light = !night(photo);
         if (name != null) {
             move(name, 0f, photo.getTop() + headerTop - name.getTop());
-            if (name.getTranslationZ() != 1f) name.setTranslationZ(1f);
+            if (name.getTranslationZ() != NAME_Z) name.setTranslationZ(NAME_Z);
             if (light) {
                 ink(in(name, NAME));
                 ink(in(name, UNDER_NAME));
@@ -531,6 +603,8 @@ public final class PhotoPosts {
                 // Their own middle, since a carousel's row has its dots above them.
                 float at = headerTop + header.getHeight() / 2f - middle((ViewGroup) row) - row.getTop();
                 move(buttons, 0f, photo.getTop() + at - buttons.getTop());
+                // The name's view is as wide as its row, only drawn shorter, so under it no button got its tap.
+                if (buttons.getTranslationZ() != BUTTONS_Z) buttons.setTranslationZ(BUTTONS_Z);
                 ((ViewGroup) buttons).setClipChildren(false);
                 wordsTop = words((ViewGroup) buttons, row, at, header, headerTop, density);
                 View dots = dots((ViewGroup) row);
@@ -817,7 +891,7 @@ public final class PhotoPosts {
             View child = buttons.getChildAt(i);
             if (child == row) continue;
             if (child == caption) {
-                float less = nameless((ViewGroup) child, name);
+                float less = nameless((ViewGroup) child, name, buttons.getWidth() - child.getLeft());
                 top = headerTop - child.getHeight() + less;
                 move(child, 0f, top - at - child.getTop());
             } else if (child == time && room) {
@@ -834,9 +908,10 @@ public final class PhotoPosts {
 
     /**
      * Shows the caption in [row] without the name it starts with, since the name is right under it. Answers how much
-     * shorter that made it.
+     * shorter that made it. The words keep to [room]: Instagram can have laid them out as wide as the whole screen,
+     * which on a tablet is past the post's side.
      */
-    private static float nameless(ViewGroup row, @Nullable View name) {
+    private static float nameless(ViewGroup row, @Nullable View name, int room) {
         try {
             View words = null;
             for (int i = 0; i < row.getChildCount(); i++) {
@@ -848,8 +923,12 @@ public final class PhotoPosts {
             android.text.Layout shown = (android.text.Layout) field.get(words);
             android.text.Layout[] ours = captions.get(words);
             touched.put(words, pass);
-            if (ours == null || ours[1] != shown) {
-                android.text.Layout made = shown == null ? null : withoutName(shown, !night(words));
+            boolean own = ours != null && ours[1] == shown;
+            android.text.Layout theirs = own ? ours[0] : shown;
+            int width = theirs == null ? 0 : fits(theirs.getWidth(), room - words.getLeft());
+            if (!own || shown.getWidth() != width) {
+                android.text.Layout made = theirs == null ? null : withoutName(theirs, !night(words), width);
+                if (made == null && theirs != null && width < theirs.getWidth()) made = again(theirs, theirs.getText(), width);
                 if (made == null) {
                     captions.remove(words);
                     return 0f;
@@ -857,15 +936,29 @@ public final class PhotoPosts {
                 // The caption stands on the photo itself, over the frost: on a bright one it needs an edge of its own.
                 made.getPaint().setShadowLayer(CAPTION_SHADOW_DP * words.getResources().getDisplayMetrics().density, 0f, 0f,
                         0xd9000000);
-                ours = new android.text.Layout[]{shown, made};
+                ours = new android.text.Layout[]{theirs, made};
                 captions.put(words, ours);
                 field.set(words, made);
+                // Narrower words can take a line more than they had.
+                if (width < theirs.getWidth()) row.setClipChildren(false);
                 words.invalidate();
             }
             return ours[0].getHeight() - ours[1].getHeight();
         } catch (ReflectiveOperationException closed) {
             return 0f;
         }
+    }
+
+    /** How wide words laid out [wide] get to be with [room] for them. */
+    static int fits(int wide, int room) {
+        return room > 0 ? Math.min(wide, room) : wide;
+    }
+
+    /** [text] laid out like [layout], [width] wide. */
+    static android.text.Layout again(android.text.Layout layout, CharSequence text, int width) {
+        return android.text.StaticLayout.Builder.obtain(text, 0, text.length(), new android.text.TextPaint(layout.getPaint()), width)
+                .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
+                .setAlignment(layout.getAlignment()).setIncludePad(false).build();
     }
 
     @Nullable private static Field captionField;
@@ -882,11 +975,11 @@ public final class PhotoPosts {
 
     /** [layout] without its first word when that's a name with a span of its own, or null when it's all there is. */
     @Nullable static android.text.Layout withoutName(android.text.Layout layout) {
-        return withoutName(layout, false);
+        return withoutName(layout, false, layout.getWidth());
     }
 
-    /** {@link #withoutName(android.text.Layout)}, its words {@link Turned} with [turn]. */
-    @Nullable private static android.text.Layout withoutName(android.text.Layout layout, boolean turn) {
+    /** {@link #withoutName(android.text.Layout)}, [width] wide and its words {@link Turned} with [turn]. */
+    @Nullable static android.text.Layout withoutName(android.text.Layout layout, boolean turn, int width) {
         CharSequence text = layout.getText();
         int end = nameEnd(text);
         if (end <= 0 || !(text instanceof android.text.Spanned)) return null;
@@ -908,9 +1001,7 @@ public final class PhotoPosts {
             words.setSpan(new Turned(), 0, words.length(), android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE);
             rest = words;
         }
-        return android.text.StaticLayout.Builder.obtain(rest, 0, rest.length(), new android.text.TextPaint(layout.getPaint()), layout.getWidth())
-                .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
-                .setAlignment(layout.getAlignment()).setIncludePad(false).build();
+        return again(layout, rest, width);
     }
 
     /** Where the account name [text] starts with ends, or 0 when its first word can't be one. */
@@ -1280,13 +1371,14 @@ public final class PhotoPosts {
     private static void putAllBack() {
         for (View view : new ArrayList<>(touched.keySet())) if (view != null) reset(view);
         touched.clear();
+        for (View row : new ArrayList<>(held.keySet())) if (row != null) letGo(row);
         for (View list : new ArrayList<>(lists.keySet())) {
             if (!(list instanceof ViewGroup)) continue;
             ViewGroup group = (ViewGroup) list;
             group.setOnHierarchyChangeListener(null);
             if (group.getForeground() instanceof ClockShade) group.setForeground(null);
             boolean changed = false;
-            for (int i = 0; i < group.getChildCount(); i++) changed |= margins(group.getChildAt(i), 0, 0);
+            for (int i = 0; i < group.getChildCount(); i++) changed |= margins(group.getChildAt(i), 0, 0, 0);
             if (changed) group.requestLayout();
         }
         lists.clear();

@@ -563,7 +563,7 @@ public class PinLockTest {
         String text = ((TextView) info.findViewById(android.R.id.message)).getText().toString();
         assertTrue(text, text.contains("can't be recovered"));
         assertTrue(text, text.contains("clear Instagram's storage"));
-        assertTrue(text, text.contains("resets ModernInsta's settings"));
+        assertTrue(text, text.contains("resets Hush+'s settings"));
         assertFalse("nothing asks the phone's lock or opens", opened[0]);
         assertTrue("the PIN dialog stays under it", pinDialog.isShowing());
         assertEquals(before, Settings.LOCK_PIN.get());

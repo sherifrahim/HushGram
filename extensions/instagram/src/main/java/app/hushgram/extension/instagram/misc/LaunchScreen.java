@@ -69,7 +69,7 @@ public final class LaunchScreen {
     static final int INSTAGRAM_BLUE = 0x0095f6;
 
     /** What's counted each time Android is told which launch screen to show. */
-    static final String SET = "ModernInsta's launch screen handed to Android";
+    static final String SET = "Hush+'s launch screen handed to Android";
     static final String CLEARED = "Instagram's launch screen handed back";
     /** What's counted each time Instagram's own logo animation is kept from following HushGram's screen. */
     static final String LOGO_SKIPPED = "Instagram's logo after the launch screen skipped";

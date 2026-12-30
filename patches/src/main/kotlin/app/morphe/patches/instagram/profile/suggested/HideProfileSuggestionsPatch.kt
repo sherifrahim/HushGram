@@ -85,7 +85,7 @@ val hideProfileSuggestionsPatch = bytecodePatch(
         "Suggested subscriptions and the Discover people button off your own follow lists, the Complete your profile " +
         "cards off your own profile, and People you don't follow back, suggested threads and people, and the " +
         "Featured section off your notifications. One more hides the heart's badge. Starts off. Turn it on in " +
-        "ModernInsta settings > Profiles.",
+        "Hush+ settings > Profiles.",
 ) {
     category("Profiles")
     dependsOn(settingsPatch, instagramExtensionPatch)

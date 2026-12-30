@@ -1207,7 +1207,7 @@ public final class MessagesLock {
         column.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(activity);
-        title.setText(SETTINGS.equals(screen) ? L10n.t("ModernInsta settings are locked")
+        title.setText(SETTINGS.equals(screen) ? L10n.t("Hush+ settings are locked")
                 : wholeApp ? L10n.t("Instagram is locked")
                 : SAVED.equals(screen) ? L10n.t("Saved is locked") : L10n.t("Your messages are locked"));
         ShimmerTitle.wear(title);
@@ -1544,7 +1544,7 @@ public final class MessagesLock {
     private static volatile boolean lockAsking;
 
     static String askTitle() {
-        if (lockAsking) return L10n.t("Unlock ModernInsta settings");
+        if (lockAsking) return L10n.t("Unlock Hush+ settings");
         if (collectionAsked) return L10n.t("Unlock this collection");
         if (wholeApp()) return L10n.t("Unlock Instagram");
         if (collectionCovered) return L10n.t("Unlock this collection");

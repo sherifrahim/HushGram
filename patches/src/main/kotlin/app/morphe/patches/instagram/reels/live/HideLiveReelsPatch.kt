@@ -729,7 +729,7 @@ private fun Instruction.registers(): List<Int> = when (this) {
 val hideLiveReelsPatch = bytecodePatch(
     name = "Hide lives in Reels",
     description = "Leaves out the live broadcasts Instagram puts between reels in the Reels tab and when you swipe " +
-        "through reels from Explore. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "through reels from Explore. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Reels")
     dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)

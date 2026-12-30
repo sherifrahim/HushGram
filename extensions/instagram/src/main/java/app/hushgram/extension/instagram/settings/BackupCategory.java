@@ -26,14 +26,14 @@ final class BackupCategory {
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         PreferenceCategory backup = category(screen, L10n.t("Settings backup"), SettingsIcons.TOOLS,
-                L10n.t("Save your ModernInsta choices to a file, or bring them back."));
+                L10n.t("Save your Hush+ choices to a file, or bring them back."));
         // Export and Import sit on the home page, at the bottom (#984, #970), and the category's own
         // page and a search show them here. These orders keep this page's order.
         page.exportConfiguration = new Row(context);
         page.exportConfiguration.setKey(HushgramPreferenceFragment.EXPORT_ROW_KEY);
         page.exportConfiguration.setOrder(HushgramPreferenceFragment.EXPORT_ORDER);
         page.exportConfiguration.setPersistent(false);
-        page.exportConfiguration.setTitle(L10n.t("Export ModernInsta settings"));
+        page.exportConfiguration.setTitle(L10n.t("Export Hush+ settings"));
         // With the profile picture patch in, the file carries the saved profiles too.
         page.exportConfiguration.setSummary(build.contains(PatchFamily.PROFILE_PICTURE)
                 ? L10n.t("Choose a file for your installed patches' settings and saved profiles. Your login and history "
@@ -42,14 +42,14 @@ final class BackupCategory {
         page.exportConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(false); return true; });
         backup.addPreference(mark(page.exportConfiguration, SettingsIcons.EXPORT));
         Preference dated = toggle(context, Settings.DATE_SETTINGS_EXPORT, L10n.t("Date in backup file names"),
-                L10n.t("Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json."));
+                L10n.t("Add the current date and time when exporting settings. Off keeps HushPlus-settings.json."));
         dated.setOrder(HushgramPreferenceFragment.DATE_IN_NAME_ORDER);
         backup.addPreference(dated);
         page.importConfiguration = new Row(context);
         page.importConfiguration.setKey(HushgramPreferenceFragment.IMPORT_ROW_KEY);
         page.importConfiguration.setOrder(HushgramPreferenceFragment.IMPORT_ORDER);
         page.importConfiguration.setPersistent(false);
-        page.importConfiguration.setTitle(L10n.t("Import ModernInsta settings"));
+        page.importConfiguration.setTitle(L10n.t("Import Hush+ settings"));
         page.importConfiguration.setSummary(L10n.t("Choose a settings file. All valid choices apply together, and ones "
                 + "this version doesn't know are skipped. The Undo row shows how long you can undo."));
         page.importConfiguration.setOnPreferenceClickListener(p -> { page.pickConfiguration(true); return true; });
@@ -70,7 +70,7 @@ final class BackupCategory {
         resetAll.setPersistent(false);
         resetAll.actsAtOnce = true;
         resetAll.setTitle(L10n.t("Reset all settings"));
-        resetAll.setSummary(L10n.t("Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures "
+        resetAll.setSummary(L10n.t("Puts every setting back to how Hush+ comes. The locks, Pause, fonts and pictures "
                 + "stay as they are, and so do saved profiles."));
         resetAll.setOnPreferenceClickListener(p -> { page.resetAllSettings(); return true; });
         backup.addPreference(mark(resetAll, SettingsIcons.SETTINGS));

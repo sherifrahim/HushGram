@@ -32,7 +32,7 @@ val hideCaptionsPatch = bytecodePatch(
     name = "Hide captions",
     description = "Takes the caption off posts in your feed and off reels. The post stays, and the comments sheet " +
         "still shows it. A second switch takes it off reels alone, and a third starts a reel's comments with its " +
-        "caption. All start off. Turn them on in ModernInsta settings > Feed and Reels.",
+        "caption. All start off. Turn them on in Hush+ settings > Feed and Reels.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

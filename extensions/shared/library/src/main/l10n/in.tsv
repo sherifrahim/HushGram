@@ -7,7 +7,7 @@
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
 A diagnostic report is already being saved.	Sudah ada laporan diagnostik yang sedang disimpan.
-A file named %1$s in %2$s paused ModernInsta.	File bernama %1$s di %2$s menjeda ModernInsta.
+A file named %1$s in %2$s paused Hush+.	File bernama %1$s di %2$s menjeda Hush+.
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	Reel yang dibagikan seseorang di chat tetap tertutup saat kamu mengetuknya. Foto, video, dan postingan yang dibagikan tetap terbuka.
 About	Tentang
 Add the source to saved photos and videos	Tambahkan sumber ke foto dan video tersimpan
@@ -20,7 +20,7 @@ Match the video's frame rate	Sesuaikan dengan frame rate video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Saat video diputar, memberi tahu Android frame rate-nya dan meminta refresh rate kelipatannya, misalnya 60 Hz untuk reel 30 fps. Saat Gunakan refresh rate tertinggi aktif, yang diminta adalah yang tercepat yang cocok.
 Back	Kembali
 Cancel	Batal
-Chat saved in Downloads/ModernInsta.	Obrolan disimpan di Download/ModernInsta.
+Chat saved in Downloads/HushPlus.	Obrolan disimpan di Download/HushPlus.
 Chat saved in the app's Download folder.	Obrolan disimpan di folder Download aplikasi.
 Clear diagnostic data	Hapus data diagnostik
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	Salin laporan singkat atau simpan laporan lengkap ke %1$s. Tautan, ID, cookie, dan data masuk tidak disertakan. Periksa apakah ada teks pribadi lain sebelum membagikannya.
@@ -32,7 +32,7 @@ Couldn't find this chat's messages.	Pesan obrolan tak ditemukan.
 Couldn't put back the diagnostic data. Try again.	Data diagnostik tidak dapat dikembalikan. Coba lagi.
 Couldn't save the chat.	Obrolan tidak tersimpan.
 Couldn't start the report export. Try again shortly.	Ekspor laporan gagal dimulai. Coba lagi nanti.
-Couldn't turn ModernInsta back on. Try again.	ModernInsta tidak dapat diaktifkan lagi. Coba lagi.
+Couldn't turn Hush+ back on. Try again.	Hush+ tidak dapat diaktifkan lagi. Coba lagi.
 Debug logging	Pencatatan debug
 Diagnostic data cleared. Tap again to put it back.	Data diagnostik dihapus. Ketuk lagi untuk memulihkan.
 Diagnostic data put back.	Data diagnostik dikembalikan.
@@ -63,8 +63,8 @@ Mark a chat seen when you react	Tandai obrolan sudah dilihat saat kamu bereaksi
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Baris, sakelar, dan warna polos seperti pengaturan Instagram sendiri, gelap atau terang mengikuti Instagram. Menggantikan Halaman pengaturan hitam dan Halaman pengaturan terang selama aktif.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Saat kamu bereaksi pada pesan di obrolan, orang lain melihat bahwa kamu sudah membaca sampai pesan itu. Pesan yang mereka kirim setelahnya tetap belum terlihat oleh mereka.
 No messages found to save.	Tidak ada pesan untuk disimpan.
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	Pilih waktu tunggu 1 sampai 72 jam, kunci ponsel, atau PIN ModernInsta. Saat terkunci, tidak ada yang berubah di sini sampai kamu membuka kunci pengaturan ini.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and Hush+ PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a Hush+ PIN. Locked, nothing here changes until you unlock these settings.	Pilih waktu tunggu 1 sampai 72 jam, kunci ponsel, atau PIN Hush+. Saat terkunci, tidak ada yang berubah di sini sampai kamu membuka kunci pengaturan ini.
 Ask to unlock	Minta buka kunci
 Reels from chats are off	Reel dari chat dimatikan
 Reels on Home below the name	Reel di Beranda di bawah nama
@@ -97,16 +97,16 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, beserta pemb
 Gray out stories you've watched	Abu-abukan cerita yang sudah ditonton
 Hide ads	Sembunyikan iklan
 How far a photo or video you're saving has got, with a button to cancel it	Progres foto atau video yang sedang Anda simpan, dengan tombol untuk membatalkannya
-ModernInsta %1$s on Instagram %2$s	ModernInsta %1$s di Instagram %2$s
-ModernInsta is on	ModernInsta aktif
-ModernInsta is paused	ModernInsta dijeda
-ModernInsta pauses when Instagram restarts.	ModernInsta dijeda saat Instagram dimulai ulang.
-ModernInsta saves	Penyimpanan ModernInsta
-ModernInsta settings	Pengaturan ModernInsta
-ModernInsta settings couldn't open	Pengaturan ModernInsta tidak dapat dibuka
-ModernInsta settings are locked	Pengaturan ModernInsta terkunci
-ModernInsta turns back on when Instagram restarts.	ModernInsta aktif lagi saat Instagram dimulai ulang.
-Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Instagram berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi ModernInsta menjeda dirinya sendiri.
+Hush+ %1$s on Instagram %2$s	Hush+ %1$s di Instagram %2$s
+Hush+ is on	Hush+ aktif
+Hush+ is paused	Hush+ dijeda
+Hush+ pauses when Instagram restarts.	Hush+ dijeda saat Instagram dimulai ulang.
+Hush+ saves	Penyimpanan Hush+
+Hush+ settings	Pengaturan Hush+
+Hush+ settings couldn't open	Pengaturan Hush+ tidak dapat dibuka
+Hush+ settings are locked	Pengaturan Hush+ terkunci
+Hush+ turns back on when Instagram restarts.	Hush+ aktif lagi saat Instagram dimulai ulang.
+Instagram crashed or froze within a minute of starting three times in a row, so Hush+ paused itself.	Instagram berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi Hush+ menjeda dirinya sendiri.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram berhenti menampilkan layar yang menyatakan versi ini terlalu lama. Build yang ditambal tidak memperbarui dirinya sendiri, jadi ini membuatnya tetap bisa dipakai.
 Instagram's own checks of who signed the app keep passing on this patched build.	Pemeriksaan Instagram sendiri tentang siapa yang menandatangani aplikasi tetap lolos pada build yang di-patch ini.
 Joining the picture and sound	Menggabungkan gambar dan suara
@@ -119,7 +119,7 @@ No app can open the bug report.	Tidak ada aplikasi untuk membuka laporan bug.
 Not saved: that isn't an Instagram photo or video	Tidak disimpan: itu bukan foto atau video Instagram
 Not saved: the file is over 512 MB	Tidak disimpan: file lebih dari 512 MB
 OK	Oke
-Pause ModernInsta	Jeda ModernInsta
+Pause Hush+	Jeda Hush+
 Pause and diagnostics	Jeda dan diagnostik
 Instagram accepts this build	Instagram menerima build ini
 Record patch activity and show errors for a bug report. Leave off during normal use.	Catat aktivitas patch dan tampilkan kesalahan untuk laporan bug. Matikan saat penggunaan biasa.
@@ -137,7 +137,7 @@ Saved. Restart Instagram to apply this change.	Tersimpan. Mulai ulang Instagram 
 Saving a photo	Menyimpan foto
 Saving a video	Menyimpan video
 Saving...	Menyimpan...
-Saving... You can cancel from Downloads in ModernInsta settings.	Menyimpan... Kamu bisa membatalkan dari Unduhan di pengaturan ModernInsta.
+Saving... You can cancel from Downloads in Hush+ settings.	Menyimpan... Kamu bisa membatalkan dari Unduhan di pengaturan Hush+.
 Set when you patched	Diatur saat Anda menambal
 Settings couldn't open	Pengaturan tidak dapat dibuka
 Settings couldn't refresh completely. Reopen settings and try again.	Pengaturan tidak dapat dimuat ulang sepenuhnya. Buka kembali pengaturan lalu coba lagi.
@@ -147,10 +147,10 @@ Hide Instagram Plus prompts	Sembunyikan ajakan Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Menghapus tawaran Instagram untuk mencoba Plus dari chat, cerita, dan menu. Tidak ada fitur Plus yang diaktifkan.
 Stays in while paused	Tetap aktif saat dijeda
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Menghapus tag pelacak dari tautan yang kamu salin atau bagikan, dan membuka tautan di bio tanpa pelacak klik Instagram. Tautan tetap membuka postingan, reel, atau profil yang sama.
-Tap to turn it back on.	Ketuk untuk mengaktifkan ModernInsta lagi.
+Tap to turn it back on.	Ketuk untuk mengaktifkan Hush+ lagi.
 The report isn't saved yet. Try again in a moment.	Laporan belum tersimpan. Coba lagi sebentar lagi.
 Couldn't save the diagnostic report. Try again.	Laporan diagnostik tidak dapat disimpan. Coba lagi.
-The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	File %1$s tidak dapat dihapus. Hapus file itu dari %2$s untuk mengaktifkan ModernInsta lagi.
+The file %1$s couldn't be removed. Delete it from %2$s to turn Hush+ back on.	File %1$s tidak dapat dihapus. Hapus file itu dari %2$s untuk mengaktifkan Hush+ lagi.
 Couldn't finish that change. Showing what's saved.	Perubahan gagal selesai. Menampilkan yang tersimpan.
 There's no diagnostic data to clear.	Tidak ada data diagnostik yang dapat dihapus.
 There's no diagnostic data to put back.	Tidak ada data diagnostik yang dapat dikembalikan.
@@ -161,9 +161,9 @@ Version %1$s for Instagram %2$s	Versi %1$s untuk Instagram %2$s
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	Saat kamu melihat secara anonim, cerita yang sudah kamu tonton berubah abu-abu dan pindah ke ujung baris, hanya di ponsel ini. Instagram tetap tidak diberi tahu bahwa kamu menontonnya.
 Writes the account that posted, the post date and a link to the post into a saved photo or video, in the EXIF or MP4 tags a gallery or exiftool reads. JPEG photos and MP4 videos only, and only what the save knows. The picture and the sound are unchanged.	Menulis akun yang memosting, tanggal postingan, dan tautan ke postingan ke dalam foto atau video tersimpan, yaitu tag EXIF atau MP4 yang dibaca galeri atau exiftool. Hanya foto JPEG dan video MP4, dan hanya yang diketahui saat menyimpan. Gambar dan suaranya tidak berubah.
 You	Kamu
-You paused ModernInsta.	Anda menjeda ModernInsta.
+You paused Hush+.	Anda menjeda Hush+.
 the re-signed build fix	perbaikan build yang ditandatangani ulang
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one keeps Instagram from closing on phones without Google Play services
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one keeps Instagram from closing on phones without Google Play services
 the Play services crash fix	perbaikan crash tanpa layanan Play
 Don't send reel watch history	Jangan kirim riwayat tontonan reel
 Stops telling Instagram which reels you watched or how far you got. Instagram uses that to pick your Reels. Watched reels may come back.	Instagram tidak lagi diberi tahu reel mana yang kamu tonton dan sampai mana. Instagram memakainya untuk memilih Reels kamu. Reel yang sudah ditonton bisa muncul lagi.
@@ -369,7 +369,7 @@ Stop swipe to create	Hentikan geser untuk membuat
 Full resolution photos	Foto resolusi penuh
 Loads photos in your feed, carousels and opened posts at the largest size Instagram offers. This can use more data.	Memuat foto di feed, carousel, dan postingan yang dibuka dengan ukuran terbesar yang disediakan Instagram. Ini bisa memakai lebih banyak data.
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	Menggeser ke samping di Beranda tidak lagi membuka kamera. Tombol + dan cara lain untuk membuka kamera tetap berfungsi.
-# context: a switch in ModernInsta settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
+# context: a switch in Hush+ settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
 Stop swipe to Messages	Hentikan geser ke Pesan
 # context: summary under Stop swipe to Messages; the Messages button is the inbox button at the top of Home or on the tab bar (#770)
 A swipe left on Home no longer opens Messages. The Messages button still does.	Menggeser ke kiri di Beranda tidak lagi membuka Pesan. Tombol Pesan tetap berfungsi.
@@ -450,7 +450,7 @@ Pure black dark mode isn't in this build	Mode gelap hitam pekat tidak ada di bui
 To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.	Agar mode gelap hitam pekat, bukan abu-abu gelap, yang bisa menghemat baterai di layar OLED, pilih Mode gelap hitam pekat di Morphe Manager saat Anda menambal Instagram berikutnya.
 the pure black dark mode	mode gelap hitam pekat
 No Play Store updates	Tanpa pembaruan Play Store
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play tidak akan menawarkan pembaruan Meta untuk build ini. Untuk kembali ke Instagram biasa, copot dulu yang ini, yang menghapus data Instagram di ponsel ini. Build ModernInsta berikutnya juga perlu Change version code, kalau tidak tidak bisa dipasang di atas yang ini.
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later Hush+ builds need Change version code too, or they won't install over this one.	Google Play tidak akan menawarkan pembaruan Meta untuk build ini. Untuk kembali ke Instagram biasa, copot dulu yang ini, yang menghapus data Instagram di ponsel ini. Build Hush+ berikutnya juga perlu Change version code, kalau tidak tidak bisa dipasang di atas yang ini.
 the raised version code	kode versi yang dinaikkan
 Sharing	Berbagi
 Hide group buttons	Sembunyikan tombol grup
@@ -544,23 +544,23 @@ Updating remembered positions...	Memperbarui posisi tersimpan...
 Undo cleared positions	Pulihkan posisi yang dihapus
 Clear remembered positions	Hapus posisi tersimpan
 Undo is available until %1$s.	Pembatalan tersedia hingga %1$s.
-ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta mengingat di mana kamu berhenti pada hingga 200 video selama 30 hari. Ketuk untuk menghapusnya dari perangkat ini.
+Hush+ remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	Hush+ mengingat di mana kamu berhenti pada hingga 200 video selama 30 hari. Ketuk untuk menghapusnya dari perangkat ini.
 Remembered playback positions restored.	Posisi pemutaran tersimpan dipulihkan.
 Undo has expired.	Waktu untuk memulihkan telah habis.
 You cleared the remembered playback positions.	Kamu menghapus posisi pemutaran tersimpan.
 Couldn't update remembered playback positions.	Tidak dapat memperbarui posisi pemutaran tersimpan.
 Settings backup	Cadangan pengaturan
-Export ModernInsta settings	Ekspor pengaturan ModernInsta
+Export Hush+ settings	Ekspor pengaturan Hush+
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Pilih file untuk pengaturan patch yang terpasang. Akun dan riwayat tetap di perangkat ini.
-Import ModernInsta settings	Impor pengaturan ModernInsta
+Import Hush+ settings	Impor pengaturan Hush+
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Pilih file pengaturan. Semua pilihan yang valid diterapkan bersama, dan yang tidak dikenal versi ini dilewati. Baris Urungkan menunjukkan berapa lama kamu bisa mengurungkan.
 Undo settings import	Batalkan impor pengaturan
 Undo is available until %1$s. Restarting Instagram discards Undo.	Pembatalan tersedia hingga %1$s. Memulai ulang Instagram menghapus opsi pembatalan.
 No settings import to undo.	Tidak ada impor pengaturan yang dapat dibatalkan.
 There's no file picker. Your settings haven't changed.	Tidak ada pemilih file. Pengaturan tidak berubah.
 Couldn't use that file. Your settings haven't changed.	File itu tidak bisa dipakai. Pengaturan tidak berubah.
-ModernInsta settings exported.	Pengaturan ModernInsta diekspor.
-Couldn't export ModernInsta settings. Try another file.	Gagal mengekspor pengaturan. Coba file lain.
+Hush+ settings exported.	Pengaturan Hush+ diekspor.
+Couldn't export Hush+ settings. Try another file.	Gagal mengekspor pengaturan. Coba file lain.
 Settings restored.	Pengaturan dipulihkan.
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	%1$d pengaturan diimpor. %2$d dilewati karena tidak dikenal versi ini.
 Imported %1$d settings.	%1$d pengaturan diimpor.
@@ -635,7 +635,7 @@ Preparing diagnostic report...	Menyiapkan laporan diagnostik...
 Saving diagnostic report...	Menyimpan laporan diagnostik...
 Diagnostic report saved.	Laporan diagnostik disimpan.
 Choose a file for the settings export.	Pilih file untuk mengekspor pengaturan.
-Exporting ModernInsta settings...	Mengekspor pengaturan ModernInsta...
+Exporting Hush+ settings...	Mengekspor pengaturan Hush+...
 Settings export canceled.	Ekspor pengaturan dibatalkan.
 Round handle on the seek bar	Tampilkan pegangan penggeser Reel
 Adds a white round handle to the seek bar that you can drag. Ads keep their own bar.	Menambahkan gagang bundar putih pada bilah geser yang bisa kamu seret. Iklan tetap memakai bilahnya sendiri.
@@ -665,8 +665,8 @@ Creator tools	Alat kreator
 Home feed picker	Pemilih beranda
 Custom tab	Tab khusus
 Off	Nonaktif
-Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka ModernInsta sebagai gantinya.
-Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Tekan lama %1$s untuk membuka ModernInsta menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lainnya tetap sama. Hanya tab yang ditampilkan akunmu yang dapat digunakan.
+Tab long presses keep Instagram's own action. Choose one to open Hush+ instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka Hush+ sebagai gantinya.
+Long press %1$s to open Hush+ instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Tekan lama %1$s untuk membuka Hush+ menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lainnya tetap sama. Hanya tab yang ditampilkan akunmu yang dapat digunakan.
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	Geser ke samping tidak lagi memindahkan Anda antara Beranda, Reels, dan tab utama lainnya. Ketuk bilah tab sebagai gantinya. Kamera ditangani oleh Hentikan geser untuk membuat.
 Ask for larger photos	Minta foto yang lebih besar
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Sengaja mengosongkan Beranda, jadi kamu melihat baris cerita dan tidak ada apa pun di bawahnya. Profil, Jelajahi, dan Reels tetap menampilkan postingan. Tarik Beranda ke bawah untuk menyegarkan setelah mengubahnya.
@@ -708,7 +708,7 @@ Notifications	Notifikasi
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	Memasukkan setiap notifikasi dari Instagram ke satu grup yang menunjukkan jumlah isinya, agar tidak memenuhi panel notifikasi Anda. Mengetuk salah satunya tetap membukanya.
 Right away	Langsung
 To lock Instagram, set a phone screen lock.	Untuk mengunci Instagram, pasang kunci layar ponsel.
-To lock messages, set a phone screen lock.	Pasang kunci layar agar ModernInsta mengunci pesan.
+To lock messages, set a phone screen lock.	Pasang kunci layar agar Hush+ mengunci pesan.
 To lock Saved, set a phone screen lock.	Untuk mengunci Tersimpan, pasang kunci layar ponsel.
 Hides the cards between posts that ask you to rate what you saw.	Menyembunyikan kartu di antara postingan yang meminta kamu menilai apa yang kamu lihat.
 Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Menyembunyikan baris produk untuk dibeli dan belanja langsung yang ditaruh Instagram di antara postingan, serta ubin toko di Jelajahi. Postingan dengan produk yang ditandai tidak menampilkan tas belanja.
@@ -719,7 +719,7 @@ Your inbox and chats stay covered until your fingerprint, face or screen lock sa
 Your messages are locked	Pesan Anda terkunci
 Allow screenshots	Izinkan tangkapan layar
 Ghost mode partly changed. Check the switches below.	Mode hantu berubah sebagian. Cek sakelar di bawah.
-Ghost mode partly changed. Check ModernInsta settings.	Mode hantu berubah sebagian. Cek Pengaturan ModernInsta.
+Ghost mode partly changed. Check Hush+ settings.	Mode hantu berubah sebagian. Cek Pengaturan Hush+.
 Don't report screenshots	Jangan laporkan tangkapan layar
 Ghost mode	Mode hantu
 Ghost mode is off, and so is each of its switches.	Mode hantu nonaktif, begitu pula setiap sakelarnya.
@@ -817,14 +817,14 @@ Descriptions behind an info button	Deskripsi di balik tombol info
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Menampilkan setiap sakelar dengan namanya saja. Ketuk ? di samping nama untuk membaca fungsinya.
 Expanded	Diperluas
 Collapsed	Diciutkan
-Hide the ModernInsta row in Instagram's menu	Sembunyikan baris ModernInsta di menu Instagram
+Hide the Hush+ row in Instagram's menu	Sembunyikan baris Hush+ di menu Instagram
 Settings shortcut on the app icon	Pintasan pengaturan di ikon aplikasi
 Open settings from the logo	Buka pengaturan dari logo
-Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Menaruh Pengaturan ModernInsta di menu yang muncul saat ikon Instagram ditekan lama. Jika dimatikan, pintasan itu hilang dari menu tersebut.
+Puts Hush+ settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Menaruh Pengaturan Hush+ di menu yang muncul saat ikon Instagram ditekan lama. Jika dimatikan, pintasan itu hilang dari menu tersebut.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Menekan lama logo Instagram di bagian atas Beranda membuka pengaturan ini. Jika dimatikan, tekan lama itu kembali menjadi milik Instagram.
 The last way into these settings stays on.	Cara terakhir untuk membuka pengaturan ini tetap menyala.
-No other way into ModernInsta is on, so the row stays in Instagram's menu.	Tidak ada cara lain untuk membuka ModernInsta yang menyala, jadi barisnya tetap ada di menu Instagram.
-Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	Selama cara lain ke sini membuka ModernInsta, layar Pengaturan dan aktivitas Instagram tidak menampilkan baris ModernInsta. Jika semua cara lain dimatikan, barisnya kembali.
+No other way into Hush+ is on, so the row stays in Instagram's menu.	Tidak ada cara lain untuk membuka Hush+ yang menyala, jadi barisnya tetap ada di menu Instagram.
+Instagram's Settings and activity screen leaves out the Hush+ row while another way here opens Hush+. With every other way off, the row comes back.	Selama cara lain ke sini membuka Hush+, layar Pengaturan dan aktivitas Instagram tidak menampilkan baris Hush+. Jika semua cara lain dimatikan, barisnya kembali.
 Stop loading stories and highlights	Berhenti memuat cerita dan sorotan
 Takes the Comment button and the comment count off the posts in your feed.	Menghapus tombol Komentar dan jumlah komentar dari postingan di feed Anda.
 # context: Comments: a second Hide comments switch that takes the Reply button off each comment in a comment sheet (#619). Reply and View more replies are Instagram's own labels under a comment; use this language's Instagram words for them.
@@ -1017,8 +1017,8 @@ Bio copied	Bio disalin
 Copy bio	Salin bio
 Copy username and bio	Salin nama pengguna dan bio
 Profile extras button	Tombol tambahan profil
-Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Menaruh tombol di samping tiga titik pada profil yang membuka tindakan profil ModernInsta. Perlu Simpan foto profil, Lihat foto profil, atau Salin nama pengguna dan bio. Baris di menu tiga titik tetap ada.
-ModernInsta profile actions	Tindakan profil ModernInsta
+Puts a button next to the three dots on profiles that opens Hush+'s profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Menaruh tombol di samping tiga titik pada profil yang membuka tindakan profil Hush+. Perlu Simpan foto profil, Lihat foto profil, atau Salin nama pengguna dan bio. Baris di menu tiga titik tetap ada.
+Hush+ profile actions	Tindakan profil Hush+
 Nothing to do for this profile	Tidak ada aksi untuk profil ini
 Couldn't copy the bio	Tidak dapat menyalin bio
 Couldn't open the picture	Tidak dapat membuka foto
@@ -1088,9 +1088,9 @@ Green	Hijau
 Teal	Hijau kebiruan
 Material You	Material You
 Material You needs Android 12 or newer, so Instagram's blue stays.	Material You butuh Android 12 atau yang lebih baru, jadi biru Instagram tetap dipakai.
-# context: Layout switch; it puts ModernInsta's logo on the screen Android shows while Instagram starts
-ModernInsta launch screen	Layar pembuka ModernInsta
-Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Menampilkan logo ModernInsta, bukan logo Instagram, di layar yang kamu lihat saat Instagram dimulai, di Android 13 dan yang lebih baru. Logo ini muncul mulai dari pembukaan berikutnya.
+# context: Layout switch; it puts Hush+'s logo on the screen Android shows while Instagram starts
+Hush+ launch screen	Layar pembuka Hush+
+Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Menampilkan logo Hush+, bukan logo Instagram, di layar yang kamu lihat saat Instagram dimulai, di Android 13 dan yang lebih baru. Logo ini muncul mulai dari pembukaan berikutnya.
 # context: Downloads switch under Download feed videos; it adds Download cover to a feed video post's menu
 Download video covers	Unduh sampul video
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	Menambahkan Unduh sampul ke menu postingan feed berisi video, dan ke carousel yang sedang menampilkan video. Ini menyimpan gambar diam yang tampil sebelum video diputar, dalam ukuran terbesarnya.
@@ -1214,9 +1214,9 @@ Open a chat in Instagram, then come back here to pin it.	Buka chat di Instagram,
 %1$s is shown again	%1$s ditampilkan lagi
 Pick the playback quality with a tab long press	Pilih kualitas pemutaran dengan menekan lama tab
 Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk memilih kualitas pemutaran sebagai gantinya.
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	Tekan lama %1$s untuk memilih kualitas pemutaran menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Kualitas pemutaran default harus aktif. Jika tab yang sama membuka ModernInsta, itu yang didahulukan.
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens Hush+, that comes first.	Tekan lama %1$s untuk memilih kualitas pemutaran menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Kualitas pemutaran default harus aktif. Jika tab yang sama membuka Hush+, itu yang didahulukan.
 Playback quality: %1$s. The next video uses it.	Kualitas: %1$s. Berlaku di video berikutnya.
-Quality not saved. Set it in ModernInsta settings.	Kualitas tidak tersimpan. Atur di ModernInsta.
+Quality not saved. Set it in Hush+ settings.	Kualitas tidak tersimpan. Atur di Hush+.
 Support HushGram	Dukung HushGram
 Hide the Home tab	Sembunyikan tab Beranda
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	Menghapus Beranda dari bilah tab. Tab awal kamu terbuka di mana pun Beranda biasanya terbuka, jadi pilih tab awal selain Beranda yang ada di bilah, atau Beranda tetap ada. Mulai ulang Instagram untuk melihat perubahannya.
@@ -1366,8 +1366,8 @@ Full screen Messages	Pesan layar penuh
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Menyembunyikan bilah status dan bilah navigasi saat pesanmu atau sebuah chat ditampilkan. Geser dari tepi untuk menampilkannya kembali sebentar. Tombol Kembali dan keyboard tetap berfungsi seperti biasa.
 Hide Notes on profile pictures	Sembunyikan Catatan di foto profil
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Menghapus gelembung Catatan dari foto profil, termasuk milik Anda. Catatan di Pesan tetap seperti semula.
-# context: the line that opens a category's page in ModernInsta settings, under the page title
-How you open ModernInsta and lay out settings.	Cara membuka ModernInsta dan menata pengaturan.
+# context: the line that opens a category's page in Hush+ settings, under the page title
+How you open Hush+ and lay out settings.	Cara membuka Hush+ dan menata pengaturan.
 Hide ads and share less with Instagram.	Sembunyikan iklan dan kurangi berbagi dengan Instagram.
 Choose what Home shows and how it behaves.	Pilih apa yang ditampilkan Beranda dan bagaimana perilakunya.
 Control where Meta AI appears.	Atur tempat Meta AI muncul.
@@ -1387,10 +1387,10 @@ Save photos, videos and more, and choose where they go.	Simpan foto, video, dan 
 Stop background work Instagram doesn't need.	Hentikan kerja latar belakang yang tidak dibutuhkan Instagram.
 Stop Instagram from saying this version is too old.	Cegah Instagram menyebut versi ini terlalu lama.
 Chosen when you patched, so Pause leaves them on. Patch again to change them.	Dipilih saat kamu menambal, jadi Jeda tidak mematikannya. Tambal ulang untuk mengubahnya.
-Save your ModernInsta choices to a file, or bring them back.	Simpan pilihan ModernInsta kamu ke file, atau pulihkan kembali.
+Save your Hush+ choices to a file, or bring them back.	Simpan pilihan Hush+ kamu ke file, atau pulihkan kembali.
 Your version, the source code and licenses.	Versimu, kode sumber, dan lisensi.
 Open settings with a long press on your profile's menu	Buka pengaturan dengan menekan lama menu profilmu
-A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	Menekan lama tombol menu, tiga garis di kanan atas profilmu sendiri, membuka ModernInsta. Mengetuknya tetap membuka menu Instagram, dan profil lain tetap sama.
+A long press on the menu button, the three lines at the top right of your own profile, opens Hush+. A tap still opens Instagram's menu, and other profiles stay the same.	Menekan lama tombol menu, tiga garis di kanan atas profilmu sendiri, membuka Hush+. Mengetuknya tetap membuka menu Instagram, dan profil lain tetap sama.
 Hide the top bar on the Reels tab	Sembunyikan bilah atas di tab Reels
 Takes away the row at the top of the Reels tab, with the Reels title, the camera button and anything else Instagram puts there. Reels you open from a profile, a post or a chat keep theirs. The camera still opens from Home.	Menghapus baris di bagian atas tab Reels, berisi judul Reels, tombol kamera, dan apa pun yang ditaruh Instagram di sana. Reels yang kamu buka dari profil, postingan, atau chat tetap memilikinya. Kamera tetap bisa dibuka dari Beranda.
 Hide the top bar on other reels	Sembunyikan bilah atas di reels lain
@@ -1439,7 +1439,7 @@ Hide share counts on reels	Sembunyikan jumlah bagikan di reel
 Takes away the number under the Share button beside a reel. The button stays.	Menghapus angka di bawah tombol Bagikan di samping reel. Tombolnya tetap ada.
 Hide save counts on reels	Sembunyikan jumlah simpan di reel
 Takes away the number under the Save button beside a reel. The button stays.	Menghapus angka di bawah tombol Simpan di samping reel. Tombolnya tetap ada.
-# context: switch in ModernInsta settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+# context: switch in Hush+ settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
 Show view counts on reels	Tampilkan jumlah tayangan di reel
 # context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
 Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Menampilkan berapa kali reel diputar, di bawah jumlah komentarnya. Instagram hanya mengirim angka itu bersama sebagian reel, jadi sisanya tidak menampilkan apa pun.
@@ -1451,10 +1451,10 @@ Hide the pause icon on reels	Sembunyikan ikon jeda di reel
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Reel yang dijeda hanya menampilkan gambarnya, tanpa ikon jeda besar dan tombol suara di atasnya. Ketuk reel untuk memutarnya lagi.
 Keep clear mode on	Tetap aktifkan mode bersih
 Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.	Aktifkan mode bersih Instagram di sebuah reel dan reels berikutnya juga terbuka dalam mode itu. Keluar sendiri dari mode bersih dan reels berikutnya menampilkan tombolnya lagi.
-# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is ModernInsta's switch of that name
+# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is Hush+'s switch of that name
 Start every reel in clear mode	Mulai setiap reel dalam mode bersih
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Reels terbuka dalam mode bersih sejak yang pertama, tanpa ketukan. Keluar sendiri dan reels berikutnya menampilkan tombolnya lagi. Instagram memblokir tangkapan layar dalam mode bersih kecuali Izinkan tangkapan layar aktif.
-# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is ModernInsta's switch of that name, so use the same words as that row
+# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is Hush+'s switch of that name, so use the same words as that row
 Don't vibrate in clear mode	Jangan bergetar dalam mode bersih
 Stops the short buzz Instagram plays when a reel opens in clear mode. With Keep clear mode on, that's every swipe.	Menghentikan getaran singkat yang diputar Instagram saat reel terbuka dalam mode bersih. Dengan Tetap aktifkan mode bersih, itu terjadi setiap kali menggeser.
 # context: Reels settings: a switch under Don't vibrate in clear mode (#480). It keeps the seek bar on screen in clear mode; seek bar and clear mode use the same words as Keep a seek bar and Keep clear mode on
@@ -1468,14 +1468,14 @@ Hide the exit button in clear mode	Sembunyikan tombol keluar di mode bersih
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Menghapus tombol bulat yang muncul di reel dalam mode bersih, jadi kamu keluar dengan mencubit. Tombolnya tetap ada saat Cubit untuk memperbesar aktif.
 Unlock with	Buka kunci dengan
 Phone lock	Kunci ponsel
-ModernInsta PIN	PIN ModernInsta
+Hush+ PIN	PIN Hush+
 A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.	PIN yang kamu atur di sini membuka kunci pesanmu, menggantikan kunci layar. PIN tidak bisa dipulihkan, hanya bisa dihapus dengan menghapus penyimpanan Instagram.
 Your fingerprint, face or screen lock unlocks your messages.	Sidik jari, wajah, atau kunci layar ponselmu membuka kunci pesanmu.
 Fingerprint or face only	Hanya sidik jari atau wajah
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Hanya sidik jari atau wajahmu yang membuka kunci pesanmu. Jika ponsel belum menyiapkan keduanya, kunci layarmu yang membukanya.
 Add a fingerprint or face in your phone's settings first.	Tambahkan sidik jari atau wajah di pengaturan ponselmu dulu.
 This phone has no fingerprint or face unlock to use.	Ponsel ini tidak punya buka kunci sidik jari atau wajah yang bisa dipakai.
-Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	Ponselmu belum mengizinkan ModernInsta memakai sidik jari atau wajahmu sekarang. Periksa pengaturan sidik jari dan wajahnya.
+Your phone won't let Hush+ use your fingerprint or face right now. Check its fingerprint and face settings.	Ponselmu belum mengizinkan Hush+ memakai sidik jari atau wajahmu sekarang. Periksa pengaturan sidik jari dan wajahnya.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	Atur atau ubah PIN 4 sampai 8 angka. PIN tetap di ponsel ini dan tidak ikut dalam cadangan.
 PIN saved.	PIN disimpan.
 PIN	PIN
@@ -1489,7 +1489,7 @@ Set a PIN	Atur PIN
 Use 4 to 8 digits.	Pakai 4 sampai 8 angka.
 The PINs don't match.	PIN tidak sama.
 Couldn't save the PIN.	PIN tidak bisa disimpan.
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	PIN tidak bisa dipulihkan. Untuk menghapusnya, hapus penyimpanan Instagram di pengaturan aplikasi Android. Kamu akan keluar dari akun dan pengaturan ModernInsta kembali ke awal. Cadangan pengaturan yang tersimpan mengembalikan sisanya, tapi tidak dengan PIN.
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets Hush+'s settings. A saved settings backup brings the rest back, but not the PIN.	PIN tidak bisa dipulihkan. Untuk menghapusnya, hapus penyimpanan Instagram di pengaturan aplikasi Android. Kamu akan keluar dari akun dan pengaturan Hush+ kembali ke awal. Cadangan pengaturan yang tersimpan mengembalikan sisanya, tapi tidak dengan PIN.
 Open app info	Buka info aplikasi
 Hide 'Are you interested?' bubbles	Sembunyikan pertanyaan 'Apakah kamu tertarik'
 Hides the bubble under a post that asks 'Are you interested in this post?' with Not interested and Interested buttons. Nothing is answered for you.	Menyembunyikan gelembung di bawah postingan yang bertanya 'Apakah kamu tertarik dengan postingan ini?' dengan tombol Tidak tertarik dan Tertarik. Tidak ada yang dijawab untukmu.
@@ -1521,10 +1521,10 @@ Peek at the next carousel page	Intip halaman carousel berikutnya
 A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.	Halaman postingan carousel sedikit menjorok dari tepi, dengan awal halaman berikutnya terlihat di kanan.
 Large	Besar
 Small	Kecil
-# context: a toast shown once when safe mode has paused ModernInsta on its own after crashes at start
-Instagram kept crashing, so ModernInsta paused itself.	Instagram terus mogok, jadi ModernInsta menjeda dirinya.
-# context: the second toast after safe mode paused ModernInsta, saying where to turn it back on
-Turn it back on in ModernInsta settings.	Aktifkan lagi di Pengaturan ModernInsta.
+# context: a toast shown once when safe mode has paused Hush+ on its own after crashes at start
+Instagram kept crashing, so Hush+ paused itself.	Instagram terus mogok, jadi Hush+ menjeda dirinya.
+# context: the second toast after safe mode paused Hush+, saying where to turn it back on
+Turn it back on in Hush+ settings.	Aktifkan lagi di Pengaturan Hush+.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	Unduhan gagal. Periksa koneksi lalu coba lagi.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
@@ -1545,7 +1545,7 @@ Forgets everything Skip what's already saved remembers, for all your accounts. Y
 Download history cleared.	Riwayat unduhan dihapus.
 Couldn't clear the download history. Try again.	Tidak bisa menghapus riwayat unduhan. Coba lagi.
 Loading the picture...	Memuat gambar...
-# context: the settings row right above Support ModernInsta that opens a new bug report on GitHub
+# context: the settings row right above Support Hush+ that opens a new bug report on GitHub
 Report a problem	Laporkan masalah
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub yang sudah berisi versi dan pengaturanmu. Tambahkan apa yang terjadi.
 Hide the reply bar on reels from chats	Sembunyikan bilah balasan di reel dari chat
@@ -1682,18 +1682,18 @@ Posting is off in Ghost mode.	Memposting dinonaktifkan di mode hantu.
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	Nyalakan atau matikan Mode hantu dengan menekan lama tab
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk menyalakan atau mematikan Mode hantu sebagai gantinya.
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	Tekan lama %1$s untuk menyalakan atau mematikan Mode hantu menggantikan tindakan biasa tab itu, dan pesan singkat memberi tahu hasilnya. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka ModernInsta atau memilih kualitas pemutaran, itu yang didahulukan.
-# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens Hush+ or picks the playback quality, that comes first.	Tekan lama %1$s untuk menyalakan atau mematikan Mode hantu menggantikan tindakan biasa tab itu, dan pesan singkat memberi tahu hasilnya. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka Hush+ atau memilih kualitas pemutaran, itu yang didahulukan.
+# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Saved profiles with a tab long press	Buka Profil tersimpan dengan menekan lama tab
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka Profil tersimpan sebagai gantinya.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	Tekan lama %1$s untuk membuka Profil tersimpanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Perlu Profil tersimpan dinyalakan. Jika tab yang sama membuka ModernInsta, memilih kualitas pemutaran, atau mengubah Mode hantu, itu yang didahulukan.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens Hush+, picks the playback quality or turns Ghost mode, that comes first.	Tekan lama %1$s untuk membuka Profil tersimpanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Perlu Profil tersimpan dinyalakan. Jika tab yang sama membuka Hush+, memilih kualitas pemutaran, atau mengubah Mode hantu, itu yang didahulukan.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Tetap tampilkan bilah tab di Favorit
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Instagram menyembunyikan bilah tab saat Favorit dibuka dari bagian atas Beranda. Ini membuatnya tetap ada, jadi Cari dan Pesan tetap sekali ketuk.
-# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
+# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is Hush+'s switch of that name
 Open Favorites with a tab long press	Buka Favorit dengan menekan lama tab
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka Favorit sebagai gantinya.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Tekan lama %1$s untuk membuka Favorit menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka ModernInsta, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan, itu yang didahulukan.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Tekan lama %1$s untuk membuka Favorit menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka Hush+, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan, itu yang didahulukan.
 Buttons on the share sheet	Tombol di lembar bagikan
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Semua tombol di bawah daftar orang pada lembar bagikan ditampilkan. Hapus centang yang tidak kamu pakai.
 Left off the share sheet: %1$s.	Disembunyikan dari lembar bagikan: %1$s.
@@ -1803,7 +1803,7 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 %1$d rows are left off Instagram's Settings and activity.	%1$d baris dihapus dari Pengaturan dan aktivitas Instagram.
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Buka Pengaturan dan aktivitas di Instagram sekali, lalu kembali ke sini. Barisnya akan muncul di daftar ini untuk dihapus centangnya.
 Date in backup file names	Tanggal pada nama file cadangan
-Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	Tambahkan tanggal dan waktu saat ini saat mengekspor pengaturan. Jika mati, nama tetap ModernInsta-settings.json.
+Add the current date and time when exporting settings. Off keeps HushPlus-settings.json.	Tambahkan tanggal dan waktu saat ini saat mengekspor pengaturan. Jika mati, nama tetap HushPlus-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s adalah kode singkat postingan. Cerita dan postingan yang tidak diketahui mengosongkannya. Jika dipakai, templat ini juga menamai foto.
 Videos and photos use %1$s. Unknown codes are left out.	Video dan foto memakai %1$s. Kode yang tidak diketahui dihilangkan.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s adalah keterangan postingan dalam satu baris, dipendekkan agar muat, dan %2$s adalah keterangan yang sama tanpa tagar. Jika salah satunya dipakai, templat ini juga menamai foto.
@@ -1818,11 +1818,11 @@ Instagram picks the tab bar for your account, and it can switch between the two 
 Group or mute Instagram's notifications, and take suggestions off the Notifications page.	Kelompokkan atau bisukan notifikasi Instagram, dan hapus saran dari halaman Notifikasi.
 Take suggestions and Featured off the Notifications page.	Hapus saran dan Unggulan dari halaman Notifikasi.
 Version warnings	Peringatan versi
-Pause ModernInsta, lock these settings, or make a report when something breaks.	Jeda ModernInsta, kunci pengaturan ini, atau buat laporan saat ada yang rusak.
+Pause Hush+, lock these settings, or make a report when something breaks.	Jeda Hush+, kunci pengaturan ini, atau buat laporan saat ada yang rusak.
 Choose a folder	Pilih folder
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Simpanan masuk ke Movies dan Pictures. Pilih folder mana saja sebagai gantinya, termasuk folder tersembunyi, dan setiap foto serta video akan masuk ke sana.
 Photos and videos go to %1$s. Tap to pick another folder.	Foto dan video masuk ke %1$s. Ketuk untuk memilih folder lain.
-ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta tidak bisa lagi menjangkau %1$s, jadi simpanan masuk ke Movies dan Pictures. Pilih foldernya lagi.
+Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	Hush+ tidak bisa lagi menjangkau %1$s, jadi simpanan masuk ke Movies dan Pictures. Pilih foldernya lagi.
 Use Movies and Pictures	Gunakan Movies dan Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Berhenti memakai folder yang kamu pilih. Simpanan kembali masuk ke Movies dan Pictures.
 Couldn't use that folder. Saves go where they did.	Folder tidak bisa dipakai. Lokasi simpan tidak berubah.
@@ -1852,7 +1852,7 @@ Stops the notification types you tick, even ones Instagram's own notification se
 Instagram hasn't set up its notification types on this phone yet. Open Instagram once, then come back here.	Instagram belum menyiapkan jenis notifikasinya di ponsel ini. Buka Instagram sekali, lalu kembali ke sini.
 Unmute all	Batal bisukan semua
 Settings button on Home's header	Tombol Pengaturan di header Beranda
-Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	Menambahkan roda gigi di bagian atas Beranda yang membuka pengaturan ModernInsta. Mulai ulang Instagram untuk melihat perubahannya.
+Adds a gear at the top of Home that opens Hush+ settings. Restart Instagram to see the change.	Menambahkan roda gigi di bagian atas Beranda yang membuka pengaturan Hush+. Mulai ulang Instagram untuk melihat perubahannya.
 Download button on stories	Tombol Unduh di cerita
 Puts a Download button at the top of a story, beside the three dots. One tap saves the photo or video in front, the same as Download in the menu. Press and hold for Save all, to save every story in the set you're watching.	Menaruh tombol Unduh di bagian atas cerita, di samping tiga titik. Satu ketukan menyimpan foto atau video yang sedang tampil, sama seperti Unduh di menu. Tekan lama untuk Simpan semua, yang menyimpan setiap cerita dalam rangkaian yang sedang ditonton.
 Start reels muted	Mulai reel tanpa suara
@@ -2002,7 +2002,7 @@ Stop videos looping	Jangan ulangi video
 Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.	Video di feed dan reel berhenti di bingkai terakhirnya, tidak diputar lagi. Reel tetap diulang selama gulir otomatis aktif, agar bisa lanjut ke berikutnya.
 Not used while you've picked a folder. Saves go there.	Tidak dipakai selama kamu sudah memilih folder. Semua disimpan di sana.
 All	Semua
-# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for ModernInsta's own updates, backup, pause and about
+# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for Hush+'s own updates, backup, pause and about
 Privacy	Privasi
 Content	Konten
 Media and storage	Media dan penyimpanan
@@ -2015,16 +2015,16 @@ Tap to see all %1$d, by kind or by search.	Ketuk untuk melihat semua %1$d, per j
 Instagram gradient on dark	Gradien Instagram di atas gelap
 Retro Instagram	Instagram retro
 Menu button on Home's header	Tombol menu di header Beranda
-Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	Menambahkan tombol menu di bagian atas Beranda dengan riwayat tontonan, mode hantu, dan pengaturan ModernInsta. Mulai ulang Instagram untuk melihat perubahannya.
+Adds a menu button at the top of Home with your viewing history, Ghost mode and Hush+ settings. Restart Instagram to see the change.	Menambahkan tombol menu di bagian atas Beranda dengan riwayat tontonan, mode hantu, dan pengaturan Hush+. Mulai ulang Instagram untuk melihat perubahannya.
 # context: entry of the menu that the menu button on Home's header opens; starts Instagram's own log out (#850)
 Log out	Keluar
 # context: Tab bar settings: switch that adds Log out to the list of the menu button on Home's header (#850)
 Log out in Home's menu	Keluar di menu Beranda
 # context: that switch summary (#850)
-Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Menambahkan Keluar setelah pengaturan ModernInsta di daftar yang dibuka tombol menu di header Beranda. Ini memulai proses keluar yang sama dengan pengaturan Instagram.
+Adds Log out after Hush+ settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Menambahkan Keluar setelah pengaturan Hush+ di daftar yang dibuka tombol menu di header Beranda. Ini memulai proses keluar yang sama dengan pengaturan Instagram.
 History button on Home's header	Tombol riwayat di header Beranda
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	Menambahkan jam di bagian atas Beranda yang membuka riwayat tontonan dengan satu ketukan. Mulai ulang Instagram untuk melihat perubahannya.
-ModernInsta menu	Menu ModernInsta
+Hush+ menu	Menu Hush+
 Seek bar button on feed videos	Tombol bilah geser di video feed
 Adds a small button at the bottom left of a feed video that shows or hides its seek bar. It works with Seek bar on feed videos on or off.	Menambahkan tombol kecil di kiri bawah video feed yang menampilkan atau menyembunyikan bilah gesernya. Berfungsi saat Bilah geser di video feed aktif maupun mati.
 Seek bar	Bilah geser
@@ -2149,7 +2149,7 @@ Remove from Stories priority	Hapus dari Prioritas cerita
 Added to Stories priority	Ditambahkan ke Prioritas cerita
 Removed from Stories priority	Dihapus dari Prioritas cerita
 Stories priority didn't change	Prioritas cerita tidak berubah
-# context: last sentence of the Stories priority summary in ModernInsta settings > Stories; names the menu row Add to Stories priority (#641)
+# context: last sentence of the Stories priority summary in Hush+ settings > Stories; names the menu row Add to Stories priority (#641)
 To add someone, tap Add to Stories priority in their story's menu.	Untuk menambahkan seseorang, ketuk Tambahkan ke Prioritas cerita di menu ceritanya.
 # context: Stories switch Stories priority, its summary, the Priority accounts row, its dialog message and the row's summaries (none, one account, several accounts) (#451)
 Stories priority	Prioritas cerita
@@ -2191,7 +2191,7 @@ That isn't a picture.	Itu bukan gambar.
 That picture is over %1$d MB.	Gambar itu lebih dari %1$d MB.
 Couldn't save the picture.	Gambar tidak bisa disimpan.
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	Buka obrolan, ketuk tombol jam di samping tombol panggilan di bagian atas, atau tekan lama nama obrolan, lalu pilih Lompat ke pesan pertama atau Lompat ke tanggal. Obrolan memuat pesan lamanya sendiri, dengan hitungan dan tombol Batal.
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Buka obrolan, ketuk tombol jam di samping tombol panggilan di bagian atas, atau tekan lama nama obrolan, lalu pilih Ekspor obrolan. Seluruh obrolan disimpan sebagai berkas teks di Download, folder ModernInsta, satu baris per pesan. Dengan Pilih pesan di menu yang sama, kamu bisa mencentang pesan untuk disalin, dibagikan, atau disimpan.
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushPlus folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Buka obrolan, ketuk tombol jam di samping tombol panggilan di bagian atas, atau tekan lama nama obrolan, lalu pilih Ekspor obrolan. Seluruh obrolan disimpan sebagai berkas teks di Download, folder HushPlus, satu baris per pesan. Dengan Pilih pesan di menu yang sama, kamu bisa mencentang pesan untuk disalin, dibagikan, atau disimpan.
 # context: settings switch title on the Messages page (#852): link buttons under a chat message, like the ones automated accounts send
 Copy links from chat buttons	Salin tautan dari tombol obrolan
 # context: that switch's summary (#852); Copy link is the row it adds to the menu you get when you hold a message, same words as the Copy link key
@@ -2200,10 +2200,10 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 Link copied	Tautan disalin
 Instagram stopped loading older messages.	Instagram berhenti memuat pesan lama.
 Black settings page	Halaman pengaturan hitam
-Black rows and dialogs, with ModernInsta's name at the top.	Baris dan dialog hitam, dengan nama ModernInsta di atas.
+Black rows and dialogs, with Hush+'s name at the top.	Baris dan dialog hitam, dengan nama Hush+ di atas.
 Light settings page	Halaman pengaturan terang
-White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	Baris dan dialog putih, dengan nama ModernInsta di atas. Menggantikan Halaman pengaturan hitam selama aktif.
-# context: Settings entry page, under Light settings page; ModernInsta's settings page turns white or dark as Instagram's own dark mode is (#930)
+White rows and dialogs, with Hush+'s name at the top. Takes the place of Black settings page while it's on.	Baris dan dialog putih, dengan nama Hush+ di atas. Menggantikan Halaman pengaturan hitam selama aktif.
+# context: Settings entry page, under Light settings page; Hush+'s settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	Halaman pengaturan mengikuti mode gelap
 # context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Putih saat Instagram terang dan gelap saat Instagram gelap. Menggantikan Halaman pengaturan terang selama aktif.
@@ -2214,7 +2214,7 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 # context: a switch on the Messages page and the eye it adds to a chat's header (#13). "Seen" is Instagram's own read receipt label in a chat. A tap on the eye opens a menu with the three rows after the summary; the toasts and the eye's spoken label say what the chat does now.
 Choose Seen in each chat	Pilih Dilihat di tiap chat
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Ikon mata di bagian atas setiap chat menahan atau mengirim Dilihat hanya di chat itu, apa pun pengaturan Baca pesan tanpa tanda dilihat. Mengubahnya tidak mengirim apa pun dengan sendirinya.
-Use the ModernInsta setting	Gunakan pengaturan ModernInsta
+Use the Hush+ setting	Gunakan pengaturan Hush+
 Always hold Seen in this chat	Selalu tahan Dilihat di chat ini
 Always send Seen in this chat	Selalu kirim Dilihat di chat ini
 Seen held in this chat	Dilihat ditahan di chat ini
@@ -2317,17 +2317,17 @@ Attachment	Lampiran
 Send	Kirim
 Dim stories too	Redupkan cerita juga
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Pelindung burn-in juga meredupkan bagian atas dan bawah cerita saat Anda menonton tanpa menyentuh, termasuk tombol mata. Ketukan apa pun mengembalikannya.
-# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is ModernInsta's switch of that name
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is Hush+'s switch of that name
 Dim the like animation too	Redupkan animasi suka juga
 While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Saat Pelindung burn-in meredupkan tombol, hati dari ketuk dua kali, atau gambarmu sebagai gantinya, tampil sama redupnya, bukan dengan kecerahan penuh.
-# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is ModernInsta's switch of that name
+# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is Hush+'s switch of that name
 Speed button on reels	Tombol kecepatan di reel
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Menaruh ikon kecepatan di samping reel. Ketuk untuk memilih kecepatan dari 0,5x hingga 3x. Jika Pertahankan kecepatan reel aktif, reel berikutnya juga diputar dengan kecepatan itu.
 Speed in the reel menu	Kecepatan di menu reel
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Menambahkan Kecepatan pemutaran ke menu yang dibuka tiga titik reel. Pilih kecepatan di sana dari 0,5x hingga 3x. Jika Pertahankan kecepatan reel aktif, reel berikutnya juga diputar dengan kecepatan itu.
 Whole reel in the reel menu	Reel utuh di menu reel
 Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside the screen until you swipe to the next one. Fill the screen there crops it again.	Menambahkan Tampilkan reel utuh ke menu yang dibuka tiga titik reel. Sekali ketuk, reel itu tampil utuh di layar sampai kamu geser ke reel berikutnya. Penuhi layar di menu yang sama memotongnya lagi.
-# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is ModernInsta's switch of that name
+# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is Hush+'s switch of that name
 Full screen button on reels	Tombol layar penuh di reel
 Puts a Full screen icon beside a reel, so one tap does what Full screen in its menu does. Start every reel in clear mode opens every reel that way.	Menaruh ikon Layar penuh di samping reel, jadi satu ketukan sama dengan Layar penuh di menunya. Mulai setiap reel dalam mode bersih membuka setiap reel seperti itu.
 # context: TalkBack label of the speed icon beside a reel (#480)
@@ -2435,7 +2435,7 @@ Custom	Kustom
 # context: a row under Accent color where a color is typed as hex
 Custom color	Warna kustom
 # context: the Custom color dialog's message
-A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	Warna dalam enam digit heksa, seperti #4A6B82. ModernInsta membuatnya lebih gelap atau terang jika teks membutuhkannya. Mulai ulang Instagram untuk melihatnya.
+A color as six hex digits, like #4A6B82. Hush+ makes it darker or lighter where text needs it. Restart Instagram to see it.	Warna dalam enam digit heksa, seperti #4A6B82. Hush+ membuatnya lebih gelap atau terang jika teks membutuhkannya. Mulai ulang Instagram untuk melihatnya.
 # context: the Custom color row's summary when nothing is typed yet
 None yet. Custom stays Instagram's blue until you type one.	Belum ada. Kustom tetap biru Instagram sampai kamu mengetik warna.
 # context: shown under the Custom color field when what's typed isn't a color
@@ -2454,7 +2454,7 @@ Takes the song, the place and the other labels off the line under the name on po
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Sembunyikan baris di bawah nama di reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Menghapus lagu, tempat, dan label lain dari baris di bawah nama pada reel. "Bersponsor" dan "Kemitraan berbayar" tetap ada. Reel yang sudah tampil berubah saat dimuat ulang.
-# context: a switch in ModernInsta settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
+# context: a switch in Hush+ settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
 Hide Not interested and Interested	Sembunyikan Tidak tertarik dan Tertarik
 # context: summary under Hide Not interested and Interested on the Reels page (#769)
 Hides the Not interested and Interested buttons at the bottom of a reel. Nothing is answered for you.	Menyembunyikan tombol Tidak tertarik dan Tertarik di bagian bawah reel. Tidak ada yang dijawab untukmu.
@@ -2567,7 +2567,7 @@ Stop looping this video	Berhenti mengulangi video ini
 Looping this video	Video ini diulang
 This video plays once	Video ini tidak diulang
 Loop didn't change	Pengulangan tidak berubah
-# context: second sentence of the Stop videos looping summary in ModernInsta settings > Playback; names the menu row Loop this video (#610)
+# context: second sentence of the Stop videos looping summary in Hush+ settings > Playback; names the menu row Loop this video (#610)
 To loop one video anyway, tap Loop this video in its menu.	Untuk tetap mengulang satu video, ketuk Ulangi video ini di menunya.
 # context: row in a story's three-dot menu while Loop a story is off; makes only the story on screen play again from the start when it ends (#610)
 Loop this story	Ulangi cerita ini
@@ -2575,17 +2575,17 @@ Stop looping this story	Berhenti mengulangi cerita ini
 # context: toasts after tapping Loop this story or Stop looping this story (#610)
 Looping this story	Cerita ini diulang
 This story plays once	Cerita ini tidak diulang
-# context: last sentence of the Loop a story summary in ModernInsta settings > Stories; names the menu row Loop this story (#610)
+# context: last sentence of the Loop a story summary in Hush+ settings > Stories; names the menu row Loop this story (#610)
 To loop one story, tap Loop this story in its menu.	Untuk mengulang satu cerita, ketuk Ulangi cerita ini di menunya.
-# context: switch in ModernInsta settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
+# context: switch in Hush+ settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
 Hide posts from business and creator accounts	Sembunyikan postingan dari akun bisnis dan kreator
 Removes posts by business and creator accounts from Home and Following, friends who use one included. Pull down on Home to refresh after changing it.	Menghapus postingan dari akun bisnis dan kreator dari Beranda dan Mengikuti, termasuk teman yang memakainya. Tarik Beranda ke bawah untuk menyegarkan setelah mengubahnya.
 # context: added after the summary of Hide posts from business and creator accounts; Favorites is the feed of accounts you picked at the top of Home (#579)
 Favorites still shows them.	Favorit tetap menampilkannya.
-# context: switch in ModernInsta settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
+# context: switch in Hush+ settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
 Keep profile history	Simpan riwayat profil
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	Mengingat nama pengguna, bio, dan foto profil setiap profil yang kamu buka, hanya di ponsel ini, dan memberi tahu saat ada yang berubah sejak kunjungan terakhirmu. Foto disalin dari server gambar Instagram. Matikan dan pencatatan langsung berhenti.
-# context: row and page title in ModernInsta settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
+# context: row and page title in Hush+ settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
 Profile changes	Perubahan profil
 Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.	Belum ada apa pun. Dengan Simpan riwayat profil aktif, nama pengguna, bio, dan foto lama dari profil yang kamu buka muncul di sini.
 # context: last line of the Profile changes row; %1$d is how many old values are listed (#611)
@@ -2606,10 +2606,10 @@ Clear profile history	Hapus riwayat profil
 Forgets every username, bio and picture on the list, for all your accounts. The switch stays as it is.	Melupakan semua nama pengguna, bio, dan foto di daftar, untuk semua akunmu. Pengaturan sakelar tidak berubah.
 Profile history cleared.	Riwayat profil dihapus.
 Couldn't clear the profile history. Try again.	Riwayat profil tidak bisa dihapus. Coba lagi.
-# context: switch in ModernInsta settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
+# context: switch in Hush+ settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
 Keep online history	Simpan riwayat online
 Notes when people in your messages come online and go offline, from the active status Instagram already shows, on this phone only. Turn it off and it stops at once.	Mencatat kapan orang di pesanmu online dan offline, dari status aktif yang sudah ditampilkan Instagram, hanya di ponsel ini. Matikan dan pencatatan langsung berhenti.
-# context: row and page title in ModernInsta settings > Profiles listing when people came online and went offline (#590)
+# context: row and page title in Hush+ settings > Profiles listing when people came online and went offline (#590)
 Online history	Riwayat online
 Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.	Belum ada apa pun. Dengan Simpan riwayat online aktif, waktu orang di pesanmu online dan offline muncul di sini.
 # context: a row on the Online history page; %s is Android's relative time of the change, like 5 minutes ago (#590)
@@ -2659,7 +2659,7 @@ Takes the rest of the banners under the bio off other people's profiles, like ev
 Hide links	Sembunyikan tautan
 # context: Profiles > summary of Hide links (#627)
 Takes the row of links, like a website or a business's links, from under the bio on other people's profiles. Yours keeps it.	Menghapus baris tautan, seperti situs web atau tautan bisnis, dari bawah bio di profil orang lain. Profilmu tetap memilikinya.
-# context: the row ModernInsta adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
+# context: the row Hush+ adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
 Save profile	Simpan profil
 # context: toast after Save profile; %s is the account's username (#629)
 Saved @%s	@%s disimpan
@@ -2697,7 +2697,7 @@ Saved profiles is full.	Daftar profil tersimpan sudah penuh.
 Saved profiles	Profil tersimpan
 # context: Profiles > summary of Saved profiles; Favorites and Following are Instagram's own lists of accounts (#629)
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	Menambahkan Simpan profil ke menu di profil orang lain, bahkan akun yang tidak kamu ikuti. Daftarnya tetap di ponsel ini, terpisah dari Favorit dan Mengikuti di Instagram.
-# context: row in ModernInsta settings > Profiles that opens the page of saved accounts (#629)
+# context: row in Hush+ settings > Profiles that opens the page of saved accounts (#629)
 Your saved profiles	Profil tersimpanmu
 # context: summary of Your saved profiles, and the Saved profiles page's text, when nothing is saved (#629)
 Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someone's profile and it shows up here.	Belum ada yang disimpan. Dengan Profil tersimpan aktif, ketuk Simpan profil di menu pada profil seseorang dan profil itu muncul di sini.
@@ -2705,7 +2705,7 @@ Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someo
 Remove @%s from saved	Hapus @%s dari tersimpan
 # context: sentence an import of a settings file adds to its receipt; %d is how many saved profiles it put on the list (#629)
 Saved profiles added: %d.	Profil tersimpan ditambahkan: %d.
-# context: summary under Export ModernInsta settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
+# context: summary under Export Hush+ settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Pilih file untuk pengaturan patch yang terpasang dan profil tersimpan. Info masuk dan riwayat tetap di perangkat ini.
 # context: Profiles > title of the switch that asks before a Follow or Follow back button follows someone (#631)
 Ask before a follow	Tanya sebelum mengikuti
@@ -2739,18 +2739,18 @@ Sent requests cleared.	Permintaan terkirim dihapus.
 Couldn't clear the sent requests. Try again.	Permintaan gagal dihapus. Coba lagi.
 # context: Hint at the top of the Sent follow requests page; Instagram's Requested button cancels a request and asks first (#690)
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	Ketuk akun untuk membuka profilnya, tempat tombol ikutinya membatalkan permintaan. Instagram bertanya dulu sebelum melakukannya.
-# context: Long-press menu item on the Sent follow requests page; takes the account off ModernInsta's list only (#690)
+# context: Long-press menu item on the Sent follow requests page; takes the account off Hush+'s list only (#690)
 Remove from the list	Hapus dari daftar
 # context: Toast after Remove from the list; %s is the account's username; two lines of 28 characters at most (#690)
 Removed @%s from the list	@%s dihapus dari daftar
-# context: switch in ModernInsta settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
+# context: switch in Hush+ settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Buka tautan reel di reel itu
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Tautan reel membuka reel yang dituju. Instagram tidak memutar reel lain yang disimpan di ponselmu selama reel itu dimuat.
-# context: switch in ModernInsta settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+# context: switch in Hush+ settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
 Hide who shared a link	Sembunyikan siapa yang membagikan tautan
 # context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
 A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Reel yang dikirim seseorang kepadamu sebagai tautan terbuka tanpa kartu berisi namanya dan tombol Ikuti. Instagram tidak ditanya siapa yang membagikannya.
-# context: switch in ModernInsta settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
+# context: switch in Hush+ settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Biarkan layar mati saat reel berhenti
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram membuat layar tetap menyala selama Reels terbuka. Jika ini aktif, reel yang dijeda membiarkan batas waktu layar ponselmu berjalan, dan reel yang diputar membuat layar tetap menyala.
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
@@ -2770,7 +2770,7 @@ Below the Send message box	Di bawah kotak Kirim pesan
 The bar sits just above the Send message box at the bottom of a story.	Bilah berada tepat di atas kotak Kirim pesan di bagian bawah cerita.
 # context: Summary of the Below choice of Seek bar position; when there's too little space under the box, the bar stays above it (#636)
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	Bilah berada di ruang di bawah kotak Kirim pesan. Jika tidak ada ruang di bawahnya, bilah tetap di atasnya.
-# context: Layout switch right under ModernInsta launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
+# context: Layout switch right under Hush+ launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
 Launch screen in the accent color	Layar pembuka dengan warna aksen
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	Mengisi layar itu dengan warna aksen, atau biru Instagram selama Warna aksen nonaktif. Warna kustom ditampilkan sebagai warna terdekat di daftar. Muncul mulai dari pembukaan berikutnya.
 Haptic strength	Kekuatan haptik
@@ -2810,7 +2810,7 @@ Keeps the message Instagram shows when you lock a reel's speed, and when the loc
 Remove hidden data from saved photos	Hapus data tersembunyi dari foto tersimpan
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Menghapus tag pelacak FBMD milik Meta dari setiap foto yang kamu simpan, beserta detail kamera, tempat, dan waktu. Gambar dan warnanya tetap sama. Jika Tambahkan sumber ke foto dan video tersimpan aktif, sumbernya tetap ditulis sesudahnya. Hanya foto JPEG.
 Ask for VP9 instead of AV1	Minta VP9, bukan AV1
-# context: summary under Ask for VP9 instead of AV1 in ModernInsta settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
+# context: summary under Ask for VP9 instead of AV1 in Hush+ settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Memberi tahu Instagram bahwa ponselmu tidak punya dekoder AV1, dan perlu dimulai ulang. Kiriman atau reel publik disimpan dari situs web Instagram jika salinan di sana VP9 sementara aplikasi punya AV1, atau lebih tajam atau lebih mulus, hingga 1440p 60 fps. Cerita masih bisa AV1, dan Konversi agar tetap ukuran penuh mengubahnya menjadi H.264.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Dua panah muncul sebentar di sisi yang kamu ketuk dua kali, dengan detik yang dilompati di bawahnya.
@@ -2966,13 +2966,13 @@ Cache size limit	Batas ukuran cache
 %1$d MB	%1$d MB
 # context: Storage: second line under Clear saved copies now; %1$s is a size such as 312 MB
 Saved photos and videos take up %1$s now.	Foto dan video tersimpan sekarang memakai %1$s.
-# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and ModernInsta's own files. Adding it up shows while it reads.
+# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and Hush+'s own files. Adding it up shows while it reads.
 Space used	Ruang terpakai
 Adding it up…	Sedang menghitung…
 Couldn't add up the space used.	Tidak bisa menghitung ruang terpakai.
 Instagram's data takes up %1$s, its cache aside.	Data Instagram memakai %1$s, di luar cache.
 Biggest: %1$s.	Terbesar: %1$s.
-ModernInsta's own files take up %1$s.	File milik ModernInsta memakai %1$s.
+Hush+'s own files take up %1$s.	File milik Hush+ memakai %1$s.
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	Lensa kaca di bawah jarimu
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Tahan jari di gelembung pil kaca cair, atau geser di sepanjang tab, dan gelembungnya membesar serta membiaskan apa yang ada di belakangnya lebih kuat, seperti kaca di bawah ujung jari. Gelembung kembali normal saat kamu melepasnya. Mengetuk tab lain juga membuatnya membesar dalam perjalanan ke sana. Pembiasan butuh Blur di belakang bilah tab dan Android 13 atau yang lebih baru. Mulai ulang Instagram setelah mengubahnya.
@@ -2982,7 +2982,7 @@ With Liquid glass look on, Search stays in the pill with the other tabs instead 
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	Simpan penonton cerita
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	Setiap kali kamu membuka siapa yang melihat salah satu ceritamu, daftarnya disimpan di ponsel ini dan disandingkan dengan pengikutmu. Tidak ada permintaan tambahan ke Instagram. Matikan dan langsung berhenti.
-# context: Stories > Keep story viewers, the switch for a search bar ModernInsta adds to Instagram's list of who viewed your story, and the bar's own words.
+# context: Stories > Keep story viewers, the switch for a search bar Hush+ adds to Instagram's list of who viewed your story, and the bar's own words.
 Search bar in the viewer list	Bilah pencarian di daftar penonton
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	Menaruh bilah Cari penonton di bagian atas daftar orang yang melihat ceritamu. Bilah ini mencari di penonton yang tersimpan di ponsel ini, yaitu yang sudah ditampilkan Instagram sejauh ini.
 Search viewers	Cari penonton
@@ -3032,7 +3032,7 @@ Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.	C
 Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.	Cocok: %1$d dari %2$d akun yang dimuat. Instagram tidak mengirim sisanya.
 Matches: %1$d of %2$d blocked account	Cocok: %1$d dari %2$d akun yang diblokir
 Matches: %1$d of %2$d blocked accounts	Cocok: %1$d dari %2$d akun yang diblokir
-# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open ModernInsta's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
+# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open Hush+'s full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
 Long press a profile picture to view it	Tekan lama foto profil untuk melihatnya
 # context: that switch summary (#737)
 Long press the picture at the top of a profile to open the whole square picture at full size, with Save under it, instead of Instagram's own preview. A tap works as before.	Tekan lama foto di bagian atas profil untuk membuka seluruh foto persegi dalam ukuran penuh, dengan Simpan di bawahnya, menggantikan pratinjau Instagram sendiri. Ketukan tetap berfungsi seperti biasa.
@@ -3050,7 +3050,7 @@ Takes the kinds of notifications you tick off the Notifications page. The list f
 %1$d kinds of notification are hidden.	%1$d jenis notifikasi disembunyikan.
 # context: message in that list's dialog before the Notifications page has loaded once (#756)
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	Belum ada notifikasi yang terlihat. Buka notifikasi Anda di Instagram sekali, lalu kembali ke sini.
-# context: switch under ModernInsta settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
+# context: switch under Hush+ settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
 Auto scroll in the reel menu	Gulir otomatis di menu reel
 # context: summary under that switch; Turn on auto scroll and Turn off auto scroll are the menu row's two labels below (#768)
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	Menambahkan Aktifkan gulir otomatis atau Matikan gulir otomatis ke menu yang dibuka tiga titik reel, jadi satu ketukan mengubahnya mulai reel berikutnya. Ini juga berfungsi di akun yang tidak ditawari gulir otomatis oleh Instagram. Mulai ulang Instagram untuk melihat perubahannya.
@@ -3064,7 +3064,7 @@ Auto scroll didn't change	Gulir otomatis tidak berubah
 The cards that Instagram puts between reels to get you onto Threads.	Kartu yang diselipkan Instagram di antara reel untuk mengajak Anda ke Threads.
 Expand captions on reels	Bentangkan keterangan di reel
 Reels show their whole caption, with no "more" to tap. A long caption covers more of the video.	Reel menampilkan seluruh keterangannya, tanpa "selengkapnya" untuk diketuk. Keterangan yang panjang menutupi lebih banyak bagian video.
-# context: summary of the Minimum views row under ModernInsta settings > Reels > Hide reels with few views when it's set to 0 (#780)
+# context: summary of the Minimum views row under Hush+ settings > Reels > Hide reels with few views when it's set to 0 (#780)
 Views aren't looked at	Tayangan tidak dihitung
 # context: next row under Hide reels with few views: its title, its number dialog's message, and its summary for 0 and for a number (#780)
 Maximum views	Tayangan maksimum
@@ -3124,13 +3124,13 @@ Lock collection	Kunci koleksi
 Remove lock	Lepas kunci
 # context: toast when locking a collection or taking its lock off couldn't be saved (#678)
 Couldn't change the lock. Try again.	Kunci tidak berubah. Coba lagi.
-# context: the switch under ModernInsta settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
+# context: the switch under Hush+ settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
 Chat bubbles	Balon chat
 # context: that switch's summary (#747)
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	Notifikasi pesan chat mendapat tombol balon Android, jadi chat bisa melayang di atas aplikasi lain. Chat tersembunyi dan obrolan terkunci tidak pernah mendapatkannya. Butuh Android 11 atau yang lebih baru.
 # context: the Notifications category's summary when Chat bubbles is the only patch in it (#747)
 Let a chat's notifications open as a bubble over other apps.	Biarkan notifikasi chat terbuka sebagai balon di atas aplikasi lain.
-# context: the switch under ModernInsta settings > Messages that puts a Record button on Instagram's call screen (#732)
+# context: the switch under Hush+ settings > Messages that puts a Record button on Instagram's call screen (#732)
 Record calls	Rekam panggilan
 # context: that switch's summary; Record is the button's own label, the next row (#732)
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	Menambahkan tombol Rekam ke layar panggilan. Tombol ini menyimpan suara panggilan, dari kedua sisi, sebagai file audio di ponselmu. Di beberapa tempat, semua orang dalam panggilan harus setuju untuk direkam.
@@ -3150,7 +3150,7 @@ Nothing was recorded	Tidak ada yang terekam
 # context: a toast when a save starts, naming the account the media is from (#792)
 Saving from @%1$s...	Menyimpan dari @%1$s...
 # context: a second toast after the one above, when notifications are off (#792)
-You can cancel from Downloads in ModernInsta settings.	Kamu bisa membatalkan dari Unduhan di pengaturan ModernInsta.
+You can cancel from Downloads in Hush+ settings.	Kamu bisa membatalkan dari Unduhan di pengaturan Hush+.
 # context: a toast when a save waits for the ones already running, the account unknown (#792)
 Queued	Dalam antrean
 # context: a toast when a save waits for the ones already running, naming the account (#792)
@@ -3258,40 +3258,40 @@ Hides the status bar and the navigation bar while Explore shows. Swipe in from t
 Full screen profile	Profil layar penuh
 # context: Full screen profile (#187): its summary, worded like Full screen Home's
 Hides the status bar and the navigation bar while your profile tab shows. Swipe in from the edge to bring them back for a moment.	Menyembunyikan bilah status dan bilah navigasi saat tab profilmu ditampilkan. Geser dari tepi untuk menampilkannya kembali sebentar.
-# context: Settings entry > summary of Settings page logo while ModernInsta's logo is picked; this page is ModernInsta's settings page (#872)
-ModernInsta's logo shows at the top of this page.	Logo ModernInsta tampil di bagian atas halaman ini.
+# context: Settings entry > summary of Settings page logo while Hush+'s logo is picked; this page is Hush+'s settings page (#872)
+Hush+'s logo shows at the top of this page.	Logo Hush+ tampil di bagian atas halaman ini.
 # context: Settings entry > summary of Settings page logo while Instagram's icon is picked (#872)
 Instagram's icon shows at the top of this page.	Ikon Instagram tampil di bagian atas halaman ini.
 # context: Settings entry > summary of Settings page logo while Your picture is picked; Your picture is the list choice of that name (#872)
 Your picture shows at the top of this page. Pick Your picture again to change it.	Gambarmu tampil di bagian atas halaman ini. Pilih Gambarmu lagi untuk menggantinya.
-# context: Settings entry > Settings page logo list choice: ModernInsta's own logo (#872)
-ModernInsta's logo	Logo ModernInsta
+# context: Settings entry > Settings page logo list choice: Hush+'s own logo (#872)
+Hush+'s logo	Logo Hush+
 # context: Settings entry > Settings page logo list choice: Instagram's own app icon (#872)
 Instagram's icon	Ikon Instagram
 # context: Settings entry > Settings page logo list choice: a picture the person picks from their phone (#872)
 Your picture	Gambarmu
-# context: Settings entry > row and list title: the picture at the top of ModernInsta's settings page, over its name (#872)
+# context: Settings entry > row and list title: the picture at the top of Hush+'s settings page, over its name (#872)
 Settings page logo	Logo halaman pengaturan
-# context: Settings entry > row and dialog title: the name at the top of ModernInsta's settings page (#872)
+# context: Settings entry > row and dialog title: the name at the top of Hush+'s settings page (#872)
 Settings page name	Nama halaman pengaturan
-# context: Settings entry > row and dialog title: the language ModernInsta's own settings and messages use (#947)
+# context: Settings entry > row and dialog title: the language Hush+'s own settings and messages use (#947)
 Settings language	Bahasa pengaturan
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	Sama seperti Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	Nama pilihanmu di bagian atas halaman utama ModernInsta, sebagai ganti ModernInsta. Maksimal %1$d karakter. Kosongkan untuk ModernInsta.
-# context: Settings entry > row that puts ModernInsta's logo and name back at the top of the settings page (#872)
+A name of your own at the top of Hush+'s main page, in place of Hush+. Up to %1$d characters. Leave it blank for Hush+.	Nama pilihanmu di bagian atas halaman utama Hush+, sebagai ganti Hush+. Maksimal %1$d karakter. Kosongkan untuk Hush+.
+# context: Settings entry > row that puts Hush+'s logo and name back at the top of the settings page (#872)
 Reset the settings page header	Setel ulang kepala halaman pengaturan
 # context: Settings entry > summary of Reset the settings page header (#872)
-Puts ModernInsta's logo and name back at the top of this page.	Mengembalikan logo dan nama ModernInsta ke bagian atas halaman ini.
+Puts Hush+'s logo and name back at the top of this page.	Mengembalikan logo dan nama Hush+ ke bagian atas halaman ini.
 # context: toast after Reset the settings page header; keep under two short lines (#872)
 Settings page header reset.	Kepala pengaturan disetel ulang.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Logo pengaturan dipasang.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of ModernInsta's main page says ModernInsta.	Bagian atas halaman utama ModernInsta bertuliskan ModernInsta.
+The top of Hush+'s main page says Hush+.	Bagian atas halaman utama Hush+ bertuliskan Hush+.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of ModernInsta's main page says %1$s.	Bagian atas halaman utama ModernInsta bertuliskan %1$s.
+The top of Hush+'s main page says %1$s.	Bagian atas halaman utama Hush+ bertuliskan %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Beri tanggal simpanan menurut waktu posting
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3423,7 +3423,7 @@ Remove favorite	Hapus favorit
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Perbesar foto komentar
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Mengetuk foto di komentar membukanya dalam layar penuh, tempat foto bisa diperbesar.
-# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+# context: Pause page, the list of fixes that stay on while Hush+ is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
 the microG-RE route	pengalihan ke microG-RE
 # context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
 Google services go through microG-RE	Layanan Google lewat microG-RE
@@ -3445,7 +3445,7 @@ Glass and blur on the tab bar, Home, chats, sheets and Reels.	Kaca dan blur di b
 Stretch between tabs	Merenggang di antara tab
 The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Sorotan cair memanjang ke arah tab yang kamu pilih lalu menyatu lagi saat tiba, seperti tetesan cairan.
 Glass buttons on Home's header	Tombol kaca di header Beranda
-Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	Menaruh setiap tombol di bagian atas Beranda di atas cakram kaca bulat, termasuk tombol ModernInsta sendiri.
+Puts each button at the top of Home on a round glass disc, Hush+'s own buttons included.	Menaruh setiap tombol di bagian atas Beranda di atas cakram kaca bulat, termasuk tombol Hush+ sendiri.
 Frosted edges on Home and Search	Tepi buram di Beranda dan Cari
 Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Beranda, Cari, dan Jelajahi jadi buram lembut di bagian atas dan bawah layar, dan kotak Cari berubah jadi kaca. Efek blur butuh Android 12 atau lebih baru.
 Frosted edges on reels	Tepi buram di reel
@@ -3489,17 +3489,17 @@ Centered above the story	Di tengah di atas cerita
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Nama dan bilah progres tetap memakai jarak bawaan Instagram dan naik sejauh ruangnya cukup.
 # context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
 The name and progress bar sit in the middle of the black space above the story.	Nama dan bilah progres berada di tengah ruang hitam di atas cerita.
-# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar ModernInsta's bar under the story, the reply box the Send message box (#957)
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar Hush+'s bar under the story, the reply box the Send message box (#957)
 The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak kecil yang sama antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
 The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak yang sama antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak yang lebih lebar antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Jarak paling lebar antara nama, bilah progres, cerita, bilah geser, dan kotak balasan. Cerita turun untuk memberi ruang.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Aktifkan Pindahkan kontrol dari atas cerita untuk menggunakan pilihan ini.
-# context: Downloads > switch that plays a short vibration on a tap of any of ModernInsta's Download icons; Download is the menu row of that name (#792)
+# context: Downloads > switch that plays a short vibration on a tap of any of Hush+'s Download icons; Download is the menu row of that name (#792)
 Vibrate when you tap Download	Bergetar saat mengetuk Unduh
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
-A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Getaran singkat saat kamu mengetuk salah satu ikon Unduh ModernInsta, di samping postingan atau reel, di cerita, atau di halaman lagu. Pengaturan umpan balik sentuh di ponselmu tetap menentukan apakah kamu merasakannya.
+A short tick when you tap one of Hush+'s Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Getaran singkat saat kamu mengetuk salah satu ikon Unduh Hush+, di samping postingan atau reel, di cerita, atau di halaman lagu. Pengaturan umpan balik sentuh di ponselmu tetap menentukan apakah kamu merasakannya.
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	File emoji tidak ada di ponsel ini, jadi emoji ponselmu yang tampil. Cadangan pengaturan tidak menyertakannya, jadi pilih lagi di sini.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
@@ -3526,13 +3526,13 @@ Video call	Panggilan video
 Audio call	Panggilan suara
 # context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
 Blend	Blend
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
 Chat history	Riwayat chat
-# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+# context: Messages settings, Chat menu buttons list (discussion #966): Hush+'s eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
 Seen	Dilihat
 # context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
 Chat menu buttons	Tombol menu chat
-# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button ModernInsta adds at the top of a chat.
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button Hush+ adds at the top of a chat.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Pilih tombol di bagian atas chat untuk dimasukkan ke satu menu titik tiga, dengan urutanmu sendiri. Saat ini semuanya tetap di bilah.
 # context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	Di menu titik tiga: %1$s. Sisanya tetap di bilah. Terlihat saat chat berikutnya dibuka.
@@ -3542,10 +3542,10 @@ Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar
 Frosted edges on Activity	Tepi buram di Aktivitas
 # context: Summary of Frosted edges on Activity (#966).
 Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Aktivitas, layar yang dibuka ikon hati, jadi buram lembut di bawah bilah atasnya dan di atas bilah tab. Efek blur butuh Android 12 atau lebih baru.
-# context: Liquid glass switch title (#966): ModernInsta's own pop-up menus shown on a glass pane.
+# context: Liquid glass switch title (#966): Hush+'s own pop-up menus shown on a glass pane.
 Glass menus	Menu kaca
 # context: Summary of Glass menus (#966).
-ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Menu pop-up milik ModernInsta terbuka di atas panel kaca membulat, dengan yang ada di belakangnya diburamkan. Efek blur butuh Android 12 atau lebih baru.
+Hush+'s own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Menu pop-up milik Hush+ terbuka di atas panel kaca membulat, dengan yang ada di belakangnya diburamkan. Efek blur butuh Android 12 atau lebih baru.
 # context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
 Oldest first	Terlama dulu
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
@@ -3592,8 +3592,8 @@ A reel you open from Likes swipes through the reels you liked, in the order Like
 Open Saved with a tab long press	Buka Tersimpan dengan menekan lama tab
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka postingan dan reel tersimpanmu sebagai gantinya.
-# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles and Favorites are other ModernInsta long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Tekan lama %1$s untuk membuka postingan dan reel tersimpanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka ModernInsta, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan atau Favorit, itu yang didahulukan.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles and Favorites are other Hush+ long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Tekan lama %1$s untuk membuka postingan dan reel tersimpanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka Hush+, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan atau Favorit, itu yang didahulukan.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Chat pintasan disetel
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3604,9 +3604,9 @@ Couldn't open the chat.	Chat tidak bisa dibuka.
 Open the shortcut chat with a tab long press	Buka chat pintasan dengan menekan lama tab
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Menekan lama tab tetap menjalankan tindakan Instagram. Pilih satu tab untuk membuka chat pintasanmu sebagai gantinya.
-# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles, Favorites and Saved are other ModernInsta long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Tekan lama %1$s untuk membuka chat pintasanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka ModernInsta, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan, Favorit, atau Tersimpan, itu yang didahulukan.
-# context: Row ModernInsta adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). Hush+, Ghost mode, Saved profiles, Favorites and Saved are other Hush+ long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Tekan lama %1$s untuk membuka chat pintasanmu menggantikan tindakan biasa tab itu. Ketukan biasa dan tab lain tetap sama. Jika tab yang sama membuka Hush+, memilih kualitas pemutaran, mengubah Mode hantu, atau membuka Profil tersimpan, Favorit, atau Tersimpan, itu yang didahulukan.
+# context: Row Hush+ adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Pintasan
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
 ✓ Shortcut	✓ Pintasan
@@ -3616,7 +3616,7 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	Pilih chat dulu
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Tidak ada aplikasi sistem di ponsel ini yang memberi Instagram font emojinya, jadi sebagian teks tetap memakai emoji ponselmu. Di kebanyakan ponsel, aplikasi itu adalah Layanan Google Play.
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
 Your account could get banned	Akun Anda bisa diblokir
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram tidak mengizinkan versi aplikasinya yang dimodifikasi seperti ini, dan dapat menangguhkan atau memblokir akun yang menggunakannya, terkadang untuk selamanya. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke Meta, perusahaan di balik Instagram, jadi Meta dapat melihat saat sakelar itu menyala. Biarkan mati jika Anda khawatir. Jika akun Anda sangat penting, coba ModernInsta di akun cadangan terlebih dahulu.
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try Hush+ on a spare account first.	Instagram tidak mengizinkan versi aplikasinya yang dimodifikasi seperti ini, dan dapat menangguhkan atau memblokir akun yang menggunakannya, terkadang untuk selamanya. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke Meta, perusahaan di balik Instagram, jadi Meta dapat melihat saat sakelar itu menyala. Biarkan mati jika Anda khawatir. Jika akun Anda sangat penting, coba Hush+ di akun cadangan terlebih dahulu.
 If your account gets suspended	Jika akun Anda ditangguhkan
 What to do and how to appeal	Apa yang harus dilakukan dan cara mengajukan banding
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Buka Instagram atau instagram.com di browser, masuk, lalu ikuti langkah di layar penangguhan. Pemberitahuan itu menyebutkan berapa lama waktu Anda untuk mengajukan banding, biasanya 180 hari.
@@ -3626,19 +3626,19 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Untuk menurunkan risiko sejak awal, coba dulu dengan akun cadangan. Memasang pembaruan di atasnya dengan kunci penandatanganan yang sama menjaga data Instagram dan login Anda, dan di ponsel yang di-root, pemasangan Root Mount menjaga login yang sudah ada.
 Open Instagram's help page	Buka halaman bantuan Instagram
 Meta can see this. Using it can get your account suspended.	Meta dapat melihat ini. Menggunakannya dapat membuat akun Anda ditangguhkan.
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of ModernInsta settings (Your account could get banned), where a tap hides the notice for good.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of Hush+ settings (Your account could get banned), where a tap hides the notice for good.
 Got it	Mengerti
-# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how ModernInsta comes, at once, and a bar with Undo shows under the page.
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how Hush+ comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	Setel ulang ke bawaan
 # context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
 Undo	Urungkan
 # context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
 This page is back to its defaults.	Halaman ini kembali ke bawaannya.
-# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as ModernInsta comes, so there was nothing to put back (#970).
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as Hush+ comes, so there was nothing to put back (#970).
 This page is already at its defaults.	Halaman ini sudah memakai bawaannya.
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	Dipulihkan. Perubahan terbaru Anda tetap ada.
-# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of ModernInsta settings (D#966).
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of Hush+ settings (D#966).
 Read the warning from the top of these settings again	Baca lagi peringatan di bagian atas pengaturan ini
 # context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
 Stop Instagram's background helpers	Hentikan pembantu latar belakang Instagram
@@ -3664,7 +3664,7 @@ A tap goes through %1$s, then starts over.	Ketukan melewati %1$s, lalu mulai lag
 Keep at least two speeds.	Sisakan minimal dua kecepatan.
 # context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
 Play and pause button on reels	Tombol putar dan jeda di reel
-# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another ModernInsta switch, so it uses that row's translation
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another Hush+ switch, so it uses that row's translation
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Menaruh ikon jeda di samping reel. Ketuk untuk menjeda reel atau memutarnya lagi. Dengan Tampilkan jumlah tayangan di reel aktif, jumlah tayangan ada di bawahnya.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Pemutaran tidak berubah
@@ -3684,13 +3684,13 @@ Other labels	Label lain
 Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Tidak ada yang dipilih. Satu label tetap sendiri di baris itu, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
 # context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
 Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Menghapus: %1$s. Label yang Anda biarkan tampil sendiri, dan "Bersponsor" dan "Kemitraan berbayar" tetap ada.
-# context: #771: a switch in ModernInsta's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+# context: #771: a switch in Hush+'s Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
 Hide hashtags in captions	Sembunyikan tagar di keterangan
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Feed settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Feed settings; mentions are @names
 Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Menghapus #tagar dari keterangan postingan di feed Anda. Sebutan dan tautan tetap ada, dan menyalin atau membagikan postingan tetap memberi seluruh keterangannya.
-# context: #771: the summary of Hide hashtags in captions in ModernInsta's Reels settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in Hush+'s Reels settings; mentions are @names
 Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Menghapus #tagar dari keterangan reel. Sebutan dan tautan tetap ada, dan menyalin atau membagikan reel tetap memberi seluruh keterangannya.
-# context: #771: a choice under Expand captions on reels in ModernInsta's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+# context: #771: a choice under Expand captions on reels in Hush+'s Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
 Lines before "more"	Baris sebelum "selengkapnya"
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	Aktifkan Bentangkan keterangan di reel untuk menggunakan pilihan ini.
@@ -3702,7 +3702,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Sembunyikan cerita terbaru di Pencarian
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Menghapus baris lingkaran cerita Terbaru dari Pencarian sebelum Anda mengetik, termasuk judulnya. Pencarian terbaru yang tampil sebagai daftar tetap ada.
-# context: Title of a choice under Stories: where ModernInsta's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+# context: Title of a choice under Stories: where Hush+'s Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
 Where story buttons sit	Letak tombol cerita
 # context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
 In the header	Di header
@@ -3710,13 +3710,13 @@ In the header	Di header
 By your thumb	Dekat jempol
 # context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
 In the story menu	Di menu cerita
-# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are ModernInsta's buttons, the three dots are Instagram's story menu
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are Hush+'s buttons, the three dots are Instagram's story menu
 Mark as seen and Download sit at the top of a story, beside the three dots.	Tandai sudah dilihat dan Unduh ada di bagian atas cerita, di samping tiga titik.
 # context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
 Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Tandai sudah dilihat dan Unduh keluar dari cerita dan menjadi baris di menu tiga titiknya, dengan Tandai sudah dilihat paling atas.
 # context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
 Turn on Mark as seen button or Download button on stories to use this choice.	Aktifkan Tombol Tandai sudah dilihat atau Tombol Unduh di cerita untuk memakai pilihan ini.
-# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes ModernInsta's Mark as seen back
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes Hush+'s Mark as seen back
 Undo Mark as seen	Urungkan Tandai sudah dilihat
 # context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
 Marked as seen	Ditandai sudah dilihat
@@ -3724,7 +3724,7 @@ Marked as seen	Ditandai sudah dilihat
 No longer marked as seen	Tidak lagi ditandai sudah dilihat
 # context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
 Story menu, @1 mention	Menu cerita, @1 sebutan
-# context: Summary of Where the mention pill goes set to the story menu; the pill is ModernInsta's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+# context: Summary of Where the mention pill goes set to the story menu; the pill is Hush+'s count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Label keluar dari cerita. Jumlahnya menjadi baris pertama di menu tiga titik cerita, seperti @1 sebutan, dan daftarnya terbuka dari bagian bawah layar. Cerita yang tidak menyebut siapa pun tidak mendapat baris.
 # context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
 Menu order	Urutan menu
@@ -3756,7 +3756,7 @@ That's their oldest reel	Itu reel terlama mereka
 Stopped there, that took too long	Berhenti di sini, terlalu lama
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Simpan foto dan video chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a ModernInsta switch's name, as on its own row.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a Hush+ switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Menambahkan Simpan ke menu yang muncul saat Anda menahan foto atau video di chat. Yang dikirim sekali lihat atau bisa diputar ulang tidak pernah mendapatkannya, meski Simpan di chat aktif.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Pertahankan bilah tab di reel dari Pencarian
@@ -3806,10 +3806,10 @@ Skip the map's introduction	Lewati perkenalan Peta
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram menganggap perkenalan Peta sudah dilihat, jadi tidak muncul saat kamu membuka Pesan atau Peta. Peta tetap bisa dibuka.
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Menampilkan feed Anda secara buram di bawah bilah atas Beranda, seperti kaca buram. Pesan, Jelajahi, dan profil juga buram lembut tepat di bawah bilah atasnya.
-# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows Hush+'s own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Notifikasi singkat di atas bilah tab
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Pesan singkat ModernInsta sendiri, seperti "Tersimpan", muncul tepat di atas bilah tab dan tampil seperti bilah itu. Dengan "Bilah tab kaca" aktif, pesannya berupa kaca, dan saat nonaktif memakai warna bilah. Layar tanpa bilah tab dan pesan Instagram sendiri tetap di tempat biasanya.
+Hush+'s own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Pesan singkat Hush+ sendiri, seperti "Tersimpan", muncul tepat di atas bilah tab dan tampil seperti bilah itu. Dengan "Bilah tab kaca" aktif, pesannya berupa kaca, dan saat nonaktif memakai warna bilah. Layar tanpa bilah tab dan pesan Instagram sendiri tetap di tempat biasanya.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Bilah status tembus pandang di Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3822,10 +3822,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Tepi lebih terang pada menu kaca
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Memberi menu kaca tepi yang lebih terang dan lebar, agar menu gelap tidak menyatu dengan layar hitam.
-# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts Hush+'s own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	Dialog kaca
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Dialog milik ModernInsta sendiri, seperti yang bertanya sebelum daftar dimuat ulang atau panggilan dimulai, terbuka di atas kaca membulat yang sama dengan menu.
+Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Dialog milik Hush+ sendiri, seperti yang bertanya sebelum daftar dimuat ulang atau panggilan dimulai, terbuka di atas kaca membulat yang sama dengan menu.
 # context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
 Keep hidden accounts' reels	Tetap tampilkan reel akun tersembunyi
 # context: Feed: help for Keep hidden accounts' reels (#1056)
@@ -3868,10 +3868,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	Jangan sarankan postingan dari akun ini
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Pengaturan ini terkunci. Ketuk untuk membukanya dengan sidik jari, wajah, atau kunci ponsel.
-# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the Hush+ PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	Pengaturan ini terkunci. Ketuk untuk membukanya dengan PIN kamu.
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
-Unlock ModernInsta settings	Buka kunci pengaturan ModernInsta
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked Hush+ settings (discussion #1085)
+Unlock Hush+ settings	Buka kunci pengaturan Hush+
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	Geser untuk menjelajah cerita
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3880,7 +3880,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	Suka di menu profil
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Menambahkan Suka di bagian atas layar yang dibuka oleh tiga garis di profil Anda. Membuka postingan dan reel yang Anda sukai, layar yang sama dengan yang ditampilkan Aktivitas Anda.
-# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row Hush+ adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	Suka
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Tidak dapat membuka Suka.
@@ -3902,8 +3902,8 @@ Created: %1$s	Dibuat: %1$s
 Newest story: %1$s	Cerita terbaru: %1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	Setel ulang semua pengaturan
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Mengembalikan setiap pengaturan seperti bawaan ModernInsta. Kunci, Jeda, font, dan gambar tetap seperti semula, begitu juga profil tersimpan.
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause Hush+ switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how Hush+ comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Mengembalikan setiap pengaturan seperti bawaan Hush+. Kunci, Jeda, font, dan gambar tetap seperti semula, begitu juga profil tersimpan.
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	Semua pengaturan sudah memakai bawaannya.
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

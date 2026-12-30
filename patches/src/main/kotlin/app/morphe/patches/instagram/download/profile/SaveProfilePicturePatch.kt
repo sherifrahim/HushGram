@@ -96,7 +96,7 @@ val saveProfilePicturePatch = bytecodePatch(
     name = "Save profile picture",
     description = "Adds Save profile picture, View profile picture, Copy username, Copy full name and Copy bio " +
         "to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. " +
-        "Turn it on in ModernInsta settings > Downloads.",
+        "Turn it on in Hush+ settings > Downloads.",
     default = true,
 ) {
     category("Downloads")

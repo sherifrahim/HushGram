@@ -109,7 +109,7 @@ public final class FamilyNames {
     public static final String REFRESH_RATE = "Use the highest refresh rate";
     public static final String EMOJI_STYLE = "Emoji style";
     public static final String ACCENT_COLOR = "Accent color";
-    public static final String LAUNCH_SCREEN = "ModernInsta launch screen";
+    public static final String LAUNCH_SCREEN = "Hush+ launch screen";
     /** Not a patch: the black under the system bars round a story, in every build (#666). */
     public static final String STORY_BANDS = "Black strips round stories";
     public static final String HEADER_TEXT = "Home header text";

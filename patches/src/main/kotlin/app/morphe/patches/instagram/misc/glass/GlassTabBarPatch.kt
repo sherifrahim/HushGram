@@ -72,7 +72,7 @@ val glassTabBarPatch = bytecodePatch(
         "With the liquid look on, `Keep Search in the pill` keeps Search with the other tabs. " +
         "With it off, `Shrink the pill as you scroll` makes the pill smaller while you scroll down, " +
         "and `Material look` makes it a solid pill in your phone's colors. " +
-        "Starts off. Turn it on in ModernInsta settings > Tab bar, then restart Instagram.",
+        "Starts off. Turn it on in Hush+ settings > Tab bar, then restart Instagram.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch)

@@ -109,7 +109,7 @@ val changeLikeAnimationPatch = bytecodePatch(
     name = "Change the like animation",
     description = "Lets you pick the animation that plays when you double tap a post to like it. The choices are " +
         "animations Instagram made for its Rings creators, or a picture or GIF from your phone. Starts off. " +
-        "Turn it on in ModernInsta settings > Reels.",
+        "Turn it on in Hush+ settings > Reels.",
     default = true,
 ) {
     category("Interaction")

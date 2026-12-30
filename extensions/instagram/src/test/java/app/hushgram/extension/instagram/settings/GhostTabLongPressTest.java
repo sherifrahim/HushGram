@@ -179,7 +179,7 @@ public class GhostTabLongPressTest {
         NavigationSettings.applyChoice();
         assertTrue(feed.performLongClick());
         shadowOf(Looper.getMainLooper()).idle();
-        assertFalse("ModernInsta opened instead", Settings.HIDE_TYPING.savedValue());
+        assertFalse("Hush+ opened instead", Settings.HIDE_TYPING.savedValue());
         assertEquals(0, stockFeed.get());
     }
 

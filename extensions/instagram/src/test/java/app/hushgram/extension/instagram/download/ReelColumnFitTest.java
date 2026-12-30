@@ -467,7 +467,7 @@ public class ReelColumnFitTest {
 
         ReelColumnFit.resetForTests();
         icon(300, 200);
-        assertEquals("read back from ModernInsta's store", learned, ReelColumnFit.shareForTests(), 0f);
+        assertEquals("read back from Hush+'s store", learned, ReelColumnFit.shareForTests(), 0f);
         assertEquals(px(Math.round(300 * learned)), sizes.size);
 
         Settings.SPEED_BUTTON_ON_REELS.save(true);

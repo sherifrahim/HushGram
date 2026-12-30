@@ -196,7 +196,7 @@ public class CommentGifFavoritesTest {
         assertArrayEquals(stills.still, kept.get(0).preview());
         assertArrayEquals(CommentGifStore.marshal(new CommentGifStoreTest.Model("gif-17", 200)), kept.get(0).parcel);
         File folder = CommentGifFavorites.folder(activity);
-        assertEquals("ModernInsta's own files", new File(activity.getFilesDir(), "hushgram-favorite-gifs"), folder);
+        assertEquals("Hush+'s own files", new File(activity.getFilesDir(), "hushgram-favorite-gifs"), folder);
 
         assertEquals("a favorite's menu offers to take it out", "Remove from favorite GIFs", label(rows(stock, comment).get(1)));
     }

@@ -386,7 +386,7 @@ private fun CharSequence.width() = if (toString() == "J" || toString() == "D") 2
 val homeReelsBelowNamePatch = bytecodePatch(
     name = "Reels on Home below the name",
     description = "Shows reels on Home like other posts, with the name and the three-dot menu above the " +
-        "whole video instead of on top of it. Starts off. Turn it on in ModernInsta settings > Feed and Reels.",
+        "whole video instead of on top of it. Starts off. Turn it on in Hush+ settings > Feed and Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

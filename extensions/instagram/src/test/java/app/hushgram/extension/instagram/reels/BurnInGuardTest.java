@@ -480,7 +480,7 @@ public class BurnInGuardTest {
         BurnInGuard.resumed(activity);
         content.setTranslationY(40f);
         BurnInGuard.paused(activity);
-        assertEquals("not ModernInsta's to put back", 40f, content.getTranslationY(), 0f);
+        assertEquals("not Hush+'s to put back", 40f, content.getTranslationY(), 0f);
     }
 
     @Test public void pauseHushGramPutsEverythingBack() {
@@ -626,7 +626,7 @@ public class BurnInGuardTest {
         tapOn(save);
         assertDimmed("Save");
         tapOn(download);
-        assertDimmed("ModernInsta's Download");
+        assertDimmed("Hush+'s Download");
 
         tapOn(like);
         assertUp("Like");

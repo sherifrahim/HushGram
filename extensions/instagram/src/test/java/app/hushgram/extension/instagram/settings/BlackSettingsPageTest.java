@@ -195,7 +195,7 @@ public class BlackSettingsPageTest {
         assertFalse("nothing to tap", header.isSelectable());
         View view = render(header, null);
         TextView name = view.findViewWithTag(SettingsHeader.NAME);
-        assertEquals("ModernInsta", name.getText().toString());
+        assertEquals("Hush+", name.getText().toString());
         assertFalse("#970: plain bold, no gradient", ShimmerTitle.wears(name));
         assertEquals(ScreenColors.current().title, name.getCurrentTextColor());
         assertTrue(name.isAccessibilityHeading());

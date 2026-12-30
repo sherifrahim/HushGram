@@ -188,7 +188,7 @@ val reelTapAndVolumePatch = bytecodePatch(
     name = "Control taps and volume on Reels",
     description = "Lets you choose what a single tap on a reel does: Instagram's default, pause, mute, or keep playing. " +
         "Can also keep a reel muted when you press volume up. Both start at Instagram's behavior. " +
-        "Choose them in ModernInsta settings > Playback.",
+        "Choose them in Hush+ settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch)

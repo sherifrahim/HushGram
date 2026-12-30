@@ -268,7 +268,7 @@ public final class ReelAutoScroll {
         try {
             HookStatus.invoked(FamilyNames.REEL_AUTO_SCROLL);
             if (offered || !advancing.getAsBoolean()) return offered;
-            Logger.printInfo(() -> "Reel auto scroll: Instagram doesn't offer it here, building its scroller for ModernInsta's switches");
+            Logger.printInfo(() -> "Reel auto scroll: Instagram doesn't offer it here, building its scroller for Hush+'s switches");
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_AUTO_SCROLL, "auto scroll install", failure);
@@ -434,7 +434,7 @@ public final class ReelAutoScroll {
         Logger.printInfo(() -> "Reel auto scroll: answer since start, Instagram says " + (scrolling ? "on" : "off")
                 + (learns ? ", keep switch " + (keeping ? "on" : "off") + ", move on switch " + (moving ? "on" : "off")
                         + ", last left " + (left ? "on" : "off")
-                        : ", ModernInsta paused or settings not read yet"));
+                        : ", Hush+ paused or settings not read yet"));
     }
 
     /** Whether the memory may follow Instagram: the settings are read and HushGram isn't paused. */

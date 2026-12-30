@@ -131,7 +131,7 @@ internal fun BytecodePatchContext.writeLinkViewerCall(route: Method) {
 val reelLinkTabBarPatch = bytecodePatch(
     name = "Keep the tab bar on reel links",
     description = "A reel link you open from another app plays on the tab you were on, with the tab bar under it. " +
-        "Back goes back to that tab. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "Back goes back to that tab. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -178,7 +178,7 @@ internal fun BytecodePatchContext.keepKeyboardDown(site: AutoShowSite) {
 val commentKeyboardPatch = bytecodePatch(
     name = "Open comments without the keyboard",
     description = "Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up. " +
-        "Starts off. Turn it on in ModernInsta settings > Comments.",
+        "Starts off. Turn it on in Hush+ settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

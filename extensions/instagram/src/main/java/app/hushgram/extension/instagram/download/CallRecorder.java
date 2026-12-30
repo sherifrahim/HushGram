@@ -784,7 +784,7 @@ public final class CallRecorder {
             this.app = app;
             this.api = api;
             this.people = people;
-            thread = new HandlerThread("ModernInsta call recorder", Process.THREAD_PRIORITY_AUDIO);
+            thread = new HandlerThread("Hush+ call recorder", Process.THREAD_PRIORITY_AUDIO);
             thread.start();
             handler = new Handler(thread.getLooper());
         }

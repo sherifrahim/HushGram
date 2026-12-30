@@ -165,7 +165,7 @@ public final class PhoneLayout {
     }
 
     /** Whether the phone has a hinge sensor, the way Instagram itself tells a foldable. Read once. */
-    private static boolean hinged() {
+    public static boolean hinged() {
         Boolean known = hinge;
         if (known != null) return known;
         Context context = Utils.getContext();

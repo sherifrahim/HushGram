@@ -210,7 +210,7 @@ public class SeenChoiceButtonTest {
         assertNotNull(popup);
         Menu menu = popup.getMenu();
         assertEquals(3, menu.size());
-        assertEquals("Use the ModernInsta setting", String.valueOf(menu.getItem(0).getTitle()));
+        assertEquals("Use the Hush+ setting", String.valueOf(menu.getItem(0).getTitle()));
         assertEquals("Always hold Seen in this chat", String.valueOf(menu.getItem(1).getTitle()));
         assertEquals("Always send Seen in this chat", String.valueOf(menu.getItem(2).getTitle()));
         assertTrue(menu.getItem(0).isChecked());

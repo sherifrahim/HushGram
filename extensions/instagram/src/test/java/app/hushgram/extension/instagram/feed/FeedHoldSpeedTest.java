@@ -383,7 +383,7 @@ public class FeedHoldSpeedTest {
         Settings.HOLD_FEED_VIDEO_KEEP.save(true);
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertEquals("Hold for 2x on feed videos is off or ModernInsta is paused", FeedHoldSpeed.labelDeclined(video, fast));
+        assertEquals("Hold for 2x on feed videos is off or Hush+ is paused", FeedHoldSpeed.labelDeclined(video, fast));
         FeedHoldSpeed.keptLabel(video, fast);
         assertNull("paused", FeedHoldSpeed.labelFor(fast));
         BaseSettings.PAUSED.save(false);

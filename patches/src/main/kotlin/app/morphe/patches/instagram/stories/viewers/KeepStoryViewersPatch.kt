@@ -83,7 +83,7 @@ val keepStoryViewersPatch = bytecodePatch(
     description = "Keeps a list on your phone of who viewed each of your stories, from the viewer list Instagram " +
         "already shows you, and sets it beside your followers. It can also put a search bar back on that viewer list. " +
         "Nothing extra is asked of Instagram. Starts off. " +
-        "Turn it on in ModernInsta settings > Stories.",
+        "Turn it on in Hush+ settings > Stories.",
     default = true,
 ) {
     category("Downloads")

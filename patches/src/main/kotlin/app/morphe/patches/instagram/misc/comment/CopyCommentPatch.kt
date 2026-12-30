@@ -17,7 +17,7 @@ val copyCommentPatch = bytecodePatch(
     name = "Copy comment",
     description = "Adds Copy and Copy username to the menu you get on a comment, so you can copy its text or the " +
         "commenter's username. It can also add View profile, and Translate where Instagram offers it. Starts off. " +
-        "Turn it on in ModernInsta settings > Comments.",
+        "Turn it on in Hush+ settings > Comments.",
     default = true,
 ) {
     category("Comments")

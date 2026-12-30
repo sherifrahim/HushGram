@@ -108,7 +108,7 @@ A chat you open stays unread in your messages on this phone until you long press
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	У уведомлений о сообщениях появляется кнопка всплывающих чатов Android, чтобы чат можно было открывать поверх других приложений. Для скрытых и заблокированных чатов не работает. Требуется Android 11 или новее.
 A check mark shows at the top of a chat while it hasn't told the other person you've seen it. Tap it and they see Seen.	В верхней части чата отображается галочка, пока собеседнику не отправлен статус прочтения. Нажмите на неё, чтобы отметить чат как «Просмотрено».
 A click each time the highlight moves to another tab, even with the phone's touch sounds off. Silent and vibrate mode keep it quiet.	Щелчок при каждом переходе выделения на другую вкладку, даже если звуки нажатий на телефоне выключены. В беззвучном режиме и режиме вибрации не звучит.
-A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	Цвет в формате шести шестнадцатеричных цифр, например #4A6B82. ModernInsta сделает его темнее или светлее там, где это нужно для читаемости текста. Перезапустите Instagram, чтобы применить.
+A color as six hex digits, like #4A6B82. Hush+ makes it darker or lighter where text needs it. Restart Instagram to see it.	Цвет в формате шести шестнадцатеричных цифр, например #4A6B82. Hush+ сделает его темнее или светлее там, где это нужно для читаемости текста. Перезапустите Instagram, чтобы применить.
 A color as six hex digits, like #4A6B82. Saving it picks Custom under Ring color. Restart Instagram to see it.	Цвет в формате шести шестнадцатеричных цифр, например #4A6B82. После сохранения в пункте «Цвет кольца» будет выбран вариант «Свой». Перезапустите Instagram, чтобы применить.
 A color as six hex digits, like #4A6B82. Saving it picks Custom under Tint color.	Цвет в формате шести шестнадцатеричных цифр, например #4A6B82. После сохранения в пункте «Цвет оттенка» будет выбран вариант «Свой».
 A comment GIF you saved with Save comment photo, picked from your gallery in the comment box, goes up right away as the same GIF, animated. Other pictures go up as before.	GIF из комментария, сохранённая через «Сохранить фото из комментария» и выбранная из галереи в поле комментария, сразу отправляется как анимированная GIF. Остальные изображения отправляются как обычно.
@@ -125,7 +125,7 @@ A fainter bar and handle, so more of the video shows through.	Более про�
 A feed video that keeps playing at 2x shows a 2x label at the top until it goes back to normal speed.	Видео в ленте, продолжающее играть на скорости 2x, показывает значок «2x» вверху, пока скорость не вернётся к обычной.
 A feed video you hold for 2x keeps playing at 2x after you let go. Hold it again to go back to normal speed.	Видео в ленте, ускоренное удержанием до 2x, продолжит воспроизводиться на этой скорости после того, как вы отпустите палец. Удержите снова, чтобы вернуть обычную скорость.
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	Видео в ленте, которое вы пролистали, при возврате продолжит воспроизводиться с того же места, пока вы не закроете Instagram. Reels во вкладке Reels начинаются заново как обычно.
-A file named %1$s in %2$s paused ModernInsta.	Файл %1$s в папке %2$s поставил ModernInsta на паузу.
+A file named %1$s in %2$s paused Hush+.	Файл %1$s в папке %2$s поставил Hush+ на паузу.
 A finished story stays on screen until you tap or swipe. Turn this off for Instagram's timing.	Завершённая история остаётся на экране, пока вы не нажмёте или не смахнёте её. Выключите для стандартного переключения Instagram.
 A font file	Файл шрифта
 A frosted glass pill that blurs the photo under it. Before Android 12 it's see-through instead.	Плашка из матового стекла, размывающая фото под ней. На версиях до Android 12 она просто полупрозрачная.
@@ -137,8 +137,8 @@ A little higher	Чуть выше
 A little more	Чуть больше
 A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it, or keep holding, slide onto one and let go. Tap anywhere else or press Back to close them, or slide off them before you let go. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Удержание на Reels ставит ролик на паузу и показывает круглые кнопки вокруг пальца вместо меню Instagram. Нажмите на нужную кнопку или, не отпуская палец, проведите на неё и отпустите. Чтобы закрыть их, коснитесь в любом другом месте, нажмите «Назад» или уведите палец с кнопок, прежде чем отпустить. После закрытия Reels продолжит воспроизводиться, если ранее он не был на паузе. Если пунктов больше, чем вмещают кнопки, откроется обычное меню.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Долгое нажатие на логотип Instagram вверху на «Главной» открывает эти настройки. Если выключено, используется стандартное действие Instagram.
-A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	Долгое нажатие на кнопку меню (три полоски в правом верхнем углу вашего профиля) открывает ModernInsta. Обычное нажатие по-прежнему открывает меню Instagram, а чужие профили не меняются.
-A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	Ваше собственное название вверху главной страницы ModernInsta вместо «ModernInsta». До %1$d символов. Оставьте пустым, чтобы вернуть ModernInsta.
+A long press on the menu button, the three lines at the top right of your own profile, opens Hush+. A tap still opens Instagram's menu, and other profiles stay the same.	Долгое нажатие на кнопку меню (три полоски в правом верхнем углу вашего профиля) открывает Hush+. Обычное нажатие по-прежнему открывает меню Instagram, а чужие профили не меняются.
+A name of your own at the top of Hush+'s main page, in place of Hush+. Up to %1$d characters. Leave it blank for Hush+.	Ваше собственное название вверху главной страницы Hush+ вместо «Hush+». До %1$d символов. Оставьте пустым, чтобы вернуть Hush+.
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	При паузе в Reels виден только кадр без большого значка паузы и кнопки звука. Нажмите на Reels, чтобы продолжить воспроизведение.
 A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	Публикация, которой вы делитесь в своей истории, получает более крупную карточку с мягкой тенью и полужирным именем, как на iPhone.
 A profile you open from a reel stays on the tab you're on, with the tab bar under it. Back goes back to the reel.	Профиль, открытый из Reels, остаётся на текущей вкладке с панелью вкладок внизу. Кнопка «Назад» возвращает к Reels.
@@ -163,7 +163,7 @@ A save stopped. Reopen the media and save again.	Сохранение прерв
 A save was interrupted	Сохранение было прервано
 A second color as six hex digits, like #FF8A00, that the ring fades into. Leave it empty for one solid color. Restart Instagram to see it.	Второй цвет в формате шести шестнадцатеричных цифр, например #FF8A00, в который переходит градиент кольца. Оставьте пустым для одного цвета. Перезапустите Instagram, чтобы применить.
 A see-through dark pill with white dots, so more of the photo shows.	Полупрозрачная тёмная плашка с белыми точками, чтобы было лучше видно фото.
-A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Короткий виброотклик при нажатии на любой значок «Скачать» ModernInsta: рядом с публикацией или Reels, в истории или на странице аудио. Ощутимость отклика по-прежнему зависит от настроек тактильной отдачи телефона.
+A short tick when you tap one of Hush+'s Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Короткий виброотклик при нажатии на любой значок «Скачать» Hush+: рядом с публикацией или Reels, в истории или на странице аудио. Ощутимость отклика по-прежнему зависит от настроек тактильной отдачи телефона.
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	Смахивание вбок больше не переключает между «Главной», Reels и другими основными вкладками; нажимайте на панель вкладок. Камера отключается параметром «Отключить смахивание к камере».
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	Смахивание вбок на «Главной» больше не открывает камеру. Кнопка «+» и остальные способы открыть камеру работают как обычно.
 A smaller chip, centered under the profile picture. A profile with no room there gets the small chip under the counts.	Компактный значок по центру под фото профиля. Если там нет места, он отображается под счётчиками.
@@ -221,7 +221,7 @@ Add .ttf or .otf files from your phone. Uncheck one to take it out.	Добавь
 Add a fingerprint or face in your phone's settings first.	Сначала добавьте отпечаток пальца или лицо в настройках телефона.
 Add a font file	Добавить файл шрифта
 Add a username	Добавить имя пользователя
-Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	Добавлять текущие дату и время при экспорте настроек. Если выключено, используется имя ModernInsta-settings.json.
+Add the current date and time when exporting settings. Off keeps HushPlus-settings.json.	Добавлять текущие дату и время при экспорте настроек. Если выключено, используется имя HushPlus-settings.json.
 Add the source to saved photos and videos	Добавлять источник к сохранённым фото и видео
 Add to Stories priority	Добавить в приоритет историй
 Add to channel	Добавить в канал
@@ -248,7 +248,7 @@ Adds Download to the menu of a post in your feed with a video. Uses the quality 
 Adds Download to the menu of anyone's story, photo or video, saved at your download quality. Off or paused, Instagram's own menu returns.	Добавляет «Скачать» в меню любой истории (фото или видео), сохраняя в выбранном качестве. Если выключено или на паузе, возвращается стандартное меню Instagram.
 Adds Follows you or Doesn't follow you beside the name on someone's profile, after their pronouns if they've set any. Nothing shows until Instagram has checked.	Добавляет пометку «Подписан(а) на вас» или «Не подписан(а) на вас» рядом с именем в чужом профиле (после местоимений, если они указаны). Пока Instagram не проверит статус, ничего не отображается.
 Adds Interested to the three-dot menu of posts and reels that leave it out, like reels from accounts you follow.	Добавляет «Интересно» в меню трёх точек для публикаций и Reels, где его нет, например для роликов от ваших подписок.
-Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Добавляет «Выйти» после настроек ModernInsta в списке, открываемом кнопкой меню в шапке «Главной». Запускает стандартный выход из аккаунта Instagram.
+Adds Log out after Hush+ settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Добавляет «Выйти» после настроек Hush+ в списке, открываемом кнопкой меню в шапке «Главной». Запускает стандартный выход из аккаунта Instagram.
 Adds Playback speed to a feed video's menu. Pick a speed from 0.5x to 3x for the video that's playing.	Добавляет «Скорость воспроизведения» в меню видео в ленте. Позволяет выбрать скорость от 0.5x до 3x для текущего видео.
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Добавляет «Скорость воспроизведения» в меню трёх точек Reels (от 0.5x до 3x). Если включено «Сохранять скорость Reels», следующие ролики тоже будут воспроизводиться с ней.
 Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x. Later video stories keep the speed you pick until you change it or restart Instagram.	Добавляет «Скорость воспроизведения» в меню трёх точек видеоистории с вариантами 1x, 1.5x и 2x. Следующие видеоистории сохраняют выбранную скорость до её изменения или перезапуска Instagram.
@@ -269,11 +269,11 @@ Adds a Messages button at the top of Home when Instagram moved Messages to your 
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	Добавляет кнопку «Запись» на экран звонка. Сохраняет звук звонка (обе стороны) в аудиофайл на телефоне. В некоторых странах требуется согласие всех участников звонка на запись.
 Adds a bookmark to the tabs on your own profile that opens Saved. Restart Instagram after changing it.	Добавляет значок закладки на вкладки вашего профиля для открытия «Сохранённого». После изменения перезапустите Instagram.
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	Добавляет значок часов вверху на «Главной» для открытия истории просмотров в одно нажатие. Перезапустите Instagram, чтобы увидеть изменения.
-Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	Добавляет шестерёнку вверху на «Главной» для открытия настроек ModernInsta. Перезапустите Instagram, чтобы увидеть изменения.
+Adds a gear at the top of Home that opens Hush+ settings. Restart Instagram to see the change.	Добавляет шестерёнку вверху на «Главной» для открытия настроек Hush+. Перезапустите Instagram, чтобы увидеть изменения.
 Adds a ghost button at the top of Home, next to Messages when it's there and at the end of the buttons when it isn't. Tap it to turn Ghost mode on or off. Restart Instagram to see the change.	Добавляет кнопку призрака вверху на «Главной» (рядом с «Сообщениями», если они там есть, или в конце списка кнопок). Нажмите, чтобы включить или выключить режим призрака. Перезапустите Instagram, чтобы увидеть изменения.
 Adds a magnifier at the top of Home that opens Search, like the Search tab does. It works with the Search tab hidden too. Restart Instagram to see the change.	Добавляет значок лупы вверху на «Главной» для открытия поиска, как на вкладке «Интересное». Работает, даже если сама вкладка скрыта. Перезапустите Instagram, чтобы увидеть изменения.
 Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Добавляет кнопку карты в верхнюю панель вкладки «Поиск». Она открывает встроенную карту Instagram, где можно найти место и посмотреть публикации рядом с ним.
-Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	Добавляет кнопку меню вверху на «Главной» с историей просмотров, режимом призрака и настройками ModernInsta. Перезапустите Instagram, чтобы увидеть изменения.
+Adds a menu button at the top of Home with your viewing history, Ghost mode and Hush+ settings. Restart Instagram to see the change.	Добавляет кнопку меню вверху на «Главной» с историей просмотров, режимом призрака и настройками Hush+. Перезапустите Instagram, чтобы увидеть изменения.
 Adds a row next to Download on a reel and a feed video that plays it in an app you pick, such as VLC. The player streams it from Instagram's servers.	Добавляет рядом с «Скачать» на Reels и видео в ленте пункт для воспроизведения в выбранном приложении, например VLC. Плеер загружает видео напрямую с серверов Instagram.
 Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it. Replies you haven't opened aren't searched.	Добавляет строку поиска над комментариями к публикации. Введите слово или имя, и список прокрутится к следующему совпадению. Нераскрытые ответы не просматриваются.
 Adds a search box above your blocked accounts in Instagram's settings. It finds them by username or name, and loads the rest of your list as you type.	Добавляет строку поиска над заблокированными аккаунтами в настройках Instagram. Ищет по имени пользователя или имени и подгружает остальную часть списка по мере ввода.
@@ -365,7 +365,7 @@ Bigger seek bar on reels	Увеличенная полоса перемотки 
 Biggest: %1$s.	Максимум: %1$s.
 Bio	Био
 Bio copied	Био скопировано
-Black rows and dialogs, with ModernInsta's name at the top.	Чёрные строки и диалоговые окна с названием ModernInsta вверху.
+Black rows and dialogs, with Hush+'s name at the top.	Чёрные строки и диалоговые окна с названием Hush+ вверху.
 Black settings page	Чёрная страница настроек
 Blend	Blend
 Blend post edges	Смягчать края публикаций
@@ -427,7 +427,7 @@ Chat bubbles	Всплывающие чаты
 Chat groups	Группы чатов
 Chat history	История чата
 Chat menu buttons	Кнопки меню чата
-Chat saved in Downloads/ModernInsta.	Чат сохранён в Downloads/ModernInsta.
+Chat saved in Downloads/HushPlus.	Чат сохранён в Downloads/HushPlus.
 Chat saved in the app's Download folder.	Чат сохранён в папке загрузок приложения.
 Choose Seen in each chat	Выбор «Просмотрено» для каждого чата
 Choose a file for the settings export.	Выберите файл для экспорта настроек.
@@ -530,7 +530,7 @@ Couldn't copy the media link	Не удалось скопировать ссыл
 Couldn't copy the username	Не удалось скопировать имя пользователя
 Couldn't copy this screen	Не удалось скопировать экран
 Couldn't download the emoji. Try again.	Не удалось скачать эмодзи. Попробуйте снова.
-Couldn't export ModernInsta settings. Try another file.	Сбой экспорта ModernInsta. Другой файл.
+Couldn't export Hush+ settings. Try another file.	Сбой экспорта Hush+. Другой файл.
 Couldn't find the reel you came from	Не удалось найти исходный Reels
 Couldn't find this chat's messages.	Не удалось найти сообщения этого чата.
 Couldn't finish that change. Showing what's saved.	Сбой изменения. Показаны старые данные.
@@ -559,7 +559,7 @@ Couldn't save the chat.	Не удалось сохранить чат.
 Couldn't save the choice	Не удалось сохранить выбор
 Couldn't save the diagnostic report. Try again.	Отчёт не сохранён. Попробуйте снова.
 Couldn't save the picture.	Не удалось сохранить изображение.
-Quality not saved. Set it in ModernInsta settings.	Сбой качества. Задайте в ModernInsta.
+Quality not saved. Set it in Hush+ settings.	Сбой качества. Задайте в Hush+.
 Couldn't save the settings. The previous values were restored.	Не удалось сохранить настройки. Восстановлены прежние значения.
 Couldn't save the video.	Не удалось сохранить видео.
 Couldn't send	Не удалось отправить
@@ -568,7 +568,7 @@ Couldn't start recording this call	Не удалось начать запись
 Couldn't start that. Try again.	Не удалось запустить. Попробуйте снова.
 Couldn't start the report export. Try again shortly.	Сбой экспорта отчёта. Повторите позже.
 Couldn't translate the comment	Не удалось перевести комментарий
-Couldn't turn ModernInsta back on. Try again.	Не удалось снова включить ModernInsta. Повторите.
+Couldn't turn Hush+ back on. Try again.	Не удалось снова включить Hush+. Повторите.
 Couldn't update favorite GIFs	Не удалось обновить избранные GIF
 Couldn't update remembered playback positions.	Не удалось обновить позиции видео.
 Couldn't use that file. Your settings haven't changed.	Файл не подошёл. Настройки прежние.
@@ -717,11 +717,11 @@ Experimental. An Ultra HDR photo you post keeps its gain map on Android 14 and n
 Explore	Интересное
 Explore asks for the grid that isn't personalized every time it opens, and stays on it past ten minutes. Instagram only promises that grid in the EU.	Раздел «Интересное» при каждом открытии запрашивает неперсонализированную сетку и сохраняет её дольше десяти минут. Instagram гарантирует такую сетку только в ЕС.
 Explore without personalization	«Интересное» без персонализации
-Export ModernInsta settings	Экспортировать настройки ModernInsta
+Export Hush+ settings	Экспортировать настройки Hush+
 Export a chat as text	Экспортировать чат как текст
 Export chat	Экспортировать чат
 Export diagnostic report	Экспортировать диагностический отчёт
-Exporting ModernInsta settings...	Экспорт настроек ModernInsta...
+Exporting Hush+ settings...	Экспорт настроек Hush+...
 Expressive	Выразительный
 Extra tall	Очень высокая
 Facebook	Facebook
@@ -841,7 +841,7 @@ Ghost mode button on Home's header	Кнопка «Режим призрака» 
 Ghost mode is off, and so is each of its switches.	Режим призрака и все его переключатели выключены.
 Ghost mode is on, and so is each of its switches.	Режим призрака и все его переключатели включены.
 Ghost mode needs at least one switch to turn.	Для режима призрака нужен хотя бы один переключатель.
-Ghost mode partly changed. Check ModernInsta settings.	Призрак изменён частично. См. ModernInsta.
+Ghost mode partly changed. Check Hush+ settings.	Призрак изменён частично. См. Hush+.
 Ghost mode partly changed. Check the switches below.	Призрак изменён частично. См. ниже.
 Gives Search and your messages a plain search bar and removes Meta AI's buttons, follow-up bar and inbox row. Restart Instagram to see the change.	Возвращает обычную строку поиска в «Поиске» и «Сообщениях», убирает кнопки Meta AI, панель уточняющих запросов и строку во входящих. Перезапустите Instagram, чтобы увидеть изменения.
 Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.	Делает верхнюю панель и панель сообщений в чате матовым стеклом, а кнопки «Назад», звонка и видеозвонка помещает в круглые стеклянные кнопки. Применится при следующем открытии чата. Для размытия нужен Android 12 или новее.
@@ -863,7 +863,7 @@ Glow speed	Скорость свечения
 Glow spread	Радиус свечения
 Going to that date	Переход к этой дате
 Gold	Золотой
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play не будет предлагать обновления от Meta поверх этой сборки. Чтобы вернуться к обычному Instagram, сначала удалите эту версию, что сотрёт данные Instagram на телефоне. В следующих сборках ModernInsta также нужно включать «Изменить код версии», иначе они не установятся поверх этой.
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later Hush+ builds need Change version code too, or they won't install over this one.	Google Play не будет предлагать обновления от Meta поверх этой сборки. Чтобы вернуться к обычному Instagram, сначала удалите эту версию, что сотрёт данные Instagram на телефоне. В следующих сборках Hush+ также нужно включать «Изменить код версии», иначе они не установятся поверх этой.
 Google services go through microG-RE	Сервисы Google работают через microG-RE
 Google's emoji everywhere	Эмодзи Google везде
 Got it	Понятно
@@ -1030,7 +1030,7 @@ Hide the Explore grid	Скрыть сетку «Интересного»
 Hide the Follow button	Скрыть кнопку «Подписаться»
 Hide the Friends tab on Reels	Скрыть вкладку «Друзья» в Reels
 Hide the Home tab	Скрыть вкладку «Главная»
-Hide the ModernInsta row in Instagram's menu	Скрыть пункт ModernInsta в меню Instagram
+Hide the Hush+ row in Instagram's menu	Скрыть пункт Hush+ в меню Instagram
 Hide the Join bar on channel posts	Скрыть панель «Присоединиться» в постах каналов
 Hide the Like button	Скрыть кнопку «Нравится»
 Hide the Like button on reels	Скрыть кнопку «Нравится» в Reels
@@ -1158,30 +1158,30 @@ Home, Search and Explore blur softly at the top and bottom of the screen, and Se
 How far a photo or video you're saving has got, with a button to cancel it	Показывает прогресс сохранения фото или видео с кнопкой отмены
 How long until the story expires, like 18h 14m left. Older stories show the date and time.	Сколько осталось до истечения истории, например «осталось 18ч 14м». Для старых историй показываются дата и время.
 How the time shows	Формат времени
-How you open ModernInsta and lay out settings.	Как открывать ModernInsta и настраивать его вид.
-ModernInsta %1$s on Instagram %2$s	ModernInsta %1$s на Instagram %2$s
-ModernInsta PIN	PIN-код ModernInsta
-ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta больше не может получить доступ к %1$s, поэтому файлы сохраняются в Movies и Pictures. Выберите папку заново.
-ModernInsta is on	ModernInsta включён
-ModernInsta is paused	ModernInsta приостановлен
-ModernInsta launch screen	Экран запуска ModernInsta
-ModernInsta menu	Меню ModernInsta
-ModernInsta pauses when Instagram restarts.	ModernInsta приостановится после перезапуска Instagram.
-ModernInsta profile actions	Действия профиля ModernInsta
-ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta запоминает место остановки в последних 200 видео на 30 дней. Нажмите, чтобы очистить эти данные с устройства.
-ModernInsta saves	Сохранения ModernInsta
-ModernInsta settings	Настройки ModernInsta
-ModernInsta settings are locked	Настройки ModernInsta заблокированы
-ModernInsta settings couldn't open	Не удалось открыть настройки ModernInsta
-ModernInsta settings exported.	Настройки ModernInsta экспортированы.
-ModernInsta turns back on when Instagram restarts.	ModernInsta снова включится после перезапуска Instagram.
-ModernInsta's logo	Логотип ModernInsta
-ModernInsta's logo shows at the top of this page.	Вверху этой страницы отображается логотип ModernInsta.
-ModernInsta's own files take up %1$s.	Собственные файлы ModernInsta занимают %1$s.
-ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Всплывающие меню ModernInsta открываются на скруглённой стеклянной панели с размытием фона. Для размытия требуется Android 12 или новее.
+How you open Hush+ and lay out settings.	Как открывать Hush+ и настраивать его вид.
+Hush+ %1$s on Instagram %2$s	Hush+ %1$s на Instagram %2$s
+Hush+ PIN	PIN-код Hush+
+Hush+ can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	Hush+ больше не может получить доступ к %1$s, поэтому файлы сохраняются в Movies и Pictures. Выберите папку заново.
+Hush+ is on	Hush+ включён
+Hush+ is paused	Hush+ приостановлен
+Hush+ launch screen	Экран запуска Hush+
+Hush+ menu	Меню Hush+
+Hush+ pauses when Instagram restarts.	Hush+ приостановится после перезапуска Instagram.
+Hush+ profile actions	Действия профиля Hush+
+Hush+ remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	Hush+ запоминает место остановки в последних 200 видео на 30 дней. Нажмите, чтобы очистить эти данные с устройства.
+Hush+ saves	Сохранения Hush+
+Hush+ settings	Настройки Hush+
+Hush+ settings are locked	Настройки Hush+ заблокированы
+Hush+ settings couldn't open	Не удалось открыть настройки Hush+
+Hush+ settings exported.	Настройки Hush+ экспортированы.
+Hush+ turns back on when Instagram restarts.	Hush+ снова включится после перезапуска Instagram.
+Hush+'s logo	Логотип Hush+
+Hush+'s logo shows at the top of this page.	Вверху этой страницы отображается логотип Hush+.
+Hush+'s own files take up %1$s.	Собственные файлы Hush+ занимают %1$s.
+Hush+'s own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Всплывающие меню Hush+ открываются на скруглённой стеклянной панели с размытием фона. Для размытия требуется Android 12 или новее.
 Icons in the accent color	Значки в акцентном цвете
 If your account gets suspended	Если ваш аккаунт приостановили
-Import ModernInsta settings	Импортировать настройки ModernInsta
+Import Hush+ settings	Импортировать настройки Hush+
 Imported %1$d settings.	Импортировано настроек: %1$d.
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	Импортировано настроек: %1$d. Пропущено %2$d, неизвестных этой версии.
 In any Followers or Following list, hold a tab at the top to show everyone, only public accounts or only private ones. Accounts Instagram hasn't said either way about stay.	В любом списке «Подписчики» или «Подписки» удерживайте вкладку вверху, чтобы показать всех, только открытые или только закрытые аккаунты. Аккаунты, статус которых Instagram не уточнил, остаются.
@@ -1193,8 +1193,8 @@ Instagram accepts this build	Instagram принимает эту сборку
 Instagram blue	Синий Instagram
 Instagram can't read where the photos and videos in your gallery were taken.	Instagram не сможет узнать, где были сняты фото и видео в вашей галерее.
 Instagram can't read your phone's advertising ID or tell Android's ad services which ads you saw or tapped. The permissions for them are gone from this build.	Instagram не сможет считывать рекламный идентификатор вашего телефона и сообщать рекламным сервисам Android, какую рекламу вы видели или нажимали. Соответствующие разрешения удалены из этой сборки.
-Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Instagram три раза подряд вылетел или завис в течение минуты после запуска, поэтому ModernInsta приостановил работу.
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram запрещает модифицированные версии своего приложения и может приостановить или заблокировать аккаунт за их использование, иногда навсегда. Переключатели с красным «!» меняют данные, которые приложение отправляет в Meta (компанию, владеющую Instagram), поэтому Meta может заметить их включение. Оставьте их выключенными, если опасаетесь последствий. Если ваш аккаунт вам дорог, сначала проверьте ModernInsta на запасном аккаунте.
+Instagram crashed or froze within a minute of starting three times in a row, so Hush+ paused itself.	Instagram три раза подряд вылетел или завис в течение минуты после запуска, поэтому Hush+ приостановил работу.
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try Hush+ on a spare account first.	Instagram запрещает модифицированные версии своего приложения и может приостановить или заблокировать аккаунт за их использование, иногда навсегда. Переключатели с красным «!» меняют данные, которые приложение отправляет в Meta (компанию, владеющую Instagram), поэтому Meta может заметить их включение. Оставьте их выключенными, если опасаетесь последствий. Если ваш аккаунт вам дорог, сначала проверьте Hush+ на запасном аккаунте.
 Instagram doesn't notice when you take a screenshot, so whoever sent you a disappearing photo or video isn't told. Your screenshots save as usual.	Instagram не замечает, когда вы делаете снимок экрана, поэтому отправитель исчезающего фото или видео не получит уведомление. Ваши снимки сохраняются как обычно.
 Instagram goes through %1$s.	Instagram работает через %1$s.
 Instagram gradient on dark	Градиент Instagram на тёмном фоне
@@ -1207,7 +1207,7 @@ Instagram in pink	Розовый Instagram
 Instagram is locked	Instagram заблокирован
 Instagram isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you, and stories you've watched keep showing as new.	Instagram не получает сведений о том, какие истории вы смотрите, поэтому вас нет в списках зрителей. Ответы и реакции по-прежнему выдают вас, а просмотренные истории продолжают отображаться как новые.
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram не даёт экрану гаснуть, пока открыты Reels. Когда эта настройка включена, поставленный на паузу ролик позволяет экрану погаснуть по таймеру, а воспроизводимый удерживает экран включённым.
-Instagram kept crashing, so ModernInsta paused itself.	Сбои Instagram: ModernInsta на паузе.
+Instagram kept crashing, so Hush+ paused itself.	Сбои Instagram: Hush+ на паузе.
 Instagram locks as soon as you leave it or the screen turns off.	Instagram блокируется сразу, как только вы выходите из него или экран выключается.
 Instagram locks once you've been away from it for %1$s.	Instagram блокируется после того, как вы не пользовались им %1$s.
 Instagram logo on Home	Логотип Instagram на Главной
@@ -1223,7 +1223,7 @@ Instagram settings page	Страница настроек Instagram
 Instagram stopped loading older messages.	Instagram перестал загружать более старые сообщения.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram перестаёт показывать экран с сообщением о том, что версия слишком старая. Пропатченная сборка не обновляется сама, поэтому это позволяет продолжать пользоваться ею.
 Instagram wakes your phone every minute or two, screen off included, only to note that it is still running. This stops that. Messages, notifications and everything you see are unaffected.	Instagram будит телефон каждые одну-две минуты, даже с выключенным экраном, только чтобы отметить, что он ещё работает. Эта настройка отключает это. Сообщения, уведомления и всё видимое в приложении не затрагиваются.
-Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	На экране «Настройки и действия» Instagram строка ModernInsta скрывается, пока здесь включён другой способ открыть ModernInsta. Если все остальные способы выключены, строка возвращается.
+Instagram's Settings and activity screen leaves out the Hush+ row while another way here opens Hush+. With every other way off, the row comes back.	На экране «Настройки и действия» Instagram строка Hush+ скрывается, пока здесь включён другой способ открыть Hush+. Если все остальные способы выключены, строка возвращается.
 Instagram's choice	Выбор Instagram
 Instagram's colors	Цвета Instagram
 Instagram's dark mode uses pure black instead of its near-black gray, and so do the menus that slide up from the bottom. Buttons keep their own grays.	В тёмной теме Instagram использует чисто чёрный цвет вместо почти чёрного серого, как и выдвигающиеся снизу меню. Кнопки сохраняют свои оттенки серого.
@@ -1414,13 +1414,13 @@ Locked collections	Заблокированные подборки
 Log out	Выйти
 Log out in Home's menu	«Выйти» в меню Главной
 Logo and titles at the start	Логотип и заголовки в начале
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Долгое нажатие на «%1$s» открывает «Избранное» вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Если та же вкладка открывает ModernInsta, выбирает качество воспроизведения, включает режим невидимки или открывает сохранённые профили, эти действия имеют приоритет.
-Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Долгое нажатие на «%1$s» открывает ModernInsta вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Можно использовать только вкладки, отображаемые в вашем аккаунте.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	Долгое нажатие на «%1$s» открывает «Ваши сохранённые профили» вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Требуется включённая настройка «Сохранённые профили». Если та же вкладка открывает ModernInsta, выбирает качество воспроизведения или включает режим невидимки, эти действия имеют приоритет.
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Удерживайте «%1$s», чтобы открыть «Сохранённое» вместо обычного действия этой вкладки. Обычные нажатия и остальные вкладки не меняются. Если на эту же вкладку назначено открытие ModernInsta, выбор качества воспроизведения, «Режим призрака», «Сохранённые профили» или «Избранное», приоритет будет у них.
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Удерживайте «%1$s», чтобы открыть быстрый чат вместо обычного действия этой вкладки. Обычные нажатия и остальные вкладки не меняются. Если на эту же вкладку назначено открытие ModernInsta, выбор качества воспроизведения, «Режим призрака», «Сохранённые профили», «Избранное» или «Сохранённое», приоритет будет у них.
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	Долгое нажатие на «%1$s» открывает выбор качества воспроизведения вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Требуется включённая настройка «Качество воспроизведения по умолчанию». Если та же вкладка открывает ModernInsta, это действие имеет приоритет.
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	Долгое нажатие на «%1$s» включает или выключает режим невидимки вместо обычного действия вкладки, о чём появляется уведомление. Обычные нажатия и другие вкладки работают как раньше. Если та же вкладка открывает ModernInsta или выбирает качество воспроизведения, эти действия имеют приоритет.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Долгое нажатие на «%1$s» открывает «Избранное» вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Если та же вкладка открывает Hush+, выбирает качество воспроизведения, включает режим невидимки или открывает сохранённые профили, эти действия имеют приоритет.
+Long press %1$s to open Hush+ instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Долгое нажатие на «%1$s» открывает Hush+ вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Можно использовать только вкладки, отображаемые в вашем аккаунте.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens Hush+, picks the playback quality or turns Ghost mode, that comes first.	Долгое нажатие на «%1$s» открывает «Ваши сохранённые профили» вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Требуется включённая настройка «Сохранённые профили». Если та же вкладка открывает Hush+, выбирает качество воспроизведения или включает режим невидимки, эти действия имеют приоритет.
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Удерживайте «%1$s», чтобы открыть «Сохранённое» вместо обычного действия этой вкладки. Обычные нажатия и остальные вкладки не меняются. Если на эту же вкладку назначено открытие Hush+, выбор качества воспроизведения, «Режим призрака», «Сохранённые профили» или «Избранное», приоритет будет у них.
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens Hush+, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Удерживайте «%1$s», чтобы открыть быстрый чат вместо обычного действия этой вкладки. Обычные нажатия и остальные вкладки не меняются. Если на эту же вкладку назначено открытие Hush+, выбор качества воспроизведения, «Режим призрака», «Сохранённые профили», «Избранное» или «Сохранённое», приоритет будет у них.
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens Hush+, that comes first.	Долгое нажатие на «%1$s» открывает выбор качества воспроизведения вместо обычного действия вкладки. Обычные нажатия и другие вкладки работают как раньше. Требуется включённая настройка «Качество воспроизведения по умолчанию». Если та же вкладка открывает Hush+, это действие имеет приоритет.
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens Hush+ or picks the playback quality, that comes first.	Долгое нажатие на «%1$s» включает или выключает режим невидимки вместо обычного действия вкладки, о чём появляется уведомление. Обычные нажатия и другие вкладки работают как раньше. Если та же вкладка открывает Hush+ или выбирает качество воспроизведения, эти действия имеют приоритет.
 Long press a chat and tap Move to group to put it in a group you name. It leaves your main inbox. Long press the Messages button to show one group, or all chats. Groups stay on this phone.	Удерживайте чат и нажмите «Переместить в группу», чтобы добавить его в группу с вашим названием. Чат исчезнет из основного списка входящих. Удерживайте кнопку «Сообщения», чтобы показать одну группу или все чаты. Группы хранятся на этом телефоне.
 Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too.	Удерживайте чат в сообщениях и нажмите «Предпросмотр», чтобы прочитать последние сообщения без открытия чата и без отметки «Просмотрено». Оттуда же можно и ответить.
 Long press a chat to group it	Удерживайте чат, чтобы добавить в группу
@@ -1576,7 +1576,7 @@ No more matches	Больше совпадений нет
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	Уведомления ещё не просматривались. Откройте уведомления в Instagram один раз, затем вернитесь сюда.
 No one has left since then.	С тех пор никто не отписался.
 No one has viewed half of this period's stories yet.	Пока никто не посмотрел половину историй за этот период.
-No other way into ModernInsta is on, so the row stays in Instagram's menu.	Другие способы входа в ModernInsta выключены, поэтому пункт остаётся в меню Instagram.
+No other way into Hush+ is on, so the row stays in Instagram's menu.	Другие способы входа в Hush+ выключены, поэтому пункт остаётся в меню Instagram.
 No pages chosen	Страницы не выбраны
 No place set. Until there is one, Instagram is told 0, 0 while Spoof location is on.	Место не задано. Пока оно не выбрано, Instagram передаются координаты 0, 0 при включённой подмене геолокации.
 No reels on this profile	В этом профиле нет Reels
@@ -1687,7 +1687,7 @@ Open a chat in Instagram, then come back here to give it a picture of its own.	�
 Open a chat in Instagram, then come back here to hide it.	Откройте чат в Instagram, затем вернитесь сюда, чтобы скрыть его.
 Open a chat in Instagram, then come back here to lock it.	Откройте чат в Instagram, затем вернитесь сюда, чтобы заблокировать его.
 Open a chat in Instagram, then come back here to pin it.	Откройте чат в Instagram, затем вернитесь сюда, чтобы закрепить его.
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Откройте чат, нажмите кнопку часов рядом с кнопками звонка наверху или удерживайте имя чата и выберите «Экспорт чата». Весь чат сохранится в текстовый файл в папке «Загрузки/ModernInsta», по одной строке на сообщение. Пункт «Выбрать сообщения» в том же меню позволяет отмечать сообщения для копирования, отправки или сохранения.
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushPlus folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Откройте чат, нажмите кнопку часов рядом с кнопками звонка наверху или удерживайте имя чата и выберите «Экспорт чата». Весь чат сохранится в текстовый файл в папке «Загрузки/HushPlus», по одной строке на сообщение. Пункт «Выбрать сообщения» в том же меню позволяет отмечать сообщения для копирования, отправки или сохранения.
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	Откройте чат, нажмите кнопку часов рядом с кнопками звонка наверху или удерживайте имя чата и выберите «К первому сообщению» или «Перейти к дате». Чат сам загрузит старые сообщения со счётчиком и кнопкой «Отмена».
 Open a creator's profile from a reel, then their Reels tab, and it scrolls to that reel and labels it You just watched for a few seconds. A photo reel is found in their posts. Stop looking ends the search where it is.	Откройте профиль автора из Reels, затем вкладку Reels: список прокрутится к этому ролику и на несколько секунд отметит его надписью «Вы только что смотрели». Фото-Reels ищутся в его публикациях. «Остановить поиск» завершает поиск на текущем месте.
 Open a photo or video from a chat and swipe up for the next photo, video or shared post in that chat, in chat order. Swipe down to go back one. Back takes you to the chat.	Откройте фото или видео из чата и смахните вверх для перехода к следующему фото, видео или пересланной публикации в этом чате по порядку. Смахните вниз, чтобы вернуться назад. Кнопка «Назад» возвращает в чат.
@@ -1722,8 +1722,8 @@ Page %1$d, photo	Страница %1$d, фото
 Page %1$d, video	Страница %1$d, видео
 Page dots on a pill	Точки страниц в капсуле
 Pause	Пауза
-Pause ModernInsta	Приостановить ModernInsta
-Pause ModernInsta, lock these settings, or make a report when something breaks.	Приостановить ModernInsta, заблокировать эти настройки или отправить отчёт при сбое.
+Pause Hush+	Приостановить Hush+
+Pause Hush+, lock these settings, or make a report when something breaks.	Приостановить Hush+, заблокировать эти настройки или отправить отчёт при сбое.
 Pause a reel and Burn-in guard brings the buttons back to full brightness until you play it again or swipe on. The wait then starts over.	Поставьте Reels на паузу, и защита от выгорания вернёт кнопкам полную яркость, пока вы снова не запустите видео или не пролистаете дальше. Затем отсчёт начнётся заново.
 Pause and diagnostics	Пауза и диагностика
 Pause button in the reels window	Кнопка паузы в окне Reels
@@ -1752,8 +1752,8 @@ Pick a picture to show at the top of Home, in place of Instagram's logo or your 
 Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Выберите фото, GIF или короткое видео с телефона для отображения за сообщениями в каждом чате.
 Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Выберите фото, GIF или короткое видео только для %1$s. Оно будет показано там вместо общего фона чатов.
 Pick a picture, frame it and add it to your home screen as a shortcut to Instagram.	Выберите изображение, оформите его и добавьте на главный экран как ярлык для Instagram.
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	Выберите задержку от 1 до 72 часов, блокировку телефона или PIN-код ModernInsta. Пока настройки заблокированы, здесь ничего нельзя изменить, пока вы их не разблокируете.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and Hush+ PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a Hush+ PIN. Locked, nothing here changes until you unlock these settings.	Выберите задержку от 1 до 72 часов, блокировку телефона или PIN-код Hush+. Пока настройки заблокированы, здесь ничего нельзя изменить, пока вы их не разблокируете.
 Pick an animation. Until you do, the heart stays Instagram's.	Выберите анимацию. Пока она не выбрана, используется стандартное сердце Instagram.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Выберите кнопки из шапки чата, чтобы перенести их в одно меню с тремя точками в нужном порядке. Сейчас все кнопки остаются на панели.
 Pick friends	Выбрать друзей
@@ -1841,8 +1841,8 @@ Put accounts that don't follow you back first	Невзаимные подпис�
 Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Расставьте пункты меню с тремя точками в своём порядке. Сейчас во всех меню используется порядок Instagram.
 Put the sound button on the reel	Перенести кнопку звука на Reels
 Puts Activity, the screen the heart opens, on the tab bar before Profile. Tab order can move it, and Hide notifications on Home's header takes the heart away. Restart Instagram to see the change.	Добавляет «Действия» (экран, открываемый по сердечку) на панель вкладок перед «Профилем». Расположение можно изменить в «Порядке вкладок», а «Скрыть уведомления в шапке Главной» уберёт сердечко. Перезапустите Instagram для применения.
-Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Добавляет настройки ModernInsta в меню при долгом нажатии на значок Instagram. Если выключено, ярлык убирается из меню.
-Puts ModernInsta's logo and name back at the top of this page.	Возвращает логотип и название ModernInsta в верхнюю часть этой страницы.
+Puts Hush+ settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Добавляет настройки Hush+ в меню при долгом нажатии на значок Instagram. Если выключено, ярлык убирается из меню.
+Puts Hush+'s logo and name back at the top of this page.	Возвращает логотип и название Hush+ в верхнюю часть этой страницы.
 Puts Instagram's logo and every bar's title at the start of the bar, where Instagram used to show them. Turn it on if Instagram centers them for you. It wins over the centering switches above. Restart Instagram to see the change on Home.	Размещает логотип Instagram и заголовки всех панелей в начале строки, как было раньше. Включите, если Instagram выравнивает их по центру. Имеет приоритет над переключателями центрирования выше. Перезапустите Instagram, чтобы увидеть изменения на Главной.
 Puts Instagram's logo in the middle of the top of Home, even with header buttons hidden or added. A feed's name shown there is centered too. Restart Instagram to see the change.	Размещает логотип Instagram по центру вверху Главной, даже если кнопки шапки скрыты или добавлены. Показанное там название ленты тоже центрируется. Перезапустите Instagram для применения.
 Puts Messages on the tab bar, before Profile, if Instagram left it off yours. Tab order can move it. Restart Instagram to see the change.	Добавляет «Сообщения» на панель вкладок перед «Профилем», если Instagram убрал их. Положение можно изменить в «Порядке вкладок». Перезапустите Instagram для применения.
@@ -1856,7 +1856,7 @@ Puts a Not interested icon beside a reel, so one tap does what Not interested in
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	Добавляет строку поиска вверху списка просмотревших вашу историю. Поиск идёт по зрителям, уже загруженным Instagram на этот телефон.
 Puts a back and a next arrow on a carousel post's photos and videos. Tap one to move a page without swiping.	Добавляет стрелки «Назад» и «Вперёд» на фото и видео в карусели. Нажмите на них, чтобы перелистывать страницы без свайпа.
 Puts a border and Instagram's view once icon on a one-time photo or video in a chat, so you can tell it from the rest before you open it. Only how the chat looks changes.	Добавляет рамку и значок однократного просмотра Instagram на одноразовое фото или видео в чате, чтобы вы отличали его от остальных до открытия. Меняется только внешний вид чата.
-Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Добавляет кнопку рядом с тремя точками в профилях, открывающую действия профиля ModernInsta. Требуется включение «Сохранить фото профиля», «Просмотр фото профиля» или «Копировать имя и описание». Пункты в меню трёх точек также сохраняются.
+Puts a button next to the three dots on profiles that opens Hush+'s profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Добавляет кнопку рядом с тремя точками в профилях, открывающую действия профиля Hush+. Требуется включение «Сохранить фото профиля», «Просмотр фото профиля» или «Копировать имя и описание». Пункты в меню трёх точек также сохраняются.
 Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	Добавляет кнопки по левому и правому краям истории для перехода к предыдущей или следующей истории. Они работают и при включённом отключении боковых нажатий в историях.
 Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Добавляет календарь в верхнюю панель профиля. Выберите дату, и сетка публикаций перейдёт к этому дню, либо вкладка Reels прокрутится до него. Потяните публикации вниз, чтобы вернуться к новым.
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Добавляет значок скачивания под публикацией слева от «Сохранить», чтобы сохранять её в одно касание без открытия меню. В карусели спрашивает, сохранить только эту страницу или все. Требуется «Скачивание видео и фото из ленты».
@@ -1872,7 +1872,7 @@ Puts a speaker icon beside a reel. Tap it to turn the sound off or on while the 
 Puts a speed button at the top of a video story, beside the three dots. Tap it for 1.5x, again for 2x and once more for 1x. Later video stories keep the speed until you change it or restart Instagram. Ads play at normal speed.	Добавляет кнопку скорости вверху видеоистории рядом с тремя точками. Нажмите для 1.5x, ещё раз для 2x и снова для 1x. Выбранная скорость сохраняется для следующих видеоисторий до её смены или перезапуска Instagram. Реклама воспроизводится с обычной скоростью.
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Добавляет значок скорости рядом с Reels. Нажмите его, чтобы выбрать скорость от 0.5x до 3x. Если включено «Сохранять скорость Reels», следующие ролики тоже будут идти с ней.
 Puts an (i) next to the three dots on a profile that opens Instagram's About this account for that account. Instagram took its own away.	Добавляет кнопку (i) рядом с тремя точками в профиле, открывающую экран «Об этом аккаунте» от Instagram, который сам Instagram убрал.
-Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	Помещает каждую кнопку вверху Главной на круглую стеклянную подложку, включая кнопки ModernInsta.
+Puts each button at the top of Home on a round glass disc, Hush+'s own buttons included.	Помещает каждую кнопку вверху Главной на круглую стеклянную подложку, включая кнопки Hush+.
 Puts each page of reels in the order they were posted, newest on top.	Сортирует каждую страницу Reels по дате публикации, сначала самые новые.
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	Объединяет все уведомления Instagram в одну группу с указанием их количества, чтобы не засорять шторку. Нажатие на уведомление по-прежнему открывает его.
 Puts the accounts on your list first in the stories row at the top of Home while they have a story you haven't watched, in the order of the list. Once you've watched it, Instagram's own placement applies again. Your own story stays first.	Ставит аккаунты из вашего списка первыми в ленте историй вверху Главной, пока у них есть непросмотренная история, в порядке списка. После просмотра действует обычный порядок Instagram. Ваша история остаётся первой.
@@ -2044,7 +2044,7 @@ Save the full report in %1$s.	Сохранить полный отчёт в %1$s
 Save to folder	Сохранить в папку
 Save videos as MKV	Сохранять видео как MKV
 Save videos other apps can open	Сохранять видео, понятные другим приложениям
-Save your ModernInsta choices to a file, or bring them back.	Сохраните параметры ModernInsta в файл или восстановите их.
+Save your Hush+ choices to a file, or bring them back.	Сохраните параметры Hush+ в файл или восстановите их.
 Saved	Сохранено
 Saved %1$d. Failed %2$d. Skipped %3$d.	Сохранено: %1$d. Ошибок: %2$d. Пропущено: %3$d.
 Saved @%1$s to %2$d folders	@%1$s сохранён в папки (%2$d)
@@ -2077,7 +2077,7 @@ Saving a voice message	Сохранение голосового сообщен�
 Saving diagnostic report...	Сохранение диагностического отчёта…
 Saving from @%1$s...	Сохранение от @%1$s…
 Saving...	Сохранение…
-Saving... You can cancel from Downloads in ModernInsta settings.	Сохранение… Отменить можно в разделе «Загрузки» в настройках ModernInsta.
+Saving... You can cancel from Downloads in Hush+ settings.	Сохранение… Отменить можно в разделе «Загрузки» в настройках Hush+.
 Screens, panels, cards and menus take a dark or light shade of the color you picked. Story and reel viewers keep their own background. Wins over Pure black dark mode. Restart Instagram to see the change.	Экраны, панели, карточки и меню окрашиваются в тёмный или светлый оттенок выбранного цвета. Просмотр историй и Reels сохраняет собственный фон. Имеет приоритет над «Чисто чёрной тёмной темой». Перезапустите Instagram для применения.
 Screenshots and screen recordings work wherever Instagram blocks them, like disappearing photos and videos. Turn on Don't report screenshots too if the sender shouldn't hear about it.	Скриншоты и запись экрана работают везде, где Instagram их запрещает, включая исчезающие фото и видео. Включите также «Не сообщать о скриншотах», если отправитель не должен знать об этом.
 Script	Рукописный
@@ -2212,7 +2212,7 @@ Showing private accounts	Показаны закрытые аккаунты
 Showing public accounts	Показаны открытые аккаунты
 Showing reels with %1$s again	Reels с %1$s снова показываются
 Showing your hidden chats	Показаны ваши скрытые чаты
-Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Показывает логотип ModernInsta вместо логотипа Instagram на экране запуска (на Android 13 и новее). Начнёт действовать со следующего запуска.
+Shows Hush+'s logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Показывает логотип Hush+ вместо логотипа Instagram на экране запуска (на Android 13 и новее). Начнёт действовать со следующего запуска.
 Shows a bar along the bottom of the video playing in a feed. Drag it and let go to jump to that point in the video.	Показывает полосу внизу видео в ленте. Перетащите её и отпустите, чтобы перейти к нужному моменту.
 Shows a bar near the bottom of a video story. Drag it to jump to any point in the video. Photos don't get one.	Показывает полосу внизу видеоистории. Перетащите её, чтобы перейти к нужному моменту видео. На фото не отображается.
 Shows a handle at the right edge of Home while it scrolls. Drag it to jump down your feed and back to the top.	Показывает ползунок у правого края Главной при прокрутке. Потяните его, чтобы быстро пролистать ленту вниз или вернуться наверх.
@@ -2379,7 +2379,7 @@ Tab bar height	Высота панели вкладок
 Tab bar layout	Макет панели вкладок
 Tab icon size	Размер значков вкладок
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Долгое нажатие на вкладку сохраняет стандартное действие Instagram. Выберите вкладку, чтобы открывать «Избранное».
-Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	Долгое нажатие на вкладку сохраняет стандартное действие Instagram. Выберите вкладку, чтобы открывать ModernInsta.
+Tab long presses keep Instagram's own action. Choose one to open Hush+ instead.	Долгое нажатие на вкладку сохраняет стандартное действие Instagram. Выберите вкладку, чтобы открывать Hush+.
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Долгое нажатие на вкладку сохраняет стандартное действие Instagram. Выберите вкладку, чтобы открывать сохранённые профили.
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Удержание вкладок выполняет стандартное действие Instagram. Выберите вкладку, чтобы вместо этого открывать «Сохранённое».
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Удержание вкладок выполняет стандартное действие Instagram. Выберите вкладку, чтобы вместо этого открывать быстрый чат.
@@ -2562,7 +2562,7 @@ That's as far back as this chat goes.	Это самое начало этого 
 That's their oldest reel	Это самый старый Reels в профиле
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	Блоки историй «Новости друзей», которые Instagram вставляет между Reels. Истории вверху Главной остаются.
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	Кнопки «Подписаться» и платной подписки рядом с автором Reels. В его профиле они остаются.
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	PIN-код невозможно восстановить. Чтобы удалить его, очистите данные Instagram в настройках Android. Это выйдет из аккаунта и сбросит настройки ModernInsta. Сохранённая резервная копия настроек восстановит всё остальное, но не PIN-код.
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets Hush+'s settings. A saved settings backup brings the rest back, but not the PIN.	PIN-код невозможно восстановить. Чтобы удалить его, очистите данные Instagram в настройках Android. Это выйдет из аккаунта и сбросит настройки Hush+. Сохранённая резервная копия настроек восстановит всё остальное, но не PIN-код.
 The PINs don't match.	PIN-коды не совпадают.
 The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill. With Glass tab bar off, it works with Instagram's own floating bar.	Видео Reels заполняет экран за капсулой. Описание, кнопки и ползунок перемотки располагаются чуть выше капсулы. При выключенной «Стеклянной панели вкладок» работает с собственной плавающей панелью Instagram.
 The Reply to box under a reel you open from a chat, with its reactions and plus button. The chat's own message box stays.	Поле «Ответить» под Reels, открытым из чата, с реакциями и кнопкой плюса. Поле ввода в самом чате остаётся.
@@ -2581,7 +2581,7 @@ The cards that Instagram puts between reels to get you onto Threads.	Карто�
 The chip sits under the posts, followers and following counts.	Плашка располагается под счётчиками публикаций, подписчиков и подписок.
 The date and time the story was posted, like Oct 2, 3:45 PM.	Дата и время публикации истории, например 2 окт., 15:45.
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Файла эмодзи нет на этом телефоне, поэтому отображаются системные эмодзи. Резервные копии настроек не включают этот файл, поэтому выберите его здесь заново.
-The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	Не удалось удалить файл %1$s. Удалите его из %2$s, чтобы снова включить ModernInsta.
+The file %1$s couldn't be removed. Delete it from %2$s to turn Hush+ back on.	Не удалось удалить файл %1$s. Удалите его из %2$s, чтобы снова включить Hush+.
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	Фильтры вверху Сохранённого и под строкой поиска окрашиваются в выбранный цвет, а активный фильтр заполняется им. Перезапустите Instagram, чтобы изменения вступили в силу.
 The font picked under Font, in bold. Bold while Instagram's own is picked there.	Шрифт, выбранный в разделе «Шрифт», в жирном начертании. Если там выбран стандартный шрифт Instagram, используется он.
 The glass takes Instagram's own colors, dark or light with its theme.	Стекло принимает собственные цвета Instagram: тёмные или светлые в зависимости от темы.
@@ -2636,8 +2636,8 @@ The time on the seek bar counts down what's left of the video, like -0:33 / 0:45
 The top of Home goes back to your header text, or to Instagram's logo.	Вверху Главной возвращается ваш текст заголовка или логотип Instagram.
 The top of Home says %1$s.	Вверху Главной написано «%1$s».
 The top of Home shows %1$s. Tap to pick another.	Вверху Главной отображается %1$s. Нажмите, чтобы выбрать другой.
-The top of ModernInsta's main page says %1$s.	Вверху главной страницы ModernInsta отображается «%1$s».
-The top of ModernInsta's main page says ModernInsta.	Вверху главной страницы ModernInsta отображается «ModernInsta».
+The top of Hush+'s main page says %1$s.	Вверху главной страницы Hush+ отображается «%1$s».
+The top of Hush+'s main page says Hush+.	Вверху главной страницы Hush+ отображается «Hush+».
 The video playing while Instagram is in the background, with buttons to pause or stop it	Видео, воспроизводящееся при свёрнутом Instagram, с кнопками паузы и остановки
 The whole caption shows, with no "more" to tap.	Подпись показывается целиком, без кнопки «ещё».
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Самый широкий отступ между именем, индикатором прогресса, историей, полосой перемотки и полем ответа. История сдвигается ниже, чтобы освободить место.
@@ -2703,7 +2703,7 @@ Translates every language	Переводит все языки
 Try again, or go back to Instagram.	Попробуйте снова или вернитесь в Instagram.
 Try another word. Settings only appear for patches included in this install.	Попробуйте другое слово. Показываются только настройки патчей, включённых в эту сборку.
 Turn Ghost mode on or off with a tab long press	Включайте и выключайте режим невидимки долгим нажатием на вкладку
-Turn it back on in ModernInsta settings.	Включите его снова в настройках ModernInsta.
+Turn it back on in Hush+ settings.	Включите его снова в настройках Hush+.
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Выключите для обычного размытия без круглого стекла за кнопками вверху чата.
 Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. The round glass buttons and the glass message bar stay.	Выключите, чтобы верхняя панель чата оставалась такой, как её рисует Instagram, без матовой полосы сзади. Круглые стеклянные кнопки и стеклянная панель ввода останутся.
 Turn off HDR brightness boosts	Отключить повышение яркости HDR
@@ -2784,7 +2784,7 @@ Use Choose a folder for a path or an SD card.	Путь и SD-карта в «В�
 Use Movies and Pictures	Использовать Movies и Pictures
 Use as reference	Использовать как образец
 Use template	Использовать шаблон
-Use the ModernInsta setting	Использовать настройку ModernInsta
+Use the Hush+ setting	Использовать настройку Hush+
 Use the highest refresh rate	Максимальная частота обновления
 Used to be @%s	Ранее: @%s
 Username	Имя пользователя
@@ -2874,7 +2874,7 @@ While you hold a reel's edge at 2x, slide up to play faster, up to 3x, then back
 While you swipe through a chat's reels, a banner says when the other person sent a message after the reel on screen. Tap it to go back to the chat at that message. Works with Swipe through a chat's reels on.	Когда вы листаете Reels из чата, баннер показывает, что собеседник отправил сообщение после текущего Reels. Нажмите на него, чтобы вернуться в чат к этому сообщению. Работает при включённом «Листать Reels в чате».
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	При анонимном просмотре просмотренная история сереет и перемещается в конец ряда только на этом телефоне. Instagram по-прежнему не узнает о просмотре.
 While you view anonymously, liking a story, replying to it or sending it a quick reaction puts you on that story's viewer list first. The other stories stay hidden.	При анонимном просмотре отметка «Нравится», ответ на историю или быстрая реакция сначала добавят вас в список зрителей этой истории. Остальные истории останутся скрытыми.
-White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	Белые строки и диалоги с названием ModernInsta вверху. Заменяет «Чёрная страница настроек», пока включено.
+White rows and dialogs, with Hush+'s name at the top. Takes the place of Black settings page while it's on.	Белые строки и диалоги с названием Hush+ вверху. Заменяет «Чёрная страница настроек», пока включено.
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Белая в светлой теме Instagram и тёмная в тёмной. Заменяет «Светлая страница настроек», пока включено.
 Who can call you	Кто может вам звонить
 Who stopped following you, after you open your Followers list	Кто отписался от вас после открытия списка «Подписчики»
@@ -2907,7 +2907,7 @@ Yes	Да
 You	Вы
 You asked to follow them	Вы отправили запрос на подписку
 You blocked them	Вы заблокировали его
-You can cancel from Downloads in ModernInsta settings.	Вы можете отменить загрузку в разделе «Загрузки» в настройках ModernInsta.
+You can cancel from Downloads in Hush+ settings.	Вы можете отменить загрузку в разделе «Загрузки» в настройках Hush+.
 You cleared the remembered playback positions.	Сохранённые позиции воспроизведения очищены.
 You follow them	Вы подписаны
 You hide your story from them	Вы скрываете от него свою историю
@@ -2918,7 +2918,7 @@ You muted their notes on posts and reels	Вы скрыли его заметки
 You muted their posts	Вы скрыли его публикации
 You muted their reposts	Вы скрыли его репосты
 You muted their story	Вы скрыли его историю
-You paused ModernInsta.	Вы поставили ModernInsta на паузу.
+You paused Hush+.	Вы поставили Hush+ на паузу.
 You restricted them	Вы ограничили его доступ
 You're subscribed to them	Вы оформили платную подписку
 Your account could get banned	Ваш аккаунт может быть заблокирован
@@ -2931,7 +2931,7 @@ Your fonts in story text	Ваши шрифты для текста в истор
 Your inbox and chats stay covered until your fingerprint, face or screen lock says it's you. Message notifications say only that a message came.	Входящие и чаты остаются скрытыми, пока отпечаток пальца, лицо или блокировка экрана не подтвердят вашу личность. В уведомлениях о сообщениях говорится только о том, что пришло сообщение.
 Your messages are locked	Ваши сообщения заблокированы
 Your own Followers and Following lists show since when each account follows you, or you them. Dates start the first time you scroll a list to the end with this on, so accounts already there get none.	В ваших списках «Подписчики» и «Подписки» показывается, с какого времени каждый аккаунт подписан на вас или вы на него. Даты начинают фиксироваться после первой прокрутки списка до конца с этим параметром, поэтому у уже имеющихся аккаунтов даты не будет.
-Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	Телефон сейчас не разрешает ModernInsta использовать отпечаток пальца или лицо. Проверьте настройки биометрии.
+Your phone won't let Hush+ use your fingerprint or face right now. Check its fingerprint and face settings.	Телефон сейчас не разрешает Hush+ использовать отпечаток пальца или лицо. Проверьте настройки биометрии.
 Your phone's emoji	Эмодзи вашего телефона
 Your phone's emoji, or Google's with the switch above on. You can also download a free emoji pack or pick a color emoji font file.	Эмодзи вашего телефона или Google при включённом параметре выше. Также можно скачать бесплатный набор эмодзи или выбрать файл цветного шрифта эмодзи.
 Your phone's font	Шрифт вашего телефона
@@ -2970,10 +2970,10 @@ Skip the map's introduction	Пропускать знакомство с Кар�
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram считает знакомство с Картой уже просмотренным, поэтому оно не всплывает, когда вы открываете Сообщения или Карту. Сама Карта по-прежнему открывается.
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Размывает ленту под верхней панелью Главной, создавая эффект матового стекла. Сообщения, Интересное и профили тоже мягко размываются прямо под своими верхними панелями.
-# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows Hush+'s own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Уведомления над панелью вкладок
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Короткие сообщения самого ModernInsta, например «Сохранено», появляются прямо над панелью вкладок и выглядят как она. При включённой «Стеклянной панели вкладок» они стеклянные, а при выключенной принимают цвета панели. На экранах без панели вкладок и для сообщений самого Instagram всё остаётся на обычном месте.
+Hush+'s own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Короткие сообщения самого Hush+, например «Сохранено», появляются прямо над панелью вкладок и выглядят как она. При включённой «Стеклянной панели вкладок» они стеклянные, а при выключенной принимают цвета панели. На экранах без панели вкладок и для сообщений самого Instagram всё остаётся на обычном месте.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Прозрачная строка состояния в Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -2986,10 +2986,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Яркая рамка у стеклянных меню
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Делает рамку стеклянных меню ярче и шире, чтобы тёмное меню не сливалось с чёрным экраном.
-# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts Hush+'s own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	Стеклянные диалоги
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Собственные диалоги ModernInsta, например вопросы перед обновлением списка или началом звонка, открываются на таком же скруглённом стекле, как и меню.
+Hush+'s own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Собственные диалоги Hush+, например вопросы перед обновлением списка или началом звонка, открываются на таком же скруглённом стекле, как и меню.
 Keep hidden accounts' reels	Оставлять Reels скрытых аккаунтов
 Reels and videos from your hidden accounts still show in Home, and their photos and carousels stay hidden. Pull down on Home to refresh after changing it.	Reels и видео из скрытых аккаунтов по-прежнему показываются на главной, а их фото и карусели остаются скрытыми. После изменения потяните главную вниз, чтобы обновить.
 Keep hidden accounts' photos and carousels	Оставлять фото и карусели скрытых аккаунтов
@@ -3012,10 +3012,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	Не рекомендовать публикации этого аккаунта
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Эти настройки заблокированы. Нажмите, чтобы открыть их отпечатком пальца, лицом или блокировкой телефона.
-# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the Hush+ PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	Эти настройки заблокированы. Нажмите, чтобы открыть их PIN-кодом.
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
-Unlock ModernInsta settings	Разблокировать настройки ModernInsta
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked Hush+ settings (discussion #1085)
+Unlock Hush+ settings	Разблокировать настройки Hush+
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	Перемотка по историям
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3024,7 +3024,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	Отметки «Нравится» в меню профиля
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Добавляет отметки «Нравится» вверху экрана, который открывают три полоски в вашем профиле. Открывает публикации и Reels, которые вам понравились, тот же экран, что в «Ваших действиях».
-# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row Hush+ adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	Отметки «Нравится»
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Не удалось открыть отметки «Нравится».
@@ -3046,8 +3046,8 @@ Created: %1$s	Создано: %1$s
 Newest story: %1$s	Последняя история: %1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	Сбросить все настройки
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Возвращает все настройки к исходным значениям ModernInsta. Блокировки, пауза, шрифты и картинки не меняются, как и сохранённые профили.
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause Hush+ switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how Hush+ comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Возвращает все настройки к исходным значениям Hush+. Блокировки, пауза, шрифты и картинки не меняются, как и сохранённые профили.
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	Все настройки уже по умолчанию.
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

@@ -58,14 +58,14 @@ public class SettingsScreenRowLayoutTest {
     @Config(qualifiers = "w320dp-h640dp-xhdpi")
     public void theTitleWrapsAtTwiceTheTextSize() {
         ViewGroup row = rowAtTwiceTheTextSize();
-        assertFits(row, "ModernInsta settings");
+        assertFits(row, "Hush+ settings");
     }
 
     @Test
     @Config(qualifiers = "pt-rBR-w320dp-h640dp-night-xhdpi")
     public void aLongTranslationWrapsToo() {
         ViewGroup row = rowAtTwiceTheTextSize();
-        assertFits(row, "Configurações do ModernInsta");
+        assertFits(row, "Configurações do Hush+");
         assertTrue("one line held a translation this long at 200%", title(row).getLayout().getLineCount() > 1);
     }
 
@@ -73,7 +73,7 @@ public class SettingsScreenRowLayoutTest {
     @Config(qualifiers = "ldrtl-w320dp-h640dp-xhdpi")
     public void rightToLeftPutsTheMarkOnTheRight() {
         ViewGroup row = rowAtTwiceTheTextSize(true);
-        assertFits(row, "ModernInsta settings");
+        assertFits(row, "Hush+ settings");
         View mark = row.getChildAt(0);
         View chevron = row.getChildAt(2);
         assertEquals(View.LAYOUT_DIRECTION_RTL, row.getLayoutDirection());

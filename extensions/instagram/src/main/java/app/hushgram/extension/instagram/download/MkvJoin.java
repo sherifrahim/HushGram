@@ -626,8 +626,8 @@ final class MkvJoin {
 
         byte[] info = element(INFO, join(Arrays.asList(
             uint(TIMESTAMP_SCALE, 1_000_000),
-            string(MUXING_APP, "ModernInsta"),
-            string(WRITING_APP, "ModernInsta"),
+            string(MUXING_APP, "Hush+"),
+            string(WRITING_APP, "Hush+"),
             dbl(DURATION, duration),
             // When the file was made, as mkvmerge writes it. With Date saves by when they were
             // posted on, PostDate puts the post time over it (#792).

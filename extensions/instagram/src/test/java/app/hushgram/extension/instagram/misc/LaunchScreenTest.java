@@ -214,7 +214,7 @@ public class LaunchScreenTest {
 
         LaunchScreen.forgetForTests();
         store().edit().putBoolean(LaunchScreen.APPLIED, true).commit();
-        assertTrue("ModernInsta's was handed over, so Instagram's goes back", LaunchScreen.follow(activity));
+        assertTrue("Hush+'s was handed over, so Instagram's goes back", LaunchScreen.follow(activity));
         assertEquals(Collections.singletonList(0), splash.told);
         assertEquals("", store().getString(LaunchScreen.HANDED, null));
         assertFalse("the old key goes", store().contains(LaunchScreen.APPLIED));

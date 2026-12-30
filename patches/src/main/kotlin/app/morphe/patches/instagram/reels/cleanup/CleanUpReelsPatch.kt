@@ -121,7 +121,7 @@ val cleanUpReelsPatch = bytecodePatch(
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
         "Show view counts on reels adds how many times a reel was played under its comment count. " +
         "Start Reels on Following opens the Reels tab on Following. " +
-        "Starts off. Turn it on in ModernInsta settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
+        "Starts off. Turn it on in Hush+ settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)

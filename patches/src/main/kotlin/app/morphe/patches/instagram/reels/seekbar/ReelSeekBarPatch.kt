@@ -219,7 +219,7 @@ private const val STRING = "Ljava/lang/String;"
 val reelSeekBarPatch = bytecodePatch(
     name = "Keep a seek bar on Reels",
     description = "Keeps a seek bar under every reel, short ones too, with the time played and the reel's length " +
-        "above it, like 0:10 / 0:55. Starts off. Turn it on in ModernInsta settings > Reels.",
+        "above it, like 0:10 / 0:55. Starts off. Turn it on in Hush+ settings > Reels.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -99,7 +99,7 @@ public class HomeMenuButtonTest {
         ImageView button = placed();
         assertEquals(1, end.indexOfChild(button));
         assertEquals(6, button.getPaddingStart());
-        assertEquals("ModernInsta menu", String.valueOf(button.getContentDescription()));
+        assertEquals("Hush+ menu", String.valueOf(button.getContentDescription()));
         assertTrue(button.isClickable());
         assertTrue(button.getDrawable() instanceof HomeMenuButton.Lines);
         HomeMenuButton.place(header);
@@ -129,7 +129,7 @@ public class HomeMenuButtonTest {
         assertEquals("Ghost mode", String.valueOf(menu.getItem(1).getTitle()));
         assertTrue(menu.getItem(1).isCheckable());
         assertFalse(menu.getItem(1).isChecked());
-        assertEquals("ModernInsta settings", String.valueOf(menu.getItem(2).getTitle()));
+        assertEquals("Hush+ settings", String.valueOf(menu.getItem(2).getTitle()));
 
         Settings.READ_WITHOUT_SEEN_RECEIPT.save(true);
         Settings.HIDE_TYPING.save(true);
@@ -203,13 +203,13 @@ public class HomeMenuButtonTest {
         Settings.LOGOUT_IN_HOME_MENU.save(true);
         Menu menu = filled();
         assertEquals(4, menu.size());
-        assertEquals("ModernInsta settings", String.valueOf(menu.getItem(2).getTitle()));
+        assertEquals("Hush+ settings", String.valueOf(menu.getItem(2).getTitle()));
         assertEquals("Log out", String.valueOf(menu.getItem(3).getTitle()));
         assertEquals(HomeMenuButton.LOGOUT, menu.getItem(3).getItemId());
 
         assertTrue(HomeMenuButton.pick(menu.getItem(3), header.getContext()));
         assertEquals("started once, from the screen the header sits on", java.util.List.of(activity), logout.started);
-        assertNull("nothing of ModernInsta's opens", ShadowDialog.getLatestDialog());
+        assertNull("nothing of Hush+'s opens", ShadowDialog.getLatestDialog());
     }
 
     @Test public void aBuildThatCouldNotReachInstagramsLogOutLeavesItOff() {

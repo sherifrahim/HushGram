@@ -110,7 +110,7 @@ internal fun BytecodePatchContext.openZoomable(site: PhotoZoomSite) {
 val commentPhotoZoomPatch = bytecodePatch(
     name = "Zoom comment photos",
     description = "Tapping a photo in a comment opens it full screen, where you can zoom in. " +
-        "Starts off. Turn it on in ModernInsta settings > Comments.",
+        "Starts off. Turn it on in Hush+ settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

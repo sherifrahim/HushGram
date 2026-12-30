@@ -163,7 +163,7 @@ public final class ChatSelect {
     private static void copy(Context context, String text, int count) {
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard == null) throw new IllegalStateException("no clipboard");
-        clipboard.setPrimaryClip(ClipData.newPlainText("ModernInsta", text));
+        clipboard.setPrimaryClip(ClipData.newPlainText("Hush+", text));
         HookStatus.counted(FamilyNames.CHAT_HISTORY, COUNT_COPIED);
         Utils.showToastShort(L10n.quantity(context, count, "Copied %1$d message.", "Copied %1$d messages."));
     }

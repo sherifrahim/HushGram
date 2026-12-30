@@ -87,7 +87,7 @@ private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 val searchMapButtonPatch = bytecodePatch(
     name = "Map button on Search",
     description = "Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can " +
-        "search for a place and see posts from around it. Starts off. Turn it on in ModernInsta settings > Explore.",
+        "search for a place and see posts from around it. Starts off. Turn it on in Hush+ settings > Explore.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)

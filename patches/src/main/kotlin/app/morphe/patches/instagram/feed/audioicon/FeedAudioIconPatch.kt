@@ -31,7 +31,7 @@ val feedAudioIconPatch = bytecodePatch(
     name = "Hide the audio icon on posts",
     description = "Takes the speaker icon off videos in your feed. Tapping the video still turns the sound on or off. " +
         "A second switch takes the tagged people icon off posts too. " +
-        "Both start off. Turn them on in ModernInsta settings > Feed.",
+        "Both start off. Turn them on in Hush+ settings > Feed.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -336,7 +336,7 @@ public class ViewingHistorySettingsTest {
                     org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getData()));
             fragments.executePendingTransactions();
             assertNull("the settings made way for the post", fragments.findFragmentByTag(SettingsEntry.DIALOG_TAG));
-            assertTrue("nothing of ModernInsta's is left over the post", showing().isEmpty());
+            assertTrue("nothing of Hush+'s is left over the post", showing().isEmpty());
 
             assertTrue("Back on Instagram's screen was Instagram's", pressBack(activity));
             Utils.awaitBackgroundTasksForTests();

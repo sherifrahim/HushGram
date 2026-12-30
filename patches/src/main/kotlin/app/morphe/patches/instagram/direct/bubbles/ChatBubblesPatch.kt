@@ -35,7 +35,7 @@ internal const val CHAT_BUBBLE = "$CHAT_BUBBLES->offer(Landroid/app/Notification
 val chatBubblesPatch = bytecodePatch(
     name = "Chat bubbles",
     description = "Lets a chat's message notification open as an Android bubble that floats over other apps " +
-        "(Android 11 or newer). Hidden and locked chats never get one. Starts off. Turn it on in ModernInsta " +
+        "(Android 11 or newer). Hidden and locked chats never get one. Starts off. Turn it on in Hush+ " +
         "settings > Notifications.",
     default = true,
 ) {

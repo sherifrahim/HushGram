@@ -295,7 +295,7 @@ val watchAgainInFeedPatch = bytecodePatch(
     name = "Watch again in the feed",
     description = "When a reel in your feed ends, Watch again plays it over right there instead of opening it in " +
         "Reels, and Hide Watch more reels takes the other button off that card. Both start off. Turn them on in " +
-        "ModernInsta settings > Feed.",
+        "Hush+ settings > Feed.",
 ) {
     category("Fixes")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -159,7 +159,7 @@ public class ConfigurationDocumentsTest {
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, picked.intent.getAction());
             assertEquals("application/json", picked.intent.getType());
             assertTrue(picked.intent.hasCategory(Intent.CATEGORY_OPENABLE));
-            assertEquals("ModernInsta-settings.json", picked.intent.getStringExtra(Intent.EXTRA_TITLE));
+            assertEquals("HushPlus-settings.json", picked.intent.getStringExtra(Intent.EXTRA_TITLE));
             Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
             finish();
             JSONObject file = new JSONObject(output.toString(StandardCharsets.UTF_8.name()));
@@ -189,7 +189,7 @@ public class ConfigurationDocumentsTest {
             assertFalse("the old tail is gone", saved.contains("stale"));
             assertTrue(saved, saved.trim().endsWith("}"));
             assertEquals(1, new JSONObject(saved).getInt("schema"));
-            assertEquals("ModernInsta settings exported.", String.valueOf(page.findPreference("hushgram_export_configuration").getSummary()));
+            assertEquals("Hush+ settings exported.", String.valueOf(page.findPreference("hushgram_export_configuration").getSummary()));
             assertEquals(java.util.Collections.singletonList("rw"), documents.modes);
             Settings.HIDE_ADS.save(!Settings.HIDE_ADS.savedValue());
             ConfigurationBackup.restore(saved.getBytes(StandardCharsets.UTF_8));
@@ -209,9 +209,9 @@ public class ConfigurationDocumentsTest {
             ShadowActivity.IntentForResult picked = pick(page, activity.get(), "hushgram_export_configuration");
             Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
             finish();
-            assertEquals("Couldn't export ModernInsta settings. Try another file.",
+            assertEquals("Couldn't export Hush+ settings. Try another file.",
                     String.valueOf(page.findPreference("hushgram_export_configuration").getSummary()));
-            assertEquals("Couldn't export ModernInsta settings. Try another file.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Couldn't export Hush+ settings. Try another file.", ShadowToast.getTextOfLatestToast());
             assertTrue(page.findPreference("hushgram_export_configuration").isEnabled());
         }
     }
@@ -239,7 +239,7 @@ public class ConfigurationDocumentsTest {
             ShadowActivity.IntentForResult picked = pick(page, activity.get(), "hushgram_export_configuration");
             Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
             finish();
-            assertEquals("ModernInsta settings exported.", String.valueOf(page.findPreference("hushgram_export_configuration").getSummary()));
+            assertEquals("Hush+ settings exported.", String.valueOf(page.findPreference("hushgram_export_configuration").getSummary()));
             assertTrue("nothing reopened the file to cut it", documents.modes.isEmpty());
             String saved = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             assertEquals(1, new JSONObject(saved).getInt("schema"));
@@ -299,15 +299,15 @@ public class ConfigurationDocumentsTest {
         try {
             Locale.setDefault(Locale.forLanguageTag("ar-EG"));
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-            assertEquals("ModernInsta-settings-1970-01-01_00-00-00.json",
+            assertEquals("HushPlus-settings-1970-01-01_00-00-00.json",
                     ConfigurationBackup.fileName(new Date(0), true));
-            assertEquals("ModernInsta-settings-1970-01-01_00-00-01.json",
+            assertEquals("HushPlus-settings-1970-01-01_00-00-01.json",
                     ConfigurationBackup.fileName(new Date(1_000), true));
             Locale.setDefault(Locale.forLanguageTag("th-TH"));
             TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
-            assertEquals("ModernInsta-settings-1969-12-31_19-00-00.json",
+            assertEquals("HushPlus-settings-1969-12-31_19-00-00.json",
                     ConfigurationBackup.fileName(new Date(0), true));
-            assertEquals("ModernInsta-settings.json", ConfigurationBackup.fileName(new Date(0), false));
+            assertEquals("HushPlus-settings.json", ConfigurationBackup.fileName(new Date(0), false));
         } finally {
             Locale.setDefault(originalLocale);
             TimeZone.setDefault(originalZone);
@@ -334,7 +334,7 @@ public class ConfigurationDocumentsTest {
             assertEquals("application/json", picked.intent.getType());
             assertTrue(picked.intent.hasCategory(Intent.CATEGORY_OPENABLE));
             assertTrue(picked.intent.getStringExtra(Intent.EXTRA_TITLE).matches(
-                    "ModernInsta-settings-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\\.json"));
+                    "HushPlus-settings-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\\.json"));
             Shadows.shadowOf(activity.get()).receiveResult(picked.intent, Activity.RESULT_OK, new Intent().setData(DOCUMENT));
             finish();
             JSONObject exported = new JSONObject(output.toString(StandardCharsets.UTF_8.name()));

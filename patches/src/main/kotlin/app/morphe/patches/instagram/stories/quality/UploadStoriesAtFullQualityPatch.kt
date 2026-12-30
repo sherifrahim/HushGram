@@ -132,7 +132,7 @@ val uploadStoriesAtFullQualityPatch = bytecodePatch(
         "Upload at highest quality setting on. Choices under it can cover posts and reels too and ask for a " +
         "bitrate up to 50 Mbps, up to 2160p and 120 fps where your phone's video encoder can take them, or a higher photo " +
         "quality and size. Instagram still shrinks story videos to 720p on its servers, so " +
-        "viewers see a small difference. Starts off. Turn it on in ModernInsta settings > Stories.",
+        "viewers see a small difference. Starts off. Turn it on in Hush+ settings > Stories.",
     default = true,
 ) {
     category("Downloads")

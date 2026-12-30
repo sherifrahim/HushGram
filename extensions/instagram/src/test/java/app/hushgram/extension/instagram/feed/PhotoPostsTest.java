@@ -98,6 +98,63 @@ public class PhotoPostsTest {
     }
 
     @Test
+    public void aRowThatSaysItIsEmptyGetsTheHeightOfItsButtons() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.widget.FrameLayout row = new android.widget.FrameLayout(context);
+        row.setLayoutParams(new android.view.ViewGroup.MarginLayoutParams(-1, -2));
+        android.view.View buttons = new android.view.View(context);
+        assertEquals("nothing in it", false, PhotoPosts.hold(row));
+        row.addView(buttons);
+        assertEquals("nothing laid out in it", false, PhotoPosts.hold(row));
+        buttons.layout(0, 0, 1080, 253);
+        assertTrue(PhotoPosts.hold(row));
+        assertEquals(253, row.getLayoutParams().height);
+        assertEquals("once is enough", false, PhotoPosts.hold(row));
+        row.layout(0, 0, 1080, 253);
+        buttons.layout(0, 0, 1080, 400);
+        assertTrue("a caption opened up", PhotoPosts.hold(row));
+        assertEquals(400, row.getLayoutParams().height);
+        PhotoPosts.letGo(row);
+        assertEquals("another post's now", -2, row.getLayoutParams().height);
+    }
+
+    @Test
+    public void aRowWithASizeOfItsOwnIsLeftAlone() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        android.widget.FrameLayout row = new android.widget.FrameLayout(context);
+        row.setLayoutParams(new android.view.ViewGroup.MarginLayoutParams(-1, -2));
+        android.view.View buttons = new android.view.View(context);
+        row.addView(buttons);
+        row.layout(0, 0, 1080, 253);
+        buttons.layout(0, 0, 1080, 173);
+        assertEquals(false, PhotoPosts.hold(row));
+        assertEquals(-2, row.getLayoutParams().height);
+    }
+
+    @Test
+    public void aCaptionKeepsToItsPost() {
+        assertEquals("as wide as it was", 1000, PhotoPosts.fits(1000, 1000));
+        assertEquals("room to spare", 1000, PhotoPosts.fits(1000, 1200));
+        assertEquals("laid out past the post", 700, PhotoPosts.fits(1000, 700));
+        assertEquals("not laid out yet", 1000, PhotoPosts.fits(1000, 0));
+        Layout made = PhotoPosts.withoutName(caption("maya_1.2 Finally met the sea.", 8), false, 700);
+        assertEquals(700, made.getWidth());
+        assertEquals("Finally met the sea.", made.getText().toString());
+        assertEquals(500, PhotoPosts.again(made, made.getText(), 500).getWidth());
+    }
+
+    @Test
+    public void aTabletsPostIsNarrowEnoughToSeeWhole() {
+        assertEquals("a phone's post is as wide as its screen", 0, PhotoPosts.side(1080, 411, 923, 2.625f));
+        assertEquals("a phone on its side", 0, PhotoPosts.side(2424, 923, 411, 2.625f));
+        assertEquals("a tablet held upright", 160, PhotoPosts.side(1600, 800, 1280, 2f));
+        int side = PhotoPosts.side(2560, 1280, 800, 2f);
+        assertEquals("a tablet on its side", 800, side);
+        assertTrue("its tallest post fits", (2560 - 2 * side) * 4 / 3f <= 800 * 2f * 0.8f + 1);
+        assertEquals("not laid out yet", 0, PhotoPosts.side(0, 800, 1280, 2f));
+    }
+
+    @Test
     public void theMenuIsFoundWhereItStandsWhateverHoldsIt() {
         android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
         android.widget.FrameLayout header = new android.widget.FrameLayout(context);

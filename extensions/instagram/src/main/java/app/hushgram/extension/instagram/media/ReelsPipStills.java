@@ -606,7 +606,7 @@ public final class ReelsPipStills {
         synchronized (LOCK) {
             if (fetcher == null) {
                 fetcher = Executors.newSingleThreadExecutor(task -> {
-                    Thread thread = new Thread(task, "ModernInsta window pictures");
+                    Thread thread = new Thread(task, "Hush+ window pictures");
                     thread.setDaemon(true);
                     return thread;
                 });

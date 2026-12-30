@@ -90,14 +90,14 @@ public final class HushgramPause {
             if (Utils.isMainProcess()) countLastStart(context);
         } catch (RuntimeException failure) {
             // Never let the safety net be what stops Instagram from starting.
-            Logger.printException(() -> "ModernInsta pause: could not read the last start", failure);
+            Logger.printException(() -> "Hush+ pause: could not read the last start", failure);
         }
         Runnable probe = whileDecidingForTests;
         if (probe != null) probe.run();
         reason = decide(context);
         Setting.setPausedForProcess(reason != Reason.NONE);
         if (reason != Reason.NONE) {
-            Logger.printInfo(() -> "ModernInsta is paused for this start: " + reason);
+            Logger.printInfo(() -> "Hush+ is paused for this start: " + reason);
         }
     }
 
@@ -129,7 +129,7 @@ public final class HushgramPause {
                 File dir = filesDir != null ? filesDir : context.getFilesDir();
                 write(new File(dir, CRASH_STREAK_NAME), "0");
             } catch (IOException | RuntimeException failure) {
-                Logger.printException(() -> "ModernInsta pause: could not turn back on", failure);
+                Logger.printException(() -> "Hush+ pause: could not turn back on", failure);
             }
         }
         return decide(context);
@@ -170,7 +170,7 @@ public final class HushgramPause {
             if (streak >= CRASHES_TO_SAFE_MODE) {
                 BaseSettings.SAFE_MODE.save(true);
                 streak = 0;
-                Logger.printInfo(() -> "ModernInsta safe mode: three starts in a row crashed within a minute");
+                Logger.printInfo(() -> "Hush+ safe mode: three starts in a row crashed within a minute");
             }
             write(streakFile, Integer.toString(streak));
         }
@@ -211,7 +211,7 @@ public final class HushgramPause {
                 if (error.pid == pid) return true;
             }
         } catch (RuntimeException unanswered) {
-            Logger.printException(() -> "ModernInsta pause: could not ask for the crash state", unanswered);
+            Logger.printException(() -> "Hush+ pause: could not ask for the crash state", unanswered);
         }
         return false;
     }
@@ -337,7 +337,7 @@ public final class HushgramPause {
         try (FileOutputStream out = new FileOutputStream(file)) {
             out.write(text.getBytes(StandardCharsets.US_ASCII));
         } catch (IOException | RuntimeException failure) {
-            Logger.printException(() -> "ModernInsta pause: could not write " + file.getName(), failure);
+            Logger.printException(() -> "Hush+ pause: could not write " + file.getName(), failure);
         }
     }
 

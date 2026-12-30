@@ -620,7 +620,7 @@ public class SavedProfilesSettingsTest {
         assertEquals("Amy Pond", amy.getString("name"));
         assertEquals(PICTURE, amy.getString("url"));
         assertEquals(1_000L, amy.getLong("time"));
-        assertEquals("what a ModernInsta from before #687 reads", "Close friends", amy.getString("folder"));
+        assertEquals("what a Hush+ from before #687 reads", "Close friends", amy.getString("folder"));
         assertEquals(2, amy.getJSONArray("folders").length());
         assertEquals("Work", amy.getJSONArray("folders").getString(1));
         assertFalse("no folder, no field", listed.getJSONObject(0).has("folder"));

@@ -77,7 +77,7 @@ class ReelSeekTargetTest {
         val controller = PatchContexts.of(classes).findSeekTargetSite().method.definingClass
         val original = classes.single { it.type == controller }
         val copy = ImmutableClassDef(
-            "LX/ModernInstaSecondController;", original.accessFlags, original.superclass, original.interfaces,
+            "LX/HushPlusSecondController;", original.accessFlags, original.superclass, original.interfaces,
             original.sourceFile, original.annotations, original.fields, original.methods,
         )
         val refused = assertThrows(PatchException::class.java) { PatchContexts.of(classes + copy).findSeekTargetSite() }
