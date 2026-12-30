@@ -239,7 +239,7 @@ public enum PatchFamily {
     REFRESH_RATE(FamilyNames.REFRESH_RATE, "refreshRate", null, Settings.HIGHEST_REFRESH_RATE, Settings.MATCH_VIDEO_FRAME_RATE,
             Settings.SMOOTH_VIDEO_PLAYBACK),
     CLEAN_LOOK(FamilyNames.CLEAN_LOOK, "cleanLook", null, Settings.CLEAN_CHAT_TOP, Settings.CLEAN_CHATS, Settings.CLEAN_CLEAR_GLASS, Settings.CLEAN_HOME_CARDS,
-            Settings.CLEAN_HOME_POSTS, Settings.CLEAN_HOME_TOP, Settings.CLEAN_PROFILE_COVER,
+            Settings.CLEAN_HOME_POSTS, Settings.CLEAN_HOME_PREVIEW, Settings.CLEAN_HOME_TOP, Settings.CLEAN_PROFILE_COVER,
             Settings.CLEAN_PROFILE_TABS, Settings.CLEAN_REEL_BUTTONS,
             Settings.CLEAN_REEL_NAME, Settings.CLEAN_REELS_EDGES, Settings.CLEAN_REELS_FADE, Settings.CLEAN_REELS_TITLE, Settings.GLASS_FULL_BLUR),
     BACKGROUND_JOBS(FamilyNames.BACKGROUND_JOBS, "backgroundJobs", null, Settings.STOP_PUSH_WHEN_SILENT,

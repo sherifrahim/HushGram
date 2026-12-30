@@ -71,6 +71,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * press on a video's left or right third ({@link #SIDE}) is left to Instagram, which plays it at 2x the
  * way a reel in the Reels tab does, and only the middle third opens full screen (#912).
  *
+ * <p>Clean look's Hold a post to preview it uses that press too and goes before both ({@link PostPreview}).
+ *
  * <p>A yes from press means Instagram's own long press on that photo doesn't run, so the zoom takes
  * its place while the switch is on. A video, a press after the finger wandered further than a tap
  * may, a frame with no picture to show, the switch off, Pause, settings that aren't ready and
@@ -170,16 +172,18 @@ public final class LongPressZoom {
      * Injected first in Instagram's feed media touch helper, with each touch on a photo or video
      * frame. Keeps where the finger went down and how far it moved, moves an open zoom with the
      * finger, and closes it when the finger lifts, the touch is cancelled or a second finger comes
-     * down. Never consumes a touch and never throws.
+     * down. Never consumes a touch and never throws. The lift that closes a {@link PostPreview} goes on
+     * to Instagram as a cancel.
      */
     public static void touch(MotionEvent event) {
         try {
             // Every touch on every feed photo passes here, so the switches off with nothing open cost one check each.
-            if (shown == null && !switchedOn() && !fullScreenOn()) return;
+            if (shown == null && !switchedOn() && !fullScreenOn() && !PostPreview.isShown() && !PostPreview.on()) return;
             follow(event);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_ZOOM, TOUCH, failure);
             close();
+            PostPreview.gone();
         }
     }
 
@@ -187,6 +191,7 @@ public final class LongPressZoom {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 close();
+                PostPreview.gone();
                 down = true;
                 downX = event.getRawX();
                 downY = event.getRawY();
@@ -207,10 +212,13 @@ public final class LongPressZoom {
                 // Two fingers are a pinch, Instagram's own zoom, never a long press.
                 farthest = Float.MAX_VALUE;
                 close();
+                PostPreview.close();
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 down = false;
+                // Instagram would take the lift for a tap and show the photo's tags, or open the video.
+                if (PostPreview.close()) event.setAction(MotionEvent.ACTION_CANCEL);
                 Zoom held = shown;
                 if (held != null && staysOpen()) {
                     held.view.keep();
@@ -242,17 +250,27 @@ public final class LongPressZoom {
             HookStatus.invoked(FamilyNames.LONG_PRESS_ZOOM);
             if (frame == null || media == null || !down) return 0;
             boolean full = fullScreenOn();
-            if (!full && !switchedOn()) return 0;
+            boolean preview = PostPreview.on();
+            if (!full && !preview && !switchedOn()) return 0;
             float slop = ViewConfiguration.get(frame.getContext()).getScaledTouchSlop();
             if (farthest > slop * slop) {
                 HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, WANDERED);
                 return 0;
             }
             int type = typeOf.applyAsInt(media);
-            if (full && sideOfAVideo(frame, media, type, typeOf)) {
-                // Hold for 2x on feed videos speeds a video up from its sides; full screen keeps the middle.
+            if ((full || preview) && sideOfAVideo(frame, media, type, typeOf)) {
+                // Hold for 2x on feed videos speeds a video up from its sides; these two keep the middle.
                 HookStatus.counted(FamilyNames.LONG_PRESS_ZOOM, LEFT_FOR_2X);
                 return 0;
+            }
+            if (preview) {
+                close();
+                if (PostPreview.open(frame, downX, downY)) {
+                    ViewParent feed = frame.getParent();
+                    if (feed != null) feed.requestDisallowInterceptTouchEvent(true);
+                    return 1;
+                }
+                if (!full && !switchedOn()) return 0;
             }
             if (full) {
                 close();
@@ -412,6 +430,7 @@ public final class LongPressZoom {
     /** Closes any zoom and forgets the gesture. For tests. */
     static void resetForTests() {
         close();
+        PostPreview.gone();
         down = false;
         farthest = 0f;
         fullScreen = VIEWER;
@@ -496,6 +515,11 @@ public final class LongPressZoom {
 
         /** Whether [frame] holds a video surface under the finger at ([x], [y]) on the screen: a video playing there, not a photo. */
         private static boolean playing(View frame, float x, float y) {
+            return surface(frame, x, y) != null;
+        }
+
+        /** The video surface on screen in [frame] under the finger at ([x], [y]) on the screen, or null. */
+        static View surface(View frame, float x, float y) {
             ArrayDeque<View> pending = new ArrayDeque<>();
             pending.add(frame);
             int seen = 0;
@@ -503,11 +527,11 @@ public final class LongPressZoom {
                 View next = pending.removeFirst();
                 if ((next instanceof TextureView || next instanceof SurfaceView) && next.isShown()
                         && next.getWidth() > 0 && next.getHeight() > 0 && under(next, x, y)) {
-                    return true;
+                    return next;
                 }
                 addChildren(next, pending);
             }
-            return false;
+            return null;
         }
 
         /**
@@ -515,7 +539,7 @@ public final class LongPressZoom {
          * ([x], [y]) on the screen, so a carousel gives the page being pressed and not the one beside
          * it, or failing that the biggest one. Null when there is none.
          */
-        private static ImageView picture(View frame, float x, float y) {
+        static ImageView picture(View frame, float x, float y) {
             long least = (long) (MOST_OF_THE_FRAME * frame.getWidth() * frame.getHeight());
             ImageView best = null;
             ImageView pressed = null;
@@ -667,9 +691,21 @@ public final class LongPressZoom {
             return point;
         }
 
-        /** The picture drawn. For tests. */
+        /** The picture drawn. */
         Drawable picture() {
             return picture;
+        }
+
+        /** What the picture draws, or null when it isn't one bitmap. */
+        @Nullable Bitmap bitmap() {
+            return bitmap;
+        }
+
+        /** Where [part] of the picture shows in the window, in the feed. */
+        RectF placed(RectF part) {
+            RectF at = new RectF();
+            placed.mapRect(at, part);
+            return at;
         }
 
         /** How big the photo shows against the feed. For tests. */

@@ -3202,6 +3202,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting CLEAN_CHAT_TOP =
             new BooleanSetting("hushgram_clean_chat_top", FALSE);
 
+    /**
+     * A post held in a feed shows alone, larger, over the feed blurred, until the finger lifts
+     * ({@link app.hushgram.extension.instagram.feed.PostPreview}). It goes before {@link #LONG_PRESS_FULL_SCREEN}
+     * and {@link #LONG_PRESS_TO_ZOOM}. Off to start.
+     */
+    public static final BooleanSetting CLEAN_HOME_PREVIEW =
+            new BooleanSetting("hushgram_clean_home_preview", FALSE);
+
     /** Whether the reel shows blurred in the bars round it, by either switch. */
     public static boolean blursReelBars() {
         return BLUR_REEL_BARS.get() || SettingsStatus.cleanLook() && CLEAN_REELS_EDGES.get();

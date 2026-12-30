@@ -38,6 +38,12 @@ final class CleanLookCategory {
         clean.addPreference(toggle(context, Settings.CLEAN_HOME_TOP, L10n.t("Photo behind the top of Home"),
                 L10n.t("The first post's colors run on, softly blurred, behind the stories, the top bar and the clock. "
                         + "Nothing covers the photo. Works with Photo-first posts on.")));
+        if (build.contains(PatchFamily.LONG_PRESS_ZOOM)) {
+            clean.addPreference(toggle(context, Settings.CLEAN_HOME_PREVIEW, L10n.t("Hold a post to preview it"),
+                    L10n.t("Hold a post in a feed to see only its photo or video, larger, with the feed blurred behind it. "
+                            + "Let go and it's back in its place. It goes before the other long presses on a post. With "
+                            + "Hold for 2x on feed videos on, hold the middle of a video.")));
+        }
         clean.addPreference(toggle(context, Settings.CLEAN_REEL_BUTTONS, L10n.t("Glass behind the reel buttons"),
                 L10n.t("Puts the buttons beside a reel in one glass capsule. Off, they're Instagram's own with nothing "
                         + "behind them, and they still fade with Reels clear themselves.")));

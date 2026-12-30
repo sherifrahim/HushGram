@@ -3961,3 +3961,5 @@ Reels to the edges	Reels 延伸到邊緣
 Above and below a reel, behind the clock and the tab bar too, you see the reel itself, blurred, instead of black. Open Reels again after a change.	Reel 的上方和下方，以及時鐘和分頁列後面，顯示的是模糊的 Reel 畫面，而不是黑色。變更後請重新開啟 Reels。
 Frosted top in chats	聊天頂部霧面效果
 As you scroll a chat, its messages blur up behind the top bar and the clock. It shows the next time you open a chat.	捲動聊天時，訊息會在頂部列和時鐘後面變模糊。下次開啟聊天時顯示。
+Hold a post to preview it	長按貼文預覽
+Hold a post in a feed to see only its photo or video, larger, with the feed blurred behind it. Let go and it's back in its place. It goes before the other long presses on a post. With Hold for 2x on feed videos on, hold the middle of a video.	在動態中長按貼文，只看它的相片或影片，畫面更大，後面的動態會變模糊。放開後回到原位。它優先於貼文上的其他長按操作。開啟長按動態首頁影片以 2 倍速播放時，請長按影片中間。
