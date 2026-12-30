@@ -15,7 +15,7 @@
 >
 > Every Clean look switch starts off. [What to turn on](#what-to-turn-on) lists the ones that make the look.
 >
-> The support links inside the app are still SysAdminDoc's, since HushGram is their work. If you'd like to support this fork, [open an issue](https://github.com/sherifrahim/HushGram/issues) and say hi.
+> The support links inside the app are still SysAdminDoc's, since HushGram is their work. This fork is a hobby and it's free, so you don't owe anything. Trying it and telling me what's off already helps a lot. If you still feel like buying me a coffee, there's [PayPal](https://paypal.me/sherifrahim), and thank you.
 
 HushGram is a set of [Morphe](https://morphe.software) patches for Instagram on Android. You bring the Instagram APK, Morphe Manager patches it on your phone, and you get an Instagram with a settings screen full of switches the stock app doesn't have. Hide ads, suggested posts and Meta AI. Strip tracking tags from the links you share. Watch stories and lives without landing on the viewer list. Save reels, stories, photos and voice messages, lock your chats, rearrange the tab bar and a lot more.
 
