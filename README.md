@@ -13,7 +13,7 @@
 > [!IMPORTANT]
 > This is **Sherif Rahim's fork** of [HushGram by SysAdminDoc](https://github.com/SysAdminDoc/HushGram), based on HushGram 0.0.27. It adds **Clean look**, a redesign of Home, Reels, profiles and chats, and a few battery options. It's a **beta** and hasn't been through HushGram's release checks. SysAdminDoc didn't write the Clean look and doesn't support it, so [report problems here](https://github.com/sherifrahim/HushGram/issues), not there. HushGram itself is their work, and this fork builds on it.
 >
-> Every Clean look switch starts off. After you patch, open **HushGram settings > Clean look** and turn on what you want.
+> Every Clean look switch starts off. [What to turn on](#what-to-turn-on) lists the ones that make the look.
 >
 > The support links inside the app are still SysAdminDoc's, since HushGram is their work. If you'd like to support this fork, [open an issue](https://github.com/sherifrahim/HushGram/issues) and say hi.
 
@@ -21,7 +21,7 @@ HushGram is a set of [Morphe](https://morphe.software) patches for Instagram on 
 
 Most switches start off, so a freshly patched Instagram looks like Instagram until you turn something on. It's the Instagram member of a small family. [Hushfacebook](https://github.com/SysAdminDoc/Hushfacebook) does the same job for Facebook, and HushGram is built on its foundation.
 
-The latest beta is [v0.0.27-cleanlook.1](https://github.com/sherifrahim/HushGram/releases/tag/v0.0.27-cleanlook.1), with 220 patches. Add it to Morphe Manager with [this link](https://morphe.software/add-source?github=sherifrahim%2FHushGram).
+The latest beta is [v0.0.27-cleanlook.2](https://github.com/sherifrahim/HushGram/releases/tag/v0.0.27-cleanlook.2), with 220 patches. Add it to Morphe Manager with [this link](https://morphe.software/add-source?github=sherifrahim%2FHushGram).
 
 What changed in each version is in the [changelog](CHANGELOG.md).
 
@@ -36,13 +36,32 @@ This project has no connection to Meta or to the Morphe project. Neither endorse
 5. In Morphe Manager, pick the Instagram file, keep the default patch selection or change it, and patch.
 6. Open HushGram settings and turn on what you want. It's at the top of Instagram's Settings and activity. A long press on the Instagram logo at the top of your feed opens it too.
 
-Prefer a local source? Download the `.mpp` file from the [beta release](https://github.com/sherifrahim/HushGram/releases/tag/v0.0.27-cleanlook.1) and add it through **Sources > + > Local**. It won't update itself, and it's a patch bundle, not an Instagram APK.
+Prefer a local source? Download the `.mpp` file from the [beta release](https://github.com/sherifrahim/HushGram/releases/tag/v0.0.27-cleanlook.2) and add it through **Sources > + > Local**. It won't update itself, and it's a patch bundle, not an Instagram APK.
 
 When a patch can't find its target in your Instagram file, patching stops with a message saying what's missing instead of handing you an app that quietly does nothing. Please report a stop like that.
 
 Android's developer verification doesn't touch a patched Instagram yet. Since September 30, 2026, it only covers installs from a few participating stores in Brazil, Indonesia, Singapore and Thailand. Google plans to bring it to every certified phone in 2027. The patched app is signed with your own key, which no developer has registered, but you won't need to register anything. Once it reaches your phone, turn on Android's advanced flow (a one-time setup that makes you wait a day before you confirm it's you), then tap **Install Anyway** at the warning. When Android asks how long to keep it on, pick indefinitely rather than 7 days, because updates to unregistered apps fail once it's off. Installs over ADB aren't affected. Google's [verification FAQ](https://developer.android.com/developer-verification/guides/faq) has the details.
 
 There are Hush patch sources for other apps too: [Hushfacebook](https://github.com/SysAdminDoc/HushFacebook) for Facebook, [HushMessenger](https://github.com/SysAdminDoc/HushMessenger) for Messenger, [HushPine](https://github.com/SysAdminDoc/HushPine) for PineDrama, [HushPinterest](https://github.com/SysAdminDoc/HushPinterest) for Pinterest, [HushTelegram](https://github.com/SysAdminDoc/HushTelegram) for Telegram, [HushThreads](https://github.com/SysAdminDoc/HushThreads) for Threads, [Hushfeed](https://github.com/SysAdminDoc/HushFeed) for TikTok and [HushTumblr](https://github.com/SysAdminDoc/HushTumblr) for Tumblr. Each one is a separate source in Manager, so add only the ones for apps you patch.
+
+## What to turn on
+
+A fresh install looks like plain Instagram. Long press the Instagram logo at the top of Home to open HushGram settings, then:
+
+1. **Liquid glass:** turn on `Glass tab bar` and `Liquid glass look`. The rest it needs is already on.
+2. **Clean look:** turn on
+
+   | Where | Switches |
+   |---|---|
+   | Everywhere | `Clear glass` |
+   | Home | `Photo-first posts`, `Posts as cards`, `Photo behind the top of Home`, `Hold a post to preview it` |
+   | Reels | `Glass behind the name on reels`, `Big Reels title`, `Reels clear themselves`, `Reels to the edges` |
+   | Profiles | `Cover photo on profiles`, `Floating profile tabs` |
+   | Chats | `Simpler chats`, `Frosted top in chats` |
+
+3. Tap **Tap to apply changes** if it shows, or close Instagram and open it again.
+
+Two are a matter of taste. `Full blur` looks richer and uses more battery. `Glass behind the reel buttons` puts those buttons in a glass capsule.
 
 ## Before you sign in
 
@@ -55,7 +74,7 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 >
 > In HushGram settings, a red ! marks each switch that changes what Instagram sends to Meta, so Meta can see it. The patch table below says which ones. If your account does get suspended, `If your account gets suspended` at the bottom of HushGram settings says what to do and how to appeal.
 >
-> HushGram doesn't post, like, follow or message for you, and it doesn't change how you sign in. It also leaves out Instagram Plus, saving deleted messages, saving the Instants people send you and keeping copies of stories after they expire. Other Instagram mods offer those. People using piko's Instagram patches have reported banned accounts, and I suspect features like these may be part of the reason. Nobody has proven it, so leaving them out is a precaution.
+> HushGram doesn't post, like, follow or message for you, and it doesn't change how you sign in. SysAdminDoc's HushGram also leaves out Instagram Plus, saving deleted messages, saving the Instants people send you and keeping copies of stories after they expire. Other Instagram mods offer those. People using piko's Instagram patches have reported banned accounts, and I suspect features like these may be part of the reason. Nobody has proven it, so leaving them out is a precaution. This fork adds one of them back, `Save deleted messages`, as a patch you have to pick yourself in Expert mode. Leave it out if you want to stay on the careful side.
 
 ## Keep your signing key
 
