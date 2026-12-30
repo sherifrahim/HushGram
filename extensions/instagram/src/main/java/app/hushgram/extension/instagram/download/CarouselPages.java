@@ -329,7 +329,7 @@ final class CarouselPages {
         if (fetches == null) {
             fetches = new ThreadPoolExecutor(PREVIEW_THREADS, PREVIEW_THREADS, 30, TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(MediaSave.MAX_BATCH_PAGES), runnable -> {
-                        Thread thread = new Thread(runnable, "HushGram carousel pictures");
+                        Thread thread = new Thread(runnable, "ModernInsta carousel pictures");
                         thread.setDaemon(true);
                         thread.setPriority(Thread.MIN_PRIORITY);
                         return thread;

@@ -195,8 +195,9 @@ class AppIconsTest {
         assertEquals("#FF000000", parse(files.getValue("drawable/hushgram_icon_dark_background.xml")).elements("solid").single().getAttribute("android:color"))
         val mark = parse(files.getValue("drawable/$ICON_MARK.xml"))
         assertEquals("108dp", mark.documentElement.getAttribute("android:width"))
-        assertEquals(3, mark.elements("path").size)
-        assertEquals(setOf("#FFFFFFFF"), parse(files.getValue("drawable/$ICON_MARK_MONO.xml")).elements("path").map { it.getAttribute("android:fillColor") }.toSet())
+        assertEquals("the glass, the frame, the lens and the sparkle", 4, mark.elements("path").size)
+        assertEquals("each path is filled or stroked, all in one color", setOf("#FFFFFFFF"), parse(files.getValue("drawable/$ICON_MARK_MONO.xml")).elements("path")
+            .map { it.getAttribute("android:fillColor") + it.getAttribute("android:strokeColor") }.toSet())
     }
 
     /**

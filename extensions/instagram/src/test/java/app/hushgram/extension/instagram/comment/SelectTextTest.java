@@ -88,7 +88,7 @@ public class SelectTextTest {
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         ScreenColors colors = ScreenColors.current();
         Drawable panel = dialog.getWindow().getDecorView().getBackground();
-        assertTrue("HushGram's panel, not the theme's", panel instanceof GradientDrawable);
+        assertTrue("ModernInsta's panel, not the theme's", panel instanceof GradientDrawable);
         assertEquals(colors.dialog, ((GradientDrawable) panel).getColor().getDefaultColor());
         TextView body = textIn(dialog.getWindow().getDecorView());
         assertEquals(colors.title, body.getCurrentTextColor());

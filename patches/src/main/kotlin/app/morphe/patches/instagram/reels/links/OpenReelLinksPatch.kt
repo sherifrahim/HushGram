@@ -140,7 +140,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 val openReelLinksPatch = bytecodePatch(
     name = "Open reel links on that reel",
     description = "A reel link opens on the reel it points to, instead of another reel Instagram kept on your " +
-        "phone playing first. Starts on. Turn it off in HushGram settings > Reels. The Hide who shared a link " +
+        "phone playing first. Starts on. Turn it off in ModernInsta settings > Reels. The Hide who shared a link " +
         "switch beside it starts off and drops the card naming whoever sent you the link.",
     default = true,
 ) {

@@ -308,7 +308,7 @@ public class SettingsRedesignTest {
             String title = (String) category[1];
             HushgramPreferenceFragment.Heading heading = openPage(title);
             // HushGram's name is the main page's alone; the page names itself in its hero (Matt, 2026-12-03).
-            assertNotEquals(title + ": no HushGram name over its page", View.VISIBLE, toolbarTitle().getVisibility());
+            assertNotEquals(title + ": no ModernInsta name over its page", View.VISIBLE, toolbarTitle().getVisibility());
             assertTrue(title + " heads its page", heading.hero);
             View hero = render(heading);
             float density = hero.getResources().getDisplayMetrics().density;

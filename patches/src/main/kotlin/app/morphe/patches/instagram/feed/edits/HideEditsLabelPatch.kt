@@ -96,7 +96,7 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 val hideEditsLabelPatch = bytecodePatch(
     name = "Hide Made with Edits",
     description = "Takes the \"Made with Edits\" label out of the line under the author of posts in your feed. The " +
-        "song, the place and the other labels keep taking turns there. Starts off. Turn it on in HushGram settings > Feed.",
+        "song, the place and the other labels keep taking turns there. Starts off. Turn it on in ModernInsta settings > Feed.",
 ) {
     category("Ads")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -64,7 +64,7 @@ internal fun BytecodePatchContext.keepTapFromReplying(sites: List<CommentTapSite
 val commentTapReplyPatch = bytecodePatch(
     name = "Don't reply on comment tap",
     description = "Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still " +
-        "does. Starts off. Turn it on in HushGram settings > Comments.",
+        "does. Starts off. Turn it on in ModernInsta settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

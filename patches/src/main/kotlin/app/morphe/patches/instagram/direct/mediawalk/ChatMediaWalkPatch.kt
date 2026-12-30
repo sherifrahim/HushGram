@@ -1296,7 +1296,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
 val chatMediaWalkPatch = bytecodePatch(
     name = "Swipe through a chat's photos and posts",
     description = "Open a photo, video or shared post from a chat and swipe up through the chat's other photos, videos and shared " +
-        "posts, in chat order. Starts off. Turn it on in HushGram settings > Messages.",
+        "posts, in chat order. Starts off. Turn it on in ModernInsta settings > Messages.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

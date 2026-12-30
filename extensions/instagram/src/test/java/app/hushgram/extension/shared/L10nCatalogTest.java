@@ -51,7 +51,7 @@ public class L10nCatalogTest {
 
     /** Text that goes on screen as it is: the product's name and the address of its source. */
     private static final Set<String> NOT_TRANSLATED = new TreeSet<>(Arrays.asList(
-            "HushGram", "github.com/SysAdminDoc/HushGram"));
+            "ModernInsta", "github.com/SysAdminDoc/HushGram"));
 
     /** The calls that put text on the screen, a toast or a notification. */
     private static final Pattern SHOWS = Pattern.compile("\\b(?:setTitle|setSummary|setText|setContentDescription"
@@ -253,7 +253,7 @@ public class L10nCatalogTest {
         assertEquals(elsewhere.toString(), 0, elsewhere.size());
         List<String> none = new ArrayList<>();
         unwrappedProse("A.java", "class A { void a(TextView v) { v.setText(L10n.f(\"" + sentence + " %1$s\", L10n.isolate(\"x\")));"
-                + " v.setText(\"HushGram\"); v.setText(\"%.1f MB\"); } }", none);
+                + " v.setText(\"ModernInsta\"); v.setText(\"%.1f MB\"); } }", none);
         assertEquals(none.toString(), 0, none.size());
     }
 

@@ -150,7 +150,7 @@ public class SettingsTextAlignmentTest {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Forgot PIN?")
                 .setMessage("The PIN can't be recovered. To remove it, clear Instagram's storage in Android's "
-                        + "app settings. That signs you out and resets HushGram's settings.")
+                        + "app settings. That signs you out and resets ModernInsta's settings.")
                 .setView(label)
                 .setPositiveButton("Open app info", null)
                 .create();

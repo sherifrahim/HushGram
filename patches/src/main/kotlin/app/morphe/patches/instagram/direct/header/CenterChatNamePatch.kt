@@ -23,7 +23,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 val centerChatNamePatch = bytecodePatch(
     name = "Center names in chats",
     description = "Puts the name and username at the top of a chat in the middle of the bar, or as near the middle " +
-        "as the call buttons leave room for. Starts off. Turn it on in HushGram settings > Messages.",
+        "as the call buttons leave room for. Starts off. Turn it on in ModernInsta settings > Messages.",
 ) {
     category("Messages")
     dependsOn(settingsPatch, instagramExtensionPatch)

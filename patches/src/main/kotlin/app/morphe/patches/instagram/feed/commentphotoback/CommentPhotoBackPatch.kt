@@ -264,7 +264,7 @@ internal fun BytecodePatchContext.closePhotoFirst(site: PhotoBackSite) {
 val commentPhotoBackPatch = bytecodePatch(
     name = "Back closes the comment photo",
     description = "Back on a photo you opened from a comment closes the photo and leaves the comments where they " +
-        "were, instead of closing the comments under it. Starts on. Turn it off in HushGram settings > Comments.",
+        "were, instead of closing the comments under it. Starts on. Turn it off in ModernInsta settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

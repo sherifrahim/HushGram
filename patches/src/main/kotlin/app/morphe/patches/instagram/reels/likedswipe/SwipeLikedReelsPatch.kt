@@ -120,7 +120,7 @@ val swipeLikedReelsPatch = bytecodePatch(
     name = "Swipe through liked reels",
     description = "A reel you open from Likes in Your activity swipes through the reels you liked, in the order Likes " +
         "shows them, instead of ones Instagram picks, and stops at the last one it has loaded. Photos and carousels " +
-        "open as before. Starts off. Turn it on in HushGram settings > Reels.",
+        "open as before. Starts off. Turn it on in ModernInsta settings > Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

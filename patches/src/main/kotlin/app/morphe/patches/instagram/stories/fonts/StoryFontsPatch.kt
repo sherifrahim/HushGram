@@ -96,7 +96,7 @@ val storyFontsPatch = bytecodePatch(
     name = "Story text fonts",
     description = "Adds fonts you pick from your phone (.ttf or .otf files) to the story text editor alongside Instagram's " +
         "own fonts, and can draw the emoji in story text from an emoji font file you pick. Starts off. Set both up in " +
-        "HushGram settings > Stories.",
+        "ModernInsta settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)

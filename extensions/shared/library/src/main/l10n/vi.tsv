@@ -7,7 +7,7 @@
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Mục này được đặt khi bạn vá nên Tạm dừng không tắt được. Để loại trừ, hãy vá lại và bỏ bản vá đó ra.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Các mục này được đặt khi bạn vá nên Tạm dừng không tắt được. Để loại trừ một mục, hãy vá lại và bỏ bản vá ghi trong ngoặc sau mục đó ra.
 A diagnostic report is already being saved.	Một báo cáo chẩn đoán đang được lưu.
-A file named %1$s in %2$s paused HushGram.	Một tệp tên %1$s trong %2$s đã tạm dừng HushGram.
+A file named %1$s in %2$s paused ModernInsta.	Một tệp tên %1$s trong %2$s đã tạm dừng ModernInsta.
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	Reel mà ai đó chia sẻ trong cuộc trò chuyện sẽ không mở khi bạn chạm vào. Ảnh, video và bài viết được chia sẻ vẫn mở như thường.
 About	Giới thiệu
 Add the source to saved photos and videos	Thêm nguồn vào ảnh và video đã lưu
@@ -20,7 +20,7 @@ Match the video's frame rate	Khớp tốc độ khung hình của video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Khi video đang phát, báo cho Android tốc độ khung hình của video và yêu cầu một tốc độ làm mới là bội số của nó, như 60 Hz cho reel 30 fps. Khi Dùng tốc độ làm mới cao nhất đang bật, sẽ yêu cầu tốc độ nhanh nhất phù hợp.
 Back	Quay lại
 Cancel	Hủy
-Chat saved in Downloads/HushGram.	Đã lưu cuộc trò chuyện vào Downloads/HushGram.
+Chat saved in Downloads/ModernInsta.	Đã lưu cuộc trò chuyện vào Downloads/ModernInsta.
 Chat saved in the app's Download folder.	Đã lưu cuộc trò chuyện vào thư mục Download.
 Clear diagnostic data	Xóa dữ liệu chẩn đoán
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	Sao chép báo cáo nhanh hoặc lưu báo cáo đầy đủ vào %1$s. Liên kết, ID, cookie và thông tin đăng nhập đã được loại bỏ. Hãy kiểm tra xem còn văn bản riêng tư nào khác không trước khi chia sẻ.
@@ -32,7 +32,7 @@ Couldn't find this chat's messages.	Không tìm thấy tin nhắn của cuộc t
 Couldn't put back the diagnostic data. Try again.	Không khôi phục được dữ liệu chẩn đoán. Hãy thử lại.
 Couldn't save the chat.	Không lưu được cuộc trò chuyện.
 Couldn't start the report export. Try again shortly.	Không xuất được báo cáo. Thử lại sau ít phút.
-Couldn't turn HushGram back on. Try again.	Không bật lại được HushGram. Hãy thử lại.
+Couldn't turn ModernInsta back on. Try again.	Không bật lại được ModernInsta. Hãy thử lại.
 Debug logging	Ghi nhật ký gỡ lỗi
 Diagnostic data cleared. Tap again to put it back.	Đã xóa dữ liệu chẩn đoán. Nhấn lại để khôi phục.
 Diagnostic data put back.	Đã khôi phục dữ liệu chẩn đoán.
@@ -63,8 +63,8 @@ Mark a chat seen when you react	Đánh dấu đã xem khi bạn bày tỏ cảm 
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Hàng, công tắc và màu sắc đơn giản như phần cài đặt của chính Instagram, tối hoặc sáng theo Instagram. Thay cho Trang cài đặt màu đen và Trang cài đặt màu sáng khi đang bật.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Khi bạn bày tỏ cảm xúc với một tin nhắn trong cuộc trò chuyện, người kia sẽ thấy bạn đã đọc đến tin nhắn đó. Những gì họ gửi sau đó vẫn chưa được xem.
 No messages found to save.	Không có tin nhắn nào để lưu.
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	Chọn thời gian chờ từ 1 đến 72 giờ, khóa điện thoại hoặc mã PIN HushGram. Khi đã khóa, không có gì ở đây thay đổi được cho đến khi bạn mở khóa các cài đặt này.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	Chọn thời gian chờ từ 1 đến 72 giờ, khóa điện thoại hoặc mã PIN ModernInsta. Khi đã khóa, không có gì ở đây thay đổi được cho đến khi bạn mở khóa các cài đặt này.
 Ask to unlock	Yêu cầu mở khóa
 Reels from chats are off	Đã tắt reel từ trò chuyện
 Reels on Home below the name	Reel trên trang chủ nằm dưới tên
@@ -91,20 +91,20 @@ Settings locked	Cài đặt đã khóa
 Lock turned off	Đã tắt khóa
 These settings are locked. Ask to unlock first.	Cài đặt đang bị khóa. Hãy yêu cầu mở khóa trước.
 Full report saved to %1$s	Đã lưu báo cáo đầy đủ vào %1$s
-GPL-3.0, with the notices of the projects this is built on	GPL-3.0, kèm thông báo của các dự án mà HushGram được xây dựng dựa trên
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0, kèm thông báo của các dự án mà ModernInsta được xây dựng dựa trên
 Gray out stories you've watched	Làm xám các tin bạn đã xem
 Hide ads	Ẩn quảng cáo
 How far a photo or video you're saving has got, with a button to cancel it	Tiến độ lưu ảnh hoặc video, kèm nút để hủy
-HushGram %1$s on Instagram %2$s	HushGram %1$s trên Instagram %2$s
-HushGram is on	HushGram đang bật
-HushGram is paused	HushGram đang tạm dừng
-HushGram pauses when Instagram restarts.	HushGram tạm dừng cho đến khi Instagram khởi động lại.
-HushGram saves	HushGram lưu
-HushGram settings	Cài đặt HushGram
-HushGram settings couldn't open	Không mở được cài đặt HushGram
-HushGram settings are locked	Cài đặt HushGram đang bị khóa
-HushGram turns back on when Instagram restarts.	HushGram bật lại khi Instagram khởi động lại.
-Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.	Instagram sập hoặc đứng trong vòng một phút sau khi khởi động ba lần liên tiếp nên HushGram đã tự tạm dừng.
+ModernInsta %1$s on Instagram %2$s	ModernInsta %1$s trên Instagram %2$s
+ModernInsta is on	ModernInsta đang bật
+ModernInsta is paused	ModernInsta đang tạm dừng
+ModernInsta pauses when Instagram restarts.	ModernInsta tạm dừng cho đến khi Instagram khởi động lại.
+ModernInsta saves	ModernInsta lưu
+ModernInsta settings	Cài đặt ModernInsta
+ModernInsta settings couldn't open	Không mở được cài đặt ModernInsta
+ModernInsta settings are locked	Cài đặt ModernInsta đang bị khóa
+ModernInsta turns back on when Instagram restarts.	ModernInsta bật lại khi Instagram khởi động lại.
+Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Instagram sập hoặc đứng trong vòng một phút sau khi khởi động ba lần liên tiếp nên ModernInsta đã tự tạm dừng.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram không hiện màn hình báo phiên bản này đã quá cũ. Bản đã vá không tự cập nhật nên cách này giúp bạn vẫn dùng được.
 Instagram's own checks of who signed the app keep passing on this patched build.	Các bước kiểm tra chữ ký ứng dụng của chính Instagram vẫn được vượt qua trên bản đã vá này.
 Joining the picture and sound	Đang ghép hình và âm thanh
@@ -117,7 +117,7 @@ No app can open the bug report.	Không có ứng dụng nào mở được báo 
 Not saved: that isn't an Instagram photo or video	Chưa lưu: đây không phải ảnh hay video Instagram
 Not saved: the file is over 512 MB	Chưa lưu: tệp lớn hơn 512 MB
 OK	OK
-Pause HushGram	Tạm dừng HushGram
+Pause ModernInsta	Tạm dừng ModernInsta
 Pause and diagnostics	Tạm dừng và chẩn đoán
 Instagram accepts this build	Instagram chấp nhận bản này
 Record patch activity and show errors for a bug report. Leave off during normal use.	Ghi lại hoạt động của bản vá và hiện lỗi để báo cáo sự cố. Hãy tắt khi dùng bình thường.
@@ -135,7 +135,7 @@ Saved. Restart Instagram to apply this change.	Đã lưu. Hãy khởi động l�
 Saving a photo	Đang lưu ảnh
 Saving a video	Đang lưu video
 Saving...	Đang lưu...
-Saving... You can cancel from Downloads in HushGram settings.	Đang lưu... Bạn có thể hủy trong Tải xuống ở cài đặt HushGram.
+Saving... You can cancel from Downloads in ModernInsta settings.	Đang lưu... Bạn có thể hủy trong Tải xuống ở cài đặt ModernInsta.
 Set when you patched	Đặt lúc vá
 Settings couldn't open	Không mở được cài đặt
 Settings couldn't refresh completely. Reopen settings and try again.	Cài đặt chưa làm mới xong. Hãy mở lại cài đặt và thử lại.
@@ -148,7 +148,7 @@ Removes tracking tags from links you copy or share, and opens bio links without 
 Tap to turn it back on.	Nhấn để bật lại.
 The report isn't saved yet. Try again in a moment.	Chưa lưu được báo cáo chẩn đoán. Thử lại sau giây lát.
 Couldn't save the diagnostic report. Try again.	Không lưu được báo cáo chẩn đoán. Hãy thử lại.
-The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.	Không xóa được tệp %1$s. Hãy xóa tệp đó khỏi %2$s để bật lại HushGram.
+The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	Không xóa được tệp %1$s. Hãy xóa tệp đó khỏi %2$s để bật lại ModernInsta.
 Couldn't finish that change. Showing what's saved.	Cài đặt chưa cập nhật xong. Giá trị đã lưu đang hiện.
 There's no diagnostic data to clear.	Không có dữ liệu chẩn đoán để xóa.
 There's no diagnostic data to put back.	Không có dữ liệu chẩn đoán để khôi phục.
@@ -159,9 +159,9 @@ Version %1$s for Instagram %2$s	Phiên bản %1$s cho Instagram %2$s
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	Khi bạn xem ẩn danh, tin bạn đã xem sẽ chuyển sang màu xám và dời xuống cuối hàng, chỉ trên điện thoại này. Instagram vẫn không biết bạn đã xem.
 Writes the account that posted, the post date and a link to the post into a saved photo or video, in the EXIF or MP4 tags a gallery or exiftool reads. JPEG photos and MP4 videos only, and only what the save knows. The picture and the sound are unchanged.	Ghi tài khoản đăng, ngày đăng và liên kết đến bài viết vào ảnh hoặc video đã lưu, trong thẻ EXIF hoặc MP4 mà thư viện ảnh hoặc exiftool đọc được. Chỉ áp dụng cho ảnh JPEG và video MP4, và chỉ gồm những gì bản lưu biết. Hình ảnh và âm thanh không đổi.
 You	Bạn
-You paused HushGram.	Bạn đã tạm dừng HushGram.
+You paused ModernInsta.	Bạn đã tạm dừng ModernInsta.
 the re-signed build fix	bản sửa cho bản dựng đã ký lại
-# context: Pause page, the list of fixes that stay on while HushGram is paused; this one keeps Instagram from closing on phones without Google Play services
+# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one keeps Instagram from closing on phones without Google Play services
 the Play services crash fix	bản sửa lỗi văng khi không có dịch vụ Play
 Don't send reel watch history	Không gửi lịch sử xem reel
 Stops telling Instagram which reels you watched or how far you got. Instagram uses that to pick your Reels. Watched reels may come back.	Ngừng báo cho Instagram biết bạn đã xem reel nào hoặc xem đến đâu. Instagram dùng thông tin đó để chọn Reels cho bạn. Các reel đã xem có thể xuất hiện lại.
@@ -367,7 +367,7 @@ Stop swipe to create	Ngừng vuốt để tạo
 Full resolution photos	Ảnh độ phân giải đầy đủ
 Loads photos in your feed, carousels and opened posts at the largest size Instagram offers. This can use more data.	Tải ảnh trong bảng feed, ảnh nhiều trang và bài viết đã mở ở kích thước lớn nhất mà Instagram cung cấp. Có thể dùng nhiều dữ liệu hơn.
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	Vuốt ngang trên trang chủ không còn mở máy ảnh. Nút + và mọi cách khác để vào máy ảnh vẫn dùng được.
-# context: a switch in HushGram settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
+# context: a switch in ModernInsta settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
 Stop swipe to Messages	Ngừng vuốt để mở Tin nhắn
 # context: summary under Stop swipe to Messages; the Messages button is the inbox button at the top of Home or on the tab bar (#770)
 A swipe left on Home no longer opens Messages. The Messages button still does.	Vuốt sang trái trên trang chủ không còn mở Tin nhắn. Nút Tin nhắn vẫn dùng được.
@@ -449,7 +449,7 @@ Pure black dark mode isn't in this build	Bản này không có Chế độ tối
 To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.	Để chế độ tối thành đen hoàn toàn thay vì xám đậm, giúp tiết kiệm pin trên màn hình OLED, hãy chọn Chế độ tối đen hoàn toàn trong Morphe Manager lần tới khi bạn vá Instagram.
 the pure black dark mode	chế độ tối đen hoàn toàn
 No Play Store updates	Không cập nhật từ Play Store
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later HushGram builds need Change version code too, or they won't install over this one.	Google Play sẽ không đưa ra bản cập nhật của Meta cho bản này. Để quay lại Instagram thông thường, hãy gỡ bản này trước, thao tác này xóa dữ liệu Instagram trên điện thoại. Các bản HushGram sau cũng cần Đổi mã phiên bản, nếu không sẽ không cài đè lên bản này được.
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play sẽ không đưa ra bản cập nhật của Meta cho bản này. Để quay lại Instagram thông thường, hãy gỡ bản này trước, thao tác này xóa dữ liệu Instagram trên điện thoại. Các bản ModernInsta sau cũng cần Đổi mã phiên bản, nếu không sẽ không cài đè lên bản này được.
 the raised version code	mã phiên bản đã tăng
 Sharing	Chia sẻ
 Hide group buttons	Ẩn nút nhóm
@@ -544,23 +544,23 @@ Updating remembered positions...	Đang cập nhật vị trí đã nhớ...
 Undo cleared positions	Hoàn tác việc xóa vị trí
 Clear remembered positions	Xóa vị trí đã nhớ
 Undo is available until %1$s.	Có thể hoàn tác đến %1$s.
-HushGram remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	HushGram nhớ chỗ bạn dừng trong tối đa 200 video trong 30 ngày. Nhấn để xóa chúng khỏi thiết bị này.
+ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta nhớ chỗ bạn dừng trong tối đa 200 video trong 30 ngày. Nhấn để xóa chúng khỏi thiết bị này.
 Remembered playback positions restored.	Đã khôi phục vị trí phát đã nhớ.
 Undo has expired.	Đã hết hạn hoàn tác.
 You cleared the remembered playback positions.	Bạn đã xóa vị trí phát đã nhớ.
 Couldn't update remembered playback positions.	Không cập nhật được vị trí phát đã nhớ.
 Settings backup	Sao lưu cài đặt
-Export HushGram settings	Xuất cài đặt HushGram
+Export ModernInsta settings	Xuất cài đặt ModernInsta
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Chọn một tệp cho cài đặt của các bản vá đã cài. Tài khoản và lịch sử vẫn ở trên thiết bị này.
-Import HushGram settings	Nhập cài đặt HushGram
+Import ModernInsta settings	Nhập cài đặt ModernInsta
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Chọn một tệp cài đặt. Mọi lựa chọn hợp lệ được áp dụng cùng lúc và lựa chọn mà phiên bản này không biết sẽ bị bỏ qua. Hàng Hoàn tác cho biết bạn hoàn tác được trong bao lâu.
 Undo settings import	Hoàn tác nhập cài đặt
 Undo is available until %1$s. Restarting Instagram discards Undo.	Có thể hoàn tác đến %1$s. Khởi động lại Instagram sẽ bỏ khả năng hoàn tác.
 No settings import to undo.	Không có lần nhập cài đặt nào để hoàn tác.
 There's no file picker. Your settings haven't changed.	Điện thoại không có bộ chọn tệp. Cài đặt không đổi.
 Couldn't use that file. Your settings haven't changed.	Không dùng được tệp đó. Cài đặt của bạn không đổi.
-HushGram settings exported.	Đã xuất cài đặt HushGram.
-Couldn't export HushGram settings. Try another file.	Không xuất được cài đặt HushGram. Hãy thử tệp khác.
+ModernInsta settings exported.	Đã xuất cài đặt ModernInsta.
+Couldn't export ModernInsta settings. Try another file.	Không xuất được cài đặt ModernInsta. Thử tệp khác.
 Settings restored.	Đã khôi phục cài đặt.
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	Đã nhập %1$d cài đặt. Bỏ qua %2$d mục mà phiên bản này không biết.
 Imported %1$d settings.	Đã nhập %1$d cài đặt.
@@ -634,7 +634,7 @@ Preparing diagnostic report...	Đang chuẩn bị báo cáo chẩn đoán...
 Saving diagnostic report...	Đang lưu báo cáo chẩn đoán...
 Diagnostic report saved.	Đã lưu báo cáo chẩn đoán.
 Choose a file for the settings export.	Chọn một tệp để xuất cài đặt.
-Exporting HushGram settings...	Đang xuất cài đặt HushGram...
+Exporting ModernInsta settings...	Đang xuất cài đặt ModernInsta...
 Settings export canceled.	Đã hủy xuất cài đặt.
 Round handle on the seek bar	Núm tròn trên thanh tua
 Adds a white round handle to the seek bar that you can drag. Ads keep their own bar.	Thêm núm tròn màu trắng vào thanh tua để bạn kéo. Quảng cáo giữ thanh riêng.
@@ -665,8 +665,8 @@ Creator tools	Công cụ cho nhà sáng tạo
 Home feed picker	Bộ chọn bảng feed trang chủ
 Custom tab	Tab tùy chỉnh
 Off	Tắt
-Tab long presses keep Instagram's own action. Choose one to open HushGram instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở HushGram thay thế.
-Long press %1$s to open HushGram instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Nhấn giữ %1$s để mở HushGram thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Chỉ dùng được các tab mà tài khoản của bạn hiện.
+Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở ModernInsta thay thế.
+Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Nhấn giữ %1$s để mở ModernInsta thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Chỉ dùng được các tab mà tài khoản của bạn hiện.
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	Vuốt ngang không còn chuyển giữa Trang chủ, Reels và các tab chính khác. Hãy nhấn vào thanh tab. Ngừng vuốt để tạo áp dụng cho camera.
 Ask for larger photos	Yêu cầu ảnh lớn hơn
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Cố ý làm trống trang chủ để bạn chỉ thấy hàng tin và không có gì bên dưới. Trang cá nhân, Khám phá và Reels vẫn hiện bài viết. Hãy kéo xuống trên trang chủ để làm mới sau khi thay đổi.
@@ -707,9 +707,9 @@ New message	Tin nhắn mới
 Notifications	Thông báo
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	Gộp mọi thông báo từ Instagram vào một nhóm hiện số lượng, để chúng không chiếm đầy thanh thông báo. Nhấn vào một thông báo vẫn mở nó.
 Right away	Ngay lập tức
-Set a phone screen lock so HushGram can lock Instagram.	Hãy đặt khóa màn hình để HushGram khóa Instagram.
-Set a phone screen lock so HushGram can lock messages.	Hãy đặt khóa màn hình để HushGram khóa tin nhắn.
-Set a phone screen lock so HushGram can lock Saved.	Hãy đặt khóa màn hình để HushGram khóa mục Đã lưu.
+To lock Instagram, set a phone screen lock.	Hãy đặt khóa màn hình để ModernInsta khóa Instagram.
+To lock messages, set a phone screen lock.	Hãy đặt khóa màn hình để ModernInsta khóa tin nhắn.
+To lock Saved, set a phone screen lock.	Hãy đặt khóa màn hình để ModernInsta khóa mục Đã lưu.
 Hides the cards between posts that ask you to rate what you saw.	Ẩn các thẻ giữa bài viết hỏi bạn đánh giá những gì vừa xem.
 Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Ẩn các hàng sản phẩm để mua sắm và mua sắm trực tiếp mà Instagram chèn giữa bài viết, cùng ô cửa hàng trong Khám phá. Bài viết có gắn thẻ sản phẩm không hiện túi mua sắm.
 Unlock	Mở khóa
@@ -719,7 +719,7 @@ Your inbox and chats stay covered until your fingerprint, face or screen lock sa
 Your messages are locked	Tin nhắn của bạn đã khóa
 Allow screenshots	Cho phép chụp màn hình
 Ghost mode partly changed. Check the switches below.	Không đổi hết công tắc Chế độ ẩn. Kiểm tra bên dưới.
-Ghost mode partly changed. Check HushGram settings.	Không đổi hết công tắc Chế độ ẩn. Hãy kiểm tra lại.
+Ghost mode partly changed. Check ModernInsta settings.	Không đổi hết công tắc Chế độ ẩn. Hãy kiểm tra lại.
 Don't report screenshots	Không báo chụp màn hình
 Ghost mode	Chế độ ẩn
 Ghost mode is off, and so is each of its switches.	Chế độ ẩn đang tắt, các công tắc của nó cũng vậy.
@@ -814,14 +814,14 @@ Descriptions behind an info button	Mô tả sau nút thông tin
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn dấu ? cạnh tên để đọc công dụng.
 Expanded	Đã mở rộng
 Collapsed	Đã thu gọn
-Hide the HushGram row in Instagram's menu	Ẩn hàng HushGram trong menu của Instagram
+Hide the ModernInsta row in Instagram's menu	Ẩn hàng ModernInsta trong menu của Instagram
 Settings shortcut on the app icon	Lối tắt cài đặt trên biểu tượng ứng dụng
 Open settings from the logo	Mở cài đặt từ logo
-Puts HushGram settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Đưa cài đặt HushGram vào menu hiện khi bạn giữ biểu tượng Instagram. Khi tắt, mục này rời khỏi menu đó.
+Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Đưa cài đặt ModernInsta vào menu hiện khi bạn giữ biểu tượng Instagram. Khi tắt, mục này rời khỏi menu đó.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Nhấn giữ logo Instagram ở đầu trang chủ sẽ mở các cài đặt này. Khi tắt, nhấn giữ trở lại như của Instagram.
 The last way into these settings stays on.	Lối vào cuối cùng của các cài đặt này vẫn bật.
-No other way into HushGram is on, so the row stays in Instagram's menu.	Không còn lối vào HushGram nào khác đang bật nên hàng này vẫn ở trong menu của Instagram.
-Instagram's Settings and activity screen leaves out the HushGram row while another way here opens HushGram. With every other way off, the row comes back.	Màn hình Cài đặt và hoạt động của Instagram bỏ hàng HushGram khi có lối khác mở HushGram. Khi mọi lối khác đều tắt, hàng này quay lại.
+No other way into ModernInsta is on, so the row stays in Instagram's menu.	Không còn lối vào ModernInsta nào khác đang bật nên hàng này vẫn ở trong menu của Instagram.
+Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	Màn hình Cài đặt và hoạt động của Instagram bỏ hàng ModernInsta khi có lối khác mở ModernInsta. Khi mọi lối khác đều tắt, hàng này quay lại.
 Stop loading stories and highlights	Ngừng tải tin và tin nổi bật
 Takes the Comment button and the comment count off the posts in your feed.	Gỡ nút Bình luận và số bình luận khỏi các bài viết trong bảng feed.
 # context: Comments: a second Hide comments switch that takes the Reply button off each comment in a comment sheet (#619). Reply and View more replies are Instagram's own labels under a comment; use this language's Instagram words for them.
@@ -1012,8 +1012,8 @@ Bio copied	Đã sao chép tiểu sử
 Copy bio	Sao chép tiểu sử
 Copy username and bio	Sao chép tên người dùng và tiểu sử
 Profile extras button	Nút tiện ích trang cá nhân
-Puts a button next to the three dots on profiles that opens HushGram's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Đặt một nút cạnh ba chấm trên trang cá nhân để mở các thao tác trang cá nhân của HushGram. Cần bật Lưu ảnh đại diện, Xem ảnh đại diện hoặc Sao chép tên người dùng và tiểu sử. Các hàng trong menu ba chấm vẫn giữ.
-HushGram profile actions	Thao tác trang cá nhân của HushGram
+Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Đặt một nút cạnh ba chấm trên trang cá nhân để mở các thao tác trang cá nhân của ModernInsta. Cần bật Lưu ảnh đại diện, Xem ảnh đại diện hoặc Sao chép tên người dùng và tiểu sử. Các hàng trong menu ba chấm vẫn giữ.
+ModernInsta profile actions	Thao tác trang cá nhân của ModernInsta
 Nothing to do for this profile	Không có gì để làm với trang cá nhân này
 Couldn't copy the bio	Không sao chép được tiểu sử
 Couldn't open the picture	Không mở được ảnh
@@ -1079,8 +1079,8 @@ Green	Xanh lục
 Teal	Xanh lam lục
 Material You	Material You
 Material You needs Android 12 or newer, so Instagram's blue stays.	Material You cần Android 12 trở lên nên màu xanh của Instagram vẫn giữ.
-HushGram launch screen	Màn hình khởi động HushGram
-Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Hiện logo HushGram thay vì logo Instagram trên màn hình bạn thấy khi Instagram khởi động, trên Android 13 trở lên. Hiện từ lần khởi động sau.
+ModernInsta launch screen	Màn hình khởi động ModernInsta
+Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Hiện logo ModernInsta thay vì logo Instagram trên màn hình bạn thấy khi Instagram khởi động, trên Android 13 trở lên. Hiện từ lần khởi động sau.
 Download video covers	Tải ảnh bìa video
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	Thêm Tải ảnh bìa vào menu của bài viết bảng feed có video và của ảnh nhiều trang đang hiện video. Lưu ảnh tĩnh hiện trước khi video phát, ở kích thước lớn nhất.
 Download button on feed posts	Nút tải xuống trên bài viết bảng feed
@@ -1193,9 +1193,9 @@ Open a chat in Instagram, then come back here to pin it.	Hãy mở một cuộc 
 %1$s is shown again	%1$s hiện lại
 Pick the playback quality with a tab long press	Chọn chất lượng phát bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để chọn chất lượng phát.
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens HushGram, that comes first.	Nhấn giữ %1$s để chọn chất lượng phát thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Chất lượng phát mặc định. Nếu cùng tab mở HushGram thì mục đó được ưu tiên.
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	Nhấn giữ %1$s để chọn chất lượng phát thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Chất lượng phát mặc định. Nếu cùng tab mở ModernInsta thì mục đó được ưu tiên.
 Playback quality: %1$s. The next video uses it.	Chất lượng phát: %1$s. Video sau sẽ dùng mức này.
-Couldn't save the quality. Set it in HushGram settings.	Không lưu được chất lượng. Hãy đặt trong cài đặt.
+Quality not saved. Set it in ModernInsta settings.	Không lưu được chất lượng. Hãy đặt trong cài đặt.
 Support HushGram	Ủng hộ HushGram
 Hide the Home tab	Ẩn tab Trang chủ
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	Gỡ Trang chủ khỏi thanh tab. Tab bắt đầu của bạn mở ở nơi Trang chủ sẽ mở, nên hãy chọn một tab khác Trang chủ có trên thanh, nếu không Trang chủ vẫn ở lại. Hãy khởi động lại Instagram để thấy thay đổi.
@@ -1334,7 +1334,7 @@ Full screen Messages	Tin nhắn toàn màn hình
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Ẩn thanh trạng thái và thanh điều hướng khi tin nhắn hoặc cuộc trò chuyện hiện. Vuốt từ mép vào để đưa chúng trở lại trong giây lát. Quay lại và bàn phím hoạt động như thường.
 Hide Notes on profile pictures	Ẩn Ghi chú trên ảnh đại diện
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Gỡ bong bóng Ghi chú khỏi ảnh đại diện, kể cả của bạn. Ghi chú trong Tin nhắn giữ nguyên.
-How you open HushGram and lay out settings.	Cách mở HushGram và bố trí cài đặt.
+How you open ModernInsta and lay out settings.	Cách mở ModernInsta và bố trí cài đặt.
 Hide ads and share less with Instagram.	Ẩn quảng cáo và chia sẻ ít hơn với Instagram.
 Choose what Home shows and how it behaves.	Chọn nội dung trang chủ hiện và cách hoạt động.
 Control where Meta AI appears.	Kiểm soát nơi Meta AI xuất hiện.
@@ -1354,10 +1354,10 @@ Save photos, videos and more, and choose where they go.	Lưu ảnh, video và h�
 Stop background work Instagram doesn't need.	Ngừng các tác vụ nền mà Instagram không cần.
 Stop Instagram from saying this version is too old.	Ngăn Instagram báo phiên bản này đã quá cũ.
 Chosen when you patched, so Pause leaves them on. Patch again to change them.	Được chọn khi bạn vá nên Tạm dừng vẫn để bật. Hãy vá lại để đổi.
-Save your HushGram choices to a file, or bring them back.	Lưu lựa chọn HushGram vào tệp hoặc khôi phục lại.
+Save your ModernInsta choices to a file, or bring them back.	Lưu lựa chọn ModernInsta vào tệp hoặc khôi phục lại.
 Your version, the source code and licenses.	Phiên bản, mã nguồn và giấy phép của bạn.
 Open settings with a long press on your profile's menu	Mở cài đặt bằng cách nhấn giữ menu trang cá nhân
-A long press on the menu button, the three lines at the top right of your own profile, opens HushGram. A tap still opens Instagram's menu, and other profiles stay the same.	Nhấn giữ nút menu, ba gạch ở góc trên bên phải trang cá nhân của bạn, sẽ mở HushGram. Nhấn vẫn mở menu của Instagram và trang cá nhân người khác không đổi.
+A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	Nhấn giữ nút menu, ba gạch ở góc trên bên phải trang cá nhân của bạn, sẽ mở ModernInsta. Nhấn vẫn mở menu của Instagram và trang cá nhân người khác không đổi.
 Hide the top bar on the Reels tab	Ẩn thanh trên cùng ở tab Reels
 Takes away the row at the top of the Reels tab, with the Reels title, the camera button and anything else Instagram puts there. Reels you open from a profile, a post or a chat keep theirs. The camera still opens from Home.	Gỡ hàng ở đầu tab Reels, gồm tiêu đề Reels, nút camera và mọi thứ khác Instagram đặt ở đó. Reel bạn mở từ trang cá nhân, bài viết hoặc cuộc trò chuyện vẫn giữ thanh của chúng. Camera vẫn mở từ trang chủ.
 Hide the top bar on other reels	Ẩn thanh trên cùng ở các reel khác
@@ -1406,7 +1406,7 @@ Hide share counts on reels	Ẩn số lượt chia sẻ trên reel
 Takes away the number under the Share button beside a reel. The button stays.	Gỡ con số dưới nút Chia sẻ bên cạnh reel. Nút vẫn giữ nguyên.
 Hide save counts on reels	Ẩn số lượt lưu trên reel
 Takes away the number under the Save button beside a reel. The button stays.	Gỡ con số dưới nút Lưu bên cạnh reel. Nút vẫn giữ nguyên.
-# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+# context: switch in ModernInsta settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
 Show view counts on reels	Hiện lượt xem trên reel
 # context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
 Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Hiện số lần một reel đã được phát, bên dưới số bình luận. Instagram chỉ gửi con số đó kèm một số reel, nên những reel còn lại không hiện gì.
@@ -1420,7 +1420,7 @@ Keep clear mode on	Giữ chế độ xem sạch luôn bật
 Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.	Bật chế độ xem sạch của Instagram trên một reel thì các reel kế tiếp cũng mở ở chế độ đó. Tự thoát chế độ xem sạch thì các reel kế tiếp hiện lại nút.
 Start every reel in clear mode	Bắt đầu mọi reel ở chế độ xem sạch
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Reel mở ở chế độ xem sạch từ reel đầu tiên, không cần nhấn. Tự thoát thì các reel kế tiếp hiện lại nút. Instagram chặn ảnh chụp màn hình ở chế độ xem sạch trừ khi Cho phép chụp màn hình đang bật.
-# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is HushGram's switch of that name, so use the same words as that row
+# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is ModernInsta's switch of that name, so use the same words as that row
 Don't vibrate in clear mode	Không rung ở chế độ xem sạch
 Stops the short buzz Instagram plays when a reel opens in clear mode. With Keep clear mode on, that's every swipe.	Tắt rung ngắn mà Instagram phát khi một reel mở ở chế độ xem sạch. Khi bật Giữ chế độ xem sạch luôn bật, việc này xảy ra mỗi lần vuốt.
 # context: Reels settings: a switch under Don't vibrate in clear mode (#480). It keeps the seek bar on screen in clear mode; seek bar and clear mode use the same words as Keep a seek bar and Keep clear mode on
@@ -1434,14 +1434,14 @@ Hide the exit button in clear mode	Ẩn nút thoát trong chế độ xem sạch
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Bỏ nút tròn mà reel hiện trong chế độ xem sạch, nên bạn thoát bằng cách chụm. Nút vẫn còn khi Chụm để thu phóng đang bật.
 Unlock with	Mở khóa bằng
 Phone lock	Khóa điện thoại
-HushGram PIN	PIN HushGram
+ModernInsta PIN	PIN ModernInsta
 A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.	Mã PIN bạn đặt ở đây mở khóa tin nhắn, thay cho khóa màn hình. Không thể khôi phục, chỉ xóa được bằng cách xóa bộ nhớ của Instagram.
 Your fingerprint, face or screen lock unlocks your messages.	Vân tay, khuôn mặt hoặc khóa màn hình của bạn mở khóa tin nhắn.
 Fingerprint or face only	Chỉ vân tay hoặc khuôn mặt
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Chỉ vân tay hoặc khuôn mặt mới mở khóa tin nhắn của bạn. Nếu điện thoại chưa thiết lập thì dùng khóa màn hình.
 Add a fingerprint or face in your phone's settings first.	Hãy thêm vân tay hoặc khuôn mặt trong cài đặt điện thoại trước.
 This phone has no fingerprint or face unlock to use.	Điện thoại này không có mở khóa bằng vân tay hoặc khuôn mặt để dùng.
-Your phone won't let HushGram use your fingerprint or face right now. Check its fingerprint and face settings.	Điện thoại hiện không cho HushGram dùng vân tay hoặc khuôn mặt. Hãy kiểm tra cài đặt vân tay và khuôn mặt.
+Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	Điện thoại hiện không cho ModernInsta dùng vân tay hoặc khuôn mặt. Hãy kiểm tra cài đặt vân tay và khuôn mặt.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	Đặt hoặc đổi mã PIN 4 đến 8 chữ số. Mã ở lại trên điện thoại này và không nằm trong bản sao lưu.
 PIN saved.	Đã lưu PIN.
 PIN	PIN
@@ -1455,7 +1455,7 @@ Set a PIN	Đặt mã PIN
 Use 4 to 8 digits.	Dùng 4 đến 8 chữ số.
 The PINs don't match.	Hai mã PIN không khớp.
 Couldn't save the PIN.	Không lưu được mã PIN.
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets HushGram's settings. A saved settings backup brings the rest back, but not the PIN.	Không thể khôi phục mã PIN. Để gỡ, hãy xóa bộ nhớ của Instagram trong cài đặt ứng dụng của Android. Việc này đăng xuất bạn và đặt lại cài đặt HushGram. Bản sao lưu cài đặt đã lưu sẽ đưa phần còn lại trở lại, nhưng không có mã PIN.
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	Không thể khôi phục mã PIN. Để gỡ, hãy xóa bộ nhớ của Instagram trong cài đặt ứng dụng của Android. Việc này đăng xuất bạn và đặt lại cài đặt ModernInsta. Bản sao lưu cài đặt đã lưu sẽ đưa phần còn lại trở lại, nhưng không có mã PIN.
 Open app info	Mở thông tin ứng dụng
 Hide 'Are you interested?' bubbles	Ẩn bong bóng 'Bạn có quan tâm không?'
 Hides the bubble under a post that asks 'Are you interested in this post?' with Not interested and Interested buttons. Nothing is answered for you.	Ẩn bong bóng bên dưới bài viết hỏi 'Bạn có quan tâm đến bài viết này không?' với các nút Không quan tâm và Quan tâm. Không có câu trả lời nào được đưa thay bạn.
@@ -1487,9 +1487,9 @@ Peek at the next carousel page	Ló trang ảnh nhiều trang kế tiếp
 A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.	Trang của bài viết ảnh nhiều trang thụt vào một chút so với mép, phần đầu của trang kế tiếp hiện ở bên phải.
 Large	Lớn
 Small	Nhỏ
-Instagram kept crashing, so HushGram paused itself.	Instagram liên tục sập nên HushGram tự tạm dừng.
-# context: the second toast after safe mode paused HushGram, saying where to turn it back on
-Turn it back on in HushGram settings.	Bật lại trong Cài đặt HushGram.
+Instagram kept crashing, so ModernInsta paused itself.	Instagram liên tục sập nên ModernInsta tự tạm dừng.
+# context: the second toast after safe mode paused ModernInsta, saying where to turn it back on
+Turn it back on in ModernInsta settings.	Bật lại trong Cài đặt ModernInsta.
 Download failed. Check your connection and try again.	Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.
 Download didn't finish. Check your connection and free storage, then try again.	Tải xuống chưa xong. Hãy kiểm tra kết nối và bộ nhớ trống rồi thử lại.
 Tap to apply changes	Nhấn để áp dụng thay đổi
@@ -1621,18 +1621,18 @@ Share links are off in Ghost mode.	Liên kết chia sẻ đã bị tắt ở ch�
 Posting is off in Ghost mode.	Đăng bài đã bị tắt ở chế độ ẩn.
 Turn Ghost mode on or off with a tab long press	Bật hoặc tắt Chế độ ẩn bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để bật hoặc tắt Chế độ ẩn.
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens HushGram or picks the playback quality, that comes first.	Nhấn giữ %1$s để bật hoặc tắt Chế độ ẩn thay cho thao tác thường của tab đó, và một thông báo cho biết đã chuyển sang bên nào. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram hoặc chọn chất lượng phát thì mục đó được ưu tiên.
-# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	Nhấn giữ %1$s để bật hoặc tắt Chế độ ẩn thay cho thao tác thường của tab đó, và một thông báo cho biết đã chuyển sang bên nào. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở ModernInsta hoặc chọn chất lượng phát thì mục đó được ưu tiên.
+# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
 Open Saved profiles with a tab long press	Mở Trang cá nhân đã lưu bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở Trang cá nhân đã lưu.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	Nhấn giữ %1$s để mở Trang cá nhân bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Trang cá nhân đã lưu. Nếu cùng tab mở HushGram, chọn chất lượng phát hoặc bật tắt Chế độ ẩn thì mục đó được ưu tiên.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	Nhấn giữ %1$s để mở Trang cá nhân bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Cần bật Trang cá nhân đã lưu. Nếu cùng tab mở ModernInsta, chọn chất lượng phát hoặc bật tắt Chế độ ẩn thì mục đó được ưu tiên.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Giữ thanh tab trong Yêu thích
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Instagram ẩn thanh tab khi mở Yêu thích từ đầu trang chủ. Tùy chọn này giữ lại thanh tab, nên Tìm kiếm và Tin nhắn vẫn chỉ cách một lần nhấn.
-# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
+# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
 Open Favorites with a tab long press	Mở Yêu thích bằng cách nhấn giữ tab
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở Yêu thích.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Nhấn giữ %1$s để mở Yêu thích thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu thì mục đó được ưu tiên.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Nhấn giữ %1$s để mở Yêu thích thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở ModernInsta, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu thì mục đó được ưu tiên.
 Buttons on the share sheet	Nút trên bảng chia sẻ
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Mọi nút bên dưới danh sách người trên bảng chia sẻ đều hiện. Bỏ tích những nút bạn không dùng.
 Left off the share sheet: %1$s.	Đã bỏ khỏi bảng chia sẻ: %1$s.
@@ -1741,7 +1741,7 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 %1$d rows are left off Instagram's Settings and activity.	%1$d hàng bị bỏ khỏi Cài đặt và hoạt động của Instagram.
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Hãy mở Cài đặt và hoạt động trong Instagram một lần rồi quay lại đây. Các hàng của nó sẽ hiện trong danh sách này để bỏ tích.
 Date in backup file names	Ngày trong tên tệp sao lưu
-Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Thêm ngày giờ hiện tại khi xuất cài đặt. Khi tắt giữ HushGram-settings.json.
+Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	Thêm ngày giờ hiện tại khi xuất cài đặt. Khi tắt giữ ModernInsta-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s là mã rút gọn của bài viết. Tin và bài viết không rõ sẽ bỏ qua. Dùng nó cũng đặt tên cho ảnh.
 Videos and photos use %1$s. Unknown codes are left out.	Video và ảnh dùng %1$s. Mã không rõ sẽ bị bỏ qua.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s là chú thích của bài viết trên một dòng, rút gọn cho vừa, và %2$s là chú thích đó không kèm hashtag. Dùng một trong hai cũng đặt tên cho ảnh.
@@ -1756,11 +1756,11 @@ Instagram picks the tab bar for your account, and it can switch between the two 
 Group or mute Instagram's notifications, and take suggestions off the Notifications page.	Gộp hoặc tắt tiếng thông báo Instagram, và gỡ gợi ý khỏi trang Thông báo.
 Take suggestions and Featured off the Notifications page.	Gỡ gợi ý và Nổi bật khỏi trang Thông báo.
 Version warnings	Cảnh báo phiên bản
-Pause HushGram, lock these settings, or make a report when something breaks.	Tạm dừng HushGram, khóa các cài đặt này, hoặc tạo báo cáo khi có gì hỏng.
+Pause ModernInsta, lock these settings, or make a report when something breaks.	Tạm dừng ModernInsta, khóa các cài đặt này, hoặc tạo báo cáo khi có gì hỏng.
 Choose a folder	Chọn thư mục
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Bản lưu vào Movies và Pictures. Hãy chọn thư mục bất kỳ, kể cả thư mục ẩn, và mọi ảnh, video sẽ vào đó.
 Photos and videos go to %1$s. Tap to pick another folder.	Ảnh và video vào %1$s. Nhấn để chọn thư mục khác.
-HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram không truy cập được %1$s nữa nên bản lưu vào Movies và Pictures. Hãy chọn lại thư mục.
+ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta không truy cập được %1$s nữa nên bản lưu vào Movies và Pictures. Hãy chọn lại thư mục.
 Use Movies and Pictures	Dùng Movies và Pictures
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Ngừng dùng thư mục bạn đã chọn. Bản lưu quay lại Movies và Pictures.
 Couldn't use that folder. Saves go where they did.	Không dùng được thư mục đó. Bản lưu vẫn vào nơi cũ.
@@ -1790,7 +1790,7 @@ Stops the notification types you tick, even ones Instagram's own notification se
 Instagram hasn't set up its notification types on this phone yet. Open Instagram once, then come back here.	Instagram chưa thiết lập các loại thông báo trên điện thoại này. Hãy mở Instagram một lần rồi quay lại đây.
 Unmute all	Bật tiếng tất cả
 Settings button on Home's header	Nút Cài đặt ở đầu trang chủ
-Adds a gear at the top of Home that opens HushGram settings. Restart Instagram to see the change.	Thêm bánh răng ở đầu trang chủ để mở cài đặt HushGram. Hãy khởi động lại Instagram để thấy thay đổi.
+Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	Thêm bánh răng ở đầu trang chủ để mở cài đặt ModernInsta. Hãy khởi động lại Instagram để thấy thay đổi.
 Download button on stories	Nút tải xuống trên tin
 Puts a Download button at the top of a story, beside the three dots. One tap saves the photo or video in front, the same as Download in the menu. Press and hold for Save all, to save every story in the set you're watching.	Đặt nút Tải xuống ở đầu tin, cạnh ba chấm. Một lần nhấn lưu ảnh hoặc video đang hiện, giống Tải xuống trong menu. Nhấn giữ để chọn Lưu tất cả, lưu mọi tin trong loạt đang xem.
 Start reels muted	Bắt đầu reel tắt tiếng
@@ -1913,7 +1913,7 @@ Stop videos looping	Ngừng lặp video
 Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.	Video bảng feed và reel dừng ở khung hình cuối thay vì phát lại. Reel vẫn lặp khi tự động cuộn bật, để nó chuyển tiếp được.
 Not used while you've picked a folder. Saves go there.	Không dùng khi bạn đã chọn thư mục. Bản lưu vào đó.
 All	Tất cả
-# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for HushGram's own updates, backup, pause and about
+# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for ModernInsta's own updates, backup, pause and about
 Privacy	Quyền riêng tư
 Content	Nội dung
 Media and storage	Phương tiện và bộ nhớ
@@ -1926,16 +1926,16 @@ Tap to see all %1$d, by kind or by search.	Nhấn để xem tất cả %1$d, the
 Instagram gradient on dark	Instagram chuyển sắc trên nền tối
 Retro Instagram	Instagram cổ điển
 Menu button on Home's header	Nút menu ở đầu trang chủ
-Adds a menu button at the top of Home with your viewing history, Ghost mode and HushGram settings. Restart Instagram to see the change.	Thêm nút menu ở đầu trang chủ với lịch sử đã xem, Chế độ ẩn và cài đặt HushGram. Hãy khởi động lại Instagram để thấy thay đổi.
+Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	Thêm nút menu ở đầu trang chủ với lịch sử đã xem, Chế độ ẩn và cài đặt ModernInsta. Hãy khởi động lại Instagram để thấy thay đổi.
 # context: entry of the menu that the menu button on Home's header opens; starts Instagram's own log out (#850)
 Log out	Đăng xuất
 # context: Tab bar settings: switch that adds Log out to the list of the menu button on Home's header (#850)
 Log out in Home's menu	Đăng xuất trong menu trang chủ
 # context: that switch summary (#850)
-Adds Log out after HushGram settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Thêm Đăng xuất sau cài đặt HushGram trong danh sách mà nút menu ở đầu trang chủ mở ra. Nó bắt đầu cùng quy trình đăng xuất như trong cài đặt của Instagram.
+Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Thêm Đăng xuất sau cài đặt ModernInsta trong danh sách mà nút menu ở đầu trang chủ mở ra. Nó bắt đầu cùng quy trình đăng xuất như trong cài đặt của Instagram.
 History button on Home's header	Nút lịch sử ở đầu trang chủ
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	Thêm một đồng hồ ở đầu trang chủ để mở lịch sử đã xem chỉ với một lần chạm. Hãy khởi động lại Instagram để thấy thay đổi.
-HushGram menu	Menu HushGram
+ModernInsta menu	Menu ModernInsta
 Seek bar button on feed videos	Nút thanh tua trên video bảng feed
 Adds a small button at the bottom left of a feed video that shows or hides its seek bar. It works with Seek bar on feed videos on or off.	Thêm nút nhỏ ở dưới bên trái video bảng feed để hiện hoặc ẩn thanh tua. Dùng được dù Thanh tua trên video bảng feed bật hay tắt.
 Seek bar	Thanh tua
@@ -2060,7 +2060,7 @@ Remove from Stories priority	Xóa khỏi Ưu tiên tin
 Added to Stories priority	Đã thêm vào Ưu tiên tin
 Removed from Stories priority	Đã xóa khỏi Ưu tiên tin
 Stories priority didn't change	Ưu tiên tin không thay đổi
-# context: last sentence of the Stories priority summary in HushGram settings > Stories; names the menu row Add to Stories priority (#641)
+# context: last sentence of the Stories priority summary in ModernInsta settings > Stories; names the menu row Add to Stories priority (#641)
 To add someone, tap Add to Stories priority in their story's menu.	Để thêm ai đó, nhấn Thêm vào Ưu tiên tin trong menu tin của họ.
 # context: Stories switch Stories priority, its summary, the Priority accounts row, its dialog message and the row's summaries (none, one account, several accounts) (#451)
 Stories priority	Ưu tiên tin
@@ -2102,7 +2102,7 @@ That isn't a picture.	Đó không phải là ảnh.
 That picture is over %1$d MB.	Ảnh đó lớn hơn %1$d MB.
 Couldn't save the picture.	Không lưu được ảnh.
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	Mở một cuộc trò chuyện, nhấn nút đồng hồ cạnh các nút gọi ở đầu màn hình, hoặc nhấn giữ tên cuộc trò chuyện, rồi chọn Chuyển đến tin nhắn đầu tiên hoặc Chuyển đến một ngày. Cuộc trò chuyện tự tải các tin nhắn cũ hơn, có hiển thị số lượng và nút Hủy.
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushGram folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Mở một cuộc trò chuyện, nhấn nút đồng hồ cạnh các nút gọi ở đầu màn hình, hoặc nhấn giữ tên cuộc trò chuyện, rồi chọn Xuất cuộc trò chuyện. Toàn bộ cuộc trò chuyện được lưu thành tệp văn bản trong thư mục HushGram của Downloads, mỗi tin nhắn một dòng. Chọn tin nhắn trong cùng menu cho phép bạn đánh dấu tin nhắn để sao chép, chia sẻ hoặc lưu.
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Mở một cuộc trò chuyện, nhấn nút đồng hồ cạnh các nút gọi ở đầu màn hình, hoặc nhấn giữ tên cuộc trò chuyện, rồi chọn Xuất cuộc trò chuyện. Toàn bộ cuộc trò chuyện được lưu thành tệp văn bản trong thư mục ModernInsta của Downloads, mỗi tin nhắn một dòng. Chọn tin nhắn trong cùng menu cho phép bạn đánh dấu tin nhắn để sao chép, chia sẻ hoặc lưu.
 # context: settings switch title on the Messages page (#852): link buttons under a chat message, like the ones automated accounts send
 Copy links from chat buttons	Sao chép liên kết từ nút trong cuộc trò chuyện
 # context: that switch's summary (#852); Copy link is the row it adds to the menu you get when you hold a message, same words as the Copy link key
@@ -2111,10 +2111,10 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 Link copied	Đã sao chép liên kết
 Instagram stopped loading older messages.	Instagram đã ngừng tải tin nhắn cũ hơn.
 Black settings page	Trang cài đặt màu đen
-Black rows and dialogs, with HushGram's name at the top.	Hàng và hộp thoại màu đen, tên HushGram ở trên cùng.
+Black rows and dialogs, with ModernInsta's name at the top.	Hàng và hộp thoại màu đen, tên ModernInsta ở trên cùng.
 Light settings page	Trang cài đặt màu sáng
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Hàng và hộp thoại màu trắng, tên HushGram ở trên cùng. Thay cho Trang cài đặt màu đen khi đang bật.
-# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	Hàng và hộp thoại màu trắng, tên ModernInsta ở trên cùng. Thay cho Trang cài đặt màu đen khi đang bật.
+# context: Settings entry page, under Light settings page; ModernInsta's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	Trang cài đặt theo chế độ tối
 # context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Màu trắng khi Instagram sáng và màu tối khi Instagram tối. Thay cho Trang cài đặt màu sáng khi đang bật.
@@ -2125,7 +2125,7 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 # context: a switch on the Messages page and the eye it adds to a chat's header (#13). "Seen" is Instagram's own read receipt label in a chat. A tap on the eye opens a menu with the three rows after the summary; the toasts and the eye's spoken label say what the chat does now.
 Choose Seen in each chat	Chọn Đã xem cho từng cuộc trò chuyện
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Biểu tượng con mắt ở đầu mỗi cuộc trò chuyện giữ hoặc gửi Đã xem chỉ trong cuộc trò chuyện đó, bất kể Đọc tin nhắn mà không báo đã xem đang bật hay tắt. Thay đổi nó không tự gửi gì cả.
-Use the HushGram setting	Dùng cài đặt của HushGram
+Use the ModernInsta setting	Dùng cài đặt của ModernInsta
 Always hold Seen in this chat	Luôn giữ Đã xem trong cuộc trò chuyện này
 Always send Seen in this chat	Luôn gửi Đã xem trong cuộc trò chuyện này
 Seen held in this chat	Cuộc trò chuyện này giữ Đã xem
@@ -2228,17 +2228,17 @@ Attachment	Tệp đính kèm
 Send	Gửi
 Dim stories too	Làm mờ cả tin
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Chống ám màn hình cũng làm mờ phần trên và dưới của tin khi bạn xem mà không chạm, kể cả nút con mắt. Chạm bất kỳ đâu để hiện lại.
-# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is ModernInsta's switch of that name
 Dim the like animation too	Làm mờ cả hiệu ứng thích
 While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Khi Chống ám màn hình đang làm mờ các nút, trái tim khi nhấn đúp, hoặc ảnh của bạn thay cho nó, cũng hiện mờ như vậy thay vì sáng hết mức.
-# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
+# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is ModernInsta's switch of that name
 Speed button on reels	Nút tốc độ trên reel
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Đặt một biểu tượng tốc độ bên cạnh reel. Chạm vào để chọn tốc độ từ 0,5x đến 3x. Khi bật Giữ tốc độ reel, các reel tiếp theo cũng phát ở tốc độ đó.
 Speed in the reel menu	Tốc độ trong menu reel
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Thêm Tốc độ phát vào menu mở ra từ ba dấu chấm của reel. Chọn tốc độ ở đó từ 0,5x đến 3x. Khi bật Giữ tốc độ reel, các reel tiếp theo cũng phát ở tốc độ đó.
 Whole reel in the reel menu	Toàn bộ reel trong menu reel
 Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside the screen until you swipe to the next one. Fill the screen there crops it again.	Thêm Hiện toàn bộ reel vào menu mà dấu ba chấm của reel mở ra. Chạm một lần để reel đó hiện trọn trong màn hình cho đến khi bạn vuốt sang reel tiếp theo. Lấp đầy màn hình trong cùng menu sẽ cắt lại.
-# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is HushGram's switch of that name
+# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is ModernInsta's switch of that name
 Full screen button on reels	Nút toàn màn hình trên reel
 Puts a Full screen icon beside a reel, so one tap does what Full screen in its menu does. Start every reel in clear mode opens every reel that way.	Đặt một biểu tượng Toàn màn hình bên cạnh reel, nên một lần chạm làm giống Toàn màn hình trong menu của nó. Bắt đầu mọi reel ở chế độ xem sạch sẽ mở mọi reel theo cách đó.
 # context: TalkBack label of the speed icon beside a reel (#480)
@@ -2346,7 +2346,7 @@ Custom	Tùy chỉnh
 # context: a row under Accent color where a color is typed as hex
 Custom color	Màu tùy chỉnh
 # context: the Custom color dialog's message
-A color as six hex digits, like #4A6B82. HushGram makes it darker or lighter where text needs it. Restart Instagram to see it.	Một màu gồm sáu chữ số hex, như #4A6B82. HushGram làm nó tối hơn hoặc sáng hơn ở chỗ chữ cần. Khởi động lại Instagram để thấy.
+A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	Một màu gồm sáu chữ số hex, như #4A6B82. ModernInsta làm nó tối hơn hoặc sáng hơn ở chỗ chữ cần. Khởi động lại Instagram để thấy.
 # context: the Custom color row's summary when nothing is typed yet
 None yet. Custom stays Instagram's blue until you type one.	Chưa có. Tùy chỉnh vẫn là xanh Instagram cho đến khi bạn nhập một màu.
 # context: shown under the Custom color field when what's typed isn't a color
@@ -2365,7 +2365,7 @@ Takes the song, the place and the other labels off the line under the name on po
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Ẩn dòng dưới tên trên reel
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Bỏ bài hát, địa điểm và các nhãn khác khỏi dòng dưới tên trên reel. "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại. Reel đang hiện trên màn hình sẽ đổi khi tải lại.
-# context: a switch in HushGram settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
+# context: a switch in ModernInsta settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
 Hide Not interested and Interested	Ẩn Không quan tâm và Quan tâm
 # context: summary under Hide Not interested and Interested on the Reels page (#769)
 Hides the Not interested and Interested buttons at the bottom of a reel. Nothing is answered for you.	Ẩn các nút Không quan tâm và Quan tâm ở cuối reel. Không có câu trả lời nào được đưa thay bạn.
@@ -2478,7 +2478,7 @@ Stop looping this video	Dừng lặp lại video này
 Looping this video	Đang lặp lại video này
 This video plays once	Video này chỉ phát một lần
 Loop didn't change	Không đổi được chế độ lặp
-# context: second sentence of the Stop videos looping summary in HushGram settings > Playback; names the menu row Loop this video (#610)
+# context: second sentence of the Stop videos looping summary in ModernInsta settings > Playback; names the menu row Loop this video (#610)
 To loop one video anyway, tap Loop this video in its menu.	Để vẫn lặp lại riêng một video, nhấn Lặp lại video này trong menu của video đó.
 # context: row in a story's three-dot menu while Loop a story is off; makes only the story on screen play again from the start when it ends (#610)
 Loop this story	Lặp lại tin này
@@ -2486,17 +2486,17 @@ Stop looping this story	Dừng lặp lại tin này
 # context: toasts after tapping Loop this story or Stop looping this story (#610)
 Looping this story	Đang lặp lại tin này
 This story plays once	Tin này chỉ phát một lần
-# context: last sentence of the Loop a story summary in HushGram settings > Stories; names the menu row Loop this story (#610)
+# context: last sentence of the Loop a story summary in ModernInsta settings > Stories; names the menu row Loop this story (#610)
 To loop one story, tap Loop this story in its menu.	Để lặp lại riêng một tin, nhấn Lặp lại tin này trong menu của tin đó.
-# context: switch in HushGram settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
+# context: switch in ModernInsta settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
 Hide posts from business and creator accounts	Ẩn bài viết từ tài khoản doanh nghiệp và nhà sáng tạo
 Removes posts by business and creator accounts from Home and Following, friends who use one included. Pull down on Home to refresh after changing it.	Gỡ bài viết của tài khoản doanh nghiệp và nhà sáng tạo khỏi trang chủ và Đang theo dõi, kể cả bạn bè dùng loại tài khoản này. Hãy kéo xuống trên trang chủ để làm mới sau khi thay đổi.
 # context: added after the summary of Hide posts from business and creator accounts; Favorites is the feed of accounts you picked at the top of Home (#579)
 Favorites still shows them.	Yêu thích vẫn hiển thị chúng.
-# context: switch in HushGram settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
+# context: switch in ModernInsta settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
 Keep profile history	Giữ lịch sử trang cá nhân
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	Ghi nhớ tên người dùng, tiểu sử và ảnh đại diện của từng trang cá nhân bạn mở, chỉ trên điện thoại này, và cho bạn biết khi có gì thay đổi kể từ lần ghé trước. Ảnh được sao chép từ máy chủ hình ảnh của Instagram. Tắt đi là dừng ngay.
-# context: row and page title in HushGram settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
+# context: row and page title in ModernInsta settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
 Profile changes	Thay đổi trang cá nhân
 Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.	Chưa có gì. Khi bật Giữ lịch sử trang cá nhân, tên người dùng, tiểu sử và ảnh cũ của các trang cá nhân bạn mở sẽ hiện ở đây.
 # context: last line of the Profile changes row; %1$d is how many old values are listed (#611)
@@ -2517,10 +2517,10 @@ Clear profile history	Xóa lịch sử trang cá nhân
 Forgets every username, bio and picture on the list, for all your accounts. The switch stays as it is.	Quên mọi tên người dùng, tiểu sử và ảnh trong danh sách, cho mọi tài khoản của bạn. Công tắc giữ nguyên.
 Profile history cleared.	Đã xóa lịch sử trang cá nhân.
 Couldn't clear the profile history. Try again.	Không xóa được lịch sử trang cá nhân. Hãy thử lại.
-# context: switch in HushGram settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
+# context: switch in ModernInsta settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
 Keep online history	Giữ lịch sử trực tuyến
 Notes when people in your messages come online and go offline, from the active status Instagram already shows, on this phone only. Turn it off and it stops at once.	Ghi lại khi nào những người trong tin nhắn của bạn trực tuyến và ngoại tuyến, từ trạng thái hoạt động Instagram đã hiển thị, chỉ trên điện thoại này. Tắt đi là dừng ngay.
-# context: row and page title in HushGram settings > Profiles listing when people came online and went offline (#590)
+# context: row and page title in ModernInsta settings > Profiles listing when people came online and went offline (#590)
 Online history	Lịch sử trực tuyến
 Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.	Chưa có gì. Khi bật Giữ lịch sử trực tuyến, thời điểm những người trong tin nhắn của bạn trực tuyến và ngoại tuyến sẽ hiện ở đây.
 # context: a row on the Online history page; %s is Android's relative time of the change, like 5 minutes ago (#590)
@@ -2570,7 +2570,7 @@ Takes the rest of the banners under the bio off other people's profiles, like ev
 Hide links	Ẩn liên kết
 # context: Profiles > summary of Hide links (#627)
 Takes the row of links, like a website or a business's links, from under the bio on other people's profiles. Yours keeps it.	Gỡ hàng liên kết, như trang web hoặc các liên kết của doanh nghiệp, bên dưới tiểu sử trên trang cá nhân của người khác. Trang của bạn vẫn giữ.
-# context: the row HushGram adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
+# context: the row ModernInsta adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
 Save profile	Lưu trang cá nhân
 # context: toast after Save profile; %s is the account's username (#629)
 Saved @%s	Đã lưu @%s
@@ -2608,7 +2608,7 @@ Saved profiles is full.	Danh sách trang cá nhân đã lưu đã đầy.
 Saved profiles	Trang cá nhân đã lưu
 # context: Profiles > summary of Saved profiles; Favorites and Following are Instagram's own lists of accounts (#629)
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	Thêm Lưu trang cá nhân vào menu trên trang cá nhân của người khác, kể cả tài khoản bạn không theo dõi. Danh sách chỉ nằm trên điện thoại này, tách riêng khỏi Yêu thích và Đang theo dõi của Instagram.
-# context: row in HushGram settings > Profiles that opens the page of saved accounts (#629)
+# context: row in ModernInsta settings > Profiles that opens the page of saved accounts (#629)
 Your saved profiles	Trang cá nhân bạn đã lưu
 # context: summary of Your saved profiles, and the Saved profiles page's text, when nothing is saved (#629)
 Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someone's profile and it shows up here.	Chưa lưu gì cả. Khi bật Trang cá nhân đã lưu, hãy chạm Lưu trang cá nhân trong menu trên trang cá nhân của ai đó và trang đó sẽ hiện ở đây.
@@ -2616,7 +2616,7 @@ Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someo
 Remove @%s from saved	Gỡ @%s khỏi mục đã lưu
 # context: sentence an import of a settings file adds to its receipt; %d is how many saved profiles it put on the list (#629)
 Saved profiles added: %d.	Đã thêm %d trang cá nhân đã lưu.
-# context: summary under Export HushGram settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
+# context: summary under Export ModernInsta settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Chọn một tệp cho cài đặt của các bản vá đã cài và các trang cá nhân đã lưu. Thông tin đăng nhập và lịch sử vẫn ở trên thiết bị này.
 # context: Profiles > title of the switch that asks before a Follow or Follow back button follows someone (#631)
 Ask before a follow	Hỏi trước khi theo dõi
@@ -2650,18 +2650,18 @@ Sent requests cleared.	Đã xóa các yêu cầu đã gửi.
 Couldn't clear the sent requests. Try again.	Không xóa được yêu cầu đã gửi. Thử lại.
 # context: Hint at the top of the Sent follow requests page; Instagram's Requested button cancels a request and asks first (#690)
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	Chạm vào một tài khoản để mở trang cá nhân, nơi nút theo dõi sẽ hủy yêu cầu. Instagram sẽ hỏi trước khi hủy.
-# context: Long-press menu item on the Sent follow requests page; takes the account off HushGram's list only (#690)
+# context: Long-press menu item on the Sent follow requests page; takes the account off ModernInsta's list only (#690)
 Remove from the list	Gỡ khỏi danh sách
 # context: Toast after Remove from the list; %s is the account's username; two lines of 28 characters at most (#690)
 Removed @%s from the list	Đã gỡ @%s khỏi danh sách
-# context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
+# context: switch in ModernInsta settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Mở liên kết reel đúng reel đó
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Liên kết reel mở đúng reel mà nó trỏ đến. Instagram không phát một reel khác đã lưu trên điện thoại của bạn trong lúc reel đó tải.
-# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+# context: switch in ModernInsta settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
 Hide who shared a link	Ẩn người đã chia sẻ liên kết
 # context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
 A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Reel mà ai đó gửi cho bạn dưới dạng liên kết sẽ mở mà không có thẻ ghi tên họ cùng nút Theo dõi. Instagram không được hỏi ai đã chia sẻ.
-# context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
+# context: switch in ModernInsta settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Cho màn hình tắt khi reel dừng
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram giữ màn hình sáng suốt lúc Reels đang mở. Khi bật tùy chọn này, reel đang tạm dừng sẽ để thời gian chờ màn hình của điện thoại chạy, còn reel đang phát sẽ giữ màn hình sáng.
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
@@ -2681,7 +2681,7 @@ Below the Send message box	Phía dưới ô Gửi tin nhắn
 The bar sits just above the Send message box at the bottom of a story.	Thanh nằm ngay phía trên ô Gửi tin nhắn ở cuối tin.
 # context: Summary of the Below choice of Seek bar position; when there's too little space under the box, the bar stays above it (#636)
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	Thanh nằm trong khoảng trống bên dưới ô Gửi tin nhắn. Nếu bên dưới không đủ chỗ, thanh vẫn ở phía trên ô.
-# context: Layout switch right under HushGram launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
+# context: Layout switch right under ModernInsta launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
 Launch screen in the accent color	Màn hình khởi động theo màu nhấn
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	Tô màn hình đó bằng màu nhấn, hoặc màu xanh của Instagram khi Màu nhấn đang tắt. Màu tùy chỉnh hiện thành màu gần nhất trong danh sách. Hiện từ lần khởi động sau.
 Haptic strength	Độ mạnh của rung
@@ -2721,7 +2721,7 @@ Keeps the message Instagram shows when you lock a reel's speed, and when the loc
 Remove hidden data from saved photos	Xóa dữ liệu ẩn khỏi ảnh đã lưu
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Gỡ thẻ theo dõi FBMD của Meta khỏi mỗi ảnh bạn lưu, cùng mọi thông tin về máy ảnh, địa điểm và thời gian. Hình ảnh và màu sắc vẫn giữ nguyên. Khi bật Thêm nguồn vào ảnh và video đã lưu, nguồn vẫn được ghi vào sau đó. Chỉ áp dụng cho ảnh JPEG.
 Ask for VP9 instead of AV1	Yêu cầu VP9 thay vì AV1
-# context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
+# context: summary under Ask for VP9 instead of AV1 in ModernInsta settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Báo cho Instagram là điện thoại của bạn không có bộ giải mã AV1, cần khởi động lại. Bài viết hoặc reel công khai sẽ được lưu từ trang web Instagram khi bản ở đó là VP9 trong khi ứng dụng chỉ có AV1, hoặc nét hơn hay mượt hơn, tối đa 1440p 60 fps. Tin vẫn có thể là AV1, và Chuyển đổi để giữ kích thước đầy đủ sẽ chuyển chúng sang H.264.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Hai mũi tên hiện nhanh ở bên bạn nhấn đúp, kèm số giây đã tua bên dưới.
@@ -2877,13 +2877,13 @@ Cache size limit	Giới hạn dung lượng bộ nhớ đệm
 %1$d MB	%1$d MB
 # context: Storage: second line under Clear saved copies now; %1$s is a size such as 312 MB
 Saved photos and videos take up %1$s now.	Ảnh và video đã lưu hiện chiếm %1$s.
-# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and HushGram's own files. Adding it up shows while it reads.
+# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and ModernInsta's own files. Adding it up shows while it reads.
 Space used	Dung lượng đã dùng
 Adding it up…	Đang tính…
 Couldn't add up the space used.	Không tính được dung lượng đã dùng.
 Instagram's data takes up %1$s, its cache aside.	Dữ liệu của Instagram chiếm %1$s, không tính bộ nhớ đệm.
 Biggest: %1$s.	Lớn nhất: %1$s.
-HushGram's own files take up %1$s.	Tệp riêng của HushGram chiếm %1$s.
+ModernInsta's own files take up %1$s.	Tệp riêng của ModernInsta chiếm %1$s.
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	Thấu kính kính dưới ngón tay
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Giữ ngón tay trên bong bóng của viên kính lỏng, hoặc trượt nó qua các tab, bong bóng sẽ phồng lên và bẻ cong mạnh hơn những gì phía sau, như kính dưới đầu ngón tay. Bong bóng trở lại như cũ khi bạn thả tay. Chạm vào tab khác cũng làm nó phồng lên trên đường di chuyển tới đó. Hiệu ứng bẻ cong cần Làm mờ phía sau thanh tab và Android 13 trở lên. Hãy khởi động lại Instagram sau khi thay đổi.
@@ -2893,7 +2893,7 @@ With Liquid glass look on, Search stays in the pill with the other tabs instead 
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	Giữ danh sách người xem tin
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	Mỗi lần bạn mở xem ai đã xem một tin của bạn, danh sách sẽ được giữ trên điện thoại này và đặt cạnh người theo dõi của bạn. Không yêu cầu thêm gì từ Instagram. Tắt đi là dừng ngay.
-# context: Stories > Keep story viewers, the switch for a search bar HushGram adds to Instagram's list of who viewed your story, and the bar's own words.
+# context: Stories > Keep story viewers, the switch for a search bar ModernInsta adds to Instagram's list of who viewed your story, and the bar's own words.
 Search bar in the viewer list	Thanh tìm kiếm trong danh sách người xem
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	Đặt thanh Tìm người xem ở đầu danh sách những người đã xem tin của bạn. Thanh này tìm trong những người xem được giữ trên điện thoại này, tức là những người Instagram đã liệt kê đến giờ.
 Search viewers	Tìm người xem
@@ -2943,7 +2943,7 @@ Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.	K
 Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.	Khớp: %1$d trên %2$d tài khoản đã tải. Instagram không gửi phần còn lại.
 Matches: %1$d of %2$d blocked account	Khớp: %1$d trên %2$d tài khoản đã chặn
 Matches: %1$d of %2$d blocked accounts	Khớp: %1$d trên %2$d tài khoản đã chặn
-# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open HushGram's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
+# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open ModernInsta's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
 Long press a profile picture to view it	Nhấn giữ ảnh đại diện để xem
 # context: that switch summary (#737)
 Long press the picture at the top of a profile to open the whole square picture at full size, with Save under it, instead of Instagram's own preview. A tap works as before.	Nhấn giữ ảnh ở đầu trang cá nhân để mở toàn bộ ảnh vuông ở kích thước đầy đủ, có nút Lưu bên dưới, thay cho bản xem trước của Instagram. Nhấn bình thường vẫn như cũ.
@@ -2961,7 +2961,7 @@ Takes the kinds of notifications you tick off the Notifications page. The list f
 %1$d kinds of notification are hidden.	Đã ẩn %1$d loại thông báo.
 # context: message in that list's dialog before the Notifications page has loaded once (#756)
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	Chưa thấy thông báo nào. Hãy mở thông báo của bạn trong Instagram một lần, rồi quay lại đây.
-# context: switch under HushGram settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
+# context: switch under ModernInsta settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
 Auto scroll in the reel menu	Tự động cuộn trong menu reel
 # context: summary under that switch; Turn on auto scroll and Turn off auto scroll are the menu row's two labels below (#768)
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	Thêm Bật tự động cuộn hoặc Tắt tự động cuộn vào menu mở ra từ ba dấu chấm của reel, để một lần chạm đổi được từ reel kế tiếp. Dùng được cả trên tài khoản mà Instagram không có tự động cuộn. Hãy khởi động lại Instagram để thấy thay đổi.
@@ -2975,7 +2975,7 @@ Auto scroll didn't change	Không đổi được tự động cuộn
 The cards that Instagram puts between reels to get you onto Threads.	Các thẻ Instagram chèn giữa các reel để kéo bạn sang Threads.
 Expand captions on reels	Mở rộng chú thích trên reel
 Reels show their whole caption, with no "more" to tap. A long caption covers more of the video.	Reel hiện toàn bộ chú thích, không cần chạm "xem thêm". Chú thích dài sẽ che nhiều video hơn.
-# context: summary of the Minimum views row under HushGram settings > Reels > Hide reels with few views when it's set to 0 (#780)
+# context: summary of the Minimum views row under ModernInsta settings > Reels > Hide reels with few views when it's set to 0 (#780)
 Views aren't looked at	Không xét lượt xem
 # context: next row under Hide reels with few views: its title, its number dialog's message, and its summary for 0 and for a number (#780)
 Maximum views	Số lượt xem tối đa
@@ -3035,13 +3035,13 @@ Lock collection	Khóa bộ sưu tập
 Remove lock	Bỏ khóa
 # context: toast when locking a collection or taking its lock off couldn't be saved (#678)
 Couldn't change the lock. Try again.	Không đổi được khóa. Hãy thử lại.
-# context: the switch under HushGram settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
+# context: the switch under ModernInsta settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
 Chat bubbles	Bong bóng chat
 # context: that switch's summary (#747)
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	Thông báo tin nhắn của một cuộc trò chuyện có nút bong bóng của Android, để cuộc trò chuyện nổi trên các ứng dụng khác. Cuộc trò chuyện đã ẩn và đã khóa không bao giờ có nút này. Cần Android 11 trở lên.
 # context: the Notifications category's summary when Chat bubbles is the only patch in it (#747)
 Let a chat's notifications open as a bubble over other apps.	Cho thông báo của cuộc trò chuyện mở thành bong bóng trên các ứng dụng khác.
-# context: the switch under HushGram settings > Messages that puts a Record button on Instagram's call screen (#732)
+# context: the switch under ModernInsta settings > Messages that puts a Record button on Instagram's call screen (#732)
 Record calls	Ghi âm cuộc gọi
 # context: that switch's summary; Record is the button's own label, the next row (#732)
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	Thêm nút Ghi âm vào màn hình cuộc gọi. Nút này lưu âm thanh của cuộc gọi, cả hai phía, thành tệp âm thanh trên điện thoại của bạn. Ở một số nơi, mọi người trong cuộc gọi phải đồng ý được ghi âm.
@@ -3061,7 +3061,7 @@ Nothing was recorded	Không ghi âm được gì
 # context: a toast when a save starts, naming the account the media is from (#792)
 Saving from @%1$s...	Đang lưu từ @%1$s...
 # context: a second toast after the one above, when notifications are off (#792)
-You can cancel from Downloads in HushGram settings.	Bạn có thể hủy trong Tải xuống ở cài đặt HushGram.
+You can cancel from Downloads in ModernInsta settings.	Bạn có thể hủy trong Tải xuống ở cài đặt ModernInsta.
 # context: a toast when a save waits for the ones already running, the account unknown (#792)
 Queued	Đã xếp hàng
 # context: a toast when a save waits for the ones already running, naming the account (#792)
@@ -3169,40 +3169,40 @@ Hides the status bar and the navigation bar while Explore shows. Swipe in from t
 Full screen profile	Trang cá nhân toàn màn hình
 # context: Full screen profile (#187): its summary, worded like Full screen Home's
 Hides the status bar and the navigation bar while your profile tab shows. Swipe in from the edge to bring them back for a moment.	Ẩn thanh trạng thái và thanh điều hướng khi tab trang cá nhân hiện. Vuốt từ mép vào để đưa chúng trở lại trong giây lát.
-# context: Settings entry > summary of Settings page logo while HushGram's logo is picked; this page is HushGram's settings page (#872)
-HushGram's logo shows at the top of this page.	Logo HushGram hiện ở đầu trang này.
+# context: Settings entry > summary of Settings page logo while ModernInsta's logo is picked; this page is ModernInsta's settings page (#872)
+ModernInsta's logo shows at the top of this page.	Logo ModernInsta hiện ở đầu trang này.
 # context: Settings entry > summary of Settings page logo while Instagram's icon is picked (#872)
 Instagram's icon shows at the top of this page.	Biểu tượng Instagram hiện ở đầu trang này.
 # context: Settings entry > summary of Settings page logo while Your picture is picked; Your picture is the list choice of that name (#872)
 Your picture shows at the top of this page. Pick Your picture again to change it.	Ảnh của bạn hiện ở đầu trang này. Chọn lại Ảnh của bạn để đổi ảnh.
-# context: Settings entry > Settings page logo list choice: HushGram's own logo (#872)
-HushGram's logo	Logo HushGram
+# context: Settings entry > Settings page logo list choice: ModernInsta's own logo (#872)
+ModernInsta's logo	Logo ModernInsta
 # context: Settings entry > Settings page logo list choice: Instagram's own app icon (#872)
 Instagram's icon	Biểu tượng Instagram
 # context: Settings entry > Settings page logo list choice: a picture the person picks from their phone (#872)
 Your picture	Ảnh của bạn
-# context: Settings entry > row and list title: the picture at the top of HushGram's settings page, over its name (#872)
+# context: Settings entry > row and list title: the picture at the top of ModernInsta's settings page, over its name (#872)
 Settings page logo	Logo trang cài đặt
-# context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
+# context: Settings entry > row and dialog title: the name at the top of ModernInsta's settings page (#872)
 Settings page name	Tên trang cài đặt
-# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+# context: Settings entry > row and dialog title: the language ModernInsta's own settings and messages use (#947)
 Settings language	Ngôn ngữ cài đặt
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	Giống Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Một tên của riêng bạn ở đầu trang chính của HushGram, thay cho HushGram. Tối đa %1$d ký tự. Để trống để dùng HushGram.
-# context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
+A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	Một tên của riêng bạn ở đầu trang chính của ModernInsta, thay cho ModernInsta. Tối đa %1$d ký tự. Để trống để dùng ModernInsta.
+# context: Settings entry > row that puts ModernInsta's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Đặt lại phần đầu trang cài đặt
 # context: Settings entry > summary of Reset the settings page header (#872)
-Puts HushGram's logo and name back at the top of this page.	Đưa logo và tên HushGram trở lại đầu trang này.
+Puts ModernInsta's logo and name back at the top of this page.	Đưa logo và tên ModernInsta trở lại đầu trang này.
 # context: toast after Reset the settings page header; keep under two short lines (#872)
 Settings page header reset.	Đã đặt lại phần đầu cài đặt.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Đã đặt logo trang cài đặt.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of HushGram's main page says HushGram.	Đầu trang chính của HushGram ghi HushGram.
+The top of ModernInsta's main page says ModernInsta.	Đầu trang chính của ModernInsta ghi ModernInsta.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of HushGram's main page says %1$s.	Đầu trang chính của HushGram ghi %1$s.
+The top of ModernInsta's main page says %1$s.	Đầu trang chính của ModernInsta ghi %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Ghi ngày bản lưu theo giờ đăng
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3334,7 +3334,7 @@ Remove favorite	Bỏ yêu thích
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Phóng to ảnh trong bình luận
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Chạm vào ảnh trong bình luận sẽ mở nó toàn màn hình, nơi bạn có thể phóng to.
-# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
 the microG-RE route	đường chuyển sang microG-RE
 # context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
 Google services go through microG-RE	Dịch vụ Google đi qua microG-RE
@@ -3356,7 +3356,7 @@ Glass and blur on the tab bar, Home, chats, sheets and Reels.	Kính và hiệu �
 Stretch between tabs	Kéo giãn giữa các tab
 The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Phần đánh dấu dạng lỏng kéo dài về phía tab bạn chọn rồi co lại khi tới nơi, như một giọt chất lỏng.
 Glass buttons on Home's header	Nút kính ở đầu Trang chủ
-Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Đặt mỗi nút ở đầu Trang chủ lên một đĩa kính tròn, kể cả các nút của HushGram.
+Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	Đặt mỗi nút ở đầu Trang chủ lên một đĩa kính tròn, kể cả các nút của ModernInsta.
 Frosted edges on Home and Search	Viền kính mờ ở Trang chủ và Tìm kiếm
 Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Trang chủ, Tìm kiếm và Khám phá mờ nhẹ ở đầu và cuối màn hình, và ô Tìm kiếm chuyển thành kính. Hiệu ứng làm mờ cần Android 12 trở lên.
 Frosted edges on reels	Viền kính mờ trên thước phim
@@ -3400,17 +3400,17 @@ Centered above the story	Ở giữa phía trên tin
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Tên và thanh tiến trình giữ khoảng cách của Instagram và dời lên cao nhất có thể.
 # context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
 The name and progress bar sit in the middle of the black space above the story.	Tên và thanh tiến trình nằm giữa khoảng đen phía trên tin.
-# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar ModernInsta's bar under the story, the reply box the Send message box (#957)
 The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Cùng một khoảng nhỏ giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
 The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Cùng một khoảng giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Khoảng rộng hơn giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Khoảng rộng nhất giữa tên, thanh tiến trình, tin, thanh tua và ô trả lời. Tin dời xuống để có chỗ.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Hãy bật Dời nút điều khiển ra khỏi tin để dùng lựa chọn này.
-# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+# context: Downloads > switch that plays a short vibration on a tap of any of ModernInsta's Download icons; Download is the menu row of that name (#792)
 Vibrate when you tap Download	Rung khi nhấn Tải xuống
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
-A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Rung ngắn khi bạn nhấn một biểu tượng Tải xuống của HushGram, cạnh bài viết hay reel, trên tin hoặc trên trang bài hát. Cài đặt phản hồi chạm của điện thoại vẫn quyết định bạn có cảm thấy rung hay không.
+A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Rung ngắn khi bạn nhấn một biểu tượng Tải xuống của ModernInsta, cạnh bài viết hay reel, trên tin hoặc trên trang bài hát. Cài đặt phản hồi chạm của điện thoại vẫn quyết định bạn có cảm thấy rung hay không.
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Tệp emoji không có trên điện thoại này nên emoji của điện thoại được hiển thị. Bản sao lưu cài đặt không bao gồm tệp này, hãy chọn lại ở đây.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
@@ -3437,13 +3437,13 @@ Video call	Gọi video
 Audio call	Gọi thoại
 # context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
 Blend	Blend
-# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
 Chat history	Lịch sử trò chuyện
-# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
 Seen	Đã xem
 # context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
 Chat menu buttons	Nút trong menu trò chuyện
-# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button ModernInsta adds at the top of a chat.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Chọn các nút ở đầu cuộc trò chuyện để gộp vào một menu ba chấm, theo thứ tự của riêng bạn. Hiện tất cả vẫn nằm trên thanh.
 # context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	Trong menu ba chấm: %1$s. Phần còn lại vẫn ở trên thanh. Có hiệu lực vào lần mở cuộc trò chuyện tiếp theo.
@@ -3453,10 +3453,10 @@ Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar
 Frosted edges on Activity	Viền kính mờ ở Hoạt động
 # context: Summary of Frosted edges on Activity (#966).
 Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Hoạt động, màn hình mà biểu tượng trái tim mở ra, mờ nhẹ dưới thanh trên cùng và phía trên thanh tab. Hiệu ứng làm mờ cần Android 12 trở lên.
-# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+# context: Liquid glass switch title (#966): ModernInsta's own pop-up menus shown on a glass pane.
 Glass menus	Menu bằng kính
 # context: Summary of Glass menus (#966).
-HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Menu bật lên của HushGram mở trên một tấm kính bo tròn, phía sau được làm mờ. Hiệu ứng làm mờ cần Android 12 trở lên.
+ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	Menu bật lên của ModernInsta mở trên một tấm kính bo tròn, phía sau được làm mờ. Hiệu ứng làm mờ cần Android 12 trở lên.
 # context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
 Oldest first	Cũ nhất trước
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
@@ -3503,8 +3503,8 @@ A reel you open from Likes swipes through the reels you liked, in the order Like
 Open Saved with a tab long press	Mở Đã lưu bằng cách nhấn giữ tab
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở bài viết và thước phim bạn đã lưu.
-# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles and Favorites are other ModernInsta long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Nhấn giữ %1$s để mở bài viết và thước phim bạn đã lưu thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở ModernInsta, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu hay Yêu thích thì mục đó được ưu tiên.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Đã đặt cuộc trò chuyện lối tắt
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3515,9 +3515,9 @@ Couldn't open the chat.	Không mở được cuộc trò chuyện.
 Open the shortcut chat with a tab long press	Mở cuộc trò chuyện lối tắt bằng cách nhấn giữ tab
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Nhấn giữ tab vẫn dùng thao tác riêng của Instagram. Hãy chọn một tab để mở cuộc trò chuyện lối tắt của bạn.
-# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở HushGram, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles, Favorites and Saved are other ModernInsta long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Nhấn giữ %1$s để mở cuộc trò chuyện lối tắt thay cho thao tác thường của tab đó. Nhấn bình thường và các tab khác không đổi. Nếu cùng tab mở ModernInsta, chọn chất lượng phát, bật tắt Chế độ ẩn hoặc mở Trang cá nhân đã lưu, Yêu thích hay Đã lưu thì mục đó được ưu tiên.
+# context: Row ModernInsta adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Lối tắt
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
 ✓ Shortcut	✓ Lối tắt
@@ -3527,7 +3527,7 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	Hãy chọn m�
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Không có ứng dụng hệ thống nào trên điện thoại này cung cấp phông emoji cho Instagram, nên một số văn bản vẫn dùng emoji của điện thoại. Trên hầu hết điện thoại, ứng dụng đó là Dịch vụ Google Play.
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
 Your account could get banned	Tài khoản của bạn có thể bị khóa
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram không cho phép các phiên bản ứng dụng đã sửa đổi như thế này và có thể đình chỉ hoặc khóa tài khoản dùng chúng, đôi khi là vĩnh viễn. Các công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng gửi cho Meta, công ty đứng sau Instagram, nên Meta có thể thấy khi chúng được bật. Hãy tắt chúng nếu bạn lo lắng. Nếu tài khoản thật sự quan trọng với bạn, hãy thử HushGram trên một tài khoản phụ trước.
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram không cho phép các phiên bản ứng dụng đã sửa đổi như thế này và có thể đình chỉ hoặc khóa tài khoản dùng chúng, đôi khi là vĩnh viễn. Các công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng gửi cho Meta, công ty đứng sau Instagram, nên Meta có thể thấy khi chúng được bật. Hãy tắt chúng nếu bạn lo lắng. Nếu tài khoản thật sự quan trọng với bạn, hãy thử ModernInsta trên một tài khoản phụ trước.
 If your account gets suspended	Nếu tài khoản của bạn bị đình chỉ
 What to do and how to appeal	Cần làm gì và cách kháng nghị
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Mở Instagram hoặc instagram.com trong trình duyệt, đăng nhập và làm theo các bước trên màn hình đình chỉ. Thông báo cho biết bạn có bao lâu để kháng nghị, thường là 180 ngày.
@@ -3537,19 +3537,19 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Để giảm rủi ro ngay từ đầu, hãy thử bằng một tài khoản phụ trước. Cài bản cập nhật đè lên với cùng khóa ký sẽ giữ dữ liệu Instagram và đăng nhập của bạn, và trên điện thoại đã root, cài đặt bằng Root Mount sẽ giữ phiên đăng nhập hiện có.
 Open Instagram's help page	Mở trang trợ giúp của Instagram
 Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of ModernInsta settings (Your account could get banned), where a tap hides the notice for good.
 Got it	Đã hiểu
-# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how ModernInsta comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	Đặt lại mặc định
 # context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
 Undo	Hoàn tác
 # context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
 This page is back to its defaults.	Trang này đã về mặc định.
-# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as ModernInsta comes, so there was nothing to put back (#970).
 This page is already at its defaults.	Trang này đã ở mặc định.
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	Đã khôi phục. Các thay đổi mới hơn của bạn vẫn giữ.
-# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of ModernInsta settings (D#966).
 Read the warning from the top of these settings again	Đọc lại cảnh báo ở đầu phần cài đặt này
 # context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
 Stop Instagram's background helpers	Dừng các trình trợ giúp chạy nền của Instagram
@@ -3575,7 +3575,7 @@ A tap goes through %1$s, then starts over.	Mỗi lần chạm sẽ chuyển qua 
 Keep at least two speeds.	Giữ ít nhất hai tốc độ.
 # context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
 Play and pause button on reels	Nút phát và tạm dừng trên reel
-# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another ModernInsta switch, so it uses that row's translation
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Đặt biểu tượng tạm dừng bên cạnh reel. Chạm vào để tạm dừng reel hoặc phát lại. Khi bật Hiện lượt xem trên reel, lượt xem nằm ngay bên dưới.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Không đổi được trạng thái phát
@@ -3595,13 +3595,13 @@ Other labels	Nhãn khác
 Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Chưa chọn gì. Một nhãn sẽ ở lại một mình trên dòng, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
 # context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
 Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Bỏ: %1$s. Nhãn bạn để lại sẽ hiện một mình, và "Được tài trợ" và "Quan hệ đối tác có trả phí" vẫn giữ lại.
-# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+# context: #771: a switch in ModernInsta's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
 Hide hashtags in captions	Ẩn hashtag trong chú thích
-# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in ModernInsta's Feed settings; mentions are @names
 Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Bỏ các #hashtag khỏi chú thích của bài viết trong bảng tin của bạn. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ bài viết vẫn có toàn bộ chú thích.
-# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in ModernInsta's Reels settings; mentions are @names
 Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Bỏ các #hashtag khỏi chú thích của reel. Lượt nhắc và liên kết vẫn giữ lại, và khi sao chép hay chia sẻ reel vẫn có toàn bộ chú thích.
-# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+# context: #771: a choice under Expand captions on reels in ModernInsta's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
 Lines before "more"	Số dòng trước "xem thêm"
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú thích trên reel để dùng lựa chọn này.
@@ -3613,7 +3613,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Ẩn tin gần đây trong Tìm kiếm
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Bỏ hàng vòng tròn tin Gần đây khỏi Tìm kiếm trước khi bạn gõ, cả tiêu đề. Các tìm kiếm gần đây hiện dạng danh sách vẫn giữ nguyên.
-# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+# context: Title of a choice under Stories: where ModernInsta's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
 Where story buttons sit	Vị trí nút của tin
 # context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
 In the header	Trên phần đầu
@@ -3621,13 +3621,13 @@ In the header	Trên phần đầu
 By your thumb	Gần ngón cái
 # context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
 In the story menu	Trong menu của tin
-# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are ModernInsta's buttons, the three dots are Instagram's story menu
 Mark as seen and Download sit at the top of a story, beside the three dots.	Đánh dấu đã xem và Tải xuống nằm ở đầu tin, cạnh dấu ba chấm.
 # context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
 Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Đánh dấu đã xem và Tải xuống rời khỏi tin và thành các dòng trong menu ba chấm, Đánh dấu đã xem ở trên cùng.
 # context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
 Turn on Mark as seen button or Download button on stories to use this choice.	Bật Nút đánh dấu đã xem hoặc Nút tải xuống trên tin để dùng lựa chọn này.
-# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes ModernInsta's Mark as seen back
 Undo Mark as seen	Hoàn tác đánh dấu đã xem
 # context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
 Marked as seen	Đã đánh dấu đã xem
@@ -3635,7 +3635,7 @@ Marked as seen	Đã đánh dấu đã xem
 No longer marked as seen	Đã bỏ đánh dấu đã xem
 # context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
 Story menu, @1 mention	Menu tin, @1 lượt nhắc
-# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+# context: Summary of Where the mention pill goes set to the story menu; the pill is ModernInsta's count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Nhãn rời khỏi tin. Số lượt nhắc là dòng đầu tiên trong menu ba chấm của tin, kiểu @1 lượt nhắc, và danh sách mở ra từ cuối màn hình. Tin không nhắc ai thì không có dòng này.
 # context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
 Menu order	Thứ tự menu
@@ -3667,7 +3667,7 @@ That's their oldest reel	Đó là reel cũ nhất của họ
 Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Lưu ảnh và video trong đoạn chat
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a ModernInsta switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Thêm Lưu vào menu hiện khi bạn nhấn giữ ảnh hoặc video trong cuộc trò chuyện. Ảnh hoặc video gửi dạng xem một lần hoặc xem lại được thì không bao giờ có mục này, kể cả khi bật Giữ trong cuộc trò chuyện.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Giữ thanh tab ở reel từ Tìm kiếm
@@ -3717,10 +3717,10 @@ Skip the map's introduction	Bỏ qua phần giới thiệu Bản đồ
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram coi phần giới thiệu Bản đồ là đã xem, nên nó không hiện lên khi bạn mở Tin nhắn hoặc Bản đồ. Bản đồ vẫn mở bình thường.
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Hiện bảng feed mờ dưới thanh trên cùng của trang chủ, như kính mờ. Tin nhắn, Khám phá và trang cá nhân cũng mờ nhẹ ngay dưới thanh trên cùng của chúng.
-# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Thông báo nhanh phía trên thanh tab
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Các thông báo ngắn của chính HushGram, như "Đã lưu", hiện ngay phía trên thanh tab và trông giống thanh tab. Khi bật "Thanh tab kính" chúng có dạng kính, khi tắt thì dùng màu của thanh. Các màn hình không có thanh tab và thông báo của chính Instagram vẫn ở chỗ cũ.
+ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	Các thông báo ngắn của chính ModernInsta, như "Đã lưu", hiện ngay phía trên thanh tab và trông giống thanh tab. Khi bật "Thanh tab kính" chúng có dạng kính, khi tắt thì dùng màu của thanh. Các màn hình không có thanh tab và thông báo của chính Instagram vẫn ở chỗ cũ.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Thanh trạng thái trong suốt trên Reels
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3733,10 +3733,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Viền sáng hơn cho menu bằng kính
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cho menu bằng kính một viền sáng và rộng hơn, để menu tối không bị lẫn vào màn hình đen.
-# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	Hộp thoại bằng kính
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Các hộp thoại riêng của HushGram, như hộp hỏi trước khi làm mới danh sách hay bắt đầu cuộc gọi, sẽ mở trên lớp kính bo tròn giống các menu.
+ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	Các hộp thoại riêng của ModernInsta, như hộp hỏi trước khi làm mới danh sách hay bắt đầu cuộc gọi, sẽ mở trên lớp kính bo tròn giống các menu.
 # context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
 Keep hidden accounts' reels	Giữ reel của tài khoản bị ẩn
 # context: Feed: help for Keep hidden accounts' reels (#1056)
@@ -3779,10 +3779,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	Không đề xuất bài viết từ tài khoản này
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng vân tay, khuôn mặt hoặc khóa điện thoại.
-# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	Các cài đặt này đang bị khóa. Nhấn để mở khóa bằng mã PIN của bạn.
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
-Unlock HushGram settings	Mở khóa cài đặt HushGram
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
+Unlock ModernInsta settings	Mở khóa cài đặt ModernInsta
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	Lướt qua các tin
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3791,7 +3791,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	Lượt thích trong menu trang cá nhân
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Thêm Lượt thích vào đầu màn hình mà ba dấu gạch trên trang cá nhân của bạn mở ra. Mục này mở các bài viết và thước phim bạn đã thích, cùng màn hình mà Hoạt động của bạn hiển thị.
-# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	Lượt thích
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Không mở được Lượt thích.
@@ -3813,8 +3813,8 @@ Created: %1$s	Ngày tạo: %1$s
 Newest story: %1$s	Tin mới nhất: %1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	Đặt lại tất cả cài đặt
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Đưa mọi cài đặt về như khi mới cài HushGram. Khóa, Tạm dừng, phông chữ và hình ảnh giữ nguyên, các trang cá nhân đã lưu cũng vậy.
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Đưa mọi cài đặt về như khi mới cài ModernInsta. Khóa, Tạm dừng, phông chữ và hình ảnh giữ nguyên, các trang cá nhân đã lưu cũng vậy.
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	Mọi cài đặt đã ở mặc định.
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

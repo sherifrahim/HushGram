@@ -72,7 +72,7 @@ val commentGifFullScreenPatch = bytecodePatch(
     name = "Open comment GIFs full screen",
     description = "Tapping a GIF in a comment opens it full screen instead of starting a reply. " +
         "It can show the GIF's name there, with a button to copy it. " +
-        "Starts off. Turn it on in HushGram settings > Comments.",
+        "Starts off. Turn it on in ModernInsta settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch, saveCommentPhotoPatch)

@@ -118,7 +118,7 @@ val tapToPlayPatch = bytecodePatch(
     name = "Tap to play",
     description = "Makes videos, reels and stories wait for your tap instead of starting by themselves, like " +
         "Instagram does when it saves mobile data. A choice under the switch picks where: Reels, Explore, both, " +
-        "or everything but them. Starts off. Turn it on in HushGram settings > Playback.",
+        "or everything but them. Starts off. Turn it on in ModernInsta settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch)

@@ -27,7 +27,7 @@ internal const val CLONE_BADGE_MONO = "hushgram_clone_badge_mono"
 private val MARKED_LAYERS = linkedMapOf("foreground" to CLONE_BADGE, "monochrome" to CLONE_BADGE_MONO)
 
 /**
- * The badge: HushGram's H and ribbon, as on the launch screen's mark, on a plum disc with a white
+ * The badge: ModernInsta's mark, as on the launch screen, on a pink disc with a white
  * edge, toward the icon's lower right. An adaptive icon's layers are 108dp, of which launchers show
  * the middle 72dp cut to their shape and promise only the 66dp circle in the middle. The disc sits
  * 12dp right of and below the middle with 14.5dp to its white edge, 31.5dp from the middle at most,
@@ -38,23 +38,24 @@ internal val CLONE_BADGE_XML = """
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FFFFFFFF" android:pathData="M66,51.5a14.5,14.5 0 1,1 0,29a14.5,14.5 0 1,1 0,-29z" />
-    <path android:fillColor="#FF3B0A3D" android:pathData="M66,53a13,13 0 1,1 0,26a13,13 0 1,1 0,-26z" />
+    <path android:fillColor="#FFD0277F" android:pathData="M66,53a13,13 0 1,1 0,26a13,13 0 1,1 0,-26z" />
     <group android:translateX="56" android:translateY="56" android:scaleX="0.2" android:scaleY="0.2">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M22,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M63,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-        <path android:fillColor="#FFFF7A9E" android:pathData="M11,38C22,36 30,46 42,45C54,44 66,36 80,40C84,41 87,44 88,48L88,58C85,53 82,52 78,52C66,50 54,57 42,57C30,57 22,49 11,50Z" />
+        <path android:fillColor="#42FFFFFF" android:pathData="M39,22h15q3,21 24,24v15a17,17 0 0 1 -17,17h-22a17,17 0 0 1 -17,-17v-22a17,17 0 0 1 17,-17z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:pathData="M53,24.3h-14a14.7,14.7 0 0 0 -14.7,14.7v22a14.7,14.7 0 0 0 14.7,14.7h22a14.7,14.7 0 0 0 14.7,-14.7v-14" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:pathData="M50,39.3a10.7,10.7 0 1,1 0,21.4a10.7,10.7 0 1,1 0,-21.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M75,7Q77.2,22.8 93,25Q77.2,27.2 75,43Q72.8,27.2 57,25Q72.8,22.8 75,7z" />
     </group>
 </vector>
 """.trimStart()
 
 /**
  * The badge for a themed icon, where Android draws only a layer's shape, in the theme's color: the
- * same disc with the H cut out of it.
+ * same disc with the camera cut out of it.
  */
 internal val CLONE_BADGE_MONO_XML = """
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M66,51.5a14.5,14.5 0 1,1 0,29a14.5,14.5 0 1,1 0,-29z M59.8,59h4.2v5.6h4v-5.6h4.2v14h-4.2v-5.6h-4v5.6h-4.2z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M66,51.5a14.5,14.5 0 1,1 0,29a14.5,14.5 0 1,1 0,-29z M63,58.5h6a4.5,4.5 0 0 1 4.5,4.5v6a4.5,4.5 0 0 1 -4.5,4.5h-6a4.5,4.5 0 0 1 -4.5,-4.5v-6a4.5,4.5 0 0 1 4.5,-4.5z M63.2,60.5h5.6a2.7,2.7 0 0 1 2.7,2.7v5.6a2.7,2.7 0 0 1 -2.7,2.7h-5.6a2.7,2.7 0 0 1 -2.7,-2.7v-5.6a2.7,2.7 0 0 1 2.7,-2.7z M66,63a3,3 0 1,1 0,6a3,3 0 1,1 0,-6z" />
 </vector>
 """.trimStart()
 

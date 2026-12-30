@@ -102,12 +102,12 @@ private val appIconResourcesPatch = resourcePatch {
 @Suppress("unused")
 val pickAppIconPatch = bytecodePatch(
     name = "Pick the app icon",
-    description = "Lets you pick the icon Instagram shows on your home screen: Instagram's own, HushGram's, " +
+    description = "Lets you pick the icon Instagram shows on your home screen: Instagram's own, ModernInsta's, " +
         "Instagram's glyph on black, on plum, or in black on white, a hand-drawn Instagram glyph on white, " +
         "Instagram's gradient glyph on dark, the old retro camera icon, Instagram's glyph in pink on pale pink, " +
         "or Instagram's glyph as frosted glass on its own gradient. " +
         "The new icon shows once you leave Instagram, and you may need to add it to " +
-        "your home screen again from the app drawer. Starts on Instagram's own. Pick one in HushGram settings > Layout.",
+        "your home screen again from the app drawer. Starts on Instagram's own. Pick one in ModernInsta settings > Layout.",
     default = true,
 ) {
     category("Settings")

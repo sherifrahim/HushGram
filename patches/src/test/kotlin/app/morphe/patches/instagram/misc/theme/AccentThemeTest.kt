@@ -1453,7 +1453,7 @@ class AccentThemeTest {
                 assertTrue("$code: the link's dark style", "style/HushGramAccent_igds_color_link_link_on_dark_ff" in added)
                 assertTrue("$code: the link's light style", "style/HushGramAccent_igds_color_link_link_on_light_ff" in added)
                 assertTrue("$code: the Follow button's style", "style/HushGramAccent_igds_color_primary_button_indigo_fill_ff" in added)
-                assertTrue("$code: only HushGram's names, ${added.take(5)}", added.all { it.substringAfter('/').lowercase().startsWith("hushgram") })
+                assertTrue("$code: only ModernInsta's names, ${added.take(5)}", added.all { it.substringAfter('/').lowercase().startsWith("hushgram") })
                 val style = parse(File(res, "values/styles.xml").readText()).elements("style")
                     .single { it.getAttribute("name") == "HushGramAccent_igds_color_link_link_on_dark_ff" }
                 assertEquals(

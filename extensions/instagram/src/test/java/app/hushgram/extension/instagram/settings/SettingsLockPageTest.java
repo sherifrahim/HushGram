@@ -135,7 +135,7 @@ public class SettingsLockPageTest {
             assertEquals("24 hours", String.valueOf(waits.getAdapter().getItem(2)));
             assertEquals("72 hours", String.valueOf(waits.getAdapter().getItem(4)));
             assertEquals("Phone lock", String.valueOf(waits.getAdapter().getItem(5)));
-            assertEquals("HushGram PIN", String.valueOf(waits.getAdapter().getItem(6)));
+            assertEquals("ModernInsta PIN", String.valueOf(waits.getAdapter().getItem(6)));
             assertEquals("nothing is marked while off", ListView.INVALID_POSITION, waits.getCheckedItemPosition());
             pick(waits, 0);
             assertEquals(State.LOCKED, SettingsLock.state());
@@ -259,7 +259,7 @@ public class SettingsLockPageTest {
         try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup().visible()) {
             HushgramPreferenceFragment page = DownloadSettingsTest.pageIn(host);
             Preference lock = lockRow(page);
-            assertEquals("Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here "
+            assertEquals("Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here "
                     + "changes until you unlock these settings.", String.valueOf(lock.getSummary()));
             tap(lock);
             pick(latest().getListView(), 6);

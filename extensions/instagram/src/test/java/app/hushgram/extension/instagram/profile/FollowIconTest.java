@@ -308,7 +308,7 @@ public class FollowIconTest {
         FollowIcon.Corner corner = FollowIcon.cornerOn(actions);
         assertNotNull("the actions button carries the mark", corner);
         assertFalse(corner.followsYou);
-        assertEquals("HushGram profile actions, Doesn't follow you", actions.getContentDescription().toString());
+        assertEquals("ModernInsta profile actions, Doesn't follow you", actions.getContentDescription().toString());
         assertEquals("the username keeps all the room the buttons leave", without, title.getWidth());
         assertTrue(FollowIcon.anyShown());
         assertEquals("no words by the name", "", pronouns.getText().toString());
@@ -317,14 +317,14 @@ public class FollowIconTest {
         FriendshipStatus.besidePronouns(pronouns, new Profile(true, false));
         layOutBar();
         assertTrue(FollowIcon.cornerOn(actions).followsYou);
-        assertEquals("HushGram profile actions, Follows you", actions.getContentDescription().toString());
+        assertEquals("ModernInsta profile actions, Follows you", actions.getContentDescription().toString());
         assertNull(FollowIcon.iconIn(buttons));
 
         // Turned off, the badge comes off and the button gets its own description back.
         Settings.FOLLOW_ICON_AT_TOP.save(false);
         FriendshipStatus.besidePronouns(pronouns, new Profile(true, false));
         assertNull(FollowIcon.cornerOn(actions));
-        assertEquals("HushGram profile actions", actions.getContentDescription().toString());
+        assertEquals("ModernInsta profile actions", actions.getContentDescription().toString());
         assertEquals("Follows you", pronouns.getText().toString());
     }
 
@@ -341,7 +341,7 @@ public class FollowIconTest {
         ImageView icon = FollowIcon.iconIn(buttons);
         assertNotNull(icon);
         assertSame("just before the menu", icon, buttons.getChildAt(buttons.getChildCount() - 2));
-        assertEquals("HushGram profile actions", actions.getContentDescription().toString());
+        assertEquals("ModernInsta profile actions", actions.getContentDescription().toString());
     }
 
     @Test

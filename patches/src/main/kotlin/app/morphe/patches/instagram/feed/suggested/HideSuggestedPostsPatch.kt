@@ -82,7 +82,7 @@ val hideSuggestedPostsPatch = bytecodePatch(
         "Posts from accounts you follow stay. Extra switches can also hide the 'Are you interested in this post?' " +
         "question on Home and Reels, the caught up card, the Join bar on channel posts, rows of stories about to expire, all videos, photos, carousels, posts " +
         "you've liked, posts from business and creator accounts or posts from accounts you pick. A post's menu has Hide posts from this account to add one " +
-        "to that list, and those posts leave Home on the next refresh. On by default. Turn it off in HushGram " +
+        "to that list, and those posts leave Home on the next refresh. On by default. Turn it off in ModernInsta " +
         "settings > Feed.",
 ) {
     category("Feed")

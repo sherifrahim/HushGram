@@ -101,7 +101,7 @@ val startReelsWithSoundPatch = bytecodePatch(
     name = "Start reels with sound",
     description = "A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go " +
         "back. Your phone's ringer and volume still count. A separate switch, Start reels muted, starts every reel silent " +
-        "instead. Both start off. Turn them on in HushGram settings > Playback.",
+        "instead. Both start off. Turn them on in ModernInsta settings > Playback.",
 ) {
     category("Playback")
     // The bridges telling a chat's viewer opened as its Blend's from any other Blend (#986, #804).

@@ -139,7 +139,7 @@ val blockedPostsPatch = bytecodePatch(
     name = "Hide posts when you block someone",
     description = "Takes the posts of someone you block out of Home right away, instead of after you " +
         "refresh it, and can skip the message Instagram shows after a block. Both start off. Turn them on " +
-        "in HushGram settings > Feed.",
+        "in ModernInsta settings > Feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, instagramExtensionPatch)

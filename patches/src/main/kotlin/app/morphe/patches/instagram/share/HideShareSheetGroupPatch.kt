@@ -147,7 +147,7 @@ val hideShareSheetGroupPatch = bytecodePatch(
     description = "Takes the New group button and the button that sends to several people as a group off the " +
         "share sheet, and lets you pick which of the round buttons under the people it shows and hide its search " +
         "bar, or the people until you search. It can also turn on the row of people a long press on Share opens, and fill it. You can still start a group from your " +
-        "messages. All start off. Find them in HushGram settings > Sharing.",
+        "messages. All start off. Find them in ModernInsta settings > Sharing.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -92,7 +92,7 @@ final class StorageCategory {
             }
             shown.append('\n').append(L10n.f("Biggest: %1$s.", parts.toString()));
         }
-        shown.append('\n').append(L10n.f("HushGram's own files take up %1$s.", size(context, use.hushgram)));
+        shown.append('\n').append(L10n.f("ModernInsta's own files take up %1$s.", size(context, use.hushgram)));
         return shown.toString();
     }
 

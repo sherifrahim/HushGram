@@ -67,7 +67,7 @@ val storyRingSizePatch = bytecodePatch(
         "larger, the ring of a story you haven't watched in a color you pick, and story rings thinner or thicker. " +
         "Another switch takes the rings off profile pictures everywhere else, like posts, comments, reels and " +
         "profiles. Nothing changes until you pick a size, a color or a thickness or turn that switch on. On by " +
-        "default. Turn it off in HushGram settings > Stories.",
+        "default. Turn it off in ModernInsta settings > Stories.",
     default = true,
 ) {
     category("Stories")

@@ -13,7 +13,7 @@ import androidx.annotation.Nullable;
 public enum AppIconChoice {
     /** Instagram's own icon, on Instagram's own alias. */
     INSTAGRAM(null),
-    /** HushGram's H and ribbon on its pink to plum tile. */
+    /** ModernInsta's camera and sparkle on its warm to violet tile. */
     HUSHGRAM("hushgram"),
     /** Instagram's white glyph on black. */
     DARK("dark"),

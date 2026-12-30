@@ -93,7 +93,7 @@ val stopSwipeReplyPatch = bytecodePatch(
         "Send message still replies. More switches stop a tap on the left or right of a story from moving to " +
         "the one before or after, pause a story with a tap in the middle, skip through a video story with a " +
         "double tap and add previous and next story buttons. The last three need Seek bar on stories. All " +
-        "start off. Turn them on in HushGram settings > Stories.",
+        "start off. Turn them on in ModernInsta settings > Stories.",
     default = true,
 ) {
     category("Stories")

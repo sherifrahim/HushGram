@@ -110,7 +110,7 @@ val swipeSavedReelsPatch = bytecodePatch(
     name = "Swipe through saved reels",
     description = "A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, " +
         "swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one. " +
-        "Starts off. Turn it on in HushGram settings > Reels.",
+        "Starts off. Turn it on in ModernInsta settings > Reels.",
 ) {
     category("Interaction")
     dependsOn(settingsPatch, instagramExtensionPatch)

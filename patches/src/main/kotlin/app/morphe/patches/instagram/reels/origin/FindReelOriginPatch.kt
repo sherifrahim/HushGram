@@ -32,7 +32,7 @@ val findReelOriginPatch = bytecodePatch(
     description = "Open a creator's profile from a reel, then their Reels tab, and it scrolls to that reel and " +
         "labels it You just watched for a few seconds. A photo reel is found in their posts. Stop looking ends " +
         "the search, and Wait " +
-        "for a tap to find it holds it until you tap Find the reel. Starts off. Turn it on in HushGram settings > Reels.",
+        "for a tap to find it holds it until you tap Find the reel. Starts off. Turn it on in ModernInsta settings > Reels.",
 ) {
     category("Reels")
     dependsOn(settingsPatch, instagramExtensionPatch)

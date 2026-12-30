@@ -146,7 +146,7 @@ public class ProfileMenuPressTest {
         ProfileMenuPress.look(activity);
         assertTrue(ProfileMenuPress.carries(menu));
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
-        assertFalse("a paused long press opened HushGram", menu.performLongClick());
+        assertFalse("a paused long press opened ModernInsta", menu.performLongClick());
         assertEquals(0, shown());
         ProfileMenuPress.look(activity);
         assertFalse("the long press stayed on while paused", menu.isLongClickable());

@@ -127,7 +127,7 @@ val blockGhostActionsPatch = bytecodePatch(
     name = "Block likes, replies and posts in Ghost mode",
     description = "While Ghost mode is on, liking, commenting, replying to a story, posting a story or post and copying " +
         "or sharing a link do nothing, and a message says why. Starts off. " +
-        "Turn it on in HushGram settings > Ads and privacy.",
+        "Turn it on in ModernInsta settings > Ads and privacy.",
 ) {
     category("Ghost mode")
     dependsOn(settingsPatch)

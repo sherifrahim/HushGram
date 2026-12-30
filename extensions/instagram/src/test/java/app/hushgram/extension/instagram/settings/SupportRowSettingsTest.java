@@ -132,7 +132,7 @@ public class SupportRowSettingsTest {
         ShadowLooper.idleMainLooper();
         assertEquals("the sentence, then the address", 2, ShadowToast.shownToastCount());
         assertTrue(ShadowToast.showedToast("No app can open this link."));
-        assertEquals("github.com/sherifrahim/HushGram", ShadowToast.getTextOfLatestToast());
+        assertEquals("github.com/sherifrahim/ModernInsta", ShadowToast.getTextOfLatestToast());
     }
 
     private static Preference titled(android.preference.PreferenceGroup group, String title) {
@@ -186,9 +186,9 @@ public class SupportRowSettingsTest {
         assertEquals(Intent.ACTION_VIEW, started.getAction());
         assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
         Uri link = started.getData();
-        assertEquals("/sherifrahim/HushGram/issues/new", link.getPath());
+        assertEquals("/sherifrahim/ModernInsta/issues/new", link.getPath());
         assertEquals("bug_report.yml", link.getQueryParameter("template"));
-        assertTrue(link.getQueryParameter("versions"), link.getQueryParameter("versions").startsWith("HushGram "));
+        assertTrue(link.getQueryParameter("versions"), link.getQueryParameter("versions").startsWith("ModernInsta "));
         assertTrue(link.getQueryParameter("bug_description").startsWith("What happened:"));
         String switches = link.getQueryParameter("additional_context");
         assertTrue(switches, switches.startsWith("Switches on: ") && switches.contains("Hide ads"));
@@ -210,7 +210,7 @@ public class SupportRowSettingsTest {
         ShadowLooper.idleMainLooper();
         assertEquals("the sentence, then the address", 2, ShadowToast.shownToastCount());
         assertTrue(ShadowToast.showedToast("No app can open the bug report."));
-        assertEquals("github.com/sherifrahim/HushGram/issues", ShadowToast.getTextOfLatestToast());
+        assertEquals("github.com/sherifrahim/ModernInsta/issues", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void aCategoryPageAndAMissSearchLeaveItOff() throws Exception {

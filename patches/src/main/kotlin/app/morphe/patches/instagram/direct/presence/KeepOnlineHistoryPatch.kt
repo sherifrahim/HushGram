@@ -78,7 +78,7 @@ val keepOnlineHistoryPatch = bytecodePatch(
     name = "Keep online history",
     description = "Keeps a list on your phone of when people in your messages came online and went offline, from " +
         "the active status Instagram already shows. Nothing extra is asked of Instagram. Starts off. Turn it on in " +
-        "HushGram settings > Profiles.",
+        "ModernInsta settings > Profiles.",
     default = true,
 ) {
     category("Downloads")

@@ -78,7 +78,7 @@ private val COUNTER_SETS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, 
 val hideInboxSuggestionsPatch = bytecodePatch(
     name = "Hide suggested accounts in DMs",
     description = "Takes the Accounts to follow section off the bottom of your messages, and More suggestions out " +
-        "of Messages search. Your chats and follow requests stay. Starts off. Turn it on in HushGram settings > Messages.",
+        "of Messages search. Your chats and follow requests stay. Starts off. Turn it on in ModernInsta settings > Messages.",
     default = true,
 ) {
     category("Messages")

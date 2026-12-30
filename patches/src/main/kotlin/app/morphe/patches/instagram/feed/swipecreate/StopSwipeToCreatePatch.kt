@@ -92,7 +92,7 @@ val stopSwipeToCreatePatch = bytecodePatch(
     name = "Stop swipe to create",
     description = "Stops a sideways swipe on Home from opening the camera, or from opening Messages. The + and " +
         "Messages buttons still work. It can also open Messages when you swipe left on Home, like Instagram used " +
-        "to. All start off. Turn them on in HushGram settings > Feed.",
+        "to. All start off. Turn them on in ModernInsta settings > Feed.",
     default = true,
 ) {
     category("Feed")

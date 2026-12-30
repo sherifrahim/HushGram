@@ -83,7 +83,7 @@ public final class CaptionLanguage {
 
     /** The classifier's thread for main-thread callers, so a slow system call can't hold up a page. */
     private static final ExecutorService CLASSIFIER = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "HushGram caption language");
+        Thread thread = new Thread(task, "ModernInsta caption language");
         thread.setDaemon(true);
         return thread;
     });

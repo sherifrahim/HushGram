@@ -225,7 +225,7 @@ public class PinBypassTest {
 
     @Test
     public void changingThePinAsksTheCurrentOneFirst() {
-        eachRoute("hushgram_change_pin_row", "HushGram PIN", () -> {
+        eachRoute("hushgram_change_pin_row", "ModernInsta PIN", () -> {
             Preference row = row("hushgram_change_pin_row");
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             AlertDialog ask = dialog();

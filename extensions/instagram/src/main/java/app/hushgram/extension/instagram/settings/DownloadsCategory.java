@@ -109,7 +109,7 @@ final class DownloadsCategory {
                         L10n.t("Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. "
                                 + "Each copies the text exactly as the account has it.")));
                 downloads.addPreference(toggle(context, Settings.PROFILE_EXTRAS_BUTTON, L10n.t("Profile extras button"),
-                        L10n.t("Puts a button next to the three dots on profiles that opens HushGram's profile actions. "
+                        L10n.t("Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. "
                                 + "Needs Save profile picture, View profile picture or Copy username and bio on. "
                                 + "The rows in the three-dot menu stay too.")));
             }
@@ -213,7 +213,7 @@ final class DownloadsCategory {
                 // the song page's, and the story's (#792).
                 downloads.addPreference(toggle(context, Settings.DOWNLOAD_BUTTON_TICK,
                         L10n.t("Vibrate when you tap Download"),
-                        L10n.t("A short tick when you tap one of HushGram's Download icons, beside a post or a reel, "
+                        L10n.t("A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, "
                                 + "on a story or on a song's page. Your phone's touch feedback setting still decides "
                                 + "whether you feel it.")));
             }

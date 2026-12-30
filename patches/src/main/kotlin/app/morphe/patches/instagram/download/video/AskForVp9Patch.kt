@@ -45,7 +45,7 @@ val askForVp9Patch = bytecodePatch(
     name = "Ask for VP9 instead of AV1",
     description = "Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that " +
         "still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be " +
-        "AV1, and Convert to keep the full size turns those into H.264. Starts off. Turn it on in HushGram " +
+        "AV1, and Convert to keep the full size turns those into H.264. Starts off. Turn it on in ModernInsta " +
         "settings > Downloads. Meta can see this one.",
     default = true,
 ) {

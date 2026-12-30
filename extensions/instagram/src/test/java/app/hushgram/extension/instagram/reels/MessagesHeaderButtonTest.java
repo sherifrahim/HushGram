@@ -194,7 +194,7 @@ public class MessagesHeaderButtonTest {
         MessagesHeaderButton.place(header);
         assertEquals("hidden", View.GONE, own.getVisibility());
         assertSame("kept in its row, so the buttons beside it still find it", end, own.getParent());
-        assertNull("and none of HushGram's goes in", MessagesHeaderButton.in(end));
+        assertNull("and none of ModernInsta's goes in", MessagesHeaderButton.in(end));
         MessagesHeaderButton.place(header);
         assertEquals(View.GONE, own.getVisibility());
         assertTrue(report(), report().contains(MessagesHeaderButton.HIDDEN_OWN + " 1"));

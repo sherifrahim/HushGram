@@ -424,7 +424,7 @@ public class MessagesLockTest {
         MessagesLock.check(activity);
         ShadowLooper.idleMainLooper();
 
-        assertEquals("Set a phone screen lock so HushGram can lock Saved.", ShadowToast.getTextOfLatestToast());
+        assertEquals("To lock Saved, set a phone screen lock.", ShadowToast.getTextOfLatestToast());
     }
 
     /**

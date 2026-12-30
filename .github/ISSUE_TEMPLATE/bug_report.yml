@@ -1,24 +1,24 @@
 name: 🐞 Bug report
-description: Something in HushGram doesn't work the way it should.
+description: Something in ModernInsta doesn't work the way it should.
 title: "bug: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        # HushGram bug report
+        # ModernInsta bug report
 
         Thanks for taking the time to report this. Before you start:
 
-        - **Check whether it's already reported.** Search the [open and closed bug reports](https://github.com/sherifrahim/HushGram/issues?q=is%3Aissue%20label%3Abug). If yours was closed and it still happens, comment on it and we'll reopen it. GitHub doesn't let the person who reported something reopen it.
-        - **This is the Clean look fork.** Report it here, not to HushGram's own project, unless it happens with HushGram's own build too.
+        - **Check whether it's already reported.** Search the [open and closed bug reports](https://github.com/sherifrahim/ModernInsta/issues?q=is%3Aissue%20label%3Abug). If yours was closed and it still happens, comment on it and we'll reopen it. GitHub doesn't let the person who reported something reopen it.
+        - **This is ModernInsta, a fork of HushGram.** Report it here, not to HushGram's own project, unless it happens with HushGram's own build too.
         - **Patching stopped with an error?** That usually means Instagram moved something in a new build. Say which Instagram version you picked, and paste the error.
   - type: input
     id: versions
     attributes:
-      label: HushGram and Instagram versions
-      description: Long press Instagram's icon and tap HushGram settings. Copy what the Version row under About says.
-      placeholder: HushGram 0.0.26 on Instagram 460.0.0.45.74
+      label: ModernInsta and Instagram versions
+      description: Long press Instagram's icon and tap ModernInsta settings. Copy what the Version row under About says.
+      placeholder: ModernInsta 0.0.26 on Instagram 460.0.0.45.74
     validations:
       required: true
   - type: input
@@ -67,8 +67,8 @@ body:
     id: selected_sources
     attributes:
       label: Which patch sources were enabled for Instagram?
-      description: List every selected source and its bundle version, including HushGram. Morphe Manager shows them under Sources. On desktop, include each selected bundle's name and version. If you ran the local source preflight, attach its source-diagnostic.json too. Don't include account details or sign-in tokens.
-      placeholder: HushGram 0.0.26 only, or HushGram 0.0.26 with another named bundle and its version.
+      description: List every selected source and its bundle version, including ModernInsta. Morphe Manager shows them under Sources. On desktop, include each selected bundle's name and version. If you ran the local source preflight, attach its source-diagnostic.json too. Don't include account details or sign-in tokens.
+      placeholder: ModernInsta 0.0.26 only, or ModernInsta 0.0.26 with another named bundle and its version.
     validations:
       required: true
   - type: textarea
@@ -92,7 +92,7 @@ body:
         - Explore
         - Sharing and links
         - The "this version is too old" screen
-        - HushGram settings
+        - ModernInsta settings
         - Patching (Morphe Manager)
         - Other
     validations:
@@ -108,7 +108,7 @@ body:
     id: reproduction
     attributes:
       label: What did you tap, in order?
-      description: Start from opening Instagram. Include every HushGram switch you changed before it went wrong, and say whether it still happens after you close Instagram and open it again.
+      description: Start from opening Instagram. Include every ModernInsta switch you changed before it went wrong, and say whether it still happens after you close Instagram and open it again.
       placeholder: |
         1. Opened Instagram
         2. Scrolled the feed
@@ -120,7 +120,7 @@ body:
     attributes:
       label: Diagnostic report
       description: |
-        This answers most of our questions, so please add it if you can. Long press Instagram's icon, tap HushGram settings, turn on Debug logging, do the thing that goes wrong, then come back, tap Export diagnostic report and pick Save full report. That saves a text file in Download/Morphe on your phone (on Android 9, the message says which folder). Drag it into this box. If you can't get the file off your phone, pick Copy quick report instead and paste the shorter report here.
+        This answers most of our questions, so please add it if you can. Long press Instagram's icon, tap ModernInsta settings, turn on Debug logging, do the thing that goes wrong, then come back, tap Export diagnostic report and pick Save full report. That saves a text file in Download/Morphe on your phone (on Android 9, the message says which folder). Drag it into this box. If you can't get the file off your phone, pick Copy quick report instead and paste the shorter report here.
         The report leaves out links, IDs, cookies and sign-in tokens. It can't spot a name or message written anywhere else, so read it and remove anything private before you post it.
         Source builds also show a production build identity in About and in the report. Include it when available. The [settings guide](https://github.com/SysAdminDoc/HushGram#settings) explains the local report and build details.
   - type: textarea

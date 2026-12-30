@@ -114,7 +114,7 @@ class LaunchScreenPatchTest {
         """)))
     }
 
-    /** The mark is a tile and the H drawn from vectors, each 64dp and centered, as Instagram's glyph is. */
+    /** The mark is a tile and the glass camera drawn from vectors, each 64dp and centered, as Instagram's glyph is. */
     @Test
     fun theMarkIsATileAndAVectorCentered() {
         val mark = parse(LAUNCH_MARK_XML)
@@ -129,7 +129,7 @@ class LaunchScreenPatchTest {
         assertEquals(1, items[0].elements("gradient").size)
         val vector = items[1].elements("vector").single()
         assertEquals("100", vector.getAttribute("android:viewportWidth"))
-        assertEquals(3, vector.elements("path").size)
+        assertEquals("the glass, the frame, the lens and the sparkle", 4, vector.elements("path").size)
     }
 
     /**

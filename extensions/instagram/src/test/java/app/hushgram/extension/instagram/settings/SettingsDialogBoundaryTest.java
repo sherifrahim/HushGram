@@ -553,7 +553,7 @@ public class SettingsDialogBoundaryTest {
         ViewGroup header = (ViewGroup) root.getChildAt(0);
         View back = header.getChildAt(0);
         TextView title = (TextView) header.getChildAt(1);
-        assertEquals("HushGram", String.valueOf(title.getText()));
+        assertEquals("ModernInsta", String.valueOf(title.getText()));
         assertEquals(0, title.getLayout().getEllipsisCount(0));
         assertEquals(title.getText().length(), title.getLayout().getLineEnd(title.getLineCount() - 1));
         assertTrue(title.getHeight() >= title.getLayout().getHeight());

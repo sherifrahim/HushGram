@@ -25,14 +25,14 @@ internal const val INSTAGRAM_APPLICATION = "Lcom/instagram/app/InstagramAppShell
 
 internal fun enforceInstagramRuntimeFloor(manifest: Document) {
     val root = manifest.documentElement
-    if (root == null || root.tagName != "manifest") throw PatchException("HushGram: no manifest element")
+    if (root == null || root.tagName != "manifest") throw PatchException("ModernInsta: no manifest element")
     val declarations = manifest.getElementsByTagName("uses-sdk")
-    if (declarations.length != 1) throw PatchException("HushGram: expected one uses-sdk declaration")
+    if (declarations.length != 1) throw PatchException("ModernInsta: expected one uses-sdk declaration")
     val sdk = declarations.item(0) as Element
-    if (sdk.parentNode !== root) throw PatchException("HushGram: uses-sdk is not a manifest child")
+    if (sdk.parentNode !== root) throw PatchException("ModernInsta: uses-sdk is not a manifest child")
     val minimum = sdk.getAttribute("android:minSdkVersion").toIntOrNull()
-        ?: throw PatchException("HushGram: the vendor minimum Android API is not numeric")
-    if (minimum < 1) throw PatchException("HushGram: the vendor minimum Android API is invalid")
+        ?: throw PatchException("ModernInsta: the vendor minimum Android API is not numeric")
+    if (minimum < 1) throw PatchException("ModernInsta: the vendor minimum Android API is invalid")
     if (minimum < AppCompatibilities.INSTAGRAM_RUNTIME_MIN_SDK) {
         sdk.setAttribute("android:minSdkVersion", AppCompatibilities.INSTAGRAM_RUNTIME_MIN_SDK.toString())
     }
@@ -62,7 +62,7 @@ val instagramExtensionPatch = bytecodePatch {
 
 /** What patching an APK HushGram already patched stops with (#864). */
 internal const val ALREADY_PATCHED =
-    "This APK is already patched by HushGram. Patch the original Instagram APK instead."
+    "This APK is already patched by ModernInsta. Patch the original Instagram APK instead."
 
 private const val CONTEXT_CALL = "$EXTENSION_CLASS_DESCRIPTOR->setContext(Landroid/content/Context;)V"
 

@@ -1278,7 +1278,7 @@ public class GlassTabBarTest {
             PauseForTests.pause(HushgramPause.Reason.SWITCH);
             host.frame();
             host.frame();
-            assertNull("a paused HushGram gives the sheet no room, so no strip", foot.shown());
+            assertNull("a paused ModernInsta gives the sheet no room, so no strip", foot.shown());
         } finally {
             PauseForTests.resume();
             synchronized (ids) {

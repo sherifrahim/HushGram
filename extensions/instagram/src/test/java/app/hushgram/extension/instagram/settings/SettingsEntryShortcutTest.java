@@ -112,6 +112,6 @@ public class SettingsEntryShortcutTest {
         for (ShortcutInfo shortcut : manager.getDynamicShortcuts()) {
             if (SettingsEntry.SHORTCUT_ID.equals(shortcut.getId())) return shortcut;
         }
-        throw new AssertionError("no HushGram shortcut in " + ids());
+        throw new AssertionError("no ModernInsta shortcut in " + ids());
     }
 }

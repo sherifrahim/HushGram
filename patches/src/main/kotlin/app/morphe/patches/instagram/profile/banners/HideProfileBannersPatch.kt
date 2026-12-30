@@ -119,7 +119,7 @@ val hideProfileBannersPatch = bytecodePatch(
     name = "Hide profile banners",
     description = "Adds switches that take the Threads badge, Facebook and WhatsApp links, the profile song, interests, " +
         "channel invites, the row of links and other banners from under the bio on other people's profiles. Each " +
-        "starts off. Turn them on in HushGram settings > Profiles.",
+        "starts off. Turn them on in ModernInsta settings > Profiles.",
     default = true,
 ) {
     category("Profiles")

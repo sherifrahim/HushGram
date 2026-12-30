@@ -103,7 +103,7 @@ public final class ConfigurationBackup {
 
     /** The suggested document name, with optional local time in safe, locale-independent digits. */
     static String fileName(Date when, boolean dated) {
-        return "HushGram-settings" + (dated
+        return "ModernInsta-settings" + (dated
                 ? "-" + new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(when) : "") + ".json";
     }
 
@@ -1013,7 +1013,7 @@ public final class ConfigurationBackup {
 
     private static IOException invalid() {
         // Parser causes can carry input values. Keep untrusted content out of diagnostic logs.
-        return new IOException("Invalid HushGram configuration file");
+        return new IOException("Invalid ModernInsta configuration file");
     }
 
     private static void requirePermission(java.util.function.BooleanSupplier mayCommit) throws Held {

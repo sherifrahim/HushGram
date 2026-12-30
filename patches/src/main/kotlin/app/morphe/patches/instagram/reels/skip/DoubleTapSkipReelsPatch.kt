@@ -93,7 +93,7 @@ val doubleTapSkipReelsPatch = bytecodePatch(
     name = "Double tap to skip on Reels",
     description = "A double tap on the left side of a reel goes back 10 seconds and on the right side goes ahead " +
         "10 seconds, with Instagram's own skip. A double tap in the middle still likes it. Starts off. " +
-        "Turn it on in HushGram settings > Reels.",
+        "Turn it on in ModernInsta settings > Reels.",
 ) {
     category("Reels")
     dependsOn(settingsPatch, instagramExtensionPatch)

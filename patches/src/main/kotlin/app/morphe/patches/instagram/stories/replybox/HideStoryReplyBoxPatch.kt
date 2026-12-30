@@ -59,7 +59,7 @@ val hideStoryReplyBoxPatch = bytecodePatch(
     description = "Takes the Send message box off the bottom of other people's stories. The like and share " +
         "buttons next to it stay where they are. Switches of their own take the Like, Comment and Share " +
         "buttons off too, with no empty space left behind, and the comments floating over stories. A choice lifts " +
-        "the line for writing a comment. All start off. Set them in HushGram settings > Stories.",
+        "the line for writing a comment. All start off. Set them in ModernInsta settings > Stories.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

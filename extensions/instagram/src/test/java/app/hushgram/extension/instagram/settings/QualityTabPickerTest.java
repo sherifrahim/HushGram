@@ -237,6 +237,6 @@ public class QualityTabPickerTest {
 
         Settings.NAVIGATION_SETTINGS_TARGET.save(NavigationTarget.CLIPS);
         Settings.DEFAULT_PLAYBACK_QUALITY.save(false);
-        assertTrue("opening HushGram doesn't need the picker", press.onLongClickUseDefaultHapticFeedback(clips));
+        assertTrue("opening ModernInsta doesn't need the picker", press.onLongClickUseDefaultHapticFeedback(clips));
     }
 }

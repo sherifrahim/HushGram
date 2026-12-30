@@ -79,7 +79,7 @@ private const val PLAYER_REACH = 40
 val downloadVoiceMessagesPatch = bytecodePatch(
     name = "Download voice messages",
     description = "Adds Save to the menu you get when you hold a voice message in a chat. It saves the recording " +
-        "as an audio file. Starts off. Turn it on in HushGram settings > Downloads.",
+        "as an audio file. Starts off. Turn it on in ModernInsta settings > Downloads.",
     default = true,
 ) {
     category("Downloads")

@@ -58,7 +58,7 @@ val hideStoryFollowPatch = bytecodePatch(
     name = "Hide Follow on stories",
     description = "Takes the Follow button off the top of stories from accounts you don't follow. The name, " +
         "time and menu stay. Two more switches take the camera credit (like Layout or Boomerang) and See " +
-        "translation out from under a story's name. All start off. Turn them on in HushGram settings > Stories.",
+        "translation out from under a story's name. All start off. Turn them on in ModernInsta settings > Stories.",
 ) {
     category("Stories")
     dependsOn(settingsPatch, instagramExtensionPatch)

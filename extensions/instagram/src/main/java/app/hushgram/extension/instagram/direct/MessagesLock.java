@@ -1207,7 +1207,7 @@ public final class MessagesLock {
         column.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(activity);
-        title.setText(SETTINGS.equals(screen) ? L10n.t("HushGram settings are locked")
+        title.setText(SETTINGS.equals(screen) ? L10n.t("ModernInsta settings are locked")
                 : wholeApp ? L10n.t("Instagram is locked")
                 : SAVED.equals(screen) ? L10n.t("Saved is locked") : L10n.t("Your messages are locked"));
         ShimmerTitle.wear(title);
@@ -1355,9 +1355,9 @@ public final class MessagesLock {
         if (keyguard == null || !keyguard.isDeviceSecure()) {
             HookStatus.counted(FamilyNames.MESSAGES_LOCK, NO_PHONE_LOCK);
             Utils.showToastLong(wholeApp()
-                    ? L10n.t("Set a phone screen lock so HushGram can lock Instagram.")
-                    : askingForSaved() ? L10n.t("Set a phone screen lock so HushGram can lock Saved.")
-                    : L10n.t("Set a phone screen lock so HushGram can lock messages."));
+                    ? L10n.t("To lock Instagram, set a phone screen lock.")
+                    : askingForSaved() ? L10n.t("To lock Saved, set a phone screen lock.")
+                    : L10n.t("To lock messages, set a phone screen lock."));
             confirmed.run();
             return;
         }
@@ -1544,7 +1544,7 @@ public final class MessagesLock {
     private static volatile boolean lockAsking;
 
     static String askTitle() {
-        if (lockAsking) return L10n.t("Unlock HushGram settings");
+        if (lockAsking) return L10n.t("Unlock ModernInsta settings");
         if (collectionAsked) return L10n.t("Unlock this collection");
         if (wholeApp()) return L10n.t("Unlock Instagram");
         if (collectionCovered) return L10n.t("Unlock this collection");

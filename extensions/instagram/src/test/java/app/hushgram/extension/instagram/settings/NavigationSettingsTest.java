@@ -167,7 +167,7 @@ public class NavigationSettingsTest {
         Settings.NAVIGATION_SETTINGS_TARGET.save(NavigationTarget.PROFILE);
         NavigationSettings.applyChoice();
         assertTrue(button.performLongClick());
-        assertEquals("Profile opened the switcher, not HushGram", 1, stock.get());
+        assertEquals("Profile opened the switcher, not ModernInsta", 1, stock.get());
         assertEquals(1, shown());
 
         SettingsEntry.onClosedByUser();

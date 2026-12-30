@@ -380,7 +380,7 @@ public class ShortcutChatTabLongPressTest {
         assertTrue(row.getSummary().toString(),
                 row.getSummary().toString().startsWith("Long press Profile to open your shortcut chat"));
         assertTrue("the order is in the summary", row.getSummary().toString().endsWith(
-                "If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, "
+                "If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, "
                         + "Favorites or Saved, that comes first."));
     }
 

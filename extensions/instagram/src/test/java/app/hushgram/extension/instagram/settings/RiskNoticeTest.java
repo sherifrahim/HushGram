@@ -54,7 +54,7 @@ public class RiskNoticeTest {
     private static final String SUMMARY = "Instagram doesn't allow changed versions of its app like this one, and it "
             + "can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app "
             + "tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're "
-            + "worried. If your account really matters to you, try HushGram on a spare account first.";
+            + "worried. If your account really matters to you, try ModernInsta on a spare account first.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -263,7 +263,7 @@ public class RiskNoticeTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushgramPreferenceFragment page = opened(controller);
             PreferenceScreen screen = page.getPreferenceScreen();
-            page.searchSettings("HushGram settings");
+            page.searchSettings("ModernInsta settings");
             Preference export = screen.findPreference(HushgramPreferenceFragment.EXPORT_ROW_KEY);
             assertNotNull("search finds Export", export);
             assertTrue("in a category while searching", export.getParent() instanceof PreferenceCategory);

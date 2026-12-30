@@ -88,8 +88,8 @@ public class LaunchScreenSettingsTest {
         open(EnumSet.of(PatchFamily.EMOJI_STYLE, PatchFamily.ACCENT_COLOR, PatchFamily.LAUNCH_SCREEN));
         SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(Settings.LAUNCH_SCREEN.key);
         assertNotNull(row);
-        assertEquals("HushGram launch screen", row.getTitle().toString());
-        assertEquals("Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, "
+        assertEquals("ModernInsta launch screen", row.getTitle().toString());
+        assertEquals("Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, "
                 + "on Android 13 and newer. It shows from the next start.", row.getSummary().toString());
         PreferenceGroup layout = row.getParent();
         String[] keys = new String[layout.getPreferenceCount()];

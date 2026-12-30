@@ -34,7 +34,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-private const val PATCH = "HushGram launch screen"
+private const val PATCH = "ModernInsta launch screen"
 
 /** The theme Instagram's launcher activities wear, whose Android 12 version names the launch screen's icon. */
 internal const val INSTAGRAM_LAUNCH_THEME = "Base.Theme.Launcher"
@@ -84,8 +84,8 @@ private const val BOXED_INT = "Ljava/lang/Integer;"
 private const val ENUM = "Ljava/lang/Enum;"
 
 /**
- * HushGram's mark, drawn from vectors so it's sharp on every screen: the pink to plum tile of the
- * app's icon with its white H and the ribbon through it. Android 12's launch screen shows an icon in
+ * ModernInsta's mark, drawn from vectors so it's sharp on every screen: the warm to violet
+ * tile of the app's icon with a glass camera and a sparkle on its corner. Android 12's launch screen shows an icon in
  * a 160dp square, masked to the middle two thirds, and Instagram's own glyph is 61.333dp across, so
  * the mark is 64dp, centered.
  */
@@ -95,14 +95,15 @@ internal val LAUNCH_MARK_XML = """
     <item android:gravity="center" android:width="64dp" android:height="64dp">
         <shape android:shape="rectangle">
             <corners android:radius="15dp" />
-            <gradient android:type="linear" android:angle="315" android:startColor="#FFF0186C" android:endColor="#FF3B0A3D" />
+            <gradient android:type="linear" android:angle="45" android:startColor="#FFFFC65C" android:centerColor="#FFF83A62" android:endColor="#FF5C46E8" />
         </shape>
     </item>
     <item android:gravity="center" android:width="64dp" android:height="64dp">
         <vector android:width="64dp" android:height="64dp" android:viewportWidth="100" android:viewportHeight="100">
-            <path android:fillColor="#FFFFFFFF" android:pathData="M22,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-            <path android:fillColor="#FFFFFFFF" android:pathData="M63,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-            <path android:fillColor="#FFFF7A9E" android:pathData="M11,38C22,36 30,46 42,45C54,44 66,36 80,40C84,41 87,44 88,48L88,58C85,53 82,52 78,52C66,50 54,57 42,57C30,57 22,49 11,50Z" />
+            <path android:fillColor="#42FFFFFF" android:pathData="M39,22h15q3,21 24,24v15a17,17 0 0 1 -17,17h-22a17,17 0 0 1 -17,-17v-22a17,17 0 0 1 17,-17z" />
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:pathData="M53,24.3h-14a14.7,14.7 0 0 0 -14.7,14.7v22a14.7,14.7 0 0 0 14.7,14.7h22a14.7,14.7 0 0 0 14.7,-14.7v-14" />
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:pathData="M50,39.3a10.7,10.7 0 1,1 0,21.4a10.7,10.7 0 1,1 0,-21.4z" />
+            <path android:fillColor="#FFFFFFFF" android:pathData="M75,7Q77.2,22.8 93,25Q77.2,27.2 75,43Q72.8,27.2 57,25Q72.8,22.8 75,7z" />
         </vector>
     </item>
 </layer-list>
@@ -324,10 +325,10 @@ private fun Method.where(): String = "$definingClass->$name"
  */
 @Suppress("unused")
 val launchScreenPatch = bytecodePatch(
-    name = "HushGram launch screen",
-    description = "Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, on " +
+    name = "ModernInsta launch screen",
+    description = "Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on " +
         "Android 13 and newer, and can fill that screen with your accent color. Starts off. Turn it on in " +
-        "HushGram settings > Layout.",
+        "ModernInsta settings > Layout.",
     default = true,
 ) {
     category("Settings")

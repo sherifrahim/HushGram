@@ -133,7 +133,7 @@ public class GhostModeEntryTest {
 
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        assertTrue("the same listener works again once HushGram resumes", button.performLongClick());
+        assertTrue("the same listener works again once ModernInsta resumes", button.performLongClick());
         for (BooleanSetting setting : GHOST) assertTrue(setting.key, setting.savedValue());
     }
 

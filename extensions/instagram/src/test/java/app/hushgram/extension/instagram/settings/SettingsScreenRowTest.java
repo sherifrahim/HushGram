@@ -85,7 +85,7 @@ public class SettingsScreenRowTest {
         View row = column.getChildAt(0);
         assertEquals(SettingsScreenRow.TAG, row.getTag());
         assertTrue("the row doesn't take taps", row.isClickable());
-        assertEquals("HushGram settings", ((TextView) ((ViewGroup) row).getChildAt(1)).getText().toString());
+        assertEquals("ModernInsta settings", ((TextView) ((ViewGroup) row).getChildAt(1)).getText().toString());
         assertSame("Instagram's screen isn't last", screen, column.getChildAt(2));
         assertEquals("Instagram's screen doesn't fill what's left", 1f,
                 ((LinearLayout.LayoutParams) screen.getLayoutParams()).weight, 0f);
@@ -138,7 +138,7 @@ public class SettingsScreenRowTest {
         View screen = new FrameLayout(activity);
         assertSame("the row is still in Instagram's menu", screen,
                 SettingsEntry.withSettingsRow(arguments(Screen.MAIN_SETTINGS_SCREEN), screen));
-        assertTrue("the chosen tab no longer opens HushGram", profile.performLongClick());
+        assertTrue("the chosen tab no longer opens ModernInsta", profile.performLongClick());
         shadowOf(Looper.getMainLooper()).idle();
         activity.getFragmentManager().executePendingTransactions();
         assertNotNull("the long press opened nothing", activity.getFragmentManager().findFragmentByTag(SettingsEntry.DIALOG_TAG));
@@ -200,7 +200,7 @@ public class SettingsScreenRowTest {
         ProfileMenuPress.bind(menu);
         assertTrue(ProfileMenuPress.carries(menu));
         View screen = new FrameLayout(activity);
-        assertSame("the profile menu opens HushGram and the row stayed", screen,
+        assertSame("the profile menu opens ModernInsta and the row stayed", screen,
                 SettingsEntry.withSettingsRow(arguments(Screen.MAIN_SETTINGS_SCREEN), screen));
 
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
@@ -235,10 +235,10 @@ public class SettingsScreenRowTest {
     public void theRowStepsAsideWhileTheShortcutOrTheLogoOpensHushGram() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         Settings.HIDE_MENU_ROW.save(true);
-        assertRow("nothing else opens HushGram, yet the row went", activity);
+        assertRow("nothing else opens ModernInsta, yet the row went", activity);
 
         Settings.SETTINGS_SHORTCUT.save(true);
-        assertFalse("the shortcut opens HushGram and the row stayed", SettingsEntry.withSettingsRow(
+        assertFalse("the shortcut opens ModernInsta and the row stayed", SettingsEntry.withSettingsRow(
                 arguments(Screen.MAIN_SETTINGS_SCREEN), new FrameLayout(activity)) instanceof LinearLayout);
         // A launcher that takes no shortcuts never shows it, so the row is the way in again.
         shadowOf(activity.getSystemService(ShortcutManager.class)).setIsRequestPinShortcutSupported(false);
@@ -246,7 +246,7 @@ public class SettingsScreenRowTest {
         shadowOf(activity.getSystemService(ShortcutManager.class)).setIsRequestPinShortcutSupported(true);
         Settings.SETTINGS_SHORTCUT.save(false);
         Settings.SETTINGS_LOGO_PRESS.save(true);
-        assertFalse("the logo opens HushGram and the row stayed", SettingsEntry.withSettingsRow(
+        assertFalse("the logo opens ModernInsta and the row stayed", SettingsEntry.withSettingsRow(
                 arguments(Screen.MAIN_SETTINGS_SCREEN), new FrameLayout(activity)) instanceof LinearLayout);
 
         PauseForTests.pause(HushgramPause.Reason.SWITCH);

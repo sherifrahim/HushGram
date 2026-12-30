@@ -144,7 +144,7 @@ public final class TextGrab {
      * other background work. Tests stand in.
      */
     static volatile Executor writer = task -> {
-        Thread thread = new Thread(task, "HushGram copy text");
+        Thread thread = new Thread(task, "ModernInsta copy text");
         thread.setDaemon(true);
         thread.start();
     };

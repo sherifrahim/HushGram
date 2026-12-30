@@ -155,7 +155,7 @@ val fullScreenBarsPatch = bytecodePatch(
         "stories, Explore or your profile. " +
         "Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual. " +
         "It can also show stories over the whole screen on tall phones. " +
-        "Starts off. Turn it on in HushGram settings > Reels (Full screen Reels), Feed (Full screen Home), " +
+        "Starts off. Turn it on in ModernInsta settings > Reels (Full screen Reels), Feed (Full screen Home), " +
         "Messages (Full screen Messages), Stories (Full screen stories, Stories fill the screen), " +
         "Explore (Full screen Explore) and Profiles (Full screen profile).",
 ) {

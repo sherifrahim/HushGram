@@ -25,7 +25,7 @@ internal const val ACTIVITY_SELECT_ALL_STATUS = "activitySelectAll"
 val activitySelectAllPatch = bytecodePatch(
     name = "Select all in Your activity",
     description = "Adds Select all beside Select on the photo and video grids in Your activity, so you can tick " +
-        "every post, reel or like at once. Starts off. Turn it on in HushGram settings > Profiles.",
+        "every post, reel or like at once. Starts off. Turn it on in ModernInsta settings > Profiles.",
 ) {
     category("Settings")
     dependsOn(settingsPatch, instagramExtensionPatch)

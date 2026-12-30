@@ -95,7 +95,7 @@ val chatButtonLinksPatch = bytecodePatch(
     name = "Copy links from chat buttons",
     description = "Adds Copy link to the menu you get when you hold a chat message with link buttons, like the " +
         "ones automated accounts send. It copies where a button goes without opening it. Starts off. Turn it on " +
-        "in HushGram settings > Messages.",
+        "in ModernInsta settings > Messages.",
 ) {
     category("Downloads")
     dependsOn(settingsPatch, instagramExtensionPatch)

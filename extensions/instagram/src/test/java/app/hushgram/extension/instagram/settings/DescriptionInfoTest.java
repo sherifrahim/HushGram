@@ -45,7 +45,7 @@ import app.hushgram.extension.shared.SettingsContextRule;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SuppressWarnings("deprecation")
 public class DescriptionInfoTest {
-    private static final String DESCRIPTION = "Leaves out the HushGram row in Instagram's menu.";
+    private static final String DESCRIPTION = "Leaves out the ModernInsta row in Instagram's menu.";
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
@@ -66,7 +66,7 @@ public class DescriptionInfoTest {
 
     private SwitchPreference row() {
         SwitchPreference row = HushgramPreferenceFragment.toggle(controller.get(), Settings.HIDE_MENU_ROW,
-                "Hide the HushGram row", DESCRIPTION);
+                "Hide the ModernInsta row", DESCRIPTION);
         row.setPersistent(false);
         return row;
     }
@@ -127,7 +127,7 @@ public class DescriptionInfoTest {
         assertTrue(shown.isShowing());
         // The help sheet (#970) carries its title and text in its own view.
         assertEquals(DESCRIPTION, HelpSheet.text(shown).getText().toString());
-        assertEquals("Hide the HushGram row", HelpSheet.title(shown).getText().toString());
+        assertEquals("Hide the ModernInsta row", HelpSheet.title(shown).getText().toString());
     }
 
     @Test public void theMarkGrowsWithALargerFont() {

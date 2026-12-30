@@ -405,7 +405,7 @@ public class ChatHeaderFitTest {
         List<String> titles = titles(menu);
         assertEquals(6, titles.size());
         assertEquals("Mark as read", titles.get(0));
-        assertEquals("Use the HushGram setting", titles.get(1));
+        assertEquals("Use the ModernInsta setting", titles.get(1));
         assertEquals("Always hold Seen in this chat", titles.get(2));
         assertEquals("Always send Seen in this chat", titles.get(3));
         assertEquals("Jump to the first message", titles.get(4));
@@ -447,7 +447,7 @@ public class ChatHeaderFitTest {
         assertTrue("so its next Seen is held again", ThreadSeen.holdsHere("a1", "t1"));
 
         menu = tapMore();
-        assertEquals("nothing held, so no Mark as read", "Use the HushGram setting", titles(menu).get(0));
+        assertEquals("nothing held, so no Mark as read", "Use the ModernInsta setting", titles(menu).get(0));
     }
 
     /** Folding one button into one button gains nothing, so a lone button of ours stays itself. */
@@ -562,7 +562,7 @@ public class ChatHeaderFitTest {
 
         Menu menu = tapMore();
         assertEquals("all five, in the order picked", java.util.Arrays.asList("Instagram BLEND",
-                "Use the HushGram setting", "Always hold Seen in this chat", "Always send Seen in this chat",
+                "Use the ModernInsta setting", "Always hold Seen in this chat", "Always send Seen in this chat",
                 "Instagram VIDEO_CALL", "Jump to the first message", "Jump to a date", "Instagram AUDIO_CALL"), titles(menu));
         assertTrue(menu.performIdentifierAction(menu.getItem(7).getItemId(), 0));
         ShadowLooper.idleMainLooper();
@@ -589,7 +589,7 @@ public class ChatHeaderFitTest {
         assertCallButtonsVisibleFit();
         assertEquals("the name keeps 72dp", wide - 2 * BUTTON - 4 * BUTTON, nameArea.getWidth());
 
-        assertEquals(java.util.Arrays.asList("Instagram VIDEO_CALL", "Mark as read", "Use the HushGram setting",
+        assertEquals(java.util.Arrays.asList("Instagram VIDEO_CALL", "Mark as read", "Use the ModernInsta setting",
                 "Always hold Seen in this chat", "Always send Seen in this chat", "Jump to the first message",
                 "Jump to a date"), titles(tapMore()));
     }
@@ -610,7 +610,7 @@ public class ChatHeaderFitTest {
 
         Menu menu = tapMore();
         assertEquals(java.util.Arrays.asList("Jump to the first message", "Jump to a date", "Mark as read",
-                "Use the HushGram setting", "Always hold Seen in this chat", "Always send Seen in this chat"), titles(menu));
+                "Use the ModernInsta setting", "Always hold Seen in this chat", "Always send Seen in this chat"), titles(menu));
         assertTrue(menu.performIdentifierAction(menu.getItem(5).getItemId(), 0));
         ShadowLooper.idleMainLooper();
         assertEquals(Choice.SEND, ThreadSeen.choiceOf("a1", "t1"));

@@ -94,7 +94,7 @@ val stopBackgroundJobsPatch = bytecodePatch(
     description = "Turns off Meta's push service while Instagram's notifications are off in your phone's settings, " +
         "stops Instagram refreshing your feed in the background, and stops its periodic log of the other Meta " +
         "apps you use, so it wakes your phone less. Each has its own switch. Starts off. Turn them on in " +
-        "HushGram settings > Battery.",
+        "ModernInsta settings > Battery.",
 ) {
     category("Fixes")
     // Pick the app icon sends every one of Instagram's component calls through AppIcon, which keeps a

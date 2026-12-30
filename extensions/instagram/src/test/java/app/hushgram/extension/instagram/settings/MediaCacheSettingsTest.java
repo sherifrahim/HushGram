@@ -168,7 +168,7 @@ public class MediaCacheSettingsTest {
             assertEquals(row.getSummary().toString(), 3, lines.length);
             assertTrue(lines[0], lines[0].startsWith("Instagram's data takes up ") && lines[0].endsWith(", its cache aside."));
             assertTrue("the biggest folder comes first: " + lines[1], lines[1].startsWith("Biggest: files/hushgram-test "));
-            assertTrue(lines[2], lines[2].startsWith("HushGram's own files take up "));
+            assertTrue(lines[2], lines[2].startsWith("ModernInsta's own files take up "));
             assertEquals("Couldn't add up the space used.", StorageCategory.spaceUsedSummary(RuntimeEnvironment.getApplication(), null));
         } finally {
             assertTrue(big.delete());

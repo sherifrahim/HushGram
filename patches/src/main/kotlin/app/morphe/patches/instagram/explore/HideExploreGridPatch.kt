@@ -84,7 +84,7 @@ val hideExploreGridPatch = bytecodePatch(
         "may also like posts below search results. Another keeps the grid but leaves out its tall reels, and " +
         "another keeps only the search results posted between two days you pick. One more opens search " +
         "results on Accounts. Starts off. Turn it on in " +
-        "HushGram settings > Explore.",
+        "ModernInsta settings > Explore.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, instagramExtensionPatch)

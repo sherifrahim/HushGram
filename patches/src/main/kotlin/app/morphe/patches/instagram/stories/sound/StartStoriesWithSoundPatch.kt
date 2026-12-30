@@ -70,7 +70,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 val startStoriesWithSoundPatch = bytecodePatch(
     name = "Start stories with sound",
     description = "Opens stories with their sound on, the same as tapping Instagram's speaker. Your phone's ringer " +
-        "and volume still count, unless `Even on silent` under it is on. Starts off. Turn it on in HushGram " +
+        "and volume still count, unless `Even on silent` under it is on. Starts off. Turn it on in ModernInsta " +
         "settings > Stories.",
 ) {
     category("Playback")

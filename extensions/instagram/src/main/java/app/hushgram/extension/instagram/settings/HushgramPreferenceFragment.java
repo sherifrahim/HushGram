@@ -234,7 +234,7 @@ import app.hushgram.extension.shared.settings.preference.LogBufferManager;
 @SuppressWarnings("deprecation")
 public final class HushgramPreferenceFragment extends AbstractPreferenceFragment {
     /** This fork's repository as a link, and as a person reads it: its bugs aren't HushGram's to answer. */
-    static final String SOURCE_URL = "https://github.com/sherifrahim/HushGram";
+    static final String SOURCE_URL = "https://github.com/sherifrahim/ModernInsta";
     static final String SOURCE_ADDRESS = SOURCE_URL.substring(SOURCE_URL.indexOf("://") + 3);
     /** Where Support HushGram goes: the maintainer's Ko-fi page. */
     static final String SUPPORT_URL = "https://ko-fi.com/X8K126YVER";
@@ -3056,7 +3056,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     private static String heldMessage() {
         return SettingsLock.locked() ? L10n.t("These settings are locked. Ask to unlock first.")
-                : L10n.t("HushGram settings are locked");
+                : L10n.t("ModernInsta settings are locked");
     }
 
     /** A deferred callback must save successfully before it presents a new value. */
@@ -3121,7 +3121,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 break;
             default:
                 row.setTitle(L10n.t("Lock these settings"));
-                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, "
+                row.setSummary(L10n.t("Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, "
                         + "nothing here changes until you unlock these settings."));
         }
         // Ask to unlock acts at once. Otherwise a tap opens a choice: the waits, or stopping one.
@@ -3190,7 +3190,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         CharSequence[] names = new CharSequence[waits.length + 2 + (open ? 1 : 0)];
         for (int i = 0; i < waits.length; i++) names[i] = waitName(waits[i]);
         names[phoneLock] = L10n.t("Phone lock");
-        names[pin] = L10n.t("HushGram PIN");
+        names[pin] = L10n.t("ModernInsta PIN");
         if (open) names[pin + 1] = L10n.t("Turn the lock off");
         show(new AlertDialog.Builder(themed(context))
                 .setTitle(L10n.t("Lock these settings"))
@@ -4159,12 +4159,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     ChoiceRow<SettingsHeader.Logo> settingsLogoRow(Context context) {
         SettingsHeader.Logo[] logos = SettingsHeader.Logo.values();
         String[] summaries = {
-                L10n.t("HushGram's logo shows at the top of this page."),
+                L10n.t("ModernInsta's logo shows at the top of this page."),
                 L10n.t("Instagram's icon shows at the top of this page."),
                 L10n.t("Your picture shows at the top of this page. Pick Your picture again to change it."),
         };
         String[] labels = {
-                L10n.t("HushGram's logo"),
+                L10n.t("ModernInsta's logo"),
                 L10n.t("Instagram's icon"),
                 L10n.t("Your picture"),
         };
@@ -4190,8 +4190,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setDialogTitle(L10n.t("Settings page name"));
         // The main page, by name: in category view this row sits on Settings entry's own page, whose
         // top says Settings entry, so "this page" read as a name that never showed (#951).
-        row.setDialogMessage(L10n.f("A name of your own at the top of HushGram's main page, in place of HushGram. "
-                + "Up to %1$d characters. Leave it blank for HushGram.", SettingsHeader.MAX_NAME));
+        row.setDialogMessage(L10n.f("A name of your own at the top of ModernInsta's main page, in place of ModernInsta. "
+                + "Up to %1$d characters. Leave it blank for ModernInsta.", SettingsHeader.MAX_NAME));
         row.setPositiveButtonText(L10n.t("Save"));
         row.setNegativeButtonText(L10n.t("Cancel"));
         EditText field = row.getEditText();
@@ -4214,7 +4214,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setPersistent(false);
         row.actsAtOnce = true;
         row.setTitle(L10n.t("Reset the settings page header"));
-        row.setSummary(L10n.t("Puts HushGram's logo and name back at the top of this page."));
+        row.setSummary(L10n.t("Puts ModernInsta's logo and name back at the top of this page."));
         row.setOnPreferenceClickListener(p -> {
             if (!allowMutation()) return true;
             Context app = p.getContext().getApplicationContext();
@@ -4266,8 +4266,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String settingsNameSummary(String text) {
         String name = SettingsHeader.cleanName(text);
         return name.isEmpty()
-                ? L10n.t("The top of HushGram's main page says HushGram.")
-                : L10n.f("The top of HushGram's main page says %1$s.", L10n.isolate(name));
+                ? L10n.t("The top of ModernInsta's main page says ModernInsta.")
+                : L10n.f("The top of ModernInsta's main page says %1$s.", L10n.isolate(name));
     }
 
     /** One short sentence per refusal, each fitting a toast. */
@@ -4546,10 +4546,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     void exportConfiguration(Uri uri) {
         String token = configurationExportToken;
-        if (!ExportStatus.CONFIGURATION.start(token, L10n.t("Exporting HushGram settings..."))) return;
+        if (!ExportStatus.CONFIGURATION.start(token, L10n.t("Exporting ModernInsta settings..."))) return;
         Context context = getContext();
         if (context == null) {
-            ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export HushGram settings. Try another file."));
+            ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export ModernInsta settings. Try another file."));
             return;
         }
         Context application = context.getApplicationContext();
@@ -4558,16 +4558,16 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (!Utils.runOnBackgroundThread(() -> {
             try {
                 writeConfiguration(app.getContentResolver(), uri, ConfigurationBackup.export());
-                ExportStatus.CONFIGURATION.finish(token, L10n.t("HushGram settings exported."));
-                Utils.showToastLong(L10n.t("HushGram settings exported."));
+                ExportStatus.CONFIGURATION.finish(token, L10n.t("ModernInsta settings exported."));
+                Utils.showToastLong(L10n.t("ModernInsta settings exported."));
             } catch (Exception failure) {
                 Logger.printInfo(() -> "Configuration export failed");
-                ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export HushGram settings. Try another file."));
-                Utils.showToastLong(L10n.t("Couldn't export HushGram settings. Try another file."));
+                ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export ModernInsta settings. Try another file."));
+                Utils.showToastLong(L10n.t("Couldn't export ModernInsta settings. Try another file."));
             } finally {
                 // An Error past the catch still ends the export, or every settings action stays busy until a restart.
-                if (ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export HushGram settings. Try another file."))) {
-                    Utils.showToastLong(L10n.t("Couldn't export HushGram settings. Try another file."));
+                if (ExportStatus.CONFIGURATION.finish(token, L10n.t("Couldn't export ModernInsta settings. Try another file."))) {
+                    Utils.showToastLong(L10n.t("Couldn't export ModernInsta settings. Try another file."));
                 }
             }
         })) {
@@ -4800,7 +4800,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 ? L10n.f("Undo is available until %1$s.",
                 DateFormat.getTimeInstance(DateFormat.MEDIUM, L10n.locale(row.getContext())).format(
                         new Date(System.currentTimeMillis() + Math.max(0, deadline - SystemClock.elapsedRealtime()))))
-                : L10n.t("HushGram remembers where you stopped in up to 200 videos for 30 days. Tap to clear them "
+                : L10n.t("ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them "
                         + "from this device."));
         row.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
             @Override public boolean onPreferenceClick(Preference preference) {
@@ -5159,12 +5159,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 paused ? palette.summary : palette.heading));
         statusCard = card;
         if (!paused) {
-            card.setTitle(L10n.t("HushGram is on"));
+            card.setTitle(L10n.t("ModernInsta is on"));
             card.setSelectable(false);
             showStatus(card, context);
             return card;
         }
-        card.setTitle(L10n.t("HushGram is paused"));
+        card.setTitle(L10n.t("ModernInsta is paused"));
         showStatus(card, context);
         // A tap acts at once, taking the pause off the next start, and the card says so in words.
         card.actsAtOnce = true;
@@ -5199,7 +5199,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
                 + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
                 + "app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if "
-                + "you're worried. If your account really matters to you, try HushGram on a spare account first.");
+                + "you're worried. If your account really matters to you, try ModernInsta on a spare account first.");
     }
 
     /**
@@ -5438,7 +5438,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             HushgramPause.Reason kept = null;
             try { kept = HushgramPause.turnBackOn(storage); }
             catch (RuntimeException failure) {
-                Logger.printInfo(() -> "HushGram pause recovery failed", failure);
+                Logger.printInfo(() -> "ModernInsta pause recovery failed", failure);
             } finally {
                 HushgramPause.Reason still = kept;
                 Utils.runOnMainThread(() -> resumeFromOverviewFinished(still));
@@ -5467,14 +5467,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (still == HushgramPause.Reason.MARKER_FILE) {
             String file = L10n.isolate(HushgramPause.MARKER_FILE_NAME);
             String folder = L10n.isolate(markerFolder(context.getPackageName()));
-            String left = L10n.f("The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.",
+            String left = L10n.f("The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.",
                     file, folder);
             statusCard.setSummary(left);
             Utils.showToastLong(left);
             return;
         }
         if (still != HushgramPause.Reason.NONE) {
-            Utils.showToastLong(L10n.t("Couldn't turn HushGram back on. Try again."));
+            Utils.showToastLong(L10n.t("Couldn't turn ModernInsta back on. Try again."));
         }
         showStatus(statusCard, context);
         showRestart();
@@ -5490,12 +5490,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (!HushgramPause.isPaused()) {
             String version = L10n.f("Version %1$s for Instagram %2$s",
                     L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName()));
-            status = pausedNext ? version + " " + L10n.t("HushGram pauses when Instagram restarts.") : version;
+            status = pausedNext ? version + " " + L10n.t("ModernInsta pauses when Instagram restarts.") : version;
         } else if (pausedNext) {
             status = pausedSummary(HushgramPause.reason(), context.getPackageName())
                     + " " + L10n.t("Tap to turn it back on.");
         } else {
-            status = L10n.t("HushGram turns back on when Instagram restarts.");
+            status = L10n.t("ModernInsta turns back on when Instagram restarts.");
         }
         card.setSummary(status);
     }
@@ -5574,14 +5574,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         switch (reason) {
             case CRASH_LOOP:
                 why = L10n.t("Instagram crashed or froze within a minute of starting three times in a row, so "
-                        + "HushGram paused itself.");
+                        + "ModernInsta paused itself.");
                 break;
             case MARKER_FILE:
-                why = L10n.f("A file named %1$s in %2$s paused HushGram.",
+                why = L10n.f("A file named %1$s in %2$s paused ModernInsta.",
                         L10n.isolate(HushgramPause.MARKER_FILE_NAME), L10n.isolate(markerFolder(packageName)));
                 break;
             default:
-                why = L10n.t("You paused HushGram.");
+                why = L10n.t("You paused ModernInsta.");
                 break;
         }
         return why + " " + L10n.t("Every switch but Debug logging acts as if it were off, and what was set when you "
@@ -5701,10 +5701,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setDialogTitle(L10n.t("Unlock with"));
         row.setNegativeButtonText(L10n.t("Cancel"));
         if (Build.VERSION.SDK_INT >= 30) {
-            row.setEntries(new CharSequence[]{L10n.t("Phone lock"), L10n.t("HushGram PIN"), L10n.t("Fingerprint or face only")});
+            row.setEntries(new CharSequence[]{L10n.t("Phone lock"), L10n.t("ModernInsta PIN"), L10n.t("Fingerprint or face only")});
             row.setEntryValues(new CharSequence[]{UnlockWith.PHONE_LOCK.name(), UnlockWith.PIN.name(), UnlockWith.BIOMETRICS.name()});
         } else {
-            row.setEntries(new CharSequence[]{L10n.t("Phone lock"), L10n.t("HushGram PIN")});
+            row.setEntries(new CharSequence[]{L10n.t("Phone lock"), L10n.t("ModernInsta PIN")});
             row.setEntryValues(new CharSequence[]{UnlockWith.PHONE_LOCK.name(), UnlockWith.PIN.name()});
         }
         row.setValue(Settings.UNLOCK_WITH.savedValue().name());
@@ -5742,7 +5742,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (state == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE) {
             return L10n.t("This phone has no fingerprint or face unlock to use.");
         }
-        return L10n.t("Your phone won't let HushGram use your fingerprint or face right now. Check its fingerprint and face settings.");
+        return L10n.t("Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.");
     }
 
     /** The row that sets or changes the HushGram PIN; changing it while locked asks the current lock first. */
@@ -5750,7 +5750,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         Row row = new Row(context);
         row.setKey(CHANGE_PIN_ROW);
         row.setPersistent(false);
-        row.setTitle(L10n.t("HushGram PIN"));
+        row.setTitle(L10n.t("ModernInsta PIN"));
         row.setSummary(L10n.t("Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup."));
         row.setOnPreferenceClickListener(tapped -> {
             Activity activity = activityOf(tapped.getContext());
@@ -6377,17 +6377,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      */
     static String wayInSummary(Setting<?> setting) {
         if (setting == Settings.SETTINGS_SHORTCUT) {
-            return L10n.t("Puts HushGram settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.");
+            return L10n.t("Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.");
         }
         if (setting == Settings.SETTINGS_LOGO_PRESS) {
             return L10n.t("A long press on the Instagram logo at the top of Home opens these settings. Off, the long "
                     + "press goes back to Instagram.");
         }
         if (Settings.HIDE_MENU_ROW.savedValue() && SettingsEntry.waysInOn() == 0) {
-            return L10n.t("No other way into HushGram is on, so the row stays in Instagram's menu.");
+            return L10n.t("No other way into ModernInsta is on, so the row stays in Instagram's menu.");
         }
-        return L10n.t("Instagram's Settings and activity screen leaves out the HushGram row while another way here "
-                + "opens HushGram. With every other way off, the row comes back.");
+        return L10n.t("Instagram's Settings and activity screen leaves out the ModernInsta row while another way here "
+                + "opens ModernInsta. With every other way off, the row comes back.");
     }
 
     /**
@@ -6399,7 +6399,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SwitchPreference row = toggle(context, Settings.PROFILE_MENU_LONG_PRESS,
                 L10n.t("Open settings with a long press on your profile's menu"),
                 L10n.t("A long press on the menu button, the three lines at the top right of your own profile, "
-                        + "opens HushGram. A tap still opens Instagram's menu, and other profiles stay the same."));
+                        + "opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same."));
         row.setOnPreferenceChangeListener((preference, value) -> {
             Utils.runOnMainThread(ProfileMenuPress::applyChoice);
             return true;
@@ -7679,7 +7679,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** What the list calls [icon]. HushGram's own name isn't translated. */
     static String appIconLabel(AppIconChoice icon) {
         switch (icon) {
-            case HUSHGRAM: return "HushGram";
+            case HUSHGRAM: return "ModernInsta";
             case DARK: return L10n.t("Instagram on black");
             case PLUM: return L10n.t("Instagram on plum");
             case LIGHT: return L10n.t("Instagram in black on white");
@@ -8192,7 +8192,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setKey(Settings.ACCENT_CUSTOM.key);
         row.setTitle(L10n.t("Custom color"));
         row.setDialogTitle(L10n.t("Custom color"));
-        row.setDialogMessage(L10n.t("A color as six hex digits, like #4A6B82. HushGram makes it darker or "
+        row.setDialogMessage(L10n.t("A color as six hex digits, like #4A6B82. ModernInsta makes it darker or "
                 + "lighter where text needs it. Restart Instagram to see it."));
         row.setPositiveButtonText(L10n.t("Save"));
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -11910,7 +11910,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.")
                         : L10n.f("Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a "
                                 + "toast says which way it went. Normal taps and other tabs stay the same. If the same tab "
-                                + "opens HushGram or picks the playback quality, that comes first.", navigationLabel(target));
+                                + "opens ModernInsta or picks the playback quality, that comes first.", navigationLabel(target));
                 setSummary(summary);
                 return;
             }
@@ -11919,7 +11919,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.")
                         : L10n.f("Long press %1$s to open Your saved profiles instead of that tab's usual action. "
                                 + "Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab "
-                                + "opens HushGram, picks the playback quality or turns Ghost mode, that comes first.",
+                                + "opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
                 return;
@@ -11928,7 +11928,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 summary = target == NavigationTarget.OFF
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open Favorites instead.")
                         : L10n.f("Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and "
-                                + "other tabs stay the same. If the same tab opens HushGram, picks the playback quality, "
+                                + "other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, "
                                 + "turns Ghost mode or opens Saved profiles, that comes first.", navigationLabel(target));
                 setSummary(summary);
                 return;
@@ -11937,7 +11937,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 summary = target == NavigationTarget.OFF
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.")
                         : L10n.f("Long press %1$s to open your Saved posts and reels instead of that tab's usual action. "
-                                + "Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the "
+                                + "Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the "
                                 + "playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
@@ -11949,7 +11949,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         : target == NavigationTarget.OFF
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.")
                         : L10n.f("Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal "
-                                + "taps and other tabs stay the same. If the same tab opens HushGram, picks the playback "
+                                + "taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback "
                                 + "quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.",
                                 navigationLabel(target));
                 setSummary(summary);
@@ -11960,13 +11960,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                         ? L10n.t("Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.")
                         : L10n.f("Long press %1$s to pick the playback quality instead of that tab's usual action. "
                                 + "Normal taps and other tabs stay the same. Needs Default playback quality on. "
-                                + "If the same tab opens HushGram, that comes first.", navigationLabel(target));
+                                + "If the same tab opens ModernInsta, that comes first.", navigationLabel(target));
                 setSummary(summary);
                 return;
             }
             summary = target == NavigationTarget.OFF
-                    ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open HushGram instead.")
-                    : L10n.f("Long press %1$s to open HushGram instead of that tab's usual action. "
+                    ? L10n.t("Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.")
+                    : L10n.f("Long press %1$s to open ModernInsta instead of that tab's usual action. "
                             + "Normal taps and other tabs stay the same. Only tabs your account shows can be used.",
                             navigationLabel(target));
             setSummary(summary);
@@ -13998,6 +13998,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     @Override
     protected CharSequence initializationErrorTitle(@Nullable Context context) {
-        return L10n.t(context, "HushGram settings couldn't open");
+        return L10n.t(context, "ModernInsta settings couldn't open");
     }
 }

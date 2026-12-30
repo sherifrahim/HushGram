@@ -335,7 +335,7 @@ val hideCommentGifsPatch = bytecodePatch(
     name = "Hide GIFs in comments",
     description = "Takes GIFs and stickers out of comments, and the GIF button off the comment box. " +
         "A comment with words keeps them. One that's only a GIF goes, along with its replies. Starts off. " +
-        "Turn it on in HushGram settings > Comments.",
+        "Turn it on in ModernInsta settings > Comments.",
 ) {
     category("Comments")
     dependsOn(settingsPatch, instagramExtensionPatch)

@@ -52,7 +52,7 @@ val hideCommentsPatch = bytecodePatch(
     description = "Takes the Comment button and the comment count off posts in your feed. Other switches take " +
         "Reply, the heart and like count, or AI labels off each comment, and the comment box, its gift button, " +
         "the Meta AI search suggestion, the (i) button or the row of comments from Facebook off the comments. " +
-        "All start off. Turn them on in HushGram settings > Comments.",
+        "All start off. Turn them on in ModernInsta settings > Comments.",
     default = true,
 ) {
     category("Comments")

@@ -154,7 +154,7 @@ public final class SeenChoiceButton {
         if (isEmpty(account) || isEmpty(thread)) return false;
         SeenChoices.Choice now = ThreadSeen.choiceOf(account, thread);
         // "Always", so a choice that stays with the chat isn't taken for Mark as read, which lets one Seen go (#924).
-        String[] titles = {L10n.t("Use the HushGram setting"), L10n.t("Always hold Seen in this chat"),
+        String[] titles = {L10n.t("Use the ModernInsta setting"), L10n.t("Always hold Seen in this chat"),
                 L10n.t("Always send Seen in this chat")};
         // Shown where the menu shows icons (More), so its rows line up with the chat menu's.
         String[][] glyphs = {SETTING, HOLDS, SENDS};

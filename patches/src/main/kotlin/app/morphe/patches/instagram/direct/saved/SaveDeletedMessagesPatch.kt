@@ -67,8 +67,8 @@ private const val OBJECT = "Ljava/lang/Object;"
 val saveDeletedMessagesPatch = bytecodePatch(
     name = "Save deleted messages",
     description = "Keeps the text of messages other people send you on this phone, and marks the ones they later " +
-        "delete, so you can read them in HushGram's settings. Nothing leaves the phone, and only text is kept. " +
-        "Has its own switch in HushGram settings.",
+        "delete, so you can read them in ModernInsta's settings. Nothing leaves the phone, and only text is kept. " +
+        "Has its own switch in ModernInsta settings.",
     default = false,
 ) {
     category("Privacy")

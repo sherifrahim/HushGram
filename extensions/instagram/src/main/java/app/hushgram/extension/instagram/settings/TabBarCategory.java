@@ -117,14 +117,14 @@ final class TabBarCategory {
                                     + "to see the change.")));
                 }
                 glass.addPreference(toggle(context, Settings.SETTINGS_BUTTON_ON_HOME, L10n.t("Settings button on Home's header"),
-                        L10n.t("Adds a gear at the top of Home that opens HushGram settings. Restart Instagram "
+                        L10n.t("Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram "
                                 + "to see the change.")));
                 glass.addPreference(toggle(context, Settings.MENU_BUTTON_ON_HOME, L10n.t("Menu button on Home's header"),
                         L10n.t("Adds a menu button at the top of Home with your viewing history, Ghost mode and "
-                                + "HushGram settings. Restart Instagram to see the change.")));
+                                + "ModernInsta settings. Restart Instagram to see the change.")));
                 if (HomeMenuButton.logout.wired()) {
                     glass.addPreference(toggle(context, Settings.LOGOUT_IN_HOME_MENU, L10n.t("Log out in Home's menu"),
-                            L10n.t("Adds Log out after HushGram settings in the list the menu button on Home's header "
+                            L10n.t("Adds Log out after ModernInsta settings in the list the menu button on Home's header "
                                     + "opens. It starts the same Log out as Instagram's own settings.")));
                 }
                 glass.addPreference(toggle(context, Settings.HISTORY_BUTTON_ON_HOME, L10n.t("History button on Home's header"),
@@ -171,7 +171,7 @@ final class TabBarCategory {
                                 + "Instagram after changing it.")));
                 glass.addPreference(glassReelsHideRow(context));
                 glass.addPreference(toggle(context, Settings.TOASTS_ABOVE_TAB_BAR, L10n.t("Toasts above the tab bar"),
-                        L10n.t("HushGram's own short messages, like Saved, show just above the tab bar and look like it. "
+                        L10n.t("ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. "
                                 + "They're glass with Glass tab bar on and take the bar's colors with it off. Screens "
                                 + "with no tab bar and Instagram's own messages keep the usual spot.")));
             }

@@ -469,7 +469,7 @@ public class SavedProfilesTest {
         SavedProfiles.putIn(context, "1", "ann", Arrays.asList("Friends", "Work"));
         Utils.awaitBackgroundTasksForTests();
         JSONObject written = new JSONArray(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)).getJSONObject(0);
-        assertEquals("what a HushGram from before #687 reads", "Friends", written.getString("folder"));
+        assertEquals("what a ModernInsta from before #687 reads", "Friends", written.getString("folder"));
         assertEquals(2, written.getJSONArray("folders").length());
         restart();
         assertEquals(Arrays.asList("Friends", "Work"), SavedProfiles.all(context).get(0).folders);
@@ -485,7 +485,7 @@ public class SavedProfilesTest {
         JSONArray backup = SavedProfiles.backup(context, false);
         assertFalse("no folder, no field", backup.getJSONObject(0).has("folder"));
         assertFalse(backup.getJSONObject(0).has("folders"));
-        assertEquals("what a HushGram from before #687 reads", "Friends", backup.getJSONObject(1).getString("folder"));
+        assertEquals("what a ModernInsta from before #687 reads", "Friends", backup.getJSONObject(1).getString("folder"));
         assertEquals("Gym", backup.getJSONObject(1).getJSONArray("folders").getString(1));
         assertEquals(Arrays.asList("Friends", "Gym"), SavedProfiles.fromBackup(backup.getJSONObject(1)).folders);
 

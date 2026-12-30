@@ -157,7 +157,7 @@ public final class HomeMenuButton {
             ghost.setCheckable(true);
             ghost.setChecked(GhostMode.on(switches));
         }
-        menu.add(Menu.NONE, SETTINGS, Menu.NONE, L10n.t("HushGram settings"));
+        menu.add(Menu.NONE, SETTINGS, Menu.NONE, L10n.t("ModernInsta settings"));
         if (Settings.LOGOUT_IN_HOME_MENU.get() && logout.wired()) {
             menu.add(Menu.NONE, LOGOUT, Menu.NONE, L10n.t("Log out"));
         }
@@ -228,7 +228,7 @@ public final class HomeMenuButton {
                 && ripple.resourceId != 0) {
             button.setBackgroundResource(ripple.resourceId);
         }
-        button.setContentDescription(L10n.t("HushGram menu"));
+        button.setContentDescription(L10n.t("ModernInsta menu"));
         button.setOnClickListener(HomeMenuButton::press);
         return button;
     }

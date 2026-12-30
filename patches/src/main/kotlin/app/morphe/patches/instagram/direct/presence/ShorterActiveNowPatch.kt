@@ -68,7 +68,7 @@ internal class ActiveNowTargets(val stored: ActiveNowSite?, val checks: List<Act
 val shorterActiveNowPatch = bytecodePatch(
     name = "Shorter Active now",
     description = "Someone shows as Active now for one minute after they leave, like on the website, instead of " +
-        "six and a half. Starts off. Turn it on in HushGram settings > Messages.",
+        "six and a half. Starts off. Turn it on in ModernInsta settings > Messages.",
 ) {
     // Messages is at the limit, and this fixes Instagram's app keeping a stale Active now.
     category("Fixes")

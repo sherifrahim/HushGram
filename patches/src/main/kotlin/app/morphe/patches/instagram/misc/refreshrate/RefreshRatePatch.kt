@@ -32,7 +32,7 @@ val refreshRatePatch = bytecodePatch(
         "On Android 15 and up, a second switch tells Android a playing video's frame rate and asks for a " +
         "refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. A third, Smoother video " +
         "playback, plays reels and feed videos on a layer the screen times itself. All three start off. Turn " +
-        "them on in HushGram settings > Layout.",
+        "them on in ModernInsta settings > Layout.",
 ) {
     category("Fixes")
     dependsOn(settingsPatch, instagramExtensionPatch, videoSurfacePatch)

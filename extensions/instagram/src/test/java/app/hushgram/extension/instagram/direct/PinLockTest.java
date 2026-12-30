@@ -563,7 +563,7 @@ public class PinLockTest {
         String text = ((TextView) info.findViewById(android.R.id.message)).getText().toString();
         assertTrue(text, text.contains("can't be recovered"));
         assertTrue(text, text.contains("clear Instagram's storage"));
-        assertTrue(text, text.contains("resets HushGram's settings"));
+        assertTrue(text, text.contains("resets ModernInsta's settings"));
         assertFalse("nothing asks the phone's lock or opens", opened[0]);
         assertTrue("the PIN dialog stays under it", pinDialog.isShowing());
         assertEquals(before, Settings.LOCK_PIN.get());
@@ -613,7 +613,7 @@ public class PinLockTest {
         assertNull("a PIN dialog showed", ShadowAlertDialog.getLatestAlertDialog());
         // The test phone has no screen lock, which the phone's path answers with a toast and an open.
         assertTrue(opened[0]);
-        assertEquals("Set a phone screen lock so HushGram can lock messages.",
+        assertEquals("To lock messages, set a phone screen lock.",
                 ShadowToast.getTextOfLatestToast());
     }
 

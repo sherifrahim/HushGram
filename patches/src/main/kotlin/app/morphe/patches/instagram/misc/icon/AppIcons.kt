@@ -32,8 +32,8 @@ private val OWN_RESOURCE = Regex("^@([a-z]+)/([A-Za-z0-9_.$]+)$")
 /**
  * One of HushGram's home screen icons, by the key its alias and drawables take (AppIconChoice in the
  * extension has the same keys), with its background drawn by [background]. [instagramGlyph] puts
- * Instagram's own white glyph, the monochrome layer of its icon, in front, and otherwise HushGram's H
- * and ribbon go there. A [glyphTint] draws that glyph in its color instead, from a copy of it. [art]
+ * Instagram's own white glyph, the monochrome layer of its icon, in front, and otherwise ModernInsta's
+ * mark goes there. A [glyphTint] draws that glyph in its color instead, from a copy of it. [art]
  * names a picture the patch carries, drawn on clear, that goes in front and in the themed layer
  * in place of either. A picture that's solid all the way across reads as a plain square in the
  * themed layer, which keeps only its outline, so with [artThemed] off Instagram's glyph goes there.
@@ -53,7 +53,7 @@ internal class HushgramIcon(
     val artName get() = "hushgram_icon_${key}_art"
 }
 
-/** Plum, the color of HushGram's mark. */
+/** Plum, for the plum icon. */
 private const val PLUM = "#FF3B0A3D"
 
 /** The cream of the retro camera's body, behind its picture. */
@@ -74,11 +74,11 @@ private val DARK_GRADIENT = """
 </shape>
 """.trimStart()
 
-/** The pink to plum of the launch screen's tile, corner to corner. */
+/** The warm to violet of the launch screen's tile, corner to corner. */
 private val GRADIENT = """
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:type="linear" android:angle="315" android:startColor="#FFF0186C" android:endColor="$PLUM" />
+    <gradient android:type="linear" android:angle="45" android:startColor="#FFFFC65C" android:centerColor="#FFF83A62" android:endColor="#FF5C46E8" />
 </shape>
 """.trimStart()
 
@@ -112,30 +112,38 @@ internal val HUSHGRAM_ICONS = listOf(
     HushgramIcon("glass", INSTAGRAM_GRADIENT, instagramGlyph = false, art = "glass.png", artThemed = false),
 )
 
-/** HushGram's H and ribbon in front of an icon. */
+/** ModernInsta's mark in front of an icon. */
 internal const val ICON_MARK = "hushgram_icon_mark"
 
-/** Their one-color shape, for the themed icons of Android 13 and newer. */
+/** Its one-color shape, for the themed icons of Android 13 and newer. */
 internal const val ICON_MARK_MONO = "hushgram_icon_mark_mono"
 
 /**
- * The launch screen's H and ribbon, drawn on a 100 unit square, scaled to 56% and centered in the
- * 108dp layer. Their corners sit 29dp from the middle at most, inside the 66dp circle every launcher
- * shape keeps.
+ * The launch screen's glass camera and sparkle, drawn on a 100 unit square, scaled to 64% and
+ * centered in the 108dp layer. The sparkle's tips sit 32dp from the middle, inside the 66dp circle
+ * every launcher shape keeps.
  */
-private fun mark(ribbon: String) = """
+private fun mark(paths: String) = """
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="26.3" android:translateY="26" android:scaleX="0.56" android:scaleY="0.56">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M22,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="M63,15h15a3,3 0 0 1 3,3v64a3,3 0 0 1 -3,3h-15a3,3 0 0 1 -3,-3v-64a3,3 0 0 1 3,-3z" />
-        <path android:fillColor="$ribbon" android:pathData="M11,38C22,36 30,46 42,45C54,44 66,36 80,40C84,41 87,44 88,48L88,58C85,53 82,52 78,52C66,50 54,57 42,57C30,57 22,49 11,50Z" />
-    </group>
+    <group android:translateX="22" android:translateY="22" android:scaleX="0.64" android:scaleY="0.64">
+$paths    </group>
 </vector>
 """.trimStart()
 
-internal val ICON_MARK_XML = mark("#FFFF7A9E")
-internal val ICON_MARK_MONO_XML = mark("#FFFFFFFF")
+internal val ICON_MARK_XML = mark("""
+        <path android:fillColor="#42FFFFFF" android:pathData="M39,22h15q3,21 24,24v15a17,17 0 0 1 -17,17h-22a17,17 0 0 1 -17,-17v-22a17,17 0 0 1 17,-17z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:pathData="M53,24.3h-14a14.7,14.7 0 0 0 -14.7,14.7v22a14.7,14.7 0 0 0 14.7,14.7h22a14.7,14.7 0 0 0 14.7,-14.7v-14" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:pathData="M50,39.3a10.7,10.7 0 1,1 0,21.4a10.7,10.7 0 1,1 0,-21.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M75,7Q77.2,22.8 93,25Q77.2,27.2 75,43Q72.8,27.2 57,25Q72.8,22.8 75,7z" />
+""".trimStart('\n'))
+
+/** One color can't show glass, so the camera is left open. */
+internal val ICON_MARK_MONO_XML = mark("""
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:pathData="M53,24.3h-14a14.7,14.7 0 0 0 -14.7,14.7v22a14.7,14.7 0 0 0 14.7,14.7h22a14.7,14.7 0 0 0 14.7,-14.7v-14" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.6" android:pathData="M50,39.3a10.7,10.7 0 1,1 0,21.4a10.7,10.7 0 1,1 0,-21.4z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M75,7Q77.2,22.8 93,25Q77.2,27.2 75,43Q72.8,27.2 57,25Q72.8,22.8 75,7z" />
+""".trimStart('\n'))
 
 /** An adaptive icon of [background], [foreground] and [monochrome], each a drawable reference. */
 internal fun adaptiveXml(background: String, foreground: String, monochrome: String) = """

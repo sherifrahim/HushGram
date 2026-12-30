@@ -47,7 +47,7 @@ internal const val PUBLIC_CHATS_SHOWN = "kindness_reminder_public_chat_shown"
 val hideKindnessReminderPatch = bytecodePatch(
     name = "Hide the Community Standards reminder",
     description = "Takes the banner reminding you to be respectful off the bottom of a chat. Starts off. " +
-        "Turn it on in HushGram settings > Messages.",
+        "Turn it on in ModernInsta settings > Messages.",
     default = true,
 ) {
     category("Fixes")

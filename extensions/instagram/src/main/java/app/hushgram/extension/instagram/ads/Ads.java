@@ -157,7 +157,7 @@ public final class Ads {
         try {
             if (!Utils.settingsReady() || !Settings.HIDE_ADS.get()) {
                 Logger.diagnosticInfo(DiagnosticCategory.FEED_AND_NAVIGATION, "Ads",
-                        () -> "comments open with the " + card + " on top: Hide ads is off or HushGram is paused");
+                        () -> "comments open with the " + card + " on top: Hide ads is off or ModernInsta is paused");
                 return card;
             }
             HookStatus.counted(FamilyNames.HIDE_ADS, COMMENT_CARDS_OFF);

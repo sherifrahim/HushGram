@@ -93,7 +93,7 @@ internal data class PhotoHdrSites(
 val keepHdrOnPhotoUploadsPatch = bytecodePatch(
     name = "Keep HDR on photo uploads",
     description = "Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer. " +
-        "Experimental. Starts off. Turn it on in HushGram settings > Playback.",
+        "Experimental. Starts off. Turn it on in ModernInsta settings > Playback.",
     default = true,
 ) {
     category("Downloads")

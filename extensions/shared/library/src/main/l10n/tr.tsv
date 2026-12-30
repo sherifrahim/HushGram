@@ -7,7 +7,7 @@
 %1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Yamaladığında ayarlandığı için Duraklatma bunu kapatamaz. Bunu elemek için yeniden yamala ve o yamayı dışarıda bırak.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Yamaladığında ayarlandıkları için Duraklatma bunları kapatamaz. Birini elemek için yeniden yamala ve onun ardından parantez içinde yazan yamayı dışarıda bırak.
 A diagnostic report is already being saved.	Bir tanılama raporu zaten kaydediliyor.
-A file named %1$s in %2$s paused HushGram.	%2$s içindeki %1$s adlı bir dosya HushGram'u duraklattı.
+A file named %1$s in %2$s paused ModernInsta.	%2$s içindeki %1$s adlı bir dosya ModernInsta'yı duraklattı.
 A reel someone shares in a chat stays closed when you tap it. Photos, videos and shared posts still open.	Birinin bir sohbette paylaştığı reels videosu dokunduğunda kapalı kalır. Fotoğraflar, videolar ve paylaşılan gönderiler yine açılır.
 About	Hakkında
 Add the source to saved photos and videos	Kayıtlı fotoğraf ve videolara kaynağı ekle
@@ -20,7 +20,7 @@ Match the video's frame rate	Videonun kare hızına uy
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Bir video oynarken kare hızını Android'e bildirir ve bu hızın katı olan bir yenileme hızı ister, örneğin 30 fps bir reels videosu için 60 Hz. En yüksek yenileme hızını kullan açıkken uyan en yüksek hızı ister.
 Back	Geri
 Cancel	İptal
-Chat saved in Downloads/HushGram.	Sohbet İndirilenler/HushGram klasörüne kaydedildi.
+Chat saved in Downloads/ModernInsta.	Sohbet kaydedildi: İndirilenler/ModernInsta
 Chat saved in the app's Download folder.	Sohbet uygulamanın İndirme klasörüne kaydedildi.
 Clear diagnostic data	Tanılama verilerini temizle
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in details are left out. Check it for other private text before you share it.	Kısa bir rapor kopyala veya tam raporu %1$s konumuna kaydet. Bağlantılar, kimlikler, çerezler ve oturum açma bilgileri dahil edilmez. Paylaşmadan önce başka özel metin olup olmadığına bak.
@@ -32,7 +32,7 @@ Couldn't find this chat's messages.	Sohbet mesajları bulunamadı.
 Couldn't put back the diagnostic data. Try again.	Tanılama verileri geri getirilemedi. Tekrar dene.
 Couldn't save the chat.	Sohbet kaydedilemedi.
 Couldn't start the report export. Try again shortly.	Rapor aktarımı başlamadı. Birazdan tekrar dene.
-Couldn't turn HushGram back on. Try again.	HushGram yeniden açılamadı. Tekrar dene.
+Couldn't turn ModernInsta back on. Try again.	ModernInsta yeniden açılamadı. Tekrar dene.
 Debug logging	Hata ayıklama günlüğü
 Diagnostic data cleared. Tap again to put it back.	Tanılama verileri silindi. Geri almak için dokun.
 Diagnostic data put back.	Tanılama verileri geri getirildi.
@@ -63,8 +63,8 @@ Mark a chat seen when you react	Tepki verdiğinde sohbeti görüldü olarak işa
 Plain rows, switches and colors like Instagram's own settings, dark or light as Instagram is. Takes the place of Black and Light settings page while it's on.	Instagram'ın kendi ayarlarındaki gibi sade satırlar, anahtarlar ve renkler, Instagram nasılsa koyu ya da açık. Açıkken Siyah ve Açık ayarlar sayfasının yerini alır.
 Reacting to a message in a chat lets the other person see that you've read up to that message. What they sent after it stays unseen to them.	Bir sohbette bir mesaja tepki vermen, karşı tarafın o mesaja kadar okuduğunu görmesini sağlar. Sonrasında yazdıkları onlar için görülmemiş kalır.
 No messages found to save.	Kaydedilecek mesaj yok.
-# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and HushGram PIN in its list (discussion #1085)
-Pick a wait from 1 to 72 hours, your phone lock or a HushGram PIN. Locked, nothing here changes until you unlock these settings.	1 ile 72 saat arasında bir bekleme, telefon kilidi ya da HushGram PIN'i seç. Kilitliyken, bu ayarların kilidini açana kadar burada hiçbir şey değişmez.
+# context: Lock these settings row summary while the lock is off; the three ways it can open are the waits, Phone lock and ModernInsta PIN in its list (discussion #1085)
+Pick a wait from 1 to 72 hours, your phone lock or a ModernInsta PIN. Locked, nothing here changes until you unlock these settings.	1 ile 72 saat arasında bir bekleme, telefon kilidi ya da ModernInsta PIN'i seç. Kilitliyken, bu ayarların kilidini açana kadar burada hiçbir şey değişmez.
 Ask to unlock	Kilidi açmayı iste
 Reels from chats are off	Sohbetlerdeki reels kapalı
 Reels on Home below the name	Ana sayfadaki reels videoları ismin altında
@@ -97,16 +97,16 @@ GPL-3.0, with the notices of the projects this is built on	GPL-3.0, üzerine kur
 Gray out stories you've watched	İzlediğin hikayeleri gri göster
 Hide ads	Reklamları gizle
 How far a photo or video you're saving has got, with a button to cancel it	Kaydettiğin fotoğraf veya videonun ilerleme durumu ve iptal etmek için bir düğme
-HushGram %1$s on Instagram %2$s	Instagram %2$s üzerinde HushGram %1$s
-HushGram is on	HushGram açık
-HushGram is paused	HushGram duraklatıldı
-HushGram pauses when Instagram restarts.	HushGram, Instagram yeniden başladığında duraklatılır.
-HushGram saves	HushGram kaydetme işlemleri
-HushGram settings	HushGram ayarları
-HushGram settings couldn't open	HushGram ayarları açılamadı
-HushGram settings are locked	HushGram ayarları kilitli
-HushGram turns back on when Instagram restarts.	HushGram, Instagram yeniden başladığında tekrar açılır.
-Instagram crashed or froze within a minute of starting three times in a row, so HushGram paused itself.	Instagram açıldıktan sonraki bir dakika içinde üst üste üç kez çöktü veya dondu, bu yüzden HushGram kendini duraklattı.
+ModernInsta %1$s on Instagram %2$s	Instagram %2$s üzerinde ModernInsta %1$s
+ModernInsta is on	ModernInsta açık
+ModernInsta is paused	ModernInsta duraklatıldı
+ModernInsta pauses when Instagram restarts.	ModernInsta, Instagram yeniden başladığında duraklatılır.
+ModernInsta saves	ModernInsta kaydetme işlemleri
+ModernInsta settings	ModernInsta ayarları
+ModernInsta settings couldn't open	ModernInsta ayarları açılamadı
+ModernInsta settings are locked	ModernInsta ayarları kilitli
+ModernInsta turns back on when Instagram restarts.	ModernInsta, Instagram yeniden başladığında tekrar açılır.
+Instagram crashed or froze within a minute of starting three times in a row, so ModernInsta paused itself.	Instagram açıldıktan sonraki bir dakika içinde üst üste üç kez çöktü veya dondu, bu yüzden ModernInsta kendini duraklattı.
 Instagram stops showing the screen that says this version is too old. A patched build doesn't update on its own, so this keeps it usable.	Instagram bu sürümün çok eski olduğunu söyleyen ekranı artık göstermez. Yamalanmış bir sürüm kendi kendine güncellenmez, bu yüzden bu onu kullanılabilir tutar.
 Instagram's own checks of who signed the app keep passing on this patched build.	Instagram'ın uygulamayı kimin imzaladığına bakan kendi kontrolleri bu yamalı sürümde de geçmeye devam eder.
 Joining the picture and sound	Görüntü ve ses birleştiriliyor
@@ -119,7 +119,7 @@ No app can open the bug report.	Hata raporunu açabilecek uygulama yok.
 Not saved: that isn't an Instagram photo or video	Kaydedilmedi: Bu bir Instagram fotoğrafı veya videosu değil
 Not saved: the file is over 512 MB	Kaydedilmedi: Dosya 512 MB'tan büyük
 OK	Tamam
-Pause HushGram	HushGram'u duraklat
+Pause ModernInsta	ModernInsta'yı duraklat
 Pause and diagnostics	Duraklatma ve tanılama
 Instagram accepts this build	Instagram bu sürümü kabul eder
 Record patch activity and show errors for a bug report. Leave off during normal use.	Hata raporu için yama etkinliğini kaydeder ve hataları gösterir. Normal kullanımda kapalı bırakın.
@@ -137,7 +137,7 @@ Saved. Restart Instagram to apply this change.	Kaydedildi. Bu değişikliği uyg
 Saving a photo	Fotoğraf kaydediliyor
 Saving a video	Video kaydediliyor
 Saving...	Kaydediliyor...
-Saving... You can cancel from Downloads in HushGram settings.	Kaydediliyor... HushGram ayarlarındaki İndirmeler bölümünden iptal edebilirsin.
+Saving... You can cancel from Downloads in ModernInsta settings.	Kaydediliyor... ModernInsta ayarlarındaki İndirmeler bölümünden iptal edebilirsin.
 Set when you patched	Yamaladığında ayarlananlar
 Settings couldn't open	Ayarlar açılamadı
 Settings couldn't refresh completely. Reopen settings and try again.	Ayarlar tamamen yenilenemedi. Ayarları yeniden açıp tekrar dene.
@@ -150,7 +150,7 @@ Removes tracking tags from links you copy or share, and opens bio links without 
 Tap to turn it back on.	Yeniden açmak için dokun.
 The report isn't saved yet. Try again in a moment.	Rapor henüz kaydedilmedi. Birazdan tekrar dene.
 Couldn't save the diagnostic report. Try again.	Tanılama raporu kaydedilemedi. Tekrar dene.
-The file %1$s couldn't be removed. Delete it from %2$s to turn HushGram back on.	%1$s dosyası kaldırılamadı. HushGram'u yeniden açmak için onu %2$s içinden sil.
+The file %1$s couldn't be removed. Delete it from %2$s to turn ModernInsta back on.	%1$s dosyası kaldırılamadı. ModernInsta'yı yeniden açmak için onu %2$s içinden sil.
 Couldn't finish that change. Showing what's saved.	Değişiklik tamamlanamadı. Kayıtlı değer gösteriliyor.
 There's no diagnostic data to clear.	Temizlenecek tanılama verisi yok.
 There's no diagnostic data to put back.	Geri getirilecek tanılama verisi yok.
@@ -161,9 +161,9 @@ Version %1$s for Instagram %2$s	Instagram %2$s için %1$s sürümü
 While you view anonymously, a story you've watched turns gray and moves to the end of the row, on this phone only. Instagram still isn't told you watched it.	Anonim izlerken izlediğin bir hikaye griye döner ve sıranın sonuna geçer, yalnızca bu telefonda. Instagram yine de onu izlediğini öğrenmez.
 Writes the account that posted, the post date and a link to the post into a saved photo or video, in the EXIF or MP4 tags a gallery or exiftool reads. JPEG photos and MP4 videos only, and only what the save knows. The picture and the sound are unchanged.	Gönderiyi paylaşan hesabı, gönderi tarihini ve gönderiye bir bağlantıyı kaydedilen bir fotoğrafa ya da videoya, yani bir galeri ya da exiftool'un okuduğu EXIF veya MP4 etiketlerine yazar. Yalnızca JPEG fotoğraflar ve MP4 videolar, ve yalnızca kaydın bildiği kadar. Görüntü ve ses değişmez.
 You	Sen
-You paused HushGram.	HushGram'u duraklattın.
+You paused ModernInsta.	ModernInsta'yı duraklattın.
 the re-signed build fix	yeniden imzalanmış sürüm düzeltmesi
-# context: Pause page, the list of fixes that stay on while HushGram is paused; this one keeps Instagram from closing on phones without Google Play services
+# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one keeps Instagram from closing on phones without Google Play services
 the Play services crash fix	Play hizmetleri olmadan çökme düzeltmesi
 Don't send reel watch history	Reel izleme geçmişini gönderme
 Stops telling Instagram which reels you watched or how far you got. Instagram uses that to pick your Reels. Watched reels may come back.	Instagram'a hangi reels'leri izlediğini ve ne kadarını izlediğini söylemez. Instagram bunu Reels'ini seçmek için kullanır. İzlediğin reels'ler geri gelebilir.
@@ -369,7 +369,7 @@ Stop swipe to create	Oluşturmak için kaydırmayı durdur
 Full resolution photos	Tam çözünürlüklü fotoğraflar
 Loads photos in your feed, carousels and opened posts at the largest size Instagram offers. This can use more data.	Akışındaki, carousel'lerdeki ve açtığın gönderilerdeki fotoğrafları Instagram'ın sunduğu en büyük boyutta yükler. Daha fazla veri kullanabilir.
 A sideways swipe on Home no longer opens the camera. The + button and every other way into the camera still work.	Ana sayfada yana kaydırmak artık kamerayı açmaz. + düğmesi ve kameraya giden diğer yollar çalışmaya devam eder.
-# context: a switch in HushGram settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
+# context: a switch in ModernInsta settings > Feed, right after Stop swipe to create; Messages is Instagram's inbox, named as in Swipe left for Messages (#770)
 Stop swipe to Messages	Mesajlar için kaydırmayı durdur
 # context: summary under Stop swipe to Messages; the Messages button is the inbox button at the top of Home or on the tab bar (#770)
 A swipe left on Home no longer opens Messages. The Messages button still does.	Ana sayfada sola kaydırmak artık Mesajlar'ı açmaz. Mesajlar düğmesi çalışmaya devam eder.
@@ -450,7 +450,7 @@ Pure black dark mode isn't in this build	Saf siyah karanlık mod bu derlemede yo
 To make dark mode pure black instead of dark gray, which can save battery on an OLED screen, pick Pure black dark mode in Morphe Manager the next time you patch Instagram.	Karanlık modu koyu gri yerine saf siyah yapmak için (OLED ekranda pil tasarrufu sağlayabilir) Instagram'ı bir sonraki yamalayışında Morphe Manager'da Saf siyah karanlık mod'u seç.
 the pure black dark mode	saf siyah karanlık mod
 No Play Store updates	Play Store güncellemesi yok
-Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later HushGram builds need Change version code too, or they won't install over this one.	Google Play bu sürümün üzerine Meta güncellemeleri sunmaz. Normal Instagram'a dönmek için önce bunu kaldır. Bu işlem Instagram'ın bu telefondaki verilerini siler. Sonraki HushGram sürümlerinin de Change version code'a ihtiyacı var, yoksa bunun üzerine kurulmazlar.
+Google Play won't offer Meta's updates over this build. To go back to the normal Instagram, uninstall this one first, which deletes Instagram's data on this phone. Later ModernInsta builds need Change version code too, or they won't install over this one.	Google Play bu sürümün üzerine Meta güncellemeleri sunmaz. Normal Instagram'a dönmek için önce bunu kaldır. Bu işlem Instagram'ın bu telefondaki verilerini siler. Sonraki ModernInsta sürümlerinin de Change version code'a ihtiyacı var, yoksa bunun üzerine kurulmazlar.
 the raised version code	yükseltilmiş sürüm kodu
 Sharing	Paylaşım
 Hide group buttons	Grup düğmelerini gizle
@@ -544,23 +544,23 @@ Updating remembered positions...	Kaydedilen konumlar güncelleniyor...
 Undo cleared positions	Silinen konumları geri yükle
 Clear remembered positions	Kaydedilen konumları sil
 Undo is available until %1$s.	%1$s saatine kadar geri alabilirsiniz.
-HushGram remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	HushGram, en fazla 200 videoda nerede kaldığını 30 gün boyunca hatırlar. Bu cihazdan silmek için dokun.
+ModernInsta remembers where you stopped in up to 200 videos for 30 days. Tap to clear them from this device.	ModernInsta, en fazla 200 videoda nerede kaldığını 30 gün boyunca hatırlar. Bu cihazdan silmek için dokun.
 Remembered playback positions restored.	Kaydedilen oynatma konumları geri yüklendi.
 Undo has expired.	Geri yükleme süresi doldu.
 You cleared the remembered playback positions.	Kaydedilen oynatma konumlarını sildiniz.
 Couldn't update remembered playback positions.	Kaydedilen oynatma konumları güncellenemedi.
 Settings backup	Ayar yedeği
-Export HushGram settings	HushGram ayarlarını dışa aktar
+Export ModernInsta settings	ModernInsta ayarlarını dışa aktar
 Choose a file for your installed patches' settings. Accounts and history stay on this device.	Yüklü yamaların ayarları için bir dosya seçin. Hesaplar ve geçmiş bu cihazda kalır.
-Import HushGram settings	HushGram ayarlarını içe aktar
+Import ModernInsta settings	ModernInsta ayarlarını içe aktar
 Choose a settings file. All valid choices apply together, and ones this version doesn't know are skipped. The Undo row shows how long you can undo.	Bir ayar dosyası seç. Geçerli tüm seçimler birlikte uygulanır, bu sürümün tanımadıkları atlanır. Geri Al satırı, ne kadar süre geri alabileceğini gösterir.
 Undo settings import	Ayarları içe aktarmayı geri al
 Undo is available until %1$s. Restarting Instagram discards Undo.	%1$s saatine kadar geri alabilirsiniz. Instagram yeniden başlatıldığında geri alma seçeneği silinir.
 No settings import to undo.	Geri alınacak ayar içe aktarma işlemi yok.
 There's no file picker. Your settings haven't changed.	Bu telefonda dosya seçici yok. Ayarların değişmedi.
 Couldn't use that file. Your settings haven't changed.	O dosya kullanılamadı. Ayarların değişmedi.
-HushGram settings exported.	HushGram ayarları dışa aktarıldı.
-Couldn't export HushGram settings. Try another file.	Ayarlar dışa aktarılamadı. Başka dosya dene.
+ModernInsta settings exported.	ModernInsta ayarları dışa aktarıldı.
+Couldn't export ModernInsta settings. Try another file.	Ayarlar dışa aktarılamadı. Başka dosya dene.
 Settings restored.	Ayarlar geri yüklendi.
 Imported %1$d settings. Skipped %2$d that this version doesn't know.	%1$d ayar içe aktarıldı. Bu sürümün tanımadığı %2$d tanesi atlandı.
 Imported %1$d settings.	%1$d ayar içe aktarıldı.
@@ -635,7 +635,7 @@ Preparing diagnostic report...	Tanılama raporu hazırlanıyor...
 Saving diagnostic report...	Tanılama raporu kaydediliyor...
 Diagnostic report saved.	Tanılama raporu kaydedildi.
 Choose a file for the settings export.	Ayarları dışa aktarmak için bir dosya seçin.
-Exporting HushGram settings...	HushGram ayarları dışa aktarılıyor...
+Exporting ModernInsta settings...	ModernInsta ayarları dışa aktarılıyor...
 Settings export canceled.	Ayar dışa aktarma işlemi iptal edildi.
 Round handle on the seek bar	Reel ilerleme tutamacını göster
 Adds a white round handle to the seek bar that you can drag. Ads keep their own bar.	İlerleme çubuğuna sürükleyebileceğin beyaz, yuvarlak bir tutamaç ekler. Reklamlar kendi çubuklarını korur.
@@ -665,8 +665,8 @@ Creator tools	İçerik üretici araçları
 Home feed picker	Ana Sayfa seçici
 Custom tab	Özel sekme
 Off	Kapalı
-Tab long presses keep Instagram's own action. Choose one to open HushGram instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine HushGram açmak için bir sekme seç.
-Long press %1$s to open HushGram instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Sekmenin normal işlemi yerine HushGram açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Yalnızca hesabının gösterdiği sekmeler kullanılabilir.
+Tab long presses keep Instagram's own action. Choose one to open ModernInsta instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine ModernInsta açmak için bir sekme seç.
+Long press %1$s to open ModernInsta instead of that tab's usual action. Normal taps and other tabs stay the same. Only tabs your account shows can be used.	Sekmenin normal işlemi yerine ModernInsta açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Yalnızca hesabının gösterdiği sekmeler kullanılabilir.
 A sideways swipe no longer moves you between Home, Reels and the other main tabs. Tap the tab bar instead. Stop swipe to create covers the camera.	Yana kaydırmak artık Ana Sayfa, Reels ve diğer ana sekmeler arasında geçiş yapmaz. Bunun yerine sekme çubuğuna dokun. Kamerayı Oluşturmak için kaydırmayı durdur kapsar.
 Ask for larger photos	Daha büyük fotoğraflar iste
 Empties Home on purpose, so you see the stories row and nothing under it. Profiles, Explore and Reels still show posts. Pull down on Home to refresh after changing it.	Ana Sayfa'yı bilerek boşaltır, böylece hikâye satırını görürsün ve altında hiçbir şey olmaz. Profiller, Keşfet ve Reels gönderi göstermeye devam eder. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
@@ -707,9 +707,9 @@ New message	Yeni mesaj
 Notifications	Bildirimler
 Puts every notification from Instagram in one group that shows how many it holds, so they don't fill your notification shade. Tapping one still opens it.	Instagram'ın her bildirimini kaç tane içerdiğini gösteren tek bir gruba koyar, böylece bildirim panelini doldurmazlar. Birine dokunmak yine onu açar.
 Right away	Hemen
-Set a phone screen lock so HushGram can lock Instagram.	Instagram'ı kilitlemek için ekran kilidi kur.
-Set a phone screen lock so HushGram can lock messages.	Mesajları kilitlemek için ekran kilidi kur.
-Set a phone screen lock so HushGram can lock Saved.	Kaydedilenler'i kilitlemek için ekran kilidi kur.
+To lock Instagram, set a phone screen lock.	Instagram'ı kilitlemek için ekran kilidi kur.
+To lock messages, set a phone screen lock.	Mesajları kilitlemek için ekran kilidi kur.
+To lock Saved, set a phone screen lock.	Kaydedilenler'i kilitlemek için ekran kilidi kur.
 Hides the cards between posts that ask you to rate what you saw.	Gönderiler arasında gördüklerini puanlamanı isteyen kartları gizler.
 Hides the rows of products to shop and live shopping that Instagram puts between posts, and the shop tiles in Explore. Posts with tagged products don't show the shopping bag.	Instagram'ın gönderiler arasına koyduğu alışveriş ürünü satırlarını ve canlı alışverişi, ayrıca Keşfet'teki mağaza kutucuklarını gizler. Ürün etiketli gönderilerde alışveriş çantası görünmez.
 Unlock	Kilidi aç
@@ -719,7 +719,7 @@ Your inbox and chats stay covered until your fingerprint, face or screen lock sa
 Your messages are locked	Mesajların kilitli
 Allow screenshots	Ekran görüntülerine izin ver
 Ghost mode partly changed. Check the switches below.	Hayalet modu kısmen değişti. Aşağıdaki anahtarlara bak.
-Ghost mode partly changed. Check HushGram settings.	Hayalet modu kısmen değişti. HushGram ayarlarına bak.
+Ghost mode partly changed. Check ModernInsta settings.	Hayalet modu kısmen değişti. ModernInsta ayarlarına bak.
 Don't report screenshots	Ekran görüntülerini bildirme
 Ghost mode	Hayalet modu
 Ghost mode is off, and so is each of its switches.	Hayalet modu kapalı, anahtarlarının her biri de kapalı.
@@ -817,14 +817,14 @@ Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki soru işaretine dokun.
 Expanded	Genişletildi
 Collapsed	Daraltıldı
-Hide the HushGram row in Instagram's menu	Instagram menüsündeki HushGram satırını gizle
+Hide the ModernInsta row in Instagram's menu	Instagram menüsündeki ModernInsta satırını gizle
 Settings shortcut on the app icon	Uygulama simgesinde ayarlar kısayolu
 Open settings from the logo	Ayarları logodan aç
-Puts HushGram settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Instagram simgesine basılı tutunca açılan menüye HushGram ayarlarını koyar. Kapalıyken bu menüden çıkar.
+Puts ModernInsta settings in the menu you get by holding Instagram's icon. Off, it leaves that menu.	Instagram simgesine basılı tutunca açılan menüye ModernInsta ayarlarını koyar. Kapalıyken bu menüden çıkar.
 A long press on the Instagram logo at the top of Home opens these settings. Off, the long press goes back to Instagram.	Ana sayfanın üstündeki Instagram logosuna basılı tutmak bu ayarları açar. Kapalıyken basılı tutma yeniden Instagram'a ait olur.
 The last way into these settings stays on.	Bu ayarlara giden son yol açık kalır.
-No other way into HushGram is on, so the row stays in Instagram's menu.	HushGram'ı açan başka bir yol açık değil, bu yüzden satır Instagram'ın menüsünde kalır.
-Instagram's Settings and activity screen leaves out the HushGram row while another way here opens HushGram. With every other way off, the row comes back.	Buraya gelen başka bir yol HushGram'ı açtığı sürece Instagram'ın Ayarlar ve hareketler ekranında HushGram satırı gösterilmez. Diğer bütün yollar kapalıyken satır geri gelir.
+No other way into ModernInsta is on, so the row stays in Instagram's menu.	ModernInsta'yı açan başka bir yol açık değil, bu yüzden satır Instagram'ın menüsünde kalır.
+Instagram's Settings and activity screen leaves out the ModernInsta row while another way here opens ModernInsta. With every other way off, the row comes back.	Buraya gelen başka bir yol ModernInsta'yı açtığı sürece Instagram'ın Ayarlar ve hareketler ekranında ModernInsta satırı gösterilmez. Diğer bütün yollar kapalıyken satır geri gelir.
 Stop loading stories and highlights	Hikayeleri ve öne çıkanları yükleme
 Takes the Comment button and the comment count off the posts in your feed.	Akışındaki gönderilerden Yorum yap düğmesini ve yorum sayısını kaldırır.
 # context: Comments: a second Hide comments switch that takes the Reply button off each comment in a comment sheet (#619). Reply and View more replies are Instagram's own labels under a comment; use this language's Instagram words for them.
@@ -1017,8 +1017,8 @@ Bio copied	Biyografi kopyalandı
 Copy bio	Biyografiyi kopyala
 Copy username and bio	Kullanıcı adını ve biyografiyi kopyala
 Profile extras button	Profil ekstra düğmesi
-Puts a button next to the three dots on profiles that opens HushGram's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Profillerde üç noktanın yanına HushGram'ın profil eylemlerini açan bir düğme koyar. Profil fotoğrafını kaydet, Profil fotoğrafını görüntüle veya Kullanıcı adını ve biyografiyi kopyala açık olmalı. Üç nokta menüsündeki satırlar da kalır.
-HushGram profile actions	HushGram profil eylemleri
+Puts a button next to the three dots on profiles that opens ModernInsta's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	Profillerde üç noktanın yanına ModernInsta'nın profil eylemlerini açan bir düğme koyar. Profil fotoğrafını kaydet, Profil fotoğrafını görüntüle veya Kullanıcı adını ve biyografiyi kopyala açık olmalı. Üç nokta menüsündeki satırlar da kalır.
+ModernInsta profile actions	ModernInsta profil eylemleri
 Nothing to do for this profile	Yapılacak bir şey yok
 Couldn't copy the bio	Biyografi kopyalanamadı
 Couldn't open the picture	Fotoğraf açılamadı
@@ -1088,9 +1088,9 @@ Green	Yeşil
 Teal	Camgöbeği
 Material You	Material You
 Material You needs Android 12 or newer, so Instagram's blue stays.	Material You için Android 12 veya daha yenisi gerekiyor, bu yüzden Instagram mavisi kalıyor.
-# context: Layout switch; it puts HushGram's logo on the screen Android shows while Instagram starts
-HushGram launch screen	HushGram açılış ekranı
-Shows HushGram's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Instagram açılırken gördüğün ekranda Instagram'ın logosu yerine HushGram'ın logosunu gösterir. Android 13 ve sonrasında çalışır. Bir sonraki açılıştan itibaren görünür.
+# context: Layout switch; it puts ModernInsta's logo on the screen Android shows while Instagram starts
+ModernInsta launch screen	ModernInsta açılış ekranı
+Shows ModernInsta's logo instead of Instagram's on the screen you see while Instagram starts, on Android 13 and newer. It shows from the next start.	Instagram açılırken gördüğün ekranda Instagram'ın logosu yerine ModernInsta'nın logosunu gösterir. Android 13 ve sonrasında çalışır. Bir sonraki açılıştan itibaren görünür.
 # context: Downloads switch under Download feed videos; it adds Download cover to a feed video post's menu
 Download video covers	Video kapaklarını indir
 Adds Download cover to the menu of a feed post with a video, and of a carousel showing one. It saves the still picture shown before the video plays, at its largest size.	Videolu bir akış gönderisinin ve video gösteren bir karuselin menüsüne Kapağı indir ekler. Video oynatılmadan önce görünen hareketsiz görüntüyü en büyük boyutunda kaydeder.
@@ -1214,9 +1214,9 @@ Open a chat in Instagram, then come back here to pin it.	Instagram'da bir sohbet
 %1$s is shown again	%1$s yeniden gösteriliyor
 Pick the playback quality with a tab long press	Sekmeye uzun basarak oynatma kalitesini seç
 Tab long presses keep Instagram's own action. Choose one to pick the playback quality instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine oynatma kalitesini seçmek için bir sekme seç.
-Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens HushGram, that comes first.	Sekmenin normal işlemi yerine oynatma kalitesini seçmek için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Varsayılan oynatma kalitesi açık olmalı. Aynı sekme HushGram'ı açıyorsa o öncelikli olur.
+Long press %1$s to pick the playback quality instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Default playback quality on. If the same tab opens ModernInsta, that comes first.	Sekmenin normal işlemi yerine oynatma kalitesini seçmek için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Varsayılan oynatma kalitesi açık olmalı. Aynı sekme ModernInsta'yı açıyorsa o öncelikli olur.
 Playback quality: %1$s. The next video uses it.	Kalite: %1$s. Sonraki videoda geçerli.
-Couldn't save the quality. Set it in HushGram settings.	Kalite kaydedilemedi. HushGram ayarlarında seç.
+Quality not saved. Set it in ModernInsta settings.	Kalite kaydedilemedi. ModernInsta ayarlarında seç.
 Support HushGram	HushGram'ı destekle
 Hide the Home tab	Ana Sayfa sekmesini gizle
 Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home that's on the bar, or Home stays. Restart Instagram to see the change.	Ana Sayfa'yı sekme çubuğundan kaldırır. Ana Sayfa'nın açılacağı her yerde Başlangıç sekmesi açılır, bu yüzden çubukta olan ve Ana Sayfa olmayan bir Başlangıç sekmesi seç, yoksa Ana Sayfa kalır. Değişikliği görmek için Instagram'ı yeniden başlat.
@@ -1366,8 +1366,8 @@ Full screen Messages	Tam ekran Mesajlar
 Hides the status bar and the navigation bar while your messages or a chat shows. Swipe in from the edge to bring them back for a moment. Back and the keyboard work as usual.	Mesajların veya bir sohbet görünürken durum çubuğunu ve gezinme çubuğunu gizler. Kısa süreliğine geri getirmek için kenardan içeri kaydır. Geri ve klavye her zamanki gibi çalışır.
 Hide Notes on profile pictures	Profil fotoğraflarındaki Notları gizle
 Takes the Notes bubble off profile pictures, yours included. Notes in Messages stay as they are.	Notlar balonunu profil fotoğraflarından kaldırır, seninki dahil. Mesajlar'daki Notlar olduğu gibi kalır.
-# context: the line that opens a category's page in HushGram settings, under the page title
-How you open HushGram and lay out settings.	HushGram'ı açma ve ayarları düzenleme.
+# context: the line that opens a category's page in ModernInsta settings, under the page title
+How you open ModernInsta and lay out settings.	ModernInsta'yı açma ve ayarları düzenleme.
 Hide ads and share less with Instagram.	Reklamları gizle ve Instagram ile daha az bilgi paylaş.
 Choose what Home shows and how it behaves.	Ana Sayfa'nın ne gösterdiğini ve nasıl davrandığını seç.
 Control where Meta AI appears.	Meta AI'ın nerede görüneceğini seç.
@@ -1387,10 +1387,10 @@ Save photos, videos and more, and choose where they go.	Fotoğraf, video ve daha
 Stop background work Instagram doesn't need.	Instagram'ın ihtiyaç duymadığı arka plan işlerini durdur.
 Stop Instagram from saying this version is too old.	Instagram'ın bu sürümün çok eski olduğunu söylemesini engelle.
 Chosen when you patched, so Pause leaves them on. Patch again to change them.	Yamalarken seçildi, bu yüzden Duraklatma bunları kapatmaz. Değiştirmek için yeniden yamala.
-Save your HushGram choices to a file, or bring them back.	HushGram seçimlerini bir dosyaya kaydet ya da geri getir.
+Save your ModernInsta choices to a file, or bring them back.	ModernInsta seçimlerini bir dosyaya kaydet ya da geri getir.
 Your version, the source code and licenses.	Sürümün, kaynak kodu ve lisanslar.
 Open settings with a long press on your profile's menu	Profilinin menüsüne uzun basarak ayarları aç
-A long press on the menu button, the three lines at the top right of your own profile, opens HushGram. A tap still opens Instagram's menu, and other profiles stay the same.	Kendi profilinin sağ üstündeki üç çizgili menü düğmesine uzun basmak HushGram'ı açar. Dokunmak yine Instagram'ın menüsünü açar ve diğer profiller aynı kalır.
+A long press on the menu button, the three lines at the top right of your own profile, opens ModernInsta. A tap still opens Instagram's menu, and other profiles stay the same.	Kendi profilinin sağ üstündeki üç çizgili menü düğmesine uzun basmak ModernInsta'yı açar. Dokunmak yine Instagram'ın menüsünü açar ve diğer profiller aynı kalır.
 Hide the top bar on the Reels tab	Reels sekmesindeki üst çubuğu gizle
 Takes away the row at the top of the Reels tab, with the Reels title, the camera button and anything else Instagram puts there. Reels you open from a profile, a post or a chat keep theirs. The camera still opens from Home.	Reels sekmesinin en üstündeki satırı, Reels başlığı, kamera düğmesi ve Instagram'ın oraya koyduğu diğer her şeyle birlikte kaldırır. Bir profilden, gönderiden veya sohbetten açtığın reels'ler bu satırı korur. Kamera Ana sayfadan açılmaya devam eder.
 Hide the top bar on other reels	Diğer reels'lerde üst çubuğu gizle
@@ -1439,7 +1439,7 @@ Hide share counts on reels	Reels'te paylaşım sayılarını gizle
 Takes away the number under the Share button beside a reel. The button stays.	Reel'in yanındaki Paylaş düğmesinin altındaki sayıyı kaldırır. Düğme kalır.
 Hide save counts on reels	Reels'te kaydetme sayılarını gizle
 Takes away the number under the Save button beside a reel. The button stays.	Reel'in yanındaki Kaydet düğmesinin altındaki sayıyı kaldırır. Düğme kalır.
-# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+# context: switch in ModernInsta settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
 Show view counts on reels	Reels'te izlenme sayısını göster
 # context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
 Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Bir reel'in kaç kez oynatıldığını yorum sayısının altında gösterir. Instagram bu sayıyı yalnızca bazı reels ile gönderir, diğerlerinde sayı görünmez.
@@ -1451,10 +1451,10 @@ Hide the pause icon on reels	Reels'te duraklatma simgesini gizle
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Duraklatılan bir reel, üzerinde büyük duraklatma simgesi ve ses düğmesi olmadan yalnızca karesini gösterir. Yeniden oynatmak için reel'e dokun.
 Keep clear mode on	Temiz mod açık kalsın
 Turn on Instagram's clear mode on a reel and the next reels open in it too. Leave clear mode yourself and the next reels show their buttons again.	Bir reel'de Instagram'ın temiz modunu aç, sonraki reels'ler de bu modda açılır. Temiz moddan kendin çıkarsan sonraki reels'ler düğmelerini yeniden gösterir.
-# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is HushGram's switch of that name
+# context: Reels settings: a switch under Keep clear mode on (#138). Clear mode is the name used for Instagram's own mode that hides a reel's buttons; Allow screenshots is ModernInsta's switch of that name
 Start every reel in clear mode	Her reel'i temiz modda başlat
 Reels open in clear mode from the first one, with no tap. Leave it yourself and the next reels show their buttons again. Instagram blocks screenshots in clear mode unless Allow screenshots is on.	Reels'ler ilkinden itibaren dokunmadan temiz modda açılır. Temiz moddan kendin çıkarsan sonraki reels'ler düğmelerini yeniden gösterir. Ekran görüntülerine izin ver açık değilse Instagram temiz modda ekran görüntülerini engeller.
-# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is HushGram's switch of that name, so use the same words as that row
+# context: Reels settings: a switch under Start every reel in clear mode (#480). It stops the short vibration Instagram plays when a reel opens in clear mode; Keep clear mode on is ModernInsta's switch of that name, so use the same words as that row
 Don't vibrate in clear mode	Temiz modda titreşim olmasın
 Stops the short buzz Instagram plays when a reel opens in clear mode. With Keep clear mode on, that's every swipe.	Bir reel temiz modda açıldığında Instagram'ın yaptığı kısa titreşimi durdurur. Temiz mod açık kalsın açıkken bu her kaydırmada olur.
 # context: Reels settings: a switch under Don't vibrate in clear mode (#480). It keeps the seek bar on screen in clear mode; seek bar and clear mode use the same words as Keep a seek bar and Keep clear mode on
@@ -1468,14 +1468,14 @@ Hide the exit button in clear mode	Temiz modda çıkış düğmesini gizle
 Takes away the round button a reel shows in clear mode, so a pinch is how you leave it. The button stays while Pinch to zoom is on.	Bir reel'in temiz modda gösterdiği yuvarlak düğmeyi kaldırır, böylece iki parmakla sıkıştırarak çıkarsın. İki parmakla yakınlaştır açıkken düğme kalır.
 Unlock with	Kilidi şununla aç
 Phone lock	Telefon kilidi
-HushGram PIN	HushGram PIN'i
+ModernInsta PIN	ModernInsta PIN'i
 A PIN you set here unlocks your messages, in place of your screen lock. It can't be recovered, only cleared by clearing Instagram's storage.	Burada belirlediğin PIN, ekran kilidi yerine mesajlarının kilidini açar. Geri alınamaz, ancak Instagram'ın depolamasını temizleyerek kaldırılır.
 Your fingerprint, face or screen lock unlocks your messages.	Telefonunun parmak izi, yüz veya ekran kilidi mesajlarının kilidini açar.
 Fingerprint or face only	Yalnızca parmak izi veya yüz
 Only your fingerprint or face unlocks your messages. If the phone has none set up, your screen lock does.	Mesajlarının kilidini yalnızca parmak izin veya yüzün açar. Telefonda hiçbiri ayarlı değilse ekran kilidin açar.
 Add a fingerprint or face in your phone's settings first.	Önce telefonunun ayarlarından bir parmak izi veya yüz ekle.
 This phone has no fingerprint or face unlock to use.	Bu telefonda kullanılabilecek bir parmak izi veya yüz kilidi yok.
-Your phone won't let HushGram use your fingerprint or face right now. Check its fingerprint and face settings.	Telefonun şu an HushGram'ın parmak izini veya yüzünü kullanmasına izin vermiyor. Parmak izi ve yüz ayarlarına bak.
+Your phone won't let ModernInsta use your fingerprint or face right now. Check its fingerprint and face settings.	Telefonun şu an ModernInsta'nın parmak izini veya yüzünü kullanmasına izin vermiyor. Parmak izi ve yüz ayarlarına bak.
 Set or change the 4 to 8 digit PIN. It stays on this phone and isn't in a backup.	4 ile 8 haneli PIN'i belirle veya değiştir. Bu telefonda kalır, yedeğe girmez.
 PIN saved.	PIN kaydedildi.
 PIN	PIN
@@ -1489,7 +1489,7 @@ Set a PIN	PIN belirle
 Use 4 to 8 digits.	4 ile 8 rakam kullan.
 The PINs don't match.	PIN'ler eşleşmiyor.
 Couldn't save the PIN.	PIN kaydedilemedi.
-The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets HushGram's settings. A saved settings backup brings the rest back, but not the PIN.	PIN geri alınamaz. Kaldırmak için Android uygulama ayarlarında Instagram'ın depolamasını temizle. Bu, oturumunu kapatır ve HushGram ayarlarını sıfırlar. Kayıtlı bir ayar yedeği geri kalanı getirir, ama PIN'i getirmez.
+The PIN can't be recovered. To remove it, clear Instagram's storage in Android's app settings. That signs you out and resets ModernInsta's settings. A saved settings backup brings the rest back, but not the PIN.	PIN geri alınamaz. Kaldırmak için Android uygulama ayarlarında Instagram'ın depolamasını temizle. Bu, oturumunu kapatır ve ModernInsta ayarlarını sıfırlar. Kayıtlı bir ayar yedeği geri kalanı getirir, ama PIN'i getirmez.
 Open app info	Uygulama bilgisini aç
 Hide 'Are you interested?' bubbles	'Bu gönderiyle ilgileniyor musun?' sorularını gizle
 Hides the bubble under a post that asks 'Are you interested in this post?' with Not interested and Interested buttons. Nothing is answered for you.	Bir gönderinin altında 'Bu gönderiyle ilgileniyor musun?' diye soran, İlgilenmiyorum ve İlgileniyorum düğmeleri olan balonu gizler. Senin yerine hiçbir şey yanıtlanmaz.
@@ -1521,10 +1521,10 @@ Peek at the next carousel page	Sonraki kaydırmalı sayfaya göz at
 A carousel post's page sits a little in from the edges, with the start of the next page showing at the right.	Kaydırmalı bir gönderinin sayfası kenarlardan biraz içeride durur ve sağda sonraki sayfanın başı görünür.
 Large	Büyük
 Small	Küçük
-# context: a toast shown once when safe mode has paused HushGram on its own after crashes at start
-Instagram kept crashing, so HushGram paused itself.	Instagram sürekli çöktü, HushGram duraklatıldı.
-# context: the second toast after safe mode paused HushGram, saying where to turn it back on
-Turn it back on in HushGram settings.	HushGram ayarlarından yeniden aç.
+# context: a toast shown once when safe mode has paused ModernInsta on its own after crashes at start
+Instagram kept crashing, so ModernInsta paused itself.	Instagram sürekli çöktü, ModernInsta duraklatıldı.
+# context: the second toast after safe mode paused ModernInsta, saying where to turn it back on
+Turn it back on in ModernInsta settings.	ModernInsta ayarlarından yeniden aç.
 # context: a toast when a save couldn't reach Instagram's servers or the connection dropped
 Download failed. Check your connection and try again.	İndirme başarısız oldu. Bağlantını kontrol edip tekrar dene.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
@@ -1545,7 +1545,7 @@ Forgets everything Skip what's already saved remembers, for all your accounts. Y
 Download history cleared.	İndirme geçmişi silindi.
 Couldn't clear the download history. Try again.	İndirme geçmişi silinemedi. Tekrar dene.
 Loading the picture...	Fotoğraf yükleniyor...
-# context: the settings row right above Support HushGram that opens a new bug report on GitHub
+# context: the settings row right above Support ModernInsta that opens a new bug report on GitHub
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların önceden doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
 Hide the reply bar on reels from chats	Sohbetlerden açılan reels'te yanıt çubuğunu gizle
@@ -1682,18 +1682,18 @@ Posting is off in Ghost mode.	Hayalet modunda gönderi paylaşımı kapalı.
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	Sekmeye uzun basarak Hayalet modunu aç veya kapat
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine Hayalet modunu açıp kapatmak için bir sekme seç.
-Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens HushGram or picks the playback quality, that comes first.	Sekmenin normal işlemi yerine Hayalet modunu açıp kapatmak için %1$s üzerine uzun bas, kısa bir bildirim hangi yöne gittiğini söyler. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor ya da oynatma kalitesini seçiyorsa o öncelikli olur.
-# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
+Long press %1$s to turn Ghost mode on or off instead of that tab's usual action, and a toast says which way it went. Normal taps and other tabs stay the same. If the same tab opens ModernInsta or picks the playback quality, that comes first.	Sekmenin normal işlemi yerine Hayalet modunu açıp kapatmak için %1$s üzerine uzun bas, kısa bir bildirim hangi yöne gittiğini söyler. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme ModernInsta'yı açıyor ya da oynatma kalitesini seçiyorsa o öncelikli olur.
+# context: Profiles: opening Your saved profiles with a long press on a tab (#629). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
 Open Saved profiles with a tab long press	Sekmeye uzun basarak Kaydedilen profilleri aç
 Tab long presses keep Instagram's own action. Choose one to open Saved profiles instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine Kaydedilen profilleri açmak için bir sekme seç.
-Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens HushGram, picks the playback quality or turns Ghost mode, that comes first.	Sekmenin normal işlemi yerine Kaydettiğin profilleri açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Kaydedilen profiller açık olmalı. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor ya da Hayalet modunu değiştiriyorsa o öncelikli olur.
+Long press %1$s to open Your saved profiles instead of that tab's usual action. Normal taps and other tabs stay the same. Needs Saved profiles on. If the same tab opens ModernInsta, picks the playback quality or turns Ghost mode, that comes first.	Sekmenin normal işlemi yerine Kaydettiğin profilleri açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Kaydedilen profiller açık olmalı. Aynı sekme ModernInsta'yı açıyor, oynatma kalitesini seçiyor ya da Hayalet modunu değiştiriyorsa o öncelikli olur.
 # context: Feed > switch and its summary under Start Home on Following; Favorites is Instagram's Home feed choice of that name, Search and Messages are Instagram's tabs (#643)
 Keep the tab bar on Favorites	Sekme çubuğunu Favoriler'de tut
 Instagram hides the tab bar when Favorites opens from the top of Home. This keeps it, so Search and Messages stay a tap away.	Favoriler Ana Sayfa'nın üstünden açılınca Instagram sekme çubuğunu gizler. Bu seçenek çubuğu tutar, böylece Ara ve Mesajlar bir dokunuş uzakta kalır.
-# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is HushGram's switch of that name
+# context: Feed: opening Instagram's Favorites feed with a long press on a tab (#643). %1$s is a tab's name; Saved profiles is ModernInsta's switch of that name
 Open Favorites with a tab long press	Sekmeye uzun basarak Favoriler'i aç
 Tab long presses keep Instagram's own action. Choose one to open Favorites instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine Favoriler'i açmak için bir sekme seç.
-Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Sekmenin normal işlemi yerine Favoriler'i açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri açıyorsa o öncelikli olur.
+Long press %1$s to open Favorites instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, that comes first.	Sekmenin normal işlemi yerine Favoriler'i açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme ModernInsta'yı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri açıyorsa o öncelikli olur.
 Buttons on the share sheet	Paylaşım sayfasındaki düğmeler
 Every button under the people on the share sheet shows. Untick the ones you don't use.	Paylaşım sayfasında kişilerin altındaki tüm düğmeler görünür. Kullanmadıklarının işaretini kaldır.
 Left off the share sheet: %1$s.	Paylaşım sayfasından çıkarıldı: %1$s.
@@ -1803,7 +1803,7 @@ Every row of Instagram's Settings and activity shows. Untick the ones you don't 
 %1$d rows are left off Instagram's Settings and activity.	Instagram'ın Ayarlar ve hareketler ekranından %1$d satır kaldırıldı.
 Open Settings and activity in Instagram once, then come back here. Its rows show up in this list to untick.	Instagram'da Ayarlar ve hareketler ekranını bir kez aç, sonra buraya dön. O ekranın satırları işaretini kaldırman için bu listede görünür.
 Date in backup file names	Yedek dosyası adlarında tarih
-Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Ayarları dışa aktarırken geçerli tarih ve saati ekler. Kapalıyken HushGram-settings.json korunur.
+Add the current date and time when exporting settings. Off keeps ModernInsta-settings.json.	Ayarları dışa aktarırken geçerli tarih ve saati ekler. Kapalıyken ModernInsta-settings.json korunur.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s gönderinin kısa kodudur. Hikâyelerde ve bilinmeyen gönderilerde boş bırakılır. Bu alan kullanıldığında şablon fotoğrafları da adlandırır.
 Videos and photos use %1$s. Unknown codes are left out.	Videolar ve fotoğraflar %1$s kullanır. Bilinmeyen kodlar atlanır.
 %1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s gönderinin tek satıra alınıp sığacak kadar kısaltılmış açıklamasıdır, %2$s ise hashtag'ler olmadan aynı açıklamadır. İkisinden biri kullanıldığında şablon fotoğrafları da adlandırır.
@@ -1818,11 +1818,11 @@ Instagram picks the tab bar for your account, and it can switch between the two 
 Group or mute Instagram's notifications, and take suggestions off the Notifications page.	Instagram bildirimlerini grupla ya da sessize al ve önerileri Bildirimler sayfasından kaldır.
 Take suggestions and Featured off the Notifications page.	Önerileri ve Öne Çıkanlar'ı Bildirimler sayfasından kaldır.
 Version warnings	Sürüm uyarıları
-Pause HushGram, lock these settings, or make a report when something breaks.	HushGram'u duraklat, bu ayarları kilitle veya bir sorun olduğunda rapor oluştur.
+Pause ModernInsta, lock these settings, or make a report when something breaks.	ModernInsta'yı duraklat, bu ayarları kilitle veya bir sorun olduğunda rapor oluştur.
 Choose a folder	Klasör seç
 Saves go to Movies and Pictures. Pick any folder instead, a hidden one too, and every photo and video goes there.	Kaydedilenler Movies ve Pictures klasörlerine gider. Bunun yerine gizli olanlar dahil herhangi bir klasör seç, her fotoğraf ve video oraya gitsin.
 Photos and videos go to %1$s. Tap to pick another folder.	Fotoğraflar ve videolar %1$s klasörüne gider. Başka bir klasör seçmek için dokun.
-HushGram can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	HushGram artık %1$s klasörüne erişemiyor, bu yüzden kaydedilenler Movies ve Pictures klasörlerine gidiyor. Klasörü yeniden seç.
+ModernInsta can't reach %1$s anymore, so saves go to Movies and Pictures. Pick the folder again.	ModernInsta artık %1$s klasörüne erişemiyor, bu yüzden kaydedilenler Movies ve Pictures klasörlerine gidiyor. Klasörü yeniden seç.
 Use Movies and Pictures	Movies ve Pictures kullan
 Stop using the folder you picked. Saves go back to Movies and Pictures.	Seçtiğin klasörü kullanmayı bırak. Kaydedilenler yeniden Movies ve Pictures klasörlerine gider.
 Couldn't use that folder. Saves go where they did.	O klasör kullanılamadı. Kayıtlar eski yere gidiyor.
@@ -1852,7 +1852,7 @@ Stops the notification types you tick, even ones Instagram's own notification se
 Instagram hasn't set up its notification types on this phone yet. Open Instagram once, then come back here.	Instagram bu telefonda bildirim türlerini henüz ayarlamadı. Instagram'ı bir kez aç, sonra buraya dön.
 Unmute all	Tümünün sesini aç
 Settings button on Home's header	Ana sayfa üstünde Ayarlar düğmesi
-Adds a gear at the top of Home that opens HushGram settings. Restart Instagram to see the change.	Ana sayfanın üstüne HushGram ayarlarını açan bir dişli ekler. Değişikliği görmek için Instagram'ı yeniden başlat.
+Adds a gear at the top of Home that opens ModernInsta settings. Restart Instagram to see the change.	Ana sayfanın üstüne ModernInsta ayarlarını açan bir dişli ekler. Değişikliği görmek için Instagram'ı yeniden başlat.
 Download button on stories	Hikayelerde indirme düğmesi
 Puts a Download button at the top of a story, beside the three dots. One tap saves the photo or video in front, the same as Download in the menu. Press and hold for Save all, to save every story in the set you're watching.	Bir hikayenin üstüne, üç noktanın yanına bir indirme düğmesi koyar. Tek dokunuş, menüdeki İndir gibi önündeki fotoğrafı veya videoyu kaydeder. Basılı tutunca Tümünü kaydet çıkar ve izlediğin dizideki tüm hikayeleri kaydeder.
 Start reels muted	Reel'leri sessiz başlat
@@ -2002,7 +2002,7 @@ Stop videos looping	Videoları tekrarlama
 Feed videos and reels stop at their last frame instead of playing again. Reels still loop while auto scroll is on, so it can move on.	Akıştaki videolar ve reels videoları yeniden oynatılmak yerine son karelerinde durur. Otomatik kaydırma açıkken reels videoları bir sonrakine geçebilmesi için tekrarlanmaya devam eder.
 Not used while you've picked a folder. Saves go there.	Bir klasör seçiliyken kullanılmaz. Her şey o klasöre kaydedilir.
 All	Tümü
-# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for HushGram's own updates, backup, pause and about
+# context: names of the groups the settings categories fall into, shown over each group on the list of categories and on the chips above it next to All (#642): privacy, what the app shows, media and storage, how the app looks, and App for ModernInsta's own updates, backup, pause and about
 Privacy	Gizlilik
 Content	İçerik
 Media and storage	Medya ve depolama
@@ -2015,16 +2015,16 @@ Tap to see all %1$d, by kind or by search.	%1$d kaydın tümünü türe göre ve
 Instagram gradient on dark	Koyu üzerinde Instagram gradyanı
 Retro Instagram	Retro Instagram
 Menu button on Home's header	Ana sayfa üstünde menü düğmesi
-Adds a menu button at the top of Home with your viewing history, Ghost mode and HushGram settings. Restart Instagram to see the change.	Ana sayfanın üstüne görüntüleme geçmişin, Hayalet modu ve HushGram ayarlarını içeren bir menü düğmesi ekler. Değişikliği görmek için Instagram'ı yeniden başlat.
+Adds a menu button at the top of Home with your viewing history, Ghost mode and ModernInsta settings. Restart Instagram to see the change.	Ana sayfanın üstüne görüntüleme geçmişin, Hayalet modu ve ModernInsta ayarlarını içeren bir menü düğmesi ekler. Değişikliği görmek için Instagram'ı yeniden başlat.
 # context: entry of the menu that the menu button on Home's header opens; starts Instagram's own log out (#850)
 Log out	Çıkış yap
 # context: Tab bar settings: switch that adds Log out to the list of the menu button on Home's header (#850)
 Log out in Home's menu	Ana sayfa menüsünde Çıkış yap
 # context: that switch summary (#850)
-Adds Log out after HushGram settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Ana sayfa üstündeki menü düğmesinin açtığı listeye HushGram ayarlarından sonra Çıkış yap ekler. Instagram'ın kendi ayarlarındaki çıkışın aynısını başlatır.
+Adds Log out after ModernInsta settings in the list the menu button on Home's header opens. It starts the same Log out as Instagram's own settings.	Ana sayfa üstündeki menü düğmesinin açtığı listeye ModernInsta ayarlarından sonra Çıkış yap ekler. Instagram'ın kendi ayarlarındaki çıkışın aynısını başlatır.
 History button on Home's header	Ana sayfa üstünde geçmiş düğmesi
 Adds a clock at the top of Home that opens your viewing history in one tap. Restart Instagram to see the change.	Ana sayfanın üstüne görüntüleme geçmişini tek dokunuşla açan bir saat ekler. Değişikliği görmek için Instagram'ı yeniden başlat.
-HushGram menu	HushGram menüsü
+ModernInsta menu	ModernInsta menüsü
 Seek bar button on feed videos	Akış videolarında ilerleme çubuğu düğmesi
 Adds a small button at the bottom left of a feed video that shows or hides its seek bar. It works with Seek bar on feed videos on or off.	Akış videosunun sol altına ilerleme çubuğunu gösteren veya gizleyen küçük bir düğme ekler. Akış videolarında ilerleme çubuğu açık da olsa kapalı da olsa çalışır.
 Seek bar	İlerleme çubuğu
@@ -2149,7 +2149,7 @@ Remove from Stories priority	Hikaye önceliğinden çıkar
 Added to Stories priority	Hikaye önceliğine eklendi
 Removed from Stories priority	Hikaye önceliğinden çıkarıldı
 Stories priority didn't change	Hikaye önceliği değişmedi
-# context: last sentence of the Stories priority summary in HushGram settings > Stories; names the menu row Add to Stories priority (#641)
+# context: last sentence of the Stories priority summary in ModernInsta settings > Stories; names the menu row Add to Stories priority (#641)
 To add someone, tap Add to Stories priority in their story's menu.	Birini eklemek için hikayesinin menüsünde Hikaye önceliğine ekle'ye dokun.
 # context: Stories switch Stories priority, its summary, the Priority accounts row, its dialog message and the row's summaries (none, one account, several accounts) (#451)
 Stories priority	Hikaye önceliği
@@ -2191,7 +2191,7 @@ That isn't a picture.	Bu bir resim değil.
 That picture is over %1$d MB.	Bu resim %1$d MB'tan büyük.
 Couldn't save the picture.	Resim kaydedilemedi.
 Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Jump to the first message or Jump to a date. The chat loads its older messages on its own, with a count and a Cancel button.	Bir sohbet aç, üstte arama düğmelerinin yanındaki saat düğmesine dokun ya da sohbetin adına uzun bas, sonra İlk mesaja atla veya Bir tarihe atla seçeneğini seç. Sohbet eski mesajlarını kendisi yükler, bir sayaç ve İptal düğmesi gösterir.
-Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, HushGram folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Bir sohbet aç, üstte arama düğmelerinin yanındaki saat düğmesine dokun ya da sohbetin adına uzun bas, sonra Sohbeti dışa aktar seçeneğini seç. Sohbetin tamamı İndirilenler içindeki HushGram klasörüne metin dosyası olarak kaydedilir, her mesaj bir satırdır. Aynı menüdeki Mesajları seç ile kopyalamak, paylaşmak veya kaydetmek için mesajları işaretleyebilirsin.
+Open a chat, tap the clock button next to the call buttons at the top, or long press the chat's name, and pick Export chat. The whole chat is saved as a text file in Downloads, ModernInsta folder, one line per message. Select messages in the same menu lets you tick messages to copy, share or save.	Bir sohbet aç, üstte arama düğmelerinin yanındaki saat düğmesine dokun ya da sohbetin adına uzun bas, sonra Sohbeti dışa aktar seçeneğini seç. Sohbetin tamamı İndirilenler içindeki ModernInsta klasörüne metin dosyası olarak kaydedilir, her mesaj bir satırdır. Aynı menüdeki Mesajları seç ile kopyalamak, paylaşmak veya kaydetmek için mesajları işaretleyebilirsin.
 # context: settings switch title on the Messages page (#852): link buttons under a chat message, like the ones automated accounts send
 Copy links from chat buttons	Sohbet düğmelerindeki bağlantıları kopyala
 # context: that switch's summary (#852); Copy link is the row it adds to the menu you get when you hold a message, same words as the Copy link key
@@ -2200,10 +2200,10 @@ Hold a message with link buttons, like the ones automated accounts send, and tap
 Link copied	Bağlantı kopyalandı
 Instagram stopped loading older messages.	Instagram eski mesajları yüklemeyi bıraktı.
 Black settings page	Siyah ayarlar sayfası
-Black rows and dialogs, with HushGram's name at the top.	Siyah satırlar ve pencereler, üstte HushGram adıyla.
+Black rows and dialogs, with ModernInsta's name at the top.	Siyah satırlar ve pencereler, üstte ModernInsta adıyla.
 Light settings page	Açık ayarlar sayfası
-White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Beyaz satırlar ve pencereler, üstte HushGram adıyla. Açıkken Siyah ayarlar sayfasının yerini alır.
-# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+White rows and dialogs, with ModernInsta's name at the top. Takes the place of Black settings page while it's on.	Beyaz satırlar ve pencereler, üstte ModernInsta adıyla. Açıkken Siyah ayarlar sayfasının yerini alır.
+# context: Settings entry page, under Light settings page; ModernInsta's settings page turns white or dark as Instagram's own dark mode is (#930)
 Settings page follows dark mode	Ayarlar sayfası karanlık modu izler
 # context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
 White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Instagram açıkken beyaz, karanlıkken koyu olur. Açıkken Açık ayarlar sayfasının yerini alır.
@@ -2214,7 +2214,7 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 # context: a switch on the Messages page and the eye it adds to a chat's header (#13). "Seen" is Instagram's own read receipt label in a chat. A tap on the eye opens a menu with the three rows after the summary; the toasts and the eye's spoken label say what the chat does now.
 Choose Seen in each chat	Her sohbette Görüldü'yü seç
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Her sohbetin üstündeki göz, Mesajları görüldü bilgisi olmadan oku ne derse desin, Görüldü'yü yalnızca o sohbette tutar ya da gönderir. Değiştirmek kendi başına hiçbir şey göndermez.
-Use the HushGram setting	HushGram ayarını kullan
+Use the ModernInsta setting	ModernInsta ayarını kullan
 Always hold Seen in this chat	Bu sohbette Görüldü'yü hep tut
 Always send Seen in this chat	Bu sohbette Görüldü'yü hep gönder
 Seen held in this chat	Bu sohbette Görüldü tutuluyor
@@ -2317,17 +2317,17 @@ Attachment	Ek
 Send	Gönder
 Dim stories too	Hikayeleri de karart
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	Ekran yanığı koruması, dokunmadan izlerken bir hikayenin üstünü ve altını da soldurur, göz tuşu dahil. Herhangi bir dokunuş geri getirir.
-# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is ModernInsta's switch of that name
 Dim the like animation too	Beğeni animasyonunu da karart
 While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Ekran yanığı koruması düğmeleri soldurmuşken, çift dokunmanın kalbi ya da onun yerindeki resmin tam parlaklık yerine aynı şekilde soluk oynar.
-# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
+# context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is ModernInsta's switch of that name
 Speed button on reels	Reels'te hız düğmesi
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Bir reel'in yanına hız simgesi koyar. 0,5x ile 3x arasında bir hız seçmek için dokun. Reel hızını koru açıksa sonraki reel'ler de bu hızda oynar.
 Speed in the reel menu	Reel menüsünde hız
 Adds Playback speed to the menu a reel's three dots open. Pick a speed there from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Bir reel'in üç noktasının açtığı menüye Oynatma hızı ekler. Orada 0,5x ile 3x arasında bir hız seç. Reel hızını koru açıksa sonraki reel'ler de bu hızda oynar.
 Whole reel in the reel menu	Reel menüsünde videonun tamamı
 Adds Show the whole reel to the menu a reel's three dots open. A tap fits that reel inside the screen until you swipe to the next one. Fill the screen there crops it again.	Bir reel'in üç noktasının açtığı menüye Reels videosunun tamamını göster seçeneğini ekler. Dokununca o reel, sonrakine geçene kadar ekrana sığacak şekilde tamamen görünür. Aynı menüdeki Ekranı doldur onu yeniden kırpar.
-# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is HushGram's switch of that name
+# context: Reels settings: a switch for an icon beside each reel that does what Instagram's own Full screen row in the reel's menu does (#480). Full screen is Instagram's term for it (bundled 453 string packs: Vollbild, pantalla completa, layar penuh, schermo intero, 전체 화면, tela cheia, tam ekran, toàn màn hình, 全螢幕); Start every reel in clear mode is ModernInsta's switch of that name
 Full screen button on reels	Reels'te tam ekran düğmesi
 Puts a Full screen icon beside a reel, so one tap does what Full screen in its menu does. Start every reel in clear mode opens every reel that way.	Bir reel'in yanına Tam ekran simgesi koyar, böylece tek dokunuş menüsündeki Tam ekran ile aynı işi yapar. Her reel'i temiz modda başlat her reel'i böyle açar.
 # context: TalkBack label of the speed icon beside a reel (#480)
@@ -2435,7 +2435,7 @@ Custom	Özel
 # context: a row under Accent color where a color is typed as hex
 Custom color	Özel renk
 # context: the Custom color dialog's message
-A color as six hex digits, like #4A6B82. HushGram makes it darker or lighter where text needs it. Restart Instagram to see it.	Altı onaltılık basamaklı bir renk, örneğin #4A6B82. HushGram, yazının gerektiği yerde onu koyulaştırır ya da açar. Görmek için Instagram'ı yeniden başlat.
+A color as six hex digits, like #4A6B82. ModernInsta makes it darker or lighter where text needs it. Restart Instagram to see it.	Altı onaltılık basamaklı bir renk, örneğin #4A6B82. ModernInsta, yazının gerektiği yerde onu koyulaştırır ya da açar. Görmek için Instagram'ı yeniden başlat.
 # context: the Custom color row's summary when nothing is typed yet
 None yet. Custom stays Instagram's blue until you type one.	Henüz yok. Bir renk yazana kadar Özel, Instagram mavisi olarak kalır.
 # context: shown under the Custom color field when what's typed isn't a color
@@ -2454,7 +2454,7 @@ Takes the song, the place and the other labels off the line under the name on po
 # context: "Sponsored" and "Paid partnership" are Instagram's own labels on reels; use the text Instagram shows in this language (#771)
 Hide the line under names on reels	Reels'te isimlerin altındaki satırı gizle
 Takes the song, the place and the other labels off the line under the name on reels. Sponsored and Paid partnership stay. Reels already on screen change when they load again.	Reels'te ismin altındaki satırdan şarkıyı, konumu ve diğer etiketleri kaldırır. "Sponsorlu" ve "Ücretli ortaklık" kalır. Ekranda olan reels videoları yeniden yüklendiğinde değişir.
-# context: a switch in HushGram settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
+# context: a switch in ModernInsta settings > Reels; Not interested and Interested are the two buttons Instagram shows under a reel, named as in the Feed row's 'Are you interested?' summary (#769)
 Hide Not interested and Interested	İlgilenmiyorum ve İlgileniyorum'u gizle
 # context: summary under Hide Not interested and Interested on the Reels page (#769)
 Hides the Not interested and Interested buttons at the bottom of a reel. Nothing is answered for you.	Bir reelin altındaki İlgilenmiyorum ve İlgileniyorum düğmelerini gizler. Senin yerine hiçbir şey yanıtlanmaz.
@@ -2567,7 +2567,7 @@ Stop looping this video	Bu videoyu tekrarlamayı durdur
 Looping this video	Bu video tekrarlanıyor
 This video plays once	Bu video bir kez oynatılır
 Loop didn't change	Tekrar değişmedi
-# context: second sentence of the Stop videos looping summary in HushGram settings > Playback; names the menu row Loop this video (#610)
+# context: second sentence of the Stop videos looping summary in ModernInsta settings > Playback; names the menu row Loop this video (#610)
 To loop one video anyway, tap Loop this video in its menu.	Yine de tek bir videoyu tekrarlamak için menüsünde Bu videoyu tekrarla'ya dokun.
 # context: row in a story's three-dot menu while Loop a story is off; makes only the story on screen play again from the start when it ends (#610)
 Loop this story	Bu hikayeyi tekrarla
@@ -2575,17 +2575,17 @@ Stop looping this story	Bu hikayeyi tekrarlamayı durdur
 # context: toasts after tapping Loop this story or Stop looping this story (#610)
 Looping this story	Bu hikaye tekrarlanıyor
 This story plays once	Bu hikaye bir kez oynatılır
-# context: last sentence of the Loop a story summary in HushGram settings > Stories; names the menu row Loop this story (#610)
+# context: last sentence of the Loop a story summary in ModernInsta settings > Stories; names the menu row Loop this story (#610)
 To loop one story, tap Loop this story in its menu.	Tek bir hikayeyi tekrarlamak için menüsünde Bu hikayeyi tekrarla'ya dokun.
-# context: switch in HushGram settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
+# context: switch in ModernInsta settings > Feed; removes posts whose author is a business or creator (professional) Instagram account from Home (#579)
 Hide posts from business and creator accounts	İşletme ve içerik üreticisi hesaplarının gönderilerini gizle
 Removes posts by business and creator accounts from Home and Following, friends who use one included. Pull down on Home to refresh after changing it.	İşletme ve içerik üreticisi hesaplarının gönderilerini, bu hesaplardan birini kullanan arkadaşların dahil, Ana Sayfa'dan ve Takip Edilenler'den kaldırır. Değiştirdikten sonra yenilemek için Ana Sayfa'yı aşağı çek.
 # context: added after the summary of Hide posts from business and creator accounts; Favorites is the feed of accounts you picked at the top of Home (#579)
 Favorites still shows them.	Favoriler onları göstermeye devam eder.
-# context: switch in HushGram settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
+# context: switch in ModernInsta settings > Profiles; keeps the username, bio and profile picture of each profile opened, on the phone, and says when one changed (#611)
 Keep profile history	Profil geçmişi tut
 Remembers the username, bio and profile picture of each profile you open, on this phone only, and tells you when one changed since your last visit. Pictures are copied from Instagram's image servers. Turn it off and it stops at once.	Açtığın her profilin kullanıcı adını, biyografisini ve profil fotoğrafını yalnızca bu telefonda hatırlar ve son ziyaretinden beri bir şey değiştiyse sana söyler. Fotoğraflar Instagram'ın görsel sunucularından kopyalanır. Kapatırsan hemen durur.
-# context: row and page title in HushGram settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
+# context: row and page title in ModernInsta settings > Profiles listing the old usernames, bios and profile pictures Keep profile history saw replaced (#611)
 Profile changes	Profil değişiklikleri
 Nothing here yet. With Keep profile history on, the old usernames, bios and pictures of profiles you open show up here.	Henüz bir şey yok. Profil geçmişi tut açıkken, açtığın profillerin eski kullanıcı adları, biyografileri ve fotoğrafları burada görünür.
 # context: last line of the Profile changes row; %1$d is how many old values are listed (#611)
@@ -2606,10 +2606,10 @@ Clear profile history	Profil geçmişini temizle
 Forgets every username, bio and picture on the list, for all your accounts. The switch stays as it is.	Listedeki tüm kullanıcı adlarını, biyografileri ve fotoğrafları tüm hesapların için unutur. Anahtar olduğu gibi kalır.
 Profile history cleared.	Profil geçmişi temizlendi.
 Couldn't clear the profile history. Try again.	Profil geçmişi temizlenemedi. Tekrar dene.
-# context: switch in HushGram settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
+# context: switch in ModernInsta settings > Profiles; notes, on this phone, when people in your messages come online and go offline, from the active status Instagram already shows (#590)
 Keep online history	Çevrimiçi geçmişi tut
 Notes when people in your messages come online and go offline, from the active status Instagram already shows, on this phone only. Turn it off and it stops at once.	Mesajlarındaki kişilerin ne zaman çevrimiçi olup ne zaman çevrimdışı kaldığını, Instagram'ın zaten gösterdiği etkinlik durumundan, yalnızca bu telefonda not eder. Kapatırsan hemen durur.
-# context: row and page title in HushGram settings > Profiles listing when people came online and went offline (#590)
+# context: row and page title in ModernInsta settings > Profiles listing when people came online and went offline (#590)
 Online history	Çevrimiçi geçmişi
 Nothing here yet. With Keep online history on, the times people in your messages come online and go offline show up here.	Henüz bir şey yok. Çevrimiçi geçmişi tut açıkken, mesajlarındaki kişilerin çevrimiçi olduğu ve çevrimdışı kaldığı zamanlar burada görünür.
 # context: a row on the Online history page; %s is Android's relative time of the change, like 5 minutes ago (#590)
@@ -2659,7 +2659,7 @@ Takes the rest of the banners under the bio off other people's profiles, like ev
 Hide links	Bağlantıları gizle
 # context: Profiles > summary of Hide links (#627)
 Takes the row of links, like a website or a business's links, from under the bio on other people's profiles. Yours keeps it.	Başkalarının profillerinde biyografinin altındaki bağlantı satırını, örneğin bir web sitesini veya bir işletmenin bağlantılarını kaldırır. Seninki onu korur.
-# context: the row HushGram adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
+# context: the row ModernInsta adds to the menu on someone's profile; it puts the account on the Saved profiles list (#629)
 Save profile	Profili kaydet
 # context: toast after Save profile; %s is the account's username (#629)
 Saved @%s	@%s kaydedildi
@@ -2697,7 +2697,7 @@ Saved profiles is full.	Kaydedilen profiller listesi dolu.
 Saved profiles	Kaydedilen profiller
 # context: Profiles > summary of Saved profiles; Favorites and Following are Instagram's own lists of accounts (#629)
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	Başkalarının profilindeki menüye Profili kaydet seçeneğini ekler, takip etmediğin hesaplarda da. Liste bu telefonda kalır, Instagram'ın Favoriler ve Takip Edilenler listelerinden ayrıdır.
-# context: row in HushGram settings > Profiles that opens the page of saved accounts (#629)
+# context: row in ModernInsta settings > Profiles that opens the page of saved accounts (#629)
 Your saved profiles	Kaydettiğin profiller
 # context: summary of Your saved profiles, and the Saved profiles page's text, when nothing is saved (#629)
 Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someone's profile and it shows up here.	Henüz kaydedilen bir şey yok. Kaydedilen profiller açıkken birinin profilindeki menüde Profili kaydet'e dokun, burada görünür.
@@ -2705,7 +2705,7 @@ Nothing saved yet. With Saved profiles on, tap Save profile in the menu on someo
 Remove @%s from saved	@%s hesabını kaydedilenlerden kaldır
 # context: sentence an import of a settings file adds to its receipt; %d is how many saved profiles it put on the list (#629)
 Saved profiles added: %d.	Kaydedilen profiller eklendi: %d.
-# context: summary under Export HushGram settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
+# context: summary under Export ModernInsta settings in a build with Saved profiles; the file holds the settings and the saved list, never the Instagram sign-in or any history (#629)
 Choose a file for your installed patches' settings and saved profiles. Your login and history stay on this device.	Yüklü yamaların ayarları ve kaydedilen profiller için bir dosya seçin. Oturum bilgileriniz ve geçmiş bu cihazda kalır.
 # context: Profiles > title of the switch that asks before a Follow or Follow back button follows someone (#631)
 Ask before a follow	Takip etmeden önce sor
@@ -2739,18 +2739,18 @@ Sent requests cleared.	Gönderilen istekler temizlendi.
 Couldn't clear the sent requests. Try again.	Gönderilen istekler temizlenemedi. Tekrar dene.
 # context: Hint at the top of the Sent follow requests page; Instagram's Requested button cancels a request and asks first (#690)
 Tap an account to open its profile, where its follow button cancels the request. Instagram asks before it does.	Profilini açmak için bir hesaba dokun. Oradaki takip butonu isteği iptal eder. Instagram bunu yapmadan önce sorar.
-# context: Long-press menu item on the Sent follow requests page; takes the account off HushGram's list only (#690)
+# context: Long-press menu item on the Sent follow requests page; takes the account off ModernInsta's list only (#690)
 Remove from the list	Listeden kaldır
 # context: Toast after Remove from the list; %s is the account's username; two lines of 28 characters at most (#690)
 Removed @%s from the list	@%s listeden kaldırıldı
-# context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
+# context: switch in ModernInsta settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Reel bağlantılarını o reel'de aç
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Bir reel bağlantısı, gösterdiği reel'i açar. O reel yüklenirken Instagram telefonunda sakladığı başka bir reel'i oynatmaz.
-# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+# context: switch in ModernInsta settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
 Hide who shared a link	Bağlantıyı kimin paylaştığını gizle
 # context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
 A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Birinin sana bağlantı olarak gönderdiği reel, adını ve Takip Et düğmesini gösteren kart olmadan açılır. Instagram'a kimin paylaştığı sorulmaz.
-# context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
+# context: switch in ModernInsta settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Reel durunca ekranın kapanmasına izin ver
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram, Reels açıkken ekranı açık tutar. Bu açıkken duraklatılmış bir reel telefonunun ekran zaman aşımının işlemesine izin verir, oynayan bir reel ise ekranı açık tutar.
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
@@ -2770,7 +2770,7 @@ Below the Send message box	Mesaj gönder kutusunun altında
 The bar sits just above the Send message box at the bottom of a story.	Çubuk, hikayenin altındaki Mesaj gönder kutusunun hemen üstünde durur.
 # context: Summary of the Below choice of Seek bar position; when there's too little space under the box, the bar stays above it (#636)
 The bar sits in the space under the Send message box. Where there's no room under it, the bar stays above it.	Çubuk, Mesaj gönder kutusunun altındaki boşlukta durur. Altında yer olmadığında çubuk kutunun üstünde kalır.
-# context: Layout switch right under HushGram launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
+# context: Layout switch right under ModernInsta launch screen; it fills the screen Android shows while Instagram starts with the accent color. Accent color is that Layout switch's own label, Custom the accent list's choice for a typed color (#528)
 Launch screen in the accent color	Vurgu renginde açılış ekranı
 Fills that screen with the accent color, or Instagram's blue while Accent color is off. A custom color shows as the closest one in the list. It shows from the next start.	O ekranı vurgu rengiyle, Vurgu rengi kapalıyken de Instagram'ın mavisiyle doldurur. Özel bir renk, listedeki en yakın renk olarak görünür. Bir sonraki açılıştan itibaren görünür.
 Haptic strength	Haptik gücü
@@ -2810,7 +2810,7 @@ Keeps the message Instagram shows when you lock a reel's speed, and when the loc
 Remove hidden data from saved photos	Kayıtlı fotoğraflardaki gizli verileri kaldır
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Kaydettiğin her fotoğraftan Meta'nın FBMD izleme etiketini, varsa kamera, yer ve zaman bilgileriyle birlikte çıkarır. Resim ve renkleri aynı kalır. Kayıtlı fotoğraf ve videolara kaynağı ekle açıkken kaynak yine sonrasında yazılır. Yalnızca JPEG fotoğraflar.
 Ask for VP9 instead of AV1	AV1 yerine VP9 iste
-# context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
+# context: summary under Ask for VP9 instead of AV1 in ModernInsta settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Instagram'a telefonunda AV1 kod çözücü olmadığını söyler, bunun için yeniden başlatma gerekir. Herkese açık bir gönderi veya reels, uygulamada AV1 varken web sitesindeki kopya VP9 ise ya da daha net veya daha akıcıysa, 60 fps'de 1440p'ye kadar Instagram'ın web sitesinden kaydedilir. Hikayeler yine AV1 olabilir, Tam boyutu korumak için dönüştür onları H.264'e çevirir.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Çift dokunduğun tarafta iki ok kısa bir süre görünür, altında atlanan saniyeler yazar.
@@ -2966,13 +2966,13 @@ Cache size limit	Önbellek boyutu sınırı
 %1$d MB	%1$d MB
 # context: Storage: second line under Clear saved copies now; %1$s is a size such as 312 MB
 Saved photos and videos take up %1$s now.	Kayıtlı fotoğraf ve videolar şu anda %1$s yer kaplıyor.
-# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and HushGram's own files. Adding it up shows while it reads.
+# context: Storage: a row that adds up how much space Instagram's data takes up outside its cache (#683), names its biggest folders (folder names like files/mqtt stay as they are) and ModernInsta's own files. Adding it up shows while it reads.
 Space used	Kullanılan alan
 Adding it up…	Hesaplanıyor…
 Couldn't add up the space used.	Kullanılan alan hesaplanamadı.
 Instagram's data takes up %1$s, its cache aside.	Instagram verileri, önbellek hariç %1$s yer kaplıyor.
 Biggest: %1$s.	En büyükler: %1$s.
-HushGram's own files take up %1$s.	HushGram'ın kendi dosyaları %1$s yer kaplıyor.
+ModernInsta's own files take up %1$s.	ModernInsta'nın kendi dosyaları %1$s yer kaplıyor.
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	Parmağının altında cam mercek
 Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Sıvı cam hapın kabarcığına parmağını basılı tut ya da sekmeler boyunca kaydır, kabarcık büyür ve arkasındakini parmak ucunun altındaki cam gibi daha güçlü kırar. Bıraktığında eski haline döner. Başka bir sekmeye dokunduğunda da oraya giderken büyür. Kırılma için Sekme çubuğunun arkasında bulanıklık ve Android 13 ya da daha yenisi gerekir. Değiştirdikten sonra Instagram'ı yeniden başlat.
@@ -2982,7 +2982,7 @@ With Liquid glass look on, Search stays in the pill with the other tabs instead 
 # context: Keep story viewers, its Stories settings rows and the Story viewers page.
 Keep story viewers	Hikaye görüntüleyenleri tut
 Each time you open who viewed one of your stories, the list is kept on this phone and set beside your followers. Nothing extra is asked of Instagram. Turn it off and it stops at once.	Hikayelerinden birini kimin gördüğünü her açtığında liste bu telefonda tutulur ve takipçilerinin yanına konur. Instagram'dan fazladan bir şey istenmez. Kapatırsan hemen durur.
-# context: Stories > Keep story viewers, the switch for a search bar HushGram adds to Instagram's list of who viewed your story, and the bar's own words.
+# context: Stories > Keep story viewers, the switch for a search bar ModernInsta adds to Instagram's list of who viewed your story, and the bar's own words.
 Search bar in the viewer list	Görüntüleyenler listesinde arama çubuğu
 Puts a Search viewers bar at the top of the list of who viewed your story. It searches the viewers kept on this phone, the ones Instagram has listed so far.	Hikayeni görüntüleyenler listesinin üstüne bir Görüntüleyenlerde ara çubuğu koyar. Bu telefonda tutulan görüntüleyenlerde, yani Instagram'ın şimdiye kadar listelediklerinde arar.
 Search viewers	Görüntüleyenlerde ara
@@ -3032,7 +3032,7 @@ Matches: %1$d of the %2$d account that loaded. Instagram didn't send the rest.	E
 Matches: %1$d of the %2$d accounts that loaded. Instagram didn't send the rest.	Eşleşen: yüklenen %2$d hesaptan %1$d. Instagram geri kalanını göndermedi.
 Matches: %1$d of %2$d blocked account	Eşleşen: %2$d engellenen hesaptan %1$d
 Matches: %1$d of %2$d blocked accounts	Eşleşen: %2$d engellenen hesaptan %1$d
-# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open HushGram's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
+# context: Profiles settings: switch that makes a long press on the picture at the top of a profile open ModernInsta's full size viewer with a Save button, in place of Instagram's own enlarged picture (#737)
 Long press a profile picture to view it	Görmek için profil fotoğrafına uzun bas
 # context: that switch summary (#737)
 Long press the picture at the top of a profile to open the whole square picture at full size, with Save under it, instead of Instagram's own preview. A tap works as before.	Bir profilin üstündeki fotoğrafa uzun basarak, Instagram'ın kendi önizlemesi yerine kare fotoğrafın tamamını tam boyutta, altında Kaydet ile aç. Dokunma eskisi gibi çalışır.
@@ -3050,7 +3050,7 @@ Takes the kinds of notifications you tick off the Notifications page. The list f
 %1$d kinds of notification are hidden.	%1$d bildirim türü gizli.
 # context: message in that list's dialog before the Notifications page has loaded once (#756)
 No notifications seen yet. Open your notifications in Instagram once, then come back here.	Henüz bildirim görülmedi. Instagram'da bildirimlerini bir kez aç, sonra buraya geri dön.
-# context: switch under HushGram settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
+# context: switch under ModernInsta settings > Reels with Keep Reels auto scroll on; adds a row to a reel's three-dot menu that turns Instagram's own auto scroll on or off, worded as in Keep auto scroll on (#768)
 Auto scroll in the reel menu	Reel menüsünde otomatik kaydırma
 # context: summary under that switch; Turn on auto scroll and Turn off auto scroll are the menu row's two labels below (#768)
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	Bir reel'in üç noktasının açtığı menüye Otomatik kaydırmayı aç veya Otomatik kaydırmayı kapat ekler, böylece tek dokunuşla sonraki reel'den itibaren değişir. Instagram'ın otomatik kaydırma sunmadığı hesaplarda da çalışır. Değişikliği görmek için Instagram'ı yeniden başlat.
@@ -3064,7 +3064,7 @@ Auto scroll didn't change	Otomatik kaydırma değişmedi
 The cards that Instagram puts between reels to get you onto Threads.	Instagram'ın seni Threads'e çekmek için reeller arasına koyduğu kartlar.
 Expand captions on reels	Reel açıklamalarını genişlet
 Reels show their whole caption, with no "more" to tap. A long caption covers more of the video.	Reel'ler açıklamalarının tamamını gösterir, dokunulacak bir "devamı" kalmaz. Uzun bir açıklama videonun daha fazlasını kapatır.
-# context: summary of the Minimum views row under HushGram settings > Reels > Hide reels with few views when it's set to 0 (#780)
+# context: summary of the Minimum views row under ModernInsta settings > Reels > Hide reels with few views when it's set to 0 (#780)
 Views aren't looked at	İzlenmelere bakılmıyor
 # context: next row under Hide reels with few views: its title, its number dialog's message, and its summary for 0 and for a number (#780)
 Maximum views	En çok izlenme
@@ -3124,13 +3124,13 @@ Lock collection	Koleksiyonu kilitle
 Remove lock	Kilidi kaldır
 # context: toast when locking a collection or taking its lock off couldn't be saved (#678)
 Couldn't change the lock. Try again.	Kilit değişmedi. Tekrar dene.
-# context: the switch under HushGram settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
+# context: the switch under ModernInsta settings > Notifications that gives a chat's message notification Android's bubble (#747); Android's own name for the feature
 Chat bubbles	Sohbet baloncukları
 # context: that switch's summary (#747)
 A chat's message notification gets Android's bubble button, so the chat can float over other apps. Hidden and locked chats never get one. Needs Android 11 or newer.	Bir sohbet mesajının bildirimi Android'in baloncuk düğmesini alır, böylece sohbet diğer uygulamaların üzerinde durabilir. Gizli sohbetler ve kilitli sohbetler bunu hiç almaz. Android 11 veya daha yenisi gerekiyor.
 # context: the Notifications category's summary when Chat bubbles is the only patch in it (#747)
 Let a chat's notifications open as a bubble over other apps.	Bir sohbetin bildirimleri diğer uygulamaların üzerinde baloncuk olarak açılsın.
-# context: the switch under HushGram settings > Messages that puts a Record button on Instagram's call screen (#732)
+# context: the switch under ModernInsta settings > Messages that puts a Record button on Instagram's call screen (#732)
 Record calls	Aramaları kaydet
 # context: that switch's summary; Record is the button's own label, the next row (#732)
 Adds a Record button to the call screen. It saves the call's sound, both sides, as an audio file on your phone. Some places require everyone on the call to agree to being recorded.	Arama ekranına bir Kaydet düğmesi ekler. Aramanın sesini, iki tarafı da, telefonunda bir ses dosyası olarak saklar. Bazı yerlerde aramadaki herkesin kaydedilmeyi kabul etmesi gerekir.
@@ -3150,7 +3150,7 @@ Nothing was recorded	Hiçbir şey kaydedilmedi
 # context: a toast when a save starts, naming the account the media is from (#792)
 Saving from @%1$s...	@%1$s hesabından kaydediliyor...
 # context: a second toast after the one above, when notifications are off (#792)
-You can cancel from Downloads in HushGram settings.	HushGram ayarlarındaki İndirmeler bölümünden iptal edebilirsin.
+You can cancel from Downloads in ModernInsta settings.	ModernInsta ayarlarındaki İndirmeler bölümünden iptal edebilirsin.
 # context: a toast when a save waits for the ones already running, the account unknown (#792)
 Queued	Sırada
 # context: a toast when a save waits for the ones already running, naming the account (#792)
@@ -3258,40 +3258,40 @@ Hides the status bar and the navigation bar while Explore shows. Swipe in from t
 Full screen profile	Tam ekran Profil
 # context: Full screen profile (#187): its summary, worded like Full screen Home's
 Hides the status bar and the navigation bar while your profile tab shows. Swipe in from the edge to bring them back for a moment.	Profil sekmen görünürken durum çubuğunu ve gezinme çubuğunu gizler. Kısa süreliğine geri getirmek için kenardan içeri kaydır.
-# context: Settings entry > summary of Settings page logo while HushGram's logo is picked; this page is HushGram's settings page (#872)
-HushGram's logo shows at the top of this page.	Bu sayfanın üstünde HushGram logosu görünür.
+# context: Settings entry > summary of Settings page logo while ModernInsta's logo is picked; this page is ModernInsta's settings page (#872)
+ModernInsta's logo shows at the top of this page.	Bu sayfanın üstünde ModernInsta logosu görünür.
 # context: Settings entry > summary of Settings page logo while Instagram's icon is picked (#872)
 Instagram's icon shows at the top of this page.	Bu sayfanın üstünde Instagram simgesi görünür.
 # context: Settings entry > summary of Settings page logo while Your picture is picked; Your picture is the list choice of that name (#872)
 Your picture shows at the top of this page. Pick Your picture again to change it.	Bu sayfanın üstünde kendi resmin görünür. Değiştirmek için Kendi resmin seçeneğini yeniden seç.
-# context: Settings entry > Settings page logo list choice: HushGram's own logo (#872)
-HushGram's logo	HushGram logosu
+# context: Settings entry > Settings page logo list choice: ModernInsta's own logo (#872)
+ModernInsta's logo	ModernInsta logosu
 # context: Settings entry > Settings page logo list choice: Instagram's own app icon (#872)
 Instagram's icon	Instagram simgesi
 # context: Settings entry > Settings page logo list choice: a picture the person picks from their phone (#872)
 Your picture	Kendi resmin
-# context: Settings entry > row and list title: the picture at the top of HushGram's settings page, over its name (#872)
+# context: Settings entry > row and list title: the picture at the top of ModernInsta's settings page, over its name (#872)
 Settings page logo	Ayarlar sayfası logosu
-# context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
+# context: Settings entry > row and dialog title: the name at the top of ModernInsta's settings page (#872)
 Settings page name	Ayarlar sayfası adı
-# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+# context: Settings entry > row and dialog title: the language ModernInsta's own settings and messages use (#947)
 Settings language	Ayarlar dili
 # context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
 Same as Instagram	Instagram ile aynı
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	HushGram'ın ana sayfasının üstünde HushGram yerine kendi seçtiğin bir ad. En fazla %1$d karakter. HushGram için boş bırak.
-# context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
+A name of your own at the top of ModernInsta's main page, in place of ModernInsta. Up to %1$d characters. Leave it blank for ModernInsta.	ModernInsta'nın ana sayfasının üstünde ModernInsta yerine kendi seçtiğin bir ad. En fazla %1$d karakter. ModernInsta için boş bırak.
+# context: Settings entry > row that puts ModernInsta's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Ayarlar sayfası başlığını sıfırla
 # context: Settings entry > summary of Reset the settings page header (#872)
-Puts HushGram's logo and name back at the top of this page.	HushGram logosunu ve adını bu sayfanın üstüne geri koyar.
+Puts ModernInsta's logo and name back at the top of this page.	ModernInsta logosunu ve adını bu sayfanın üstüne geri koyar.
 # context: toast after Reset the settings page header; keep under two short lines (#872)
 Settings page header reset.	Ayarlar başlığı sıfırlandı.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Ayarlar logosu ayarlandı.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-The top of HushGram's main page says HushGram.	HushGram'ın ana sayfasının üstünde HushGram yazıyor.
+The top of ModernInsta's main page says ModernInsta.	ModernInsta'nın ana sayfasının üstünde ModernInsta yazıyor.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of HushGram's main page says %1$s.	HushGram'ın ana sayfasının üstünde %1$s yazıyor.
+The top of ModernInsta's main page says %1$s.	ModernInsta'nın ana sayfasının üstünde %1$s yazıyor.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Kaydedilenleri paylaşım zamanına göre tarihle
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3423,7 +3423,7 @@ Remove favorite	Favorilerden kaldır
 # context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
 Zoom comment photos	Yorum fotoğraflarını yakınlaştır
 Tapping a photo in a comment opens it full screen, where you can zoom in.	Bir yorumdaki fotoğrafa dokunmak onu tam ekranda açar, orada yakınlaştırabilirsin.
-# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+# context: Pause page, the list of fixes that stay on while ModernInsta is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
 the microG-RE route	microG-RE yönlendirmesi
 # context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
 Google services go through microG-RE	Google hizmetleri microG-RE üzerinden gider
@@ -3445,7 +3445,7 @@ Glass and blur on the tab bar, Home, chats, sheets and Reels.	Sekme çubuğunda,
 Stretch between tabs	Sekmeler arasında uzat
 The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	Sıvı vurgu seçtiğin sekmeye doğru uzar ve vardığında yeniden toplanır, bir sıvı damlası gibi.
 Glass buttons on Home's header	Ana Sayfa üstünde cam düğmeler
-Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Ana Sayfa'nın üstündeki her düğmeyi yuvarlak bir cam diskin üstüne koyar, HushGram'ın kendi düğmeleri de dahil.
+Puts each button at the top of Home on a round glass disc, ModernInsta's own buttons included.	Ana Sayfa'nın üstündeki her düğmeyi yuvarlak bir cam diskin üstüne koyar, ModernInsta'nın kendi düğmeleri de dahil.
 Frosted edges on Home and Search	Ana Sayfa ve Ara'da buzlu kenarlar
 Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Ana Sayfa, Ara ve Keşfet ekranın üstünde ve altında yumuşakça bulanıklaşır, Ara kutusu da cama döner. Bulanıklık için Android 12 veya daha yenisi gerekir.
 Frosted edges on reels	Reels'te buzlu kenarlar
@@ -3489,17 +3489,17 @@ Centered above the story	Hikayenin üstünde ortada
 The name and progress bar keep Instagram's spacing and move up as far as there's room.	Ad ve ilerleme çubuğu Instagram'ın aralığını korur ve yer olduğu kadar yukarı çıkar.
 # context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
 The name and progress bar sit in the middle of the black space above the story.	Ad ve ilerleme çubuğu hikayenin üstündeki siyah boşluğun ortasında durur.
-# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar ModernInsta's bar under the story, the reply box the Send message box (#957)
 The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında aynı küçük boşluk. Hikaye yer açmak için aşağı kayar.
 The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında aynı boşluk. Hikaye yer açmak için aşağı kayar.
 A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında daha geniş bir boşluk. Hikaye yer açmak için aşağı kayar.
 The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Ad, ilerleme çubuğu, hikaye, sarma çubuğu ve yanıt kutusu arasında en geniş boşluk. Hikaye yer açmak için aşağı kayar.
 # context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
 Turn on Move story controls off the story to use this choice.	Bu seçimi kullanmak için Hikaye kontrollerini hikayenin dışına taşı seçeneğini açın.
-# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+# context: Downloads > switch that plays a short vibration on a tap of any of ModernInsta's Download icons; Download is the menu row of that name (#792)
 Vibrate when you tap Download	İndir'e dokununca titreşim
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
-A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram'ın indirme simgelerinden birine, bir gönderinin ya da reel'in yanında, bir hikayede veya bir şarkının sayfasında dokunduğunda kısa bir titreşim. Hissedip hissetmeyeceğine yine telefonunun dokunma geri bildirimi ayarı karar verir.
+A short tick when you tap one of ModernInsta's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	ModernInsta'nın indirme simgelerinden birine, bir gönderinin ya da reel'in yanında, bir hikayede veya bir şarkının sayfasında dokunduğunda kısa bir titreşim. Hissedip hissetmeyeceğine yine telefonunun dokunma geri bildirimi ayarı karar verir.
 # context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Emoji dosyası bu telefonda yok, bu yüzden telefonunun emojileri görünüyor. Ayar yedekleri bu dosyayı içermez, burada yeniden seç.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
@@ -3526,13 +3526,13 @@ Video call	Görüntülü arama
 Audio call	Sesli arama
 # context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
 Blend	Derleme
-# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
 Chat history	Sohbet geçmişi
-# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+# context: Messages settings, Chat menu buttons list (discussion #966): ModernInsta's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
 Seen	Görüldü
 # context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
 Chat menu buttons	Sohbet menüsü düğmeleri
-# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button ModernInsta adds at the top of a chat.
 Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Bir sohbetin üstündeki düğmelerden tek bir üç nokta menüsüne gireceklerini kendi sıranla seç. Şu anda hepsi çubukta duruyor.
 # context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
 In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	Üç nokta menüsünde: %1$s. Geri kalanlar çubukta kalır. Bir sonraki sohbet açılışında görünür.
@@ -3542,10 +3542,10 @@ Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar
 Frosted edges on Activity	Hareketler'de buzlu kenarlar
 # context: Summary of Frosted edges on Activity (#966).
 Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Kalbin açtığı Hareketler ekranı, üst çubuğunun altında ve sekme çubuğunun üstünde yumuşakça bulanıklaşır. Bulanıklık için Android 12 veya daha yenisi gerekir.
-# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+# context: Liquid glass switch title (#966): ModernInsta's own pop-up menus shown on a glass pane.
 Glass menus	Cam menüler
 # context: Summary of Glass menus (#966).
-HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	HushGram'ın kendi açılır menüleri yuvarlak bir cam panelde açılır, arkalarındaki her şey bulanıklaşır. Bulanıklık için Android 12 veya daha yenisi gerekir.
+ModernInsta's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	ModernInsta'nın kendi açılır menüleri yuvarlak bir cam panelde açılır, arkalarındaki her şey bulanıklaşır. Bulanıklık için Android 12 veya daha yenisi gerekir.
 # context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
 Oldest first	En eskiler önce
 # context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
@@ -3592,8 +3592,8 @@ A reel you open from Likes swipes through the reels you liked, in the order Like
 Open Saved with a tab long press	Sekmeye uzun basarak Kaydedilenler'i aç
 # context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
 Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kaydettiğin gönderileri ve reels videolarını açmak için bir sekme seç.
-# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
-Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Sekmenin normal işlemi yerine kaydettiğin gönderileri ve reels videolarını açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri veya Favoriler'i açıyorsa o öncelikli olur.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles and Favorites are other ModernInsta long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Sekmenin normal işlemi yerine kaydettiğin gönderileri ve reels videolarını açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme ModernInsta'yı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri veya Favoriler'i açıyorsa o öncelikli olur.
 # context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
 Shortcut chat set	Kısayol sohbeti ayarlandı
 # context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
@@ -3604,9 +3604,9 @@ Couldn't open the chat.	Sohbet açılamadı.
 Open the shortcut chat with a tab long press	Sekmeye uzun basarak kısayol sohbetini aç
 # context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
 Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Sekmelere uzun basmak Instagram işlemini korur. Bunun yerine kısayol sohbetini açmak için bir sekme seç.
-# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
-Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Sekmenin normal işlemi yerine kısayol sohbetini açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme HushGram'ı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri, Favoriler'i veya Kaydedilenler'i açıyorsa o öncelikli olur.
-# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). ModernInsta, Ghost mode, Saved profiles, Favorites and Saved are other ModernInsta long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens ModernInsta, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Sekmenin normal işlemi yerine kısayol sohbetini açmak için %1$s üzerine uzun bas. Normal dokunuşlar ve diğer sekmeler aynı kalır. Aynı sekme ModernInsta'yı açıyor, oynatma kalitesini seçiyor, Hayalet modunu değiştiriyor ya da Kaydedilen profilleri, Favoriler'i veya Kaydedilenler'i açıyorsa o öncelikli olur.
+# context: Row ModernInsta adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
 Shortcut	Kısayol
 # context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
 ✓ Shortcut	✓ Kısayol
@@ -3616,7 +3616,7 @@ Pick a chat first. Long press it in your inbox and tap Shortcut.	Önce bir sohbe
 No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Bu telefonda Instagram'a emoji yazı tipini veren bir sistem uygulaması yok, bu yüzden bazı metinler telefonunun emojilerini korur. Çoğu telefonda bu uygulama Google Play Hizmetleri'dir.
 # context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
 Your account could get banned	Hesabın kapatılabilir
-Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram, bunun gibi değiştirilmiş uygulama sürümlerine izin vermez ve bunları kullanan hesapları askıya alabilir ya da kapatabilir, bazen kalıcı olarak. Kırmızı ! işaretli anahtarlar uygulamanın Instagram'ın sahibi Meta'ya gönderdiklerini değiştirir, bu yüzden Meta onların açık olduğunu görebilir. Endişeleniyorsan onları kapalı bırak. Hesabın senin için gerçekten önemliyse HushGram'ı önce yedek bir hesapta dene.
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try ModernInsta on a spare account first.	Instagram, bunun gibi değiştirilmiş uygulama sürümlerine izin vermez ve bunları kullanan hesapları askıya alabilir ya da kapatabilir, bazen kalıcı olarak. Kırmızı ! işaretli anahtarlar uygulamanın Instagram'ın sahibi Meta'ya gönderdiklerini değiştirir, bu yüzden Meta onların açık olduğunu görebilir. Endişeleniyorsan onları kapalı bırak. Hesabın senin için gerçekten önemliyse ModernInsta'yı önce yedek bir hesapta dene.
 If your account gets suspended	Hesabın askıya alınırsa
 What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
 Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Instagram'ı ya da bir tarayıcıda instagram.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. Bildirim, itiraz için ne kadar süren olduğunu söyler, genellikle 180 gün.
@@ -3626,19 +3626,19 @@ When you're back in, turn off the switches marked with a red ! if you'd rather n
 To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Riski baştan azaltmak için önce yedek bir hesapla dene. Güncellemeleri aynı imza anahtarıyla üzerine kurmak Instagram'ın verilerini ve oturumunu korur, root'lu bir telefonda ise Root Mount kurulumu mevcut oturumunu korur.
 Open Instagram's help page	Instagram'ın yardım sayfasını aç
 Meta can see this. Using it can get your account suspended.	Meta bunu görebilir. Kullanmak hesabının askıya alınmasına yol açabilir.
-# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of ModernInsta settings (Your account could get banned), where a tap hides the notice for good.
 Got it	Anladım
-# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how ModernInsta comes, at once, and a bar with Undo shows under the page.
 Reset to defaults	Varsayılanlara sıfırla
 # context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
 Undo	Geri al
 # context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
 This page is back to its defaults.	Bu sayfa varsayılanlarına döndü.
-# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as ModernInsta comes, so there was nothing to put back (#970).
 This page is already at its defaults.	Bu sayfa zaten varsayılanlarında.
 # context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
 Restored. Your newer changes stay.	Geri yüklendi. Daha yeni değişiklikleriniz kalıyor.
-# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of HushGram settings (D#966).
+# context: Settings, About: the summary of the row that shows the risk notice (Your account could get banned) again, in a dialog, after Got it took it off the top of ModernInsta settings (D#966).
 Read the warning from the top of these settings again	Bu ayarların en üstündeki uyarıyı yeniden oku
 # context: Settings, Battery: title of the switch that turns off two of Instagram's own components that keep it running after you leave it, a receiver that keeps the app warm and a service that notes when its task is swiped away (#341). A change takes a restart.
 Stop Instagram's background helpers	Instagram'ın arka plan yardımcılarını durdur
@@ -3664,7 +3664,7 @@ A tap goes through %1$s, then starts over.	Dokunuş %1$s arasında geçer, sonra
 Keep at least two speeds.	En az iki hız seçili kalmalı.
 # context: Reels settings: a switch that adds a pause icon to the icon column beside a reel; a tap pauses or plays the reel (#990)
 Play and pause button on reels	Reels'te oynat ve duraklat düğmesi
-# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another HushGram switch, so it uses that row's translation
+# context: Summary of Play and pause button on reels; Show view counts on reels is the name of another ModernInsta switch, so it uses that row's translation
 Puts a pause icon beside a reel. Tap it to pause the reel or play it again. With Show view counts on reels on, the view count sits under it.	Bir reel'in yanına duraklatma simgesi koyar. Reel'i duraklatmak ya da yeniden oynatmak için dokun. Reels'te izlenme sayısını göster açıkken izlenme sayısı altında durur.
 # context: Toast when a tap on the reel's play and pause icon couldn't reach the reel's player
 Playback didn't change	Oynatma değişmedi
@@ -3684,13 +3684,13 @@ Other labels	Diğer etiketler
 Nothing picked. One label stays on the line by itself, and Sponsored and Paid partnership stay.	Hiçbir şey seçilmedi. Satırda tek bir etiket tek başına kalır, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
 # context: #771: the What to hide under names row's summary; %1$s is the ticked items (Song, Place, Suggested for you and similar, Other labels) with commas between; "Sponsored" and "Paid partnership" are Instagram's own labels
 Takes off: %1$s. A label you leave shows by itself, and Sponsored and Paid partnership stay.	Kaldırılanlar: %1$s. Bıraktığın etiket tek başına görünür, "Sponsorlu" ve "Ücretli ortaklık" da kalır.
-# context: #771: a switch in HushGram's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
+# context: #771: a switch in ModernInsta's Feed settings and another in its Reels settings; it takes the #hashtags out of the captions shown
 Hide hashtags in captions	Açıklamalardaki hashtag'leri gizle
-# context: #771: the summary of Hide hashtags in captions in HushGram's Feed settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in ModernInsta's Feed settings; mentions are @names
 Takes the #tags out of captions on posts in your feed. Mentions and links stay, and copying or sharing a post gives its whole caption.	Akışındaki gönderilerin açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir gönderiyi kopyalamak veya paylaşmak açıklamanın tamamını verir.
-# context: #771: the summary of Hide hashtags in captions in HushGram's Reels settings; mentions are @names
+# context: #771: the summary of Hide hashtags in captions in ModernInsta's Reels settings; mentions are @names
 Takes the #tags out of captions on reels. Mentions and links stay, and copying or sharing a reel gives its whole caption.	Reels açıklamalarından #etiketleri kaldırır. Bahsetmeler ve bağlantılar kalır, bir reel'i kopyalamak veya paylaşmak açıklamanın tamamını verir.
-# context: #771: a choice under Expand captions on reels in HushGram's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
+# context: #771: a choice under Expand captions on reels in ModernInsta's Reels settings: how many lines of a reel's caption show before Instagram's "more"; use Instagram's word for "more" as Caption lines before more does
 Lines before "more"	"Devamı" öncesi satırlar
 # context: #771: shown on Lines before "more" while its switch is off; Expand captions on reels is that switch's name, as on its own row
 Turn on Expand captions on reels to use this choice.	Bu seçimi kullanmak için Reel açıklamalarını genişlet seçeneğini açın.
@@ -3702,7 +3702,7 @@ Swipe past a carousel post's last page to go back to its first, or back from the
 Hide Recent stories in Search	Aramada son hikayeleri gizle
 # context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
 Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Yazmaya başlamadan önce Arama'daki Son hikaye daireleri satırını başlığıyla birlikte kaldırır. Liste olarak gösterilen son aramalar kalır.
-# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+# context: Title of a choice under Stories: where ModernInsta's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
 Where story buttons sit	Hikaye düğmelerinin yeri
 # context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
 In the header	Başlıkta
@@ -3710,13 +3710,13 @@ In the header	Başlıkta
 By your thumb	Başparmağının yanında
 # context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
 In the story menu	Hikaye menüsünde
-# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are ModernInsta's buttons, the three dots are Instagram's story menu
 Mark as seen and Download sit at the top of a story, beside the three dots.	Görüldü olarak işaretle ve İndir, hikayenin üstünde üç noktanın yanında durur.
 # context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
 Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Görüldü olarak işaretle ve İndir hikayeden çıkar ve üç nokta menüsünün satırları olur, Görüldü olarak işaretle en üstte.
 # context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
 Turn on Mark as seen button or Download button on stories to use this choice.	Bu seçimi kullanmak için Görüldü olarak işaretle düğmesini veya Hikayelerde indirme düğmesini aç.
-# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes ModernInsta's Mark as seen back
 Undo Mark as seen	Görüldü işaretini geri al
 # context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
 Marked as seen	Görüldü olarak işaretlendi
@@ -3724,7 +3724,7 @@ Marked as seen	Görüldü olarak işaretlendi
 No longer marked as seen	Artık görüldü olarak işaretli değil
 # context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
 Story menu, @1 mention	Hikaye menüsü, @1 bahsetme
-# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+# context: Summary of Where the mention pill goes set to the story menu; the pill is ModernInsta's count of mentioned accounts, @1 mention a sample of the menu row it becomes
 The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Etiket hikayeden çıkar. Sayısı hikayenin üç nokta menüsünün ilk satırı olur, @1 bahsetme gibi, ve listesi ekranın altından açılır. Kimseden bahsetmeyen bir hikayede bu satır olmaz.
 # context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
 Menu order	Menü sırası
@@ -3756,7 +3756,7 @@ That's their oldest reel	Bu en eski reel'leri
 Stopped there, that took too long	Burada durdu, çok uzun sürdü
 # context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
 Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
-# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a ModernInsta switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunda açılan menüye Kaydet ekler. Tek seferlik veya tekrar oynatılabilir gönderilenlerde, Sohbette tut açık olsa bile hiç görünmez.
 # context: Reels settings: switch title
 Keep the tab bar on Search reels	Arama reel'lerinde sekme çubuğunu koru
@@ -3806,10 +3806,10 @@ Skip the map's introduction	Harita tanıtımını atla
 Instagram counts its introduction to the map as already seen, so it doesn't pop up when you open Messages or the map. The map still opens.	Instagram harita tanıtımını görülmüş sayar, böylece Mesajlar'ı ya da haritayı açtığında çıkmaz. Harita yine açılır.
 # context: Liquid glass settings: description of See-through top bar when the glass tab bar's patch is in; Messages, Explore and profile top bars get a frosted edge under them (#1070)
 Shows your feed blurred under Home's top bar, like frosted glass. Messages, Explore and profiles blur softly just under their top bars too.	Akışınızı Ana sayfanın üst çubuğunun altında buzlu cam gibi bulanık gösterir. Mesajlar, Keşfet ve profiller de üst çubuklarının hemen altında hafifçe bulanıklaşır.
-# context: Tab bar settings: switch that shows HushGram's own toasts just above the tab bar, styled like it (#1084)
+# context: Tab bar settings: switch that shows ModernInsta's own toasts just above the tab bar, styled like it (#1084)
 Toasts above the tab bar	Bildirimler sekme çubuğunun üstünde
 # context: Tab bar settings: description of Toasts above the tab bar (#1084). Saved is the toast a finished download shows; Glass tab bar is the switch of that name
-HushGram's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	HushGram'ın "Kaydedilenler" gibi kendi kısa mesajları sekme çubuğunun hemen üstünde ve onun görünümünde çıkar. "Cam sekme çubuğu" açıkken cam gibi olur, kapalıyken çubuğun renklerini alır. Sekme çubuğu olmayan ekranlar ve Instagram'ın kendi mesajları her zamanki yerinde kalır.
+ModernInsta's own short messages, like Saved, show just above the tab bar and look like it. They're glass with Glass tab bar on and take the bar's colors with it off. Screens with no tab bar and Instagram's own messages keep the usual spot.	ModernInsta'nın "Kaydedilenler" gibi kendi kısa mesajları sekme çubuğunun hemen üstünde ve onun görünümünde çıkar. "Cam sekme çubuğu" açıkken cam gibi olur, kapalıyken çubuğun renklerini alır. Sekme çubuğu olmayan ekranlar ve Instagram'ın kendi mesajları her zamanki yerinde kalır.
 # context: Reels settings: switch that runs a reel up behind the status bar's clock, as See-through status bar does on Home (discussion #1078)
 See-through status bar on Reels	Reels'te saydam durum çubuğu
 # context: Reels settings: description of See-through status bar on Reels (discussion #1078). Full screen Reels is the switch of that name
@@ -3822,10 +3822,10 @@ Draws a clear line around a chat's message bar, so it stands out over a busy cha
 Brighter rim on glass menus	Cam menülerde daha parlak kenar
 # context: Liquid glass settings: description of Brighter rim on glass menus (discussion #966)
 Gives the glass menus a brighter, wider edge, so a dark menu doesn't fade into a black screen.	Cam menülere daha parlak ve geniş bir kenar verir, böylece koyu bir menü siyah ekranda kaybolmaz.
-# context: Liquid glass settings: switch under Glass menus that puts HushGram's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
+# context: Liquid glass settings: switch under Glass menus that puts ModernInsta's own dialogs on the menus' glass (discussion #1075). Glass menus is the row of that name
 Glass dialogs	Cam iletişim kutuları
 # context: Liquid glass settings: description of Glass dialogs (discussion #1075)
-HushGram's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	HushGram'ın kendi iletişim kutuları, örneğin bir listeyi yenilemeden ya da arama başlatmadan önce soranlar, menülerle aynı yuvarlak köşeli camın üzerinde açılır.
+ModernInsta's own dialogs, like the ones that ask before a list refreshes or a call starts, open on the same rounded glass as the menus.	ModernInsta'nın kendi iletişim kutuları, örneğin bir listeyi yenilemeden ya da arama başlatmadan önce soranlar, menülerle aynı yuvarlak köşeli camın üzerinde açılır.
 # context: Feed: switch under Hidden accounts (#1056); a hidden account's reels and videos stay in Home
 Keep hidden accounts' reels	Gizli hesapların reels'lerini tut
 # context: Feed: help for Keep hidden accounts' reels (#1056)
@@ -3868,10 +3868,10 @@ Adds Don't suggest posts from this account above Not interested in the menu a re
 Don't suggest posts from this account	Bu hesaptan gönderi önerme
 # context: Lock these settings row summary while locked to open with the phone's lock (discussion #1085)
 These settings are locked. Tap to unlock them with your fingerprint, face or phone lock.	Bu ayarlar kilitli. Parmak izi, yüz veya telefon kilidiyle açmak için dokun.
-# context: Lock these settings row summary while locked to open with the HushGram PIN (discussion #1085)
+# context: Lock these settings row summary while locked to open with the ModernInsta PIN (discussion #1085)
 These settings are locked. Tap to unlock them with your PIN.	Bu ayarlar kilitli. PIN'inle açmak için dokun.
-# context: Title of the fingerprint, face or phone lock prompt that opens the locked HushGram settings (discussion #1085)
-Unlock HushGram settings	HushGram ayarlarının kilidini aç
+# context: Title of the fingerprint, face or phone lock prompt that opens the locked ModernInsta settings (discussion #1085)
+Unlock ModernInsta settings	ModernInsta ayarlarının kilidini aç
 # context: Stories settings: switch under Seek bar on stories that gives every story Instagram's own scrubber along the bottom, the one highlights have, for moving between a person's stories (#1000)
 Scrub through stories	Hikayeler arasında kaydır
 # context: Stories settings: help text for Scrub through stories (#1000). Highlights are the profile's saved story collections; use the same word as Hide highlight rings
@@ -3880,7 +3880,7 @@ Lets you slide along the bottom of someone's stories to move between them, the w
 Likes in the profile menu	Profil menüsünde Beğeniler
 # context: Profiles settings: help text for Likes in the profile menu (#1030). The three lines are the menu button at the top of your own profile; Likes and Your activity are Instagram's own pages, use the names Instagram shows for them in this language
 Adds Likes to the top of the screen the three lines on your profile open. It opens the posts and reels you liked, the same screen Your activity shows.	Profilindeki üç çizginin açtığı ekranın en üstüne Beğeniler'i ekler. Beğendiğin gönderileri ve reels videolarını, Hareketlerin'in gösterdiği aynı ekranda açar.
-# context: Label of the row HushGram adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
+# context: Label of the row ModernInsta adds to the top of Settings and activity that opens Instagram's Likes page from Your activity (#1030); use the name Instagram shows for that page in this language
 Likes	Beğeniler
 # context: Toast when the Likes row couldn't open Instagram's Likes page (#1030); keep it short, two lines of 28 characters at most
 Couldn't open Likes.	Beğeniler açılamadı.
@@ -3902,8 +3902,8 @@ Created: %1$s	Oluşturulma: %1$s
 Newest story: %1$s	En yeni hikaye: %1$s
 # context: Settings backup > title of the row under Undo settings import that puts every setting back to its default at once, with Undo under the page (#1091)
 Reset all settings	Tüm ayarları sıfırla
-# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause HushGram switch, saved profiles are the accounts on the Saved profiles list
-Puts every setting back to how HushGram comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Her ayarı HushGram'ın geldiği hâline döndürür. Kilitler, Duraklat, yazı tipleri ve resimler olduğu gibi kalır, kaydedilen profiller de.
+# context: Settings backup > summary of Reset all settings (#1091); Pause is the Pause ModernInsta switch, saved profiles are the accounts on the Saved profiles list
+Puts every setting back to how ModernInsta comes. The locks, Pause, fonts and pictures stay as they are, and so do saved profiles.	Her ayarı ModernInsta'nın geldiği hâline döndürür. Kilitler, Duraklat, yazı tipleri ve resimler olduğu gibi kalır, kaydedilen profiller de.
 # context: Toast after a tap on Reset all settings when nothing needed changing (#1091); keep it to two short lines
 Every setting is already at its default.	Tüm ayarlar zaten varsayılanlarında.
 # context: Message beside Undo under the settings page after Reset all settings (#1091); keep it to two short lines

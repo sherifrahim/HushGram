@@ -107,7 +107,7 @@ val startOnFollowingPatch = bytecodePatch(
         "accounts you follow after each page of For you. Restart Instagram to see the change. Start Home on " +
         "Favorites opens Home on your Favorites instead, with the stories row kept. Keep the tab bar on " +
         "Favorites leaves Search and Messages a tap away there, and a tab you choose can open Favorites with a long " +
-        "press. Starts off. Turn it on in HushGram settings > Feed.",
+        "press. Starts off. Turn it on in ModernInsta settings > Feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, instagramExtensionPatch)
