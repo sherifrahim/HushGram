@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-10-30T19:05:25",
-  "description": "Unofficial fork build of HushGram 0.0.17 for Instagram 453.0.0.57.79 (com.instagram.android) with 128 patches: everything in upstream's main plus the fork's own. New: Stop background jobs under Battery (turn off push and push registration while Instagram's notifications are off, stop the background feed refresh, stop background tracking), a glass tab bar whose pill is always fully round, and Save deleted messages working on 453. It hasn't been through upstream's release checks. Read Before you sign in in the README first. Patch the arm64-v8a build of Instagram 453.0.0.57.79, version code 385914557, and keep the manager's signing key so a new build installs over the old one and you stay signed in.",
-  "download_url": "https://github.com/sherifrahim/HushGram/releases/download/v0.0.17-fork.2/patches-0.0.17.mpp",
+  "created_at": "2026-12-30T12:03:21",
+  "description": "Clean look beta 1, an unofficial fork of SysAdminDoc's HushGram 0.0.27, for Instagram 460.0.0.45.74 (com.instagram.android) with 220 patches. Clean look redesigns Home, Reels, profiles and chats. Every switch starts off, in HushGram settings > Clean look. It's a beta and hasn't been through HushGram's release checks, so report problems to this fork at github.com/sherifrahim/HushGram/issues. Read Before you sign in in the README first. Turn off HushGram's own source, patch the arm64-v8a build of Instagram 460.0.0.45.74, version code 386614099, and keep the manager's signing key so a new build installs over the old one and you stay signed in.",
+  "download_url": "https://github.com/sherifrahim/HushGram/releases/download/v0.0.27-cleanlook.1/patches-0.0.27.mpp",
   "signature_download_url": "",
-  "version": "0.0.26"
+  "version": "0.0.27-cleanlook.1"
 }
